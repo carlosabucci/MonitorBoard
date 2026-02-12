@@ -1,7 +1,21 @@
-# Tauri + React + Typescript
+# 🚀 NoNameProject
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+Aplicação desktop construída com **Tauri + React**.
 
-## Recommended IDE Setup
+> Projeto em desenvolvimento. Estrutura inicial criada para futura expansão.
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+---
+
+## 📌 Sobre o Projeto
+
+Este projeto tem como objetivo servir como base para uma aplicação desktop moderna, leve e segura utilizando:
+
+- 🦀 Rust (backend Tauri)
+- 🌐 Frontend moderno (ex: React / Vue / Svelte)
+- ⚡ Comunicação segura entre frontend e backend
+- 🖥️ Build multiplataforma (Windows, macOS, Linux)
+
+---
+
+## 🏗️ Arquitetura
+
