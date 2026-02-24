@@ -1189,22 +1189,46 @@ select.form-input { cursor: pointer; }
   color: var(--text2);
   transition: background 0.15s;
   position: relative;
+  display: flex;
+  justify-content: center;
+  
 }
 
 .cal-cell:hover { background: var(--hover-tint); }
 .cal-cell.today {
-  background: var(--blue);
+  background: none; /* remove fundo direto */
   color: white;
-  border-radius: 50%;
   font-weight: 700;
-  box-shadow: 0 2px 8px var(--blue-glow);
 }
+
+/* Bola azul perfeita */
+.cal-cell.today::before {
+  content: "";
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  background: var(--blue);
+  border-radius: 50%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 8px var(--blue-glow);
+  z-index: -1;
+}
+
+.cal-cell.today span {
+  position: relative;
+  z-index: 1;
+}
+
 .cal-cell.other { color: var(--text4); }
 .cal-event-dot {
-  position: absolute; bottom: 2px; left: 50%;
+  position: absolute;
+  bottom: 2px; left: 50%;
   transform: translateX(-50%);
   width: 4px; height: 4px;
   background: var(--blue); border-radius: 50%;
+  
 }
 
 /* ══════════════════════════════════════════════
