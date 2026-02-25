@@ -1,0 +1,625 @@
+import {
+  Injectable, UnauthorizedException, ConflictException,
+  BadRequestException, NotFoundException, ForbiddenException,
+  Logger,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { AuditAction } from '@prisma/client';
+import { v4 as uuidv4 } from 'uuid';
+import * as speakeasy from 'speakeasy';
+import * as QRCode from 'qrcode';
+import { PrismaService } from '../../config/prisma.module';
+import { hashPassword, comparePassword } from '../../shared/utils/bcrypt';
+import { MailService } from '../../shared/mail/mail.service';
+import {
+  LoginDto, RegisterDto, VerifyRegisterDto, ChangePasswordDto,
+  ForgotPasswordDto, ResetPasswordDto, Verify2FADto,
+} from './auth.schema';
+
+const REFRESH_TOKEN_DAYS  = 7;
+const RESET_TOKEN_TTL_MS  = 60 * 60 * 1000;       // 1h
+const TEMP_2FA_TOKEN_TTL  = '5m';
+const PENDING_REG_TTL     = '10m';
+const MAX_FAILED_ATTEMPTS = 10;
+const LOCKOUT_MINUTES     = 15;
+
+// Payload armazenado no pendingToken (JWT temporário de registro)
+interface PendingRegistrationPayload {
+  sub:         'pending_registration';
+  email:       string;
+  name:        string;
+  passwordHash: string;
+  inviteCode:  string;
+  code:        string;            // código de 6 dígitos hasheado
+  iat?:        number;
+  exp?:        number;
+}
+
+@Injectable()
+export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
+  constructor(
+    private readonly prisma:  PrismaService,
+    private readonly jwt:     JwtService,
+    private readonly config:  ConfigService,
+    private readonly mail:    MailService,
+  ) {}
+
+  // ─── Token helpers ──────────────────────────────────────────────────────────
+
+  private signAccess(sub: string, email: string, roleName: string): string {
+    return this.jwt.sign(
+      { sub, email, roleName },
+      {
+        secret:    this.config.getOrThrow('JWT_SECRET'),
+        expiresIn: this.config.get('JWT_EXPIRES_IN', '15m'),
+        jwtid:     uuidv4(),
+        issuer:    this.config.get('APP_NAME', 'Inserth'),
+        audience:  'inserth-client',
+      },
+    );
+  }
+
+  private signRefresh(sub: string, jti: string): string {
+    return this.jwt.sign(
+      { sub, jti },
+      {
+        secret:    this.config.getOrThrow('JWT_REFRESH_SECRET'),
+        expiresIn: this.config.get('JWT_REFRESH_EXPIRES_IN', '7d'),
+        issuer:    this.config.get('APP_NAME', 'Inserth'),
+        audience:  'inserth-client',
+      },
+    );
+  }
+
+  // ─── Brute-force helpers ─────────────────────────────────────────────────────
+
+  private async handleFailedLogin(email: string, ip: string): Promise<never> {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (user) {
+      const count   = (user as any).failedLoginCount ?? 0;
+      const resetAt = new Date(Date.now() + LOCKOUT_MINUTES * 60_000);
+
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLoginCount:   count + 1,
+          failedLoginResetAt: resetAt,
+          lastFailedLoginAt:  new Date(),
+          lastFailedLoginIp:  ip,
+        } as any,
+      }).catch(() => null);
+
+      await this.prisma.auditLog.create({
+        data: {
+          userId:    user.id,
+          action:    AuditAction.login,
+          resource:  'auth',
+          ipAddress: ip,
+          metadata:  { email, failed: true, reason: 'invalid_credentials', attempt: count + 1 },
+        },
+      }).catch(() => null);
+    } else {
+      await this.prisma.auditLog.create({
+        data: {
+          action:    AuditAction.login,
+          resource:  'auth',
+          ipAddress: ip,
+          metadata:  { failed: true, reason: 'invalid_credentials', email },
+        },
+      }).catch(() => null);
+    }
+
+    throw new UnauthorizedException('Email ou senha incorretos');
+  }
+
+  private isLocked(user: any): boolean {
+    if (!user.failedLoginCount || user.failedLoginCount < MAX_FAILED_ATTEMPTS) return false;
+    if (!user.failedLoginResetAt) return false;
+    return new Date() < new Date(user.failedLoginResetAt);
+  }
+
+  private async resetFailedAttempts(userId: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        failedLoginCount:   0,
+        failedLoginResetAt: null,
+        lastFailedLoginAt:  null,
+      } as any,
+    }).catch(() => null);
+  }
+
+  // ─── Register — Etapa 1 ──────────────────────────────────────────────────────
+  // Valida convite + email disponível → envia código → retorna pendingToken
+
+  async register(dto: RegisterDto, ip: string) {
+    // Valida invite code
+    const code   = dto.inviteCode.toUpperCase();
+    const invite = await this.prisma.inviteCode.findUnique({ where: { code } }) as any;
+
+    if (!invite)                       throw new BadRequestException('Código de convite inválido');
+    if (invite.usedAt)                 throw new BadRequestException('Código de convite já utilizado');
+    if (invite.revokedAt)              throw new BadRequestException('Código de convite revogado');
+    if (invite.expiresAt < new Date()) throw new BadRequestException('Código de convite expirado');
+
+    // Verifica se email já existe
+    const exists = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (exists) throw new ConflictException('Email já cadastrado');
+
+    // Gera código de 6 dígitos
+    const verificationCode = String(Math.floor(100000 + Math.random() * 900000));
+
+    // Hash da senha e do código (não salva nada no banco ainda)
+    const saltRounds = Number(this.config.get('BCRYPT_SALT_ROUNDS', 12));
+    const [passwordHash, codeHash] = await Promise.all([
+      hashPassword(dto.password, saltRounds),
+      hashPassword(verificationCode, 10),
+    ]);
+
+    // Assina pendingToken com todos os dados necessários para a etapa 2
+    const pendingToken = this.jwt.sign(
+      {
+        sub:          'pending_registration',
+        email:        dto.email,
+        name:         dto.name.trim(),
+        passwordHash,
+        inviteCode:   code,
+        code:         codeHash,
+      } satisfies Omit<PendingRegistrationPayload, 'iat' | 'exp'>,
+      {
+        secret:    this.config.getOrThrow('JWT_SECRET'),
+        expiresIn: PENDING_REG_TTL,
+      },
+    );
+
+    // Envia email com o código (não bloqueia a resposta)
+    this.mail.sendVerificationCode(dto.email, dto.name.trim(), verificationCode)
+      .catch(err => this.logger.error(`Falha ao enviar código de verificação: ${err.message}`));
+
+    this.logger.log(`Código de verificação enviado para ${dto.email} (IP: ${ip})`);
+
+    return {
+      message:      'Código de verificação enviado para o seu email. Válido por 10 minutos.',
+      pendingToken,
+    };
+  }
+
+  // ─── Register — Etapa 2 ──────────────────────────────────────────────────────
+  // Valida pendingToken + código → cria usuário
+
+  async verifyRegister(dto: VerifyRegisterDto, ip: string) {
+    // Verifica e decodifica o pendingToken
+    let payload: PendingRegistrationPayload;
+    try {
+      payload = this.jwt.verify(dto.pendingToken, {
+        secret: this.config.getOrThrow('JWT_SECRET'),
+      }) as PendingRegistrationPayload;
+    } catch {
+      throw new BadRequestException('Token expirado ou inválido. Refaça o cadastro.');
+    }
+
+    if (payload.sub !== 'pending_registration') {
+      throw new BadRequestException('Token inválido.');
+    }
+
+    // Valida código de verificação (timing-safe via bcrypt)
+    const codeValid = await comparePassword(dto.code, payload.code);
+    if (!codeValid) {
+      await this.prisma.auditLog.create({
+        data: {
+          action:    AuditAction.register,
+          resource:  'auth',
+          ipAddress: ip,
+          metadata:  { failed: true, reason: 'invalid_verification_code', email: payload.email },
+        },
+      }).catch(() => null);
+      throw new BadRequestException('Código de verificação incorreto.');
+    }
+
+    // Re-verifica se email ainda está disponível (pode ter sido cadastrado durante os 10min)
+    const exists = await this.prisma.user.findUnique({ where: { email: payload.email } });
+    if (exists) throw new ConflictException('Email já cadastrado');
+
+    // Re-valida o invite code (pode ter sido usado por outro durante os 10min)
+    const invite = await this.prisma.inviteCode.findUnique({ where: { code: payload.inviteCode } }) as any;
+    if (!invite || invite.usedAt || invite.revokedAt || invite.expiresAt < new Date()) {
+      throw new BadRequestException('Código de convite não está mais disponível. Solicite um novo.');
+    }
+
+    // Monta initials e avatar
+    const nameParts      = payload.name.split(/\s+/);
+    const initials       = nameParts.length >= 2
+      ? (nameParts[0][0] + nameParts[nameParts.length - 1][0]).toUpperCase()
+      : payload.name.slice(0, 2).toUpperCase();
+    const gradients      = [
+      'linear-gradient(135deg,#0071e3,#5856d6)',
+      'linear-gradient(135deg,#28cd41,#0071e3)',
+      'linear-gradient(135deg,#af52de,#5856d6)',
+      'linear-gradient(135deg,#ff9500,#ff3b30)',
+      'linear-gradient(135deg,#32ade6,#28cd41)',
+    ];
+    const avatarGradient = gradients[Math.floor(Math.random() * gradients.length)];
+
+    // Cria o usuário
+    const user = await this.prisma.user.create({
+      data: {
+        email:         payload.email,
+        passwordHash:  payload.passwordHash,
+        name:          payload.name,
+        initials,
+        avatarGradient,
+        roleName:      'pending',
+        accountStatus: 'active',
+        emailVerified: true,              // email já confirmado neste fluxo
+      },
+    });
+
+    // Marca invite como usado
+    await this.prisma.inviteCode.update({
+      where: { code: invite.code },
+      data:  { usedAt: new Date(), usedById: user.id },
+    });
+
+    await this.prisma.auditLog.create({
+      data: { userId: user.id, action: AuditAction.register, resource: 'auth', ipAddress: ip },
+    });
+
+    // Envia boas-vindas
+    this.mail.sendWelcome(user.email, user.name)
+      .catch(err => this.logger.error(`Falha ao enviar boas-vindas: ${err.message}`));
+
+    return { message: 'Conta criada com sucesso! Aguarde atribuição de cargo pelo administrador.' };
+  }
+
+  // ─── Login ──────────────────────────────────────────────────────────────────
+
+  async login(dto: LoginDto, ip: string, userAgent = 'unknown') {
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+
+    const passwordValid = user
+      ? await comparePassword(dto.password, user.passwordHash)
+      : await this.dummyHash();
+
+    if (!user || !passwordValid) {
+      return this.handleFailedLogin(dto.email, ip);
+    }
+
+    if (user.accountStatus === 'deleted')    return this.handleFailedLogin(dto.email, ip);
+    if (user.accountStatus === 'suspended')  throw new ForbiddenException('Conta suspensa. Entre em contato com o administrador.');
+
+    if (this.isLocked(user)) {
+      throw new ForbiddenException(
+        `Conta bloqueada por excesso de tentativas. Tente novamente em ${LOCKOUT_MINUTES} minutos.`,
+      );
+    }
+
+    await this.resetFailedAttempts(user.id);
+
+    if (user.twoFactorEnabled) {
+      return {
+        requires2FA: true,
+        tempToken: this.jwt.sign(
+          { sub: user.id, step: '2fa' },
+          { secret: this.config.getOrThrow('JWT_SECRET'), expiresIn: TEMP_2FA_TOKEN_TTL, jwtid: uuidv4() },
+        ),
+      };
+    }
+
+    this.sendLoginAlertIfNeeded(user, ip, userAgent);
+    return this.issueTokens(user, ip);
+  }
+
+  private sendLoginAlertIfNeeded(user: any, ip: string, userAgent: string): void {
+    const lastIp = (user as any).lastLoginIp;
+    if (!lastIp || lastIp !== ip) {
+      this.mail.sendLoginAlert(user.email, user.name, ip, userAgent)
+        .catch(err => this.logger.warn(`Falha ao enviar alerta de login: ${err.message}`));
+    }
+  }
+
+  // ─── Verify 2FA ─────────────────────────────────────────────────────────────
+
+  async verify2FA(dto: Verify2FADto, userId: string, ip: string, userAgent = 'unknown') {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.twoFactorSecret) throw new BadRequestException('2FA não configurado');
+
+    const valid = speakeasy.totp.verify({
+      secret:   user.twoFactorSecret,
+      encoding: 'base32',
+      token:    dto.token,
+      window:   Number(this.config.get('TOTP_WINDOW', 1)),
+    });
+
+    if (!valid) {
+      await this.prisma.auditLog.create({
+        data: { userId, action: AuditAction.login, resource: 'auth', ipAddress: ip, metadata: { failed: true, reason: '2fa_invalid' } },
+      }).catch(() => null);
+      throw new UnauthorizedException('Código 2FA inválido');
+    }
+
+    this.sendLoginAlertIfNeeded(user, ip, userAgent);
+    return this.issueTokens(user, ip);
+  }
+
+  // ─── Issue tokens ────────────────────────────────────────────────────────────
+
+  private async issueTokens(user: any, ip: string) {
+    const jti     = uuidv4();
+    const access  = this.signAccess(user.id, user.email, user.roleName);
+    const refresh = this.signRefresh(user.id, jti);
+
+    const refreshExp = new Date();
+    refreshExp.setDate(refreshExp.getDate() + REFRESH_TOKEN_DAYS);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        refreshToken:    await hashPassword(refresh, 10),
+        refreshTokenExp: refreshExp,
+        lastLoginAt:     new Date(),
+        lastLoginIp:     ip,
+        status:          'online',
+      },
+    });
+
+    await this.prisma.auditLog.create({
+      data: { userId: user.id, action: AuditAction.login, resource: 'auth', ipAddress: ip },
+    });
+
+    return {
+      accessToken:  access,
+      refreshToken: refresh,
+      user: {
+        id:             user.id,
+        name:           user.name,
+        email:          user.email,
+        initials:       user.initials,
+        dept:           user.dept,
+        roleName:       user.roleName,
+        avatarGradient: user.avatarGradient,
+      },
+    };
+  }
+
+  // ─── Refresh ─────────────────────────────────────────────────────────────────
+
+  async refreshToken(token: string) {
+    let payload: any;
+    try {
+      payload = this.jwt.verify(token, {
+        secret:   this.config.getOrThrow('JWT_REFRESH_SECRET'),
+        issuer:   this.config.get('APP_NAME', 'Inserth'),
+        audience: 'inserth-client',
+      });
+    } catch {
+      throw new UnauthorizedException('Sessão inválida ou expirada');
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user?.refreshToken) throw new UnauthorizedException('Sessão inválida');
+
+    const valid = await comparePassword(token, user.refreshToken);
+    if (!valid) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data:  { refreshToken: null, refreshTokenExp: null },
+      });
+      this.logger.warn(`Possível roubo de refresh token — userId=${user.id}`);
+      throw new UnauthorizedException('Sessão inválida. Faça login novamente.');
+    }
+
+    if (user.refreshTokenExp && new Date() > user.refreshTokenExp) {
+      throw new UnauthorizedException('Sessão expirada. Faça login novamente.');
+    }
+
+    const access = this.signAccess(user.id, user.email, user.roleName as string);
+    return { accessToken: access };
+  }
+
+  // ─── Logout ──────────────────────────────────────────────────────────────────
+
+  async logout(userId: string, ip: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data:  { refreshToken: null, refreshTokenExp: null, status: 'offline' },
+    });
+    await this.prisma.auditLog.create({
+      data: { userId, action: AuditAction.logout, resource: 'auth', ipAddress: ip },
+    });
+    return { message: 'Logout realizado com sucesso' };
+  }
+
+  // ─── Change password ─────────────────────────────────────────────────────────
+
+  async changePassword(userId: string, dto: ChangePasswordDto, ip: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+
+    const valid = await comparePassword(dto.currentPassword, user.passwordHash);
+    if (!valid) throw new BadRequestException('Senha atual incorreta');
+
+    const saltRounds = Number(this.config.get('BCRYPT_SALT_ROUNDS', 12));
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        passwordHash:    await hashPassword(dto.newPassword, saltRounds),
+        refreshToken:    null,
+        refreshTokenExp: null,
+      },
+    });
+
+    await this.prisma.auditLog.create({
+      data: { userId, action: AuditAction.password_change, resource: 'auth', ipAddress: ip },
+    });
+
+    this.mail.sendPasswordChanged(user.email, user.name, ip)
+      .catch(err => this.logger.warn(`Falha ao enviar email de alteração de senha: ${err.message}`));
+
+    return { message: 'Senha alterada com sucesso. Faça login novamente.' };
+  }
+
+  // ─── Forgot password ─────────────────────────────────────────────────────────
+
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const genericResponse = { message: 'Se o email existir, você receberá as instruções.' };
+
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (!user) return genericResponse;
+
+    const token  = uuidv4();
+    const expiry = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data:  { passwordResetToken: token, passwordResetExp: expiry },
+    });
+
+    await this.prisma.auditLog.create({
+      data: { userId: user.id, action: AuditAction.password_change, resource: 'auth', metadata: { phase: 'request' } },
+    });
+
+    const frontendUrl = this.config.get('FRONTEND_URL', 'http://localhost:5173');
+    const resetUrl    = `${frontendUrl}/reset-password?token=${token}`;
+
+    this.mail.sendPasswordReset(user.email, user.name, resetUrl)
+      .catch(err => this.logger.error(`Falha ao enviar email de reset: ${err.message}`));
+
+    return genericResponse;
+  }
+
+  // ─── Reset password ───────────────────────────────────────────────────────────
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        passwordResetToken: dto.token,
+        passwordResetExp:   { gt: new Date() },
+      },
+    });
+    if (!user) throw new BadRequestException('Token inválido ou expirado');
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash:       await hashPassword(dto.newPassword, 12),
+        passwordResetToken: null,
+        passwordResetExp:   null,
+        refreshToken:       null,
+        refreshTokenExp:    null,
+      },
+    });
+
+    await this.prisma.auditLog.create({
+      data: { userId: user.id, action: AuditAction.password_change, resource: 'auth', metadata: { phase: 'reset' } },
+    });
+
+    this.mail.sendPasswordChanged(user.email, user.name, 'reset-via-email')
+      .catch(err => this.logger.warn(`Falha ao enviar email pós-reset: ${err.message}`));
+
+    return { message: 'Senha redefinida com sucesso. Faça login.' };
+  }
+
+  // ─── 2FA Setup ────────────────────────────────────────────────────────────────
+
+  async setup2FA(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+    if (user.twoFactorEnabled) throw new BadRequestException('2FA já está ativo');
+
+    const issuer = this.config.get<string>('TOTP_ISSUER', 'Inserth');
+    const secret = speakeasy.generateSecret({
+      name:   `${issuer}:${user.email}`,
+      issuer,
+      length: 32,
+    });
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data:  { twoFactorSecret: secret.base32, twoFactorEnabled: false },
+    });
+
+    const qrCode = await QRCode.toDataURL(secret.otpauth_url!);
+    return { secret: secret.base32, qrCode };
+  }
+
+  // ─── 2FA Enable ──────────────────────────────────────────────────────────────
+
+  async enable2FA(userId: string, dto: Verify2FADto, ip: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.twoFactorSecret) throw new BadRequestException('Inicie o setup do 2FA primeiro');
+    if (user.twoFactorEnabled)  throw new BadRequestException('2FA já está ativo');
+
+    const valid = speakeasy.totp.verify({
+      secret: user.twoFactorSecret, encoding: 'base32', token: dto.token, window: 1,
+    });
+    if (!valid) throw new BadRequestException('Código inválido');
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data:  { twoFactorEnabled: true },
+    });
+
+    await this.prisma.auditLog.create({
+      data: { userId, action: AuditAction.totp_enable, resource: 'auth', ipAddress: ip },
+    });
+
+    this.mail.send2FAEnabled(user.email, user.name, ip)
+      .catch(err => this.logger.warn(`Falha ao enviar email 2FA enable: ${err.message}`));
+
+    return { message: '2FA ativado com sucesso' };
+  }
+
+  // ─── 2FA Disable ─────────────────────────────────────────────────────────────
+
+  async disable2FA(userId: string, dto: Verify2FADto, ip: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.twoFactorEnabled) throw new BadRequestException('2FA não está ativo');
+
+    const valid = speakeasy.totp.verify({
+      secret: user.twoFactorSecret!, encoding: 'base32', token: dto.token, window: 1,
+    });
+    if (!valid) throw new UnauthorizedException('Código 2FA inválido');
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data:  { twoFactorEnabled: false, twoFactorSecret: null },
+    });
+
+    await this.prisma.auditLog.create({
+      data: { userId, action: AuditAction.totp_disable, resource: 'auth', ipAddress: ip },
+    });
+
+    this.mail.send2FADisabled(user.email, user.name, ip)
+      .catch(err => this.logger.warn(`Falha ao enviar email 2FA disable: ${err.message}`));
+
+    return { message: '2FA desativado' };
+  }
+
+  // ─── Me ──────────────────────────────────────────────────────────────────────
+
+  async me(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true, email: true, name: true, initials: true,
+        dept: true, roleName: true, status: true, avatarGradient: true,
+        twoFactorEnabled: true, emailVerified: true,
+        lastLoginAt: true, createdAt: true,
+      },
+    });
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+    return user;
+  }
+
+  // ─── Timing-safe dummy ───────────────────────────────────────────────────────
+
+  private async dummyHash(): Promise<boolean> {
+    await comparePassword('dummy_plaintext', '$2b$12$dummyhashfortimingprotection000000000000000000');
+    return false;
+  }
+}

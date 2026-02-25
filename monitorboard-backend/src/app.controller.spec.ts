@@ -10,13 +10,14 @@ describe('AppController', () => {
       controllers: [AppController],
       providers: [AppService],
     }).compile();
-
     appController = app.get<AppController>(AppController);
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('should return health check object', () => {
+      const health = appController.getHealth();
+      expect(health.status).toBe('ok');
+      expect(health.app).toBe('Inserth API');
     });
   });
 });

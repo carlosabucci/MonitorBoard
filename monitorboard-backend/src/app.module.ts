@@ -1,9 +1,63 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { envValidation } from './config/env';
+import { PrismaModule } from './config/prisma.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { InviteModule } from './modules/invite/invite.module';
+import { UsersModule } from './modules/users/users.module';
+import { RolesModule } from './modules/roles/roles.module';
+import { TeamModule } from './modules/team/team.module';
+import { ProjectsModule } from './modules/projects/projects.module';
+import { TasksModule } from './modules/tasks/tasks.module';
+import { MessagesModule } from './modules/messages/messages.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { OkrModule } from './modules/okr/okr.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { AnnouncementsModule } from './modules/announcements/announcements.module';
+import { ActivityModule } from './modules/activity/activity.module';
+import { StatsModule } from './modules/stats/stats.module';
+import { HrModule } from './modules/hr/hr.module';
+import { FinanceModule } from './modules/finance/finance.module';
+import { AuditModule } from './modules/audit/audit.module';
 
 @Module({
-  imports: [],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: envValidation,
+      envFilePath: ['.env'],
+    }),
+    ThrottlerModule.forRoot([
+      {
+        name: 'global',
+        ttl: parseInt(process.env.THROTTLE_TTL || '60000'),
+        limit: parseInt(process.env.THROTTLE_LIMIT || '100'),
+      },
+    ]),
+    ScheduleModule.forRoot(),
+    PrismaModule,
+    AuthModule,
+    InviteModule,
+    UsersModule,
+    RolesModule,
+    TeamModule,
+    ProjectsModule,
+    TasksModule,
+    MessagesModule,
+    NotificationsModule,
+    OkrModule,
+    ReportsModule,
+    AnnouncementsModule,
+    ActivityModule,
+    StatsModule,
+    HrModule,
+    FinanceModule,
+    AuditModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
