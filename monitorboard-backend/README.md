@@ -1,98 +1,222 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Inserth API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend da plataforma Inserth — NestJS + PostgreSQL + Prisma + JWT + RBAC
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## 🚀 Stack
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| Camada     | Tecnologia              |
+|------------|------------------------|
+| Framework  | NestJS v10             |
+| Linguagem  | TypeScript 5           |
+| ORM        | Prisma 5               |
+| Banco      | PostgreSQL 16          |
+| Cache      | Redis 7                |
+| Auth       | JWT (Access + Refresh) |
+| 2FA        | TOTP (speakeasy)       |
+| Validação  | Zod + class-validator  |
+| Docs       | Swagger / OpenAPI      |
 
-## Project setup
+---
 
-```bash
-$ npm install
-```
+## ⚡ Setup rápido
 
-## Compile and run the project
+### Pré-requisitos
+- Node.js 20+
+- Docker e Docker Compose
+
+### 1. Clone e instale dependências
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm install
 ```
 
-## Run tests
+### 2. Configurar variáveis de ambiente
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+cp .env.example .env
+# edite .env com suas configurações
 ```
 
-## Deployment
+**Variáveis obrigatórias:**
+```
+JWT_SECRET=<string aleatória com 64+ chars>
+JWT_REFRESH_SECRET=<outra string aleatória com 64+ chars>
+DATABASE_URL=postgresql://inserth:password@localhost:5432/inserth_db
+```
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Gerar secrets seguros:
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('base64'))"
+```
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### 3. Subir banco e Redis
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+docker-compose up postgres redis -d
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### 4. Gerar cliente Prisma + migrations + seed
 
-## Resources
+```bash
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:seed
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+### 5. Iniciar em desenvolvimento
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```bash
+npm run start:dev
+```
 
-## Support
+### 6. Acessar
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+- **API:** http://localhost:3000/api/v1
+- **Swagger:** http://localhost:3000/api/docs
+- **Health:** http://localhost:3000/api
 
-## Stay in touch
+---
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## 📡 Endpoints
 
-## License
+### Auth `POST /api/v1/auth/...`
+| Método | Rota                | Descrição                    | Auth |
+|--------|---------------------|------------------------------|------|
+| POST   | /register           | Criar conta                  | ❌   |
+| POST   | /login              | Login                        | ❌   |
+| POST   | /refresh            | Renovar access token         | ❌   |
+| POST   | /logout             | Encerrar sessão              | ✅   |
+| GET    | /me                 | Dados do usuário atual       | ✅   |
+| PATCH  | /change-password    | Alterar senha                | ✅   |
+| POST   | /forgot-password    | Solicitar reset de senha     | ❌   |
+| POST   | /reset-password     | Redefinir senha com token    | ❌   |
+| POST   | /2fa/setup          | Configurar 2FA               | ✅   |
+| POST   | /2fa/enable         | Ativar 2FA                   | ✅   |
+| POST   | /2fa/disable        | Desativar 2FA                | ✅   |
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+### Users `GET /api/v1/users/...`
+| Método | Rota             | Permissão       |
+|--------|------------------|-----------------|
+| GET    | /               | any             |
+| GET    | /pending        | manage:roles    |
+| GET    | /:id            | any             |
+| PATCH  | /:id            | any (próprio)   |
+| PATCH  | /:id/role       | manage:roles    |
+| PATCH  | /:id/suspend    | manage:users    |
+| DELETE | /:id            | delete:any      |
+
+### Módulos disponíveis
+- `/team` — Equipe + status
+- `/tasks` — Tarefas (CRUD + filtros)
+- `/projects` — Projetos
+- `/messages` — Inbox
+- `/notifications` — Notificações
+- `/okr` — OKRs & Metas
+- `/reports` — Relatórios
+- `/announcements` — Comunicados
+- `/activity` — Feed de atividades
+- `/stats` — Dashboard stats
+- `/roles` — Cargos e permissões
+
+### Módulos restritos
+| Rota        | Permissão necessária    |
+|-------------|------------------------|
+| /finance    | view:finance_reports   |
+| /hr/*       | view:hr_notes          |
+| /audit      | view:audit_logs        |
+
+---
+
+## 🔒 RBAC — Cargos e Permissões
+
+| Cargo           | Permissões principais                              |
+|-----------------|---------------------------------------------------|
+| owner           | Tudo (*wildcard*)                                 |
+| admin           | Todas exceto wildcard                             |
+| manager         | Projetos, time, comunicados                       |
+| tech_lead       | Deploy, PR, projetos                              |
+| hr              | Notas RH, usuários, org chart                     |
+| finance         | Folha, relatórios financeiros                     |
+| legal           | Notas RH, auditoria                               |
+| senior_dev      | Aprovar PR + deploy                               |
+| devops          | Deploy + integrações                              |
+| pending         | Nenhuma — aguarda atribuição                      |
+
+---
+
+## 🛡️ Segurança implementada
+
+- ✅ Helmet (headers HTTP seguros)
+- ✅ Rate limiting por IP (global + auth stricter)
+- ✅ JWT Access (15min) + Refresh (7 dias)
+- ✅ Refresh tokens hasheados no banco
+- ✅ bcrypt com salt rounds configurável (default: 12)
+- ✅ Validação de força de senha
+- ✅ 2FA via TOTP (Google Authenticator)
+- ✅ RBAC com guards e decorators
+- ✅ Soft delete (usuários nunca apagados fisicamente)
+- ✅ Audit log de todas as ações sensíveis
+- ✅ Zod schemas para validação de input
+- ✅ CORS configurado por allowlist
+- ✅ Variáveis de ambiente validadas no boot
+- ✅ Stack trace nunca exposto em produção
+- ✅ Usuários pending bloqueados pelo guard
+
+---
+
+## 🧪 Testes
+
+```bash
+# Unit tests
+npm test
+
+# Coverage
+npm run test:cov
+
+# RBAC unit test
+npx jest tests/rbac.spec.ts
+```
+
+---
+
+## 📦 Docker completo
+
+```bash
+# Sobe tudo (API + Postgres + Redis)
+docker-compose up --build
+
+# Só o banco e redis
+docker-compose up postgres redis -d
+```
+
+---
+
+## 🔗 Conectar ao frontend
+
+No `api.ts` do frontend, substitua as funções mock por chamadas reais:
+
+```typescript
+const API = 'http://localhost:3000/api/v1';
+const token = localStorage.getItem('access_token');
+
+export async function fetchStats(): Promise<Stats> {
+  const res = await fetch(`${API}/stats`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const { data } = await res.json();
+  return data;
+}
+```
+
+---
+
+## 📝 Credenciais de seed
+
+| Email                  | Senha          | Cargo          |
+|------------------------|----------------|----------------|
+| rafael@inserth.com     | troque-esta-senha   | Admin          |
+| ana@inserth.com        | troque-esta-senha   | Senior Designer|
+| pedro@inserth.com      | troque-esta-senha   | Senior Dev     |
+| mariana@inserth.com    | troque-esta-senha   | Senior PM      |

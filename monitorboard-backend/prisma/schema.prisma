@@ -1,0 +1,456 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ────────────────────────────────────────────────────────────────────
+
+enum RoleName {
+  owner
+  admin
+  manager
+  tech_lead
+  team_lead
+  hr
+  recruiter
+  finance
+  legal
+  data_analyst
+  senior_dev
+  junior_dev
+  devops
+  qa_engineer
+  senior_designer
+  junior_designer
+  senior_pm
+  junior_pm
+  employee
+  intern
+  pending
+}
+
+enum UserStatus {
+  online
+  away
+  offline
+}
+
+enum AccountStatus {
+  active
+  suspended
+  pending
+  deleted
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  review
+  done
+  cancelled
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+  urgent
+}
+
+enum ProjectStatus {
+  planning
+  active
+  on_hold
+  completed
+  cancelled
+}
+
+enum NotificationType {
+  message
+  task
+  project
+  system
+  mention
+  approval
+  alert
+}
+
+enum AuditAction {
+  login
+  logout
+  register
+  password_change
+  role_change
+  user_create
+  user_update
+  user_delete
+  user_suspend
+  task_create
+  task_update
+  task_delete
+  project_create
+  project_update
+  project_delete
+  announcement_create
+  okr_create
+  okr_update
+  finance_view
+  hr_view
+  audit_view
+  settings_update
+  totp_enable
+  totp_disable
+  api_key_create
+  api_key_revoke
+  invite_create
+  invite_revoke
+}
+
+enum TransactionType {
+  revenue
+  expense
+  transfer
+}
+
+enum HiringStage {
+  screening
+  technical
+  interview
+  offer
+  hired
+  rejected
+}
+
+// ─── MODELS ───────────────────────────────────────────────────────────────────
+
+model AppSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([key])
+}
+
+model User {
+  id             String        @id @default(uuid())
+  email          String        @unique
+  passwordHash   String
+  name           String
+  initials       String
+  dept           String        @default("")
+  avatarGradient String        @default("linear-gradient(135deg,#0071e3,#5856d6)")
+  roleName       RoleName      @default(pending)
+  status         UserStatus    @default(offline)
+  accountStatus  AccountStatus @default(active)
+
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean @default(false)
+
+  refreshToken       String?
+  refreshTokenExp    DateTime?
+  passwordResetToken String?
+  passwordResetExp   DateTime?
+  emailVerifyToken   String?
+  emailVerified      Boolean @default(false)
+
+  lastLoginAt DateTime?
+  lastLoginIp String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  assignedTasks    Task[]             @relation("TaskAssignee")
+  createdTasks     Task[]             @relation("TaskCreator")
+  sentMessages     Message[]          @relation("MessageSender")
+  receivedMessages MessageRecipient[]
+  notifications    Notification[]
+  activities       Activity[]
+  auditLogs        AuditLog[]
+  kudosGiven       Kudos[]            @relation("KudosGiver")
+  kudosReceived    Kudos[]            @relation("KudosReceiver")
+  projects         ProjectMember[]
+  hrNotes          HrNote[]           @relation("HrNoteSubject")
+  hrNotesCreated   HrNote[]           @relation("HrNoteAuthor")
+
+  inviteCodesCreated InviteCode[] @relation("InviteCreatedBy")
+  inviteCodesUsed    InviteCode[] @relation("InviteUsedBy")
+  inviteCodesRevoked InviteCode[] @relation("InviteRevokedBy")
+
+  @@index([email])
+  @@index([roleName])
+  @@index([accountStatus])
+}
+
+model InviteCode {
+  code      String    @id @db.VarChar(9)
+  expiresAt DateTime
+  usedAt    DateTime?
+  revokedAt DateTime?
+  note      String?   @db.VarChar(200)
+  createdAt DateTime  @default(now())
+
+  createdById String
+  createdBy   User   @relation("InviteCreatedBy", fields: [createdById], references: [id])
+
+  usedById String?
+  usedBy   User?   @relation("InviteUsedBy", fields: [usedById], references: [id])
+
+  revokedById String?
+  revokedBy   User?   @relation("InviteRevokedBy", fields: [revokedById], references: [id])
+
+  @@index([usedAt])
+  @@index([revokedAt])
+  @@index([expiresAt])
+}
+
+model Task {
+  id          String       @id @default(uuid())
+  title       String
+  description String?
+  tag         String       @default("Geral")
+  tagClass    String       @default("tag-default")
+  status      TaskStatus   @default(todo)
+  priority    TaskPriority @default(medium)
+  dueDate     DateTime?
+  completedAt DateTime?
+
+  assigneeId String?
+  assignee   User?   @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  creatorId  String
+  creator    User    @relation("TaskCreator", fields: [creatorId], references: [id])
+
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id])
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([assigneeId])
+  @@index([status])
+  @@index([priority])
+}
+
+model Project {
+  id          String        @id @default(uuid())
+  name        String
+  description String?
+  progress    Int           @default(0)
+  color       String        @default("var(--blue)")
+  status      ProjectStatus @default(active)
+  statusLabel String        @default("Em andamento")
+  deadline    DateTime?
+  startDate   DateTime      @default(now())
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  tasks   Task[]
+  members ProjectMember[]
+  okrs    OKR[]
+}
+
+model ProjectMember {
+  id        String @id @default(uuid())
+  projectId String
+  userId    String
+  role      String @default("member")
+
+  project  Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt DateTime @default(now())
+
+  @@unique([projectId, userId])
+}
+
+model Message {
+  id        String    @id @default(uuid())
+  body      String
+  readAt    DateTime?
+  senderId  String
+  sender    User      @relation("MessageSender", fields: [senderId], references: [id])
+
+  recipients MessageRecipient[]
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  @@index([senderId])
+}
+
+model MessageRecipient {
+  id        String    @id @default(uuid())
+  messageId String
+  userId    String
+  readAt    DateTime?
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  title     String
+  body      String
+  type      NotificationType @default(system)
+  isNew     Boolean          @default(true)
+  icon      String           @default("bell")
+  iconBg    String           @default("var(--blue-tint)")
+  iconColor String           @default("var(--blue)")
+  readAt    DateTime?
+  link      String?
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isNew])
+}
+
+model Activity {
+  id         String  @id @default(uuid())
+  userId     String?
+  text       String
+  boldParts  String[] @default([])
+  dotColor   String   @default("var(--blue)")
+  entityId   String?
+  entityType String?
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model OKR {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  progress    Int      @default(0)
+  colorClass  String   @default("okr-blue")
+  quarter     String   @default("Q1")
+  year        Int      @default(2025)
+  projectId   String?
+  project     Project? @relation(fields: [projectId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Announcement {
+  id       String  @id @default(uuid())
+  title    String
+  body     String
+  tag      String  @default("Update")
+  tagBg    String  @default("var(--blue-tint)")
+  tagColor String  @default("var(--blue)")
+  pinned   Boolean @default(false)
+
+  authorId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String      @id @default(uuid())
+  userId     String?
+  user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     AuditAction
+  resource   String?
+  resourceId String?
+  oldValue   Json?
+  newValue   Json?
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json?
+  createdAt  DateTime    @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model FinanceTransaction {
+  id          String          @id @default(uuid())
+  description String
+  amount      Decimal         @db.Decimal(15, 2)
+  type        TransactionType
+  category    String
+  tag         String          @default("Geral")
+  tagColor    String          @default("var(--blue)")
+  date        DateTime        @default(now())
+  createdById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([type])
+  @@index([date])
+}
+
+model HrNote {
+  id        String  @id @default(uuid())
+  subjectId String
+  authorId  String
+  title     String
+  body      String
+  private   Boolean @default(true)
+
+  subject   User     @relation("HrNoteSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+  author    User     @relation("HrNoteAuthor", fields: [authorId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([subjectId])
+}
+
+model HiringRole {
+  id           String      @id @default(uuid())
+  title        String
+  dept         String
+  stage        HiringStage @default(screening)
+  candidates   Int         @default(0)
+  deadline     DateTime?
+  urgency      String      @default("Normal")
+  urgencyColor String      @default("var(--blue)")
+  open         Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model PulseSurvey {
+  id            String   @id @default(uuid())
+  week          Int
+  year          Int
+  satisfaction  Int      @default(0)
+  workload      Int      @default(0)
+  recognition   Int      @default(0)
+  alignment     Int      @default(0)
+  responseCount Int      @default(0)
+  totalExpected Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  @@unique([week, year])
+}
+
+model Kudos {
+  id        String   @id @default(uuid())
+  giverId   String
+  toId      String
+  message   String
+  giver     User     @relation("KudosGiver", fields: [giverId], references: [id])
+  receiver  User     @relation("KudosReceiver", fields: [toId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([toId])
+}
