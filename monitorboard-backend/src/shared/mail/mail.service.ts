@@ -472,7 +472,7 @@ ${this.footer(appName, year)}
       this.logger.log('Conexão SMTP verificada com sucesso');
       return true;
     } catch (err: any) {
-      this.logger.error(`Falha na verificação SMTP: ${err.message}`);
+      this.logger.error(`ERRO SMTP: ${err.code} | ${err.message}`);
       return false;
     }
   }
