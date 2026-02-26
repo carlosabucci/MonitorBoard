@@ -230,8 +230,14 @@ export class AuthService {
     if (exists) throw new ConflictException('Email já cadastrado');
 
     // Re-valida o invite code (pode ter sido usado por outro durante os 10min)
-    const invite = await this.prisma.inviteCode.findUnique({ where: { code: payload.inviteCode } }) as any;
-    if (!invite || invite.usedAt || invite.revokedAt || invite.expiresAt < new Date()) {
+    const masterCode2 = this.config.get<string>('COMPANY_INVITE_CODE')?.trim().toUpperCase();
+    const isMaster2   = !!masterCode2 && payload.inviteCode.toUpperCase() === masterCode2;
+
+    const invite = isMaster2
+      ? null
+      : await this.prisma.inviteCode.findUnique({ where: { code: payload.inviteCode } }) as any;
+
+    if (!isMaster2 && (!invite || invite.usedAt || invite.revokedAt || invite.expiresAt < new Date())) {
       throw new BadRequestException('Código de convite não está mais disponível. Solicite um novo.');
     }
 
@@ -263,11 +269,13 @@ export class AuthService {
       },
     });
 
-    // Marca invite como usado
-    await this.prisma.inviteCode.update({
-      where: { code: invite.code },
-      data:  { usedAt: new Date(), usedById: user.id },
-    });
+    // Marca invite como usado (apenas se não for o código master do .env)
+    if (!isMaster2 && invite) {
+      await this.prisma.inviteCode.update({
+        where: { code: invite.code },
+        data:  { usedAt: new Date(), usedById: user.id },
+      });
+    }
 
     await this.prisma.auditLog.create({
       data: { userId: user.id, action: AuditAction.register, resource: 'auth', ipAddress: ip },
