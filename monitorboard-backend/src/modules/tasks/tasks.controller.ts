@@ -1,7 +1,10 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller, Get, Post, Patch, Delete,
+  Body, Param, Query, HttpCode, HttpStatus, ParseUUIDPipe,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { TasksService } from './tasks.service';
-import { Auth, CurrentUser, Permissions } from '../../shared/decorators';
+import { Auth, CurrentUser } from '../../shared/decorators';
 
 @ApiTags('Tasks')
 @Controller({ path: 'tasks', version: '1' })
@@ -31,16 +34,19 @@ export class TasksController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Criar tarefa' })
-  create(@Body() body: any, @CurrentUser('id') userId: string) {
+  @ApiOperation({ summary: 'Criar tarefa — suporta assigneeIds[] (múltiplos responsáveis)' })
+  create(
+    @Body() body: Record<string, any>,
+    @CurrentUser('id') userId: string,
+  ) {
     return this.tasksService.create(body, userId);
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Atualizar tarefa' })
+  @ApiOperation({ summary: 'Atualizar tarefa — suporta assigneeIds[] para substituir responsáveis' })
   update(
-    @Param('id') id: string,
-    @Body() body: any,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: Record<string, any>,
     @CurrentUser('id') userId: string,
     @CurrentUser('roleName') roleName: string,
   ) {
@@ -49,9 +55,9 @@ export class TasksController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Remover tarefa' })
+  @ApiOperation({ summary: 'Remover tarefa (soft-delete com fallback para hard-delete)' })
   remove(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('id') userId: string,
     @CurrentUser('roleName') roleName: string,
   ) {

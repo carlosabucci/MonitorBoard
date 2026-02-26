@@ -139,12 +139,17 @@ export class AuthService {
   async register(dto: RegisterDto, ip: string) {
     // Valida invite code
     const code   = dto.inviteCode.toUpperCase();
-    const invite = await this.prisma.inviteCode.findUnique({ where: { code } }) as any;
+    const masterCode = this.config.get<string>('COMPANY_INVITE_CODE');
+    const isMaster   = masterCode && code === masterCode.trim().toUpperCase();
 
-    if (!invite)                       throw new BadRequestException('Código de convite inválido');
-    if (invite.usedAt)                 throw new BadRequestException('Código de convite já utilizado');
-    if (invite.revokedAt)              throw new BadRequestException('Código de convite revogado');
-    if (invite.expiresAt < new Date()) throw new BadRequestException('Código de convite expirado');
+    const invite = isMaster ? null : await this.prisma.inviteCode.findUnique({ where: { code } }) as any;
+
+    if (!isMaster) {
+      if (!invite)                       throw new BadRequestException('Código de convite inválido');
+      if (invite.usedAt)                 throw new BadRequestException('Código de convite já utilizado');
+      if (invite.revokedAt)              throw new BadRequestException('Código de convite revogado');
+      if (invite.expiresAt < new Date()) throw new BadRequestException('Código de convite expirado');
+    }
 
     // Verifica se email já existe
     const exists = await this.prisma.user.findUnique({ where: { email: dto.email } });
