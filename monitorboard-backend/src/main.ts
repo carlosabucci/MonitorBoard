@@ -12,89 +12,131 @@ import { TransformInterceptor } from './shared/interceptors/transform.intercepto
 import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
 import { MailService } from './shared/mail/mail.service';
 
+// ─── Parser de ALLOW_SERVERS ─────────────────────────────────────────────────
+// Lê ALLOW_SERVERS do .env e converte para lista de origens HTTP completas.
+//
+// Formato no .env:
+//   ALLOW_SERVERS=localhost:1573,localhost:5173,meusite.com
+//
+// Regras:
+//   - Sem scheme → recebe http:// em dev  ou  https:// em prod automaticamente
+//   - Com scheme (http:// ou https://) → usado como está, sem alteração
+//   - Espaços e entradas vazias são descartados
+//
+// Exemplos de saída:
+//   dev  → ['http://localhost:1573', 'http://localhost:5173']
+//   prod → ['https://meusite.com']
+function parseAllowedServers(raw: string, isProd: boolean): string[] {
+  const defaultScheme = isProd ? 'https' : 'http';
+
+  return raw
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(entry =>
+      /^https?:\/\//i.test(entry) ? entry : `${defaultScheme}://${entry}`,
+    );
+}
+
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
   const app = await NestFactory.create(AppModule, {
-    logger: ['error', 'warn', 'log'],
+    logger:     ['error', 'warn', 'log'],
     bufferLogs: false,
   });
 
-  const config      = app.get(ConfigService);
-  const port        = config.get<number>('PORT', 3000);
-  const frontendUrl = config.get<string>('FRONTEND_URL', 'http://localhost:5173');
-  const isDev       = config.get<string>('NODE_ENV') !== 'production';
+  const config = app.get(ConfigService);
+  const port   = config.get<number>('PORT', 3000);
+  const isProd = config.get<string>('NODE_ENV') === 'production';
 
-  // ─── Security headers (Helmet) ──────────────────────────────────────────────
+  // ─── Origens CORS ──────────────────────────────────────────────────────────
+  const rawServers   = config.get<string>('ALLOW_SERVERS', '');
+  const envOrigins   = parseAllowedServers(rawServers, isProd);
+
+  // Origens nativas do Tauri em build de produção — sempre aceitas
+  const tauriOrigins = ['tauri://localhost', 'https://tauri.localhost'];
+
+  const allowedOrigins = [...new Set([...envOrigins, ...tauriOrigins])];
+
+  logger.log(`🌐  Origens CORS permitidas: ${allowedOrigins.join(' | ')}`);
+
+  // ─── Helmet (security headers) ────────────────────────────────────────────
   app.use(helmet({
     crossOriginEmbedderPolicy: false,
-    contentSecurityPolicy: isDev ? false : {
-      directives: {
-        defaultSrc:     ["'self'"],
-        scriptSrc:      ["'self'"],
-        styleSrc:       ["'self'", "'unsafe-inline'"],
-        imgSrc:         ["'self'", 'data:'],
-        connectSrc:     ["'self'"],
-        frameSrc:       ["'none'"],
-        objectSrc:      ["'none'"],
-        baseUri:        ["'self'"],
-        formAction:     ["'self'"],
-        upgradeInsecureRequests: !isDev ? [] : undefined,
-      },
-    },
-    hsts: isDev ? false : {
-      maxAge:            31_536_000, // 1 year
-      includeSubDomains: true,
-      preload:           true,
-    },
-    referrerPolicy:         { policy: 'strict-origin-when-cross-origin' },
-    noSniff:                true,
-    xssFilter:              true,
-    hidePoweredBy:          true,
-    frameguard:             { action: 'deny' },
+    contentSecurityPolicy: isProd
+      ? {
+          directives: {
+            defaultSrc:              ["'self'"],
+            scriptSrc:               ["'self'"],
+            styleSrc:                ["'self'", "'unsafe-inline'"],
+            imgSrc:                  ["'self'", 'data:'],
+            connectSrc:              ["'self'"],
+            frameSrc:                ["'none'"],
+            objectSrc:               ["'none'"],
+            baseUri:                 ["'self'"],
+            formAction:              ["'self'"],
+            upgradeInsecureRequests: [],
+          },
+        }
+      : false, // Desativado em dev para não travar Swagger/Postman
+    hsts: isProd
+      ? { maxAge: 31_536_000, includeSubDomains: true, preload: true }
+      : false,
+    referrerPolicy:               { policy: 'strict-origin-when-cross-origin' },
+    noSniff:                      true,
+    xssFilter:                    true,
+    hidePoweredBy:                true,
+    frameguard:                   { action: 'deny' },
     permittedCrossDomainPolicies: { permittedPolicies: 'none' },
   }));
 
   // ─── CORS ──────────────────────────────────────────────────────────────────
-  const allowedOrigins = [frontendUrl, 'http://localhost:3000', 'http://localhost:5173'];
   app.enableCors({
     origin: (origin, cb) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        cb(null, true);
-      } else {
-        logger.warn(`CORS bloqueado: ${origin}`);
-        cb(new Error('CORS: origem não permitida'));
-      }
+      // Sem origin: requisições diretas (curl, Postman, app Tauri nativo)
+      if (!origin) return cb(null, true);
+
+      if (allowedOrigins.includes(origin)) return cb(null, true);
+
+      logger.warn(`CORS bloqueado: ${origin}`);
+      cb(new Error('CORS: origem não permitida'));
     },
     credentials:    true,
     methods:        ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
-    maxAge:         86_400, // 24h preflight cache
+    maxAge:         86_400, // preflight cacheado por 24h
   });
 
-  // ─── Middlewares ────────────────────────────────────────────────────────────
+  // ─── Middlewares ───────────────────────────────────────────────────────────
   app.use(compression());
   app.use(cookieParser());
 
-  // ─── Routing ────────────────────────────────────────────────────────────────
+  // ─── Routing ───────────────────────────────────────────────────────────────
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 
-  // ─── Validation ─────────────────────────────────────────────────────────────
+  // ─── Validation ────────────────────────────────────────────────────────────
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist:            true,
-      forbidNonWhitelisted: true,
+      whitelist:            true,   // Remove campos não declarados no DTO
+      forbidNonWhitelisted: true,   // Erro se vier campo extra não esperado
       transform:            true,
       transformOptions:     { enableImplicitConversion: true },
     }),
   );
 
-  // ─── Filters & Interceptors ─────────────────────────────────────────────────
-  app.useGlobalFilters(new GlobalExceptionsFilter(), new HttpExceptionsFilter());
-  app.useGlobalInterceptors(new TransformInterceptor(), new LoggingInterceptor());
+  // ─── Filters & Interceptors ────────────────────────────────────────────────
+  app.useGlobalFilters(
+    new GlobalExceptionsFilter(),
+    new HttpExceptionsFilter(),
+  );
+  app.useGlobalInterceptors(
+    new TransformInterceptor(),
+    new LoggingInterceptor(),
+  );
 
-  // ─── Swagger (dev / explicit opt-in) ────────────────────────────────────────
+  // ─── Swagger (desativável em prod via SWAGGER_ENABLED=false) ──────────────
   if (config.get<string>('SWAGGER_ENABLED') !== 'false') {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Inserth API')
@@ -106,18 +148,17 @@ async function bootstrap() {
         `- \`POST /auth/login\` — 10 req / 15 min por IP\n` +
         `- \`POST /auth/forgot-password\` — 3 req / 15 min por IP\n\n` +
         `**Fluxo 2FA:** \`POST /auth/login\` retorna \`tempToken\` → use-o como Bearer em \`POST /auth/2fa/verify\`.\n\n` +
-        `**Emails enviados automaticamente:**\n` +
-        `- Boas-vindas após registro\n` +
-        `- Alerta de login em novo IP\n` +
-        `- Link de reset de senha\n` +
-        `- Confirmação de alteração de senha\n` +
-        `- Ativação/desativação do 2FA\n\n` +
         `**Formato das respostas:**\n\`\`\`json\n{ "success": true, "timestamp": "...", "data": { ... } }\n\`\`\``,
       )
       .setVersion('1.0')
       .setContact('Suporte Inserth', 'https://inserth.com', 'suporte@inserth.com')
       .addBearerAuth(
-        { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Access token JWT (expira em 15min)' },
+        {
+          type:        'http',
+          scheme:      'bearer',
+          bearerFormat:'JWT',
+          description: 'Access token JWT (expira em 15min)',
+        },
         'access-token',
       )
       .addTag('Auth',         'Registro, login, tokens, senha e autenticação de dois fatores')
@@ -125,41 +166,46 @@ async function bootstrap() {
       .addTag('Health',       'Status e saúde da API')
       .build();
 
-    const document    = SwaggerModule.createDocument(app, swaggerConfig);
     const swaggerPath = config.get<string>('SWAGGER_PATH', 'api/docs');
 
-    SwaggerModule.setup(swaggerPath, app, document, {
-      swaggerOptions: {
-        persistAuthorization: true,
-        tagsSorter:           'alpha',
-        operationsSorter:     'alpha',
-        docExpansion:         'list',
-        filter:               true,
-        showRequestDuration:  true,
-        tryItOutEnabled:      isDev,
+    SwaggerModule.setup(
+      swaggerPath,
+      app,
+      SwaggerModule.createDocument(app, swaggerConfig),
+      {
+        swaggerOptions: {
+          persistAuthorization: true,
+          tagsSorter:           'alpha',
+          operationsSorter:     'alpha',
+          docExpansion:         'list',
+          filter:               true,
+          showRequestDuration:  true,
+          tryItOutEnabled:      !isProd,
+        },
+        customSiteTitle: 'Inserth API Docs',
+        customCss: `
+          .swagger-ui .topbar { background: #0071e3; }
+          .swagger-ui .topbar .download-url-wrapper { display: none; }
+          .swagger-ui .info .title { color: #0071e3; }
+        `,
       },
-      customSiteTitle: 'Inserth API Docs',
-      customCss: `
-        .swagger-ui .topbar { background: #0071e3; }
-        .swagger-ui .topbar .download-url-wrapper { display: none; }
-        .swagger-ui .info .title { color: #0071e3; }
-      `,
-    });
+    );
   }
 
-  // ─── SMTP health check ───────────────────────────────────────────────────────
+  // ─── SMTP health check ─────────────────────────────────────────────────────
   const mailService = app.get(MailService);
   const smtpOk      = await mailService.verifyConnection();
-  if (!smtpOk) {
-    logger.warn('⚠️  Conexão SMTP indisponível — emails não serão enviados');
+  if (!smtpOk) logger.warn('⚠️  Conexão SMTP indisponível — emails não serão enviados');
+
+  // ─── Start ─────────────────────────────────────────────────────────────────
+  await app.listen(port, '0.0.0.0');
+
+  logger.log(`🚀 API is running on: http://0.0.0.0:${port}/api/v1`);
+  logger.log(`📧 SMTP: ${smtpOk ? '✅ conectado' : '❌ falhou'}`);
+  
+  if (!isProd) {
+    logger.log(`📄 Swagger: http://localhost:${port}/api/docs`);
   }
-
-  // ─── Start ───────────────────────────────────────────────────────────────────
-  await app.listen(port);
-
-  logger.log(`🚀  API:     http://localhost:${port}/api/v1`);
-  logger.log(`📧  SMTP:    ${smtpOk ? '✅ conectado' : '❌ falhou'}`);
-  if (isDev) logger.log(`📄  Swagger: http://localhost:${port}/api/docs`);
 }
 
 bootstrap();

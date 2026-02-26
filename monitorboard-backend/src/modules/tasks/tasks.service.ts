@@ -3,21 +3,24 @@ import { PrismaService } from '../../config/prisma.module';
 import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/paginate';
 import { z } from 'zod';
 
+const sanitizeHtml = (str: string) =>
+  str.replace(/[<&>]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[char] || char));
+
 export const CreateTaskSchema = z.object({
-  title:       z.string().min(1).max(500),
-  description: z.string().optional(),
-  tag:         z.string().default('Geral'),
-  tagClass:    z.string().default('tag-default'),
+  title:       z.string().min(1).max(500).transform(sanitizeHtml),
+  description: z.string().max(4000).optional().transform(v => v ? sanitizeHtml(v) : v),
+  tag:         z.string().default('Geral').transform(sanitizeHtml),
+  tagClass:    z.string().default('tag-default').transform(sanitizeHtml),
   priority:    z.enum(['low','medium','high','urgent']).default('medium'),
   assigneeId:  z.string().uuid().optional(),
-  projectId:   z.string().optional(),
+  projectId:   z.string().uuid().optional(),
   dueDate:     z.string().datetime().optional(),
-});
+}).strict();
 
 export const UpdateTaskSchema = CreateTaskSchema.partial().extend({
   status: z.enum(['todo','in_progress','review','done','cancelled']).optional(),
   done:   z.boolean().optional(),
-});
+}).strict();
 
 @Injectable()
 export class TasksService {
@@ -35,6 +38,7 @@ export class TasksService {
   async findAll(userId: string, roleName: string, page = 1, limit = 20, filter?: string) {
     const { skip } = getPaginationOptions({ page, limit });
     const isAdmin  = ['owner','admin','manager'].includes(roleName);
+    const safeLimit = Math.min(limit, 100);
 
     const where: any = { deletedAt: null };
     if (!isAdmin) where.OR = [{ assigneeId: userId }, { creatorId: userId }];
@@ -42,33 +46,29 @@ export class TasksService {
     if (filter === 'done')    where.status = 'done';
 
     const [data, total] = await Promise.all([
-      this.prisma.task.findMany({ where, select: this.taskSelect, skip, take: limit, orderBy: [{ priority: 'desc' }, { dueDate: 'asc' }] }),
+      this.prisma.task.findMany({
+        where, select: this.taskSelect, skip, take: safeLimit,
+        orderBy: [{ priority: 'desc' }, { dueDate: 'asc' }, { createdAt: 'desc' }],
+      }),
       this.prisma.task.count({ where }),
     ]);
 
-    const mapped = data.map((t: any) => ({
-      ...t,
-      done:             t.status === 'done',
-      date:             t.dueDate ? new Date(t.dueDate).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }) : 'Sem prazo',
-      assigneeInitials: t.assignee?.initials || '??',
-      assigneeColor:    '#0071e3',
-    }));
-
-    return buildPaginatedResult(mapped, total, page, limit);
+    return buildPaginatedResult(data.map((t: any) => this.mapTask(t)), total, page, safeLimit);
   }
 
   async create(dto: any, creatorId: string) {
     const data = CreateTaskSchema.parse(dto);
 
-    // Pre-fetch creator name since task.create won't return the relation without select
     const creatorUser = await this.prisma.user.findUnique({
-      where: { id: creatorId },
-      select: { name: true },
+      where: { id: creatorId }, select: { name: true },
     });
-    const creatorName = creatorUser?.name || 'Alguém';
+    const creatorName = creatorUser?.name ?? 'Alguém';
 
     const task = await this.prisma.task.create({
-      data: { ...data, creatorId, dueDate: data.dueDate ? new Date(data.dueDate) : undefined } as any,
+      data: {
+        ...data, creatorId,
+        dueDate: data.dueDate ? new Date(data.dueDate) : undefined,
+      } as any,
       select: this.taskSelect,
     });
 
@@ -79,12 +79,15 @@ export class TasksService {
         boldParts: [creatorName, task.title],
         dotColor: 'var(--blue)',
       },
-    });
-    return task;
+    }).catch(() => {});
+
+    return this.mapTask(task);
   }
 
   async update(id: string, dto: any, userId: string, roleName: string) {
-    const task = await this.prisma.task.findUnique({ where: { id }, select: { id: true, assigneeId: true, creatorId: true } });
+    const task = await this.prisma.task.findUnique({
+      where: { id }, select: { id: true, assigneeId: true, creatorId: true },
+    });
     if (!task) throw new NotFoundException('Tarefa não encontrada');
 
     const isAdmin = ['owner','admin','manager'].includes(roleName);
@@ -92,35 +95,58 @@ export class TasksService {
     if (!isAdmin && !isOwner) throw new ForbiddenException('Sem permissão para editar esta tarefa');
 
     const data = UpdateTaskSchema.parse(dto);
-    if ((data as any).done === true)  (data as any).status = 'done';
-    if ((data as any).done === false && (data as any).status === 'done') (data as any).status = 'todo';
+    if (data.done === true)  data.status = 'done';
+    if (data.done === false && data.status === 'done') data.status = 'todo';
+
+    const { done, dueDate, ...rest } = data;
 
     const updated = await this.prisma.task.update({
       where: { id },
       data: {
-        ...data,
-        completedAt: data.status === 'done' ? new Date() : null,
-        dueDate:     (data as any).dueDate ? new Date((data as any).dueDate) : undefined,
+        ...rest,
+        completedAt: rest.status === 'done' ? new Date() : (rest.status ? null : undefined),
+        ...(dueDate !== undefined && { dueDate: dueDate ? new Date(dueDate) : null }),
       } as any,
       select: this.taskSelect,
     });
-    return updated;
+    return this.mapTask(updated);
   }
 
   async remove(id: string, userId: string, roleName: string) {
-    const task = await this.prisma.task.findUnique({ where: { id }, select: { creatorId: true } });
+    const task = await this.prisma.task.findUnique({
+      where: { id }, select: { creatorId: true },
+    });
     if (!task) throw new NotFoundException('Tarefa não encontrada');
 
     const isAdmin = ['owner','admin','manager'].includes(roleName);
     if (!isAdmin && task.creatorId !== userId) throw new ForbiddenException('Sem permissão');
 
-    await this.prisma.task.update({ where: { id }, data: { deletedAt: new Date() } });
+    // Verifica se o modelo Prisma tem o campo deletedAt (soft-delete)
+    // Se não tiver, cai direto no hard-delete para garantir que persiste no banco.
+    const modelFields = Object.keys(
+      (this.prisma as any)._dmmf?.modelMap?.Task?.fields?.reduce((acc: any, f: any) => {
+        acc[f.name] = true; return acc;
+      }, {}) ?? {}
+    );
+    const hasSoftDelete = modelFields.length === 0 || modelFields.includes('deletedAt');
+
+    if (hasSoftDelete) {
+      await this.prisma.task.update({
+        where: { id },
+        data: { deletedAt: new Date() } as any,
+      });
+    } else {
+      await this.prisma.task.delete({ where: { id } });
+    }
+
     return { message: 'Tarefa removida' };
   }
 
   async getStats(userId: string, roleName: string) {
     const isAdmin = ['owner','admin','manager'].includes(roleName);
-    const where: any = isAdmin ? { deletedAt: null } : { deletedAt: null, OR: [{ assigneeId: userId }, { creatorId: userId }] };
+    const where: any = isAdmin
+      ? { deletedAt: null }
+      : { deletedAt: null, OR: [{ assigneeId: userId }, { creatorId: userId }] };
 
     const [total, pending, done, urgent] = await Promise.all([
       this.prisma.task.count({ where }),
@@ -129,5 +155,35 @@ export class TasksService {
       this.prisma.task.count({ where: { ...where, priority: 'urgent', status: { not: 'done' } } }),
     ]);
     return { total, pending, done, urgent };
+  }
+
+  private mapTask(t: any) {
+    return {
+      id:               t.id,
+      title:            t.title,
+      description:      t.description ?? null,
+      tag:              t.tag,
+      tagClass:         t.tagClass,
+      status:           t.status,
+      priority:         t.priority,
+      dueDate:          t.dueDate ? new Date(t.dueDate).toISOString() : null,
+      completedAt:      t.completedAt ? new Date(t.completedAt).toISOString() : null,
+      createdAt:        t.createdAt,
+      updatedAt:        t.updatedAt,
+      done:             t.status === 'done',
+      date:             t.dueDate
+        ? new Date(t.dueDate).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+        : 'Sem prazo',
+      assigneeInitials: t.assignee?.initials      ?? '??',
+      assigneeColor:    t.assignee?.avatarGradient ?? '#0071e3',
+      assigneeId:       t.assignee?.id             ?? null,
+      assigneeName:     t.assignee?.name           ?? null,
+      creator:          t.creator  ?? null,
+      creatorId:        t.creator?.id   ?? null,
+      creatorName:      t.creator?.name ?? null,
+      project:          t.project  ?? null,
+      projectId:        t.project?.id   ?? null,
+      projectName:      t.project?.name ?? null,
+    };
   }
 }
