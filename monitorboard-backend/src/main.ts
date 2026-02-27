@@ -55,7 +55,7 @@ async function bootstrap() {
   const envOrigins   = parseAllowedServers(rawServers, isProd);
 
   // Origens nativas do Tauri em build de produção — sempre aceitas
-  const tauriOrigins = ['tauri://localhost', 'https://tauri.localhost'];
+  const tauriOrigins = ['tauri://localhost', 'https://tauri.localhost', 'http://tauri.localhost'];
 
   const allowedOrigins = [...new Set([...envOrigins, ...tauriOrigins])];
 
