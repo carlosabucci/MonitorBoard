@@ -30,6 +30,8 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException('Seu cargo ainda não foi atribuído. Aguarde aprovação de um administrador.');
     }
 
+    if (user.roleName === 'owner') return true;
+
     if (requiredRoles?.length) {
       const hasRole = requiredRoles.includes(user.roleName);
       if (!hasRole) throw new ForbiddenException('Cargo sem permissão para este recurso');

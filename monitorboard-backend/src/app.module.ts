@@ -23,6 +23,7 @@ import { StatsModule } from './modules/stats/stats.module';
 import { HrModule } from './modules/hr/hr.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { CalendarEventsModule } from './modules/calendar/calendar_events.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { AuditModule } from './modules/audit/audit.module';
     HrModule,
     FinanceModule,
     AuditModule,
+    CalendarEventsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

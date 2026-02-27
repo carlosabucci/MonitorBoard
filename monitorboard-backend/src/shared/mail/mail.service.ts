@@ -1,6 +1,8 @@
 import { Injectable, Logger, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
+import * as nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 
 export interface MailOptions {
   to: string;
@@ -19,10 +21,34 @@ interface ThemeTokens {
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
-  private resend: Resend;
+
+  // Providers
+  private smtpTransporter: Transporter | null = null;
+  private resend: Resend | null = null;
+
+  // Active provider after verifyConnection()
+  private activeProvider: 'smtp' | 'resend' | null = null;
 
   constructor(private readonly config: ConfigService) {
-    this.resend = new Resend(this.config.getOrThrow<string>('RESEND_API_KEY'));
+    // ── SMTP setup ──────────────────────────────────────────────────────────
+    const smtpHost = this.config.get<string>('SMTP_HOST');
+    const smtpUser = this.config.get<string>('SMTP_USER');
+    const smtpPass = this.config.get<string>('SMTP_PASS');
+
+    if (smtpHost && smtpUser && smtpPass) {
+      this.smtpTransporter = nodemailer.createTransport({
+        host:   smtpHost,
+        port:   this.config.get<number>('SMTP_PORT', 465),
+        secure: this.config.get<string>('SMTP_SECURE', 'true') === 'true',
+        auth:   { user: smtpUser, pass: smtpPass },
+      });
+    }
+
+    // ── Resend setup (fallback) ──────────────────────────────────────────────
+    const resendKey = this.config.get<string>('RESEND_API_KEY');
+    if (resendKey) {
+      this.resend = new Resend(resendKey);
+    }
   }
 
   // ── Theme tokens ──────────────────────────────────────────────────────────────
@@ -222,22 +248,52 @@ export class MailService {
 
   // ── Mailer ────────────────────────────────────────────────────────────────────
 
+  /**
+   * Tenta enviar via SMTP primeiro; se falhar, faz fallback para Resend.
+   * Se nenhum estiver disponível, lança InternalServerErrorException.
+   */
   async send(options: MailOptions): Promise<void> {
-    const from = this.config.get<string>('RESEND_FROM', 'Inserth LTDA <noreply@inserth.com>');
-    try {
-      const { error } = await this.resend.emails.send({
-        from,
-        to:      options.to,
-        subject: options.subject,
-        html:    options.html,
-        text:    options.text ?? options.html.replace(/<[^>]*>/g, ''),
-      });
-      if (error) throw new Error(error.message);
-      this.logger.log(`Email enviado → ${options.to} | ${options.subject}`);
-    } catch (err: any) {
-      this.logger.error(`Falha ao enviar email para ${options.to}: ${err.message}`, err.stack);
-      throw new InternalServerErrorException('Falha ao enviar email. Tente novamente mais tarde.');
+    const smtpFrom   = this.config.get<string>('SMTP_FROM',   'Inserth LTDA <noreply@inserth.com>');
+    const resendFrom = this.config.get<string>('RESEND_FROM', smtpFrom);
+    const plainText  = options.text ?? options.html.replace(/<[^>]*>/g, '');
+
+    // ── Tentativa 1: SMTP ──────────────────────────────────────────────────
+    if (this.smtpTransporter) {
+      try {
+        await this.smtpTransporter.sendMail({
+          from:    smtpFrom,
+          to:      options.to,
+          subject: options.subject,
+          html:    options.html,
+          text:    plainText,
+        });
+        this.logger.log(`[SMTP] Email enviado → ${options.to} | ${options.subject}`);
+        return;
+      } catch (smtpErr: any) {
+        this.logger.warn(`[SMTP] Falha ao enviar (${smtpErr.message}) — tentando Resend como fallback`);
+      }
     }
+
+    // ── Tentativa 2: Resend (fallback) ─────────────────────────────────────
+    if (this.resend) {
+      try {
+        const { error } = await this.resend.emails.send({
+          from:    resendFrom,
+          to:      options.to,
+          subject: options.subject,
+          html:    options.html,
+          text:    plainText,
+        });
+        if (error) throw new Error(error.message);
+        this.logger.log(`[Resend] Email enviado → ${options.to} | ${options.subject}`);
+        return;
+      } catch (resendErr: any) {
+        this.logger.error(`[Resend] Falha ao enviar: ${resendErr.message}`, resendErr.stack);
+      }
+    }
+
+    // ── Nenhum provider funcionou ──────────────────────────────────────────
+    throw new InternalServerErrorException('Falha ao enviar email. Tente novamente mais tarde.');
   }
 
   // ── Templates ─────────────────────────────────────────────────────────────────
@@ -389,15 +445,41 @@ export class MailService {
     await this.send({ to, subject: 'Novo acesso detectado na sua conta — Inserth LTDA', html });
   }
 
+  // ── Connection health check ───────────────────────────────────────────────────
+
+  /**
+   * Verifica SMTP primeiro. Se falhar, tenta Resend.
+   * Retorna true se ao menos um provider estiver disponível.
+   * Também define `activeProvider` para fins de log.
+   */
   async verifyConnection(): Promise<boolean> {
-    try {
-      const { error } = await this.resend.domains.list();
-      if (error) throw new Error(error.message);
-      this.logger.log('Conexão Resend verificada com sucesso');
-      return true;
-    } catch (err: any) {
-      this.logger.error(`ERRO Resend: ${err.message}`);
-      return false;
+    // ── Testa SMTP ──────────────────────────────────────────────────────────
+    if (this.smtpTransporter) {
+      try {
+        await this.smtpTransporter.verify();
+        this.activeProvider = 'smtp';
+        this.logger.log('✅ [SMTP] Conexão verificada com sucesso');
+        return true;
+      } catch (err: any) {
+        this.logger.warn(`⚠️  [SMTP] Falha na verificação: ${err.message} — tentando Resend como fallback`);
+      }
     }
+
+    // ── Testa Resend (fallback) ─────────────────────────────────────────────
+    if (this.resend) {
+      try {
+        const { error } = await this.resend.domains.list();
+        if (error) throw new Error(error.message);
+        this.activeProvider = 'resend';
+        this.logger.log('✅ [Resend] Conexão verificada com sucesso (fallback ativo)');
+        return true;
+      } catch (err: any) {
+        this.logger.error(`❌ [Resend] Falha na verificação: ${err.message}`);
+      }
+    }
+
+    this.activeProvider = null;
+    this.logger.error('❌ Nenhum provider de email disponível (SMTP e Resend falharam)');
+    return false;
   }
 }
