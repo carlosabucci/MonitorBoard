@@ -34,7 +34,7 @@ function parseAllowedServers(raw: string, isProd: boolean): string[] {
     .map(s => s.trim())
     .filter(Boolean)
     .map(entry =>
-      /^https?:\/\//i.test(entry) ? entry : `${defaultScheme}://${entry}`,
+      /^[a-z][a-z0-9+\-.]*:\/\//i.test(entry) ? entry : `${defaultScheme}://${entry}`,
     );
 }
 
