@@ -1,102 +1,226 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
-import { z } from 'zod';
 
-const SendMessageSchema = z.object({
-  body:        z.string().min(1).max(10000),
-  recipientIds: z.array(z.string().uuid()).min(1),
-});
+const SENDER_SELECT = {
+  id: true, name: true, initials: true, avatarGradient: true, roleName: true, dept: true,
+};
+
+const RECIPIENT_SELECT = {
+  id: true, name: true, initials: true, avatarGradient: true, roleName: true, dept: true,
+};
 
 @Injectable()
 export class MessagesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(userId: string) {
+  // ── Inbox: mensagens recebidas + broadcasts ───────────────────────────────
+  async getInbox(userId: string) {
     const messages = await this.prisma.message.findMany({
       where: {
         OR: [
-          { senderId: userId },
-          { recipients: { some: { userId } } },
+          // Mensagens diretas para este usuário
+          { recipientId: userId, deletedAt: null },
+          // Broadcasts de outros usuários
+          { isBroadcast: true, deletedAt: null, senderId: { not: userId } },
         ],
       },
-      include: {
-        sender: { select: { id: true, name: true, initials: true, avatarGradient: true } },
-        recipients: { include: { user: { select: { id: true, name: true, initials: true } } } },
-      },
+      include: { sender: { select: SENDER_SELECT } },
       orderBy: { createdAt: 'desc' },
-      take: 50,
+      take: 100,
     });
 
-    return messages.map(m => {
-      const myRecipient = m.recipients.find(r => r.userId === userId);
-      return {
-        id:           m.id,
-        name:         m.sender.name,
-        initials:     m.sender.initials,
-        avatarColor:  m.sender.avatarGradient,
-        preview:      m.body.length > 80 ? m.body.slice(0, 80) + '...' : m.body,
-        time:         this.formatTime(m.createdAt),
-        unread:       myRecipient ? !myRecipient.readAt : false,
-        senderId:     m.senderId,
-      };
+    return messages.map(m => this.formatInbox(m));
+  }
+
+  // ── Sent: mensagens enviadas ──────────────────────────────────────────────
+  async getSent(userId: string) {
+    const messages = await this.prisma.message.findMany({
+      where: { senderId: userId, senderDeleted: false },
+      include: { recipient: { select: RECIPIENT_SELECT } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    return messages.map(m => this.formatSent(m));
+  }
+
+  // ── Unread count ──────────────────────────────────────────────────────────
+  async getUnreadCount(userId: string) {
+    const count = await this.prisma.message.count({
+      where: {
+        OR: [
+          { recipientId: userId, readAt: null, deletedAt: null },
+          { isBroadcast: true, readAt: null, deletedAt: null, senderId: { not: userId } },
+        ],
+      },
+    });
+    return { count };
+  }
+
+  // ── Find one (checa acesso) ───────────────────────────────────────────────
+  async findOne(id: string, userId: string) {
+    const msg = await this.prisma.message.findUnique({
+      where: { id },
+      include: {
+        sender:    { select: SENDER_SELECT },
+        recipient: { select: RECIPIENT_SELECT },
+      },
+    });
+    if (!msg) throw new NotFoundException('Mensagem não encontrada');
+
+    const isRecipient = msg.recipientId === userId || msg.isBroadcast;
+    const isSender    = msg.senderId    === userId;
+    if (!isRecipient && !isSender) throw new ForbiddenException('Acesso negado');
+
+    return msg;
+  }
+
+  // ── Enviar mensagem direta ────────────────────────────────────────────────
+  async send(senderId: string, dto: { recipientId: string; subject: string; body: string }) {
+    const recipient = await this.prisma.user.findUnique({ where: { id: dto.recipientId } });
+    if (!recipient) throw new NotFoundException('Destinatário não encontrado');
+
+    return this.prisma.message.create({
+      data: {
+        senderId,
+        recipientId: dto.recipientId,
+        subject:     dto.subject,
+        body:        dto.body,
+        isBroadcast: false,
+      },
+      include: {
+        sender:    { select: SENDER_SELECT },
+        recipient: { select: RECIPIENT_SELECT },
+      },
     });
   }
 
-  async send(dto: any, senderId: string) {
-    const data = SendMessageSchema.parse(dto);
-    const msg  = await this.prisma.message.create({
+  // ── Broadcast (owner/admin) ───────────────────────────────────────────────
+  async broadcast(senderId: string, dto: { subject: string; body: string }) {
+    // Cria um único registro de broadcast — visível a todos via flag isBroadcast
+    const msg = await this.prisma.message.create({
       data: {
-        body: data.body,
         senderId,
-        recipients: {
-          create: data.recipientIds.map(userId => ({ userId })),
-        },
+        recipientId: null,
+        subject:     dto.subject,
+        body:        dto.body,
+        isBroadcast: true,
       },
-      include: { sender: { select: { id: true, name: true, initials: true } } },
+      include: { sender: { select: SENDER_SELECT } },
     });
 
-    for (const recipId of data.recipientIds) {
-      await this.prisma.notification.create({
-        data: {
-          userId: recipId,
-          title: `Nova mensagem de ${msg.sender.name}`,
-          body: data.body.slice(0, 100),
-          type: 'message',
-          icon: 'mail',
-          iconBg: 'var(--blue-tint)',
-          iconColor: 'var(--blue)',
-        },
+    // Cria notificações para todos os usuários ativos (exceto o remetente)
+    const users = await this.prisma.user.findMany({
+      where: { deletedAt: null, accountStatus: 'active', id: { not: senderId } },
+      select: { id: true },
+    });
+
+    if (users.length > 0) {
+      await this.prisma.notification.createMany({
+        data: users.map(u => ({
+          userId:    u.id,
+          title:     `📢 ${dto.subject}`,
+          body:      dto.body.slice(0, 200),
+          type:      'system' as any,
+          icon:      'zap',
+          iconBg:    'var(--orange-tint)',
+          iconColor: 'var(--orange)',
+        })),
       });
     }
 
     return msg;
   }
 
-  async markRead(messageId: string, userId: string) {
-    const rec = await this.prisma.messageRecipient.findUnique({
-      where: { messageId_userId: { messageId, userId } },
-    });
-    if (!rec) throw new NotFoundException('Mensagem não encontrada');
-    return this.prisma.messageRecipient.update({
-      where: { messageId_userId: { messageId, userId } },
-      data: { readAt: new Date() },
+  // ── Marcar como lida ──────────────────────────────────────────────────────
+  async markRead(id: string, userId: string) {
+    await this.findOne(id, userId);
+    return this.prisma.message.update({
+      where: { id },
+      data:  { readAt: new Date() },
     });
   }
 
-  async getUnreadCount(userId: string) {
-    const count = await this.prisma.messageRecipient.count({
-      where: { userId, readAt: null },
+  // ── Toggle star ───────────────────────────────────────────────────────────
+  async toggleStar(id: string, userId: string) {
+    const msg = await this.findOne(id, userId);
+    return this.prisma.message.update({
+      where: { id },
+      data:  { starredAt: msg.starredAt ? null : new Date() },
     });
-    return { unread: count };
+  }
+
+  // ── Arquivar ──────────────────────────────────────────────────────────────
+  async archive(id: string, userId: string) {
+    await this.findOne(id, userId);
+    return this.prisma.message.update({
+      where: { id },
+      data:  { archivedAt: new Date() },
+    });
+  }
+
+  // ── Soft delete ───────────────────────────────────────────────────────────
+  async softDelete(id: string, userId: string) {
+    const msg = await this.findOne(id, userId);
+    if (msg.senderId === userId) {
+      await this.prisma.message.update({ where: { id }, data: { senderDeleted: true } });
+    } else {
+      await this.prisma.message.update({ where: { id }, data: { deletedAt: new Date() } });
+    }
+    return { message: 'Mensagem removida' };
+  }
+
+  // ── Formatters ────────────────────────────────────────────────────────────
+  private formatInbox(m: any) {
+    return {
+      id:          m.id,
+      subject:     m.subject,
+      body:        m.body,
+      isBroadcast: m.isBroadcast,
+      unread:      !m.readAt,
+      starred:     !!m.starredAt,
+      archived:    !!m.archivedAt,
+      deleted:     !!m.deletedAt,
+      time:        this.formatTime(m.createdAt),
+      createdAt:   m.createdAt,
+      folder:      'inbox' as const,
+      sender: {
+        id:             m.sender.id,
+        name:           m.sender.name,
+        initials:       m.sender.initials,
+        avatarGradient: m.sender.avatarGradient,
+        roleName:       m.sender.roleName,
+        dept:           m.sender.dept,
+      },
+    };
+  }
+
+  private formatSent(m: any) {
+    return {
+      id:          m.id,
+      subject:     m.subject,
+      body:        m.body,
+      isBroadcast: m.isBroadcast,
+      time:        this.formatTime(m.createdAt),
+      createdAt:   m.createdAt,
+      folder:      'sent' as const,
+      recipient:   m.recipient ? {
+        id:             m.recipient.id,
+        name:           m.recipient.name,
+        initials:       m.recipient.initials,
+        avatarGradient: m.recipient.avatarGradient,
+      } : null,
+    };
   }
 
   private formatTime(date: Date): string {
-    const now  = new Date();
-    const diff = now.getTime() - new Date(date).getTime();
+    const diff = Date.now() - new Date(date).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins}m`;
+    if (mins < 1)   return 'Agora';
+    if (mins < 60)  return `Há ${mins} min`;
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h`;
-    return new Date(date).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+    if (hrs < 24)   return `Há ${hrs}h`;
+    const days = Math.floor(hrs / 24);
+    if (days === 1) return 'Ontem';
+    return `Há ${days} dias`;
   }
 }

@@ -4,7 +4,7 @@ import { NotificationsService } from './notifications.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
 
 @ApiTags('Notifications')
-@Controller('notifications')
+@Controller({ path: 'notifications', version: '1' })
 @Auth()
 export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
