@@ -1,222 +1,959 @@
+/**
+ * api.ts — Camada de comunicação Tauri ↔ API REST Inserth
+ */
+
+// Detecta ambiente via import.meta.env.DEV (injetado pelo Vite automaticamente)
+const BASE_URL = import.meta.env.DEV
+  ? "http://localhost:3000/api/v1"
+  : "https://monitorboard-api.onrender.com/api/v1";
+
+// ─── TIPOS ────────────────────────────────────────────────────────────────────
+
 export interface User {
-  id: string;
-  name: string;
-  initials: string;
-  role: "admin" | "employee";
-  dept: string;
-  avatarGradient: string;
-}
-
-export interface Message {
-  id: string;
-  name: string;
-  initials: string;
-  avatarColor: string;
-  preview: string;
-  time: string;
-  unread: boolean;
-}
-
-export interface Task {
-  id: string;
-  title: string;
-  tag: string;
-  tagClass: string;
-  date: string;
-  assigneeInitials: string;
-  assigneeColor: string;
-  done: boolean;
-}
-
-export interface Notification {
-  id: string;
-  title: string;
-  body: string;
-  time: string;
-  isNew: boolean;
-  iconBg: string;
-  iconColor: string;
-  icon: string;
-}
-
-export interface TeamMember {
-  id: string;
-  name: string;
-  dept: string;
-  initials: string;
-  avatarGradient: string;
-  status: "online" | "away" | "offline";
-  role: string;
-  roleBg: string;
-  roleColor: string;
-}
-
-export interface Activity {
-  id: string;
-  text: string;
-  boldParts: string[];
-  time: string;
-  dotColor: string;
-}
-
-export interface Project {
-  id: string;
-  name: string;
-  progress: number;
-  color: string;
-  status: string;
-  statusBg: string;
-  statusColor: string;
-  team: string[];
-  deadline: string;
-}
-
-export interface OKR {
-  id: string;
-  title: string;
-  progress: number;
-  colorClass: string;
-  description: string;
-}
-
-export interface Announcement {
-  id: string;
-  title: string;
-  body: string;
-  date: string;
-  tag: string;
-  tagBg: string;
-  tagColor: string;
+  id: string; name: string; email: string; initials: string; dept: string;
+  role: "admin" | "employee"; roleName: string; avatarGradient: string;
+  twoFactorEnabled: boolean; emailVerified: boolean;
+  lastLoginAt: string | null; createdAt: string;
 }
 
 export interface Stats {
-  inbox: number;
-  inboxUnread: number;
-  todo: number;
-  todoPending: number;
-  notifications: number;
-  onlineNow: number;
-  onlineTotal: number;
+  inbox: number; inboxUnread: number; todo: number; todoPending: number;
+  notifications: number; onlineNow: number; onlineTotal: number;
+  meetings: number; teamOnline: number; openProjects: number;
 }
 
-// ─── MOCK DATA — substitua o corpo de cada função por um fetch real ───────────
+export interface Message {
+  id: string; name: string; initials: string; avatarColor: string;
+  preview: string; time: string; unread: boolean; tag?: string;
+}
 
-export async function fetchCurrentUser(role: "admin" | "employee"): Promise<User> {
-  const users: Record<string, User> = {
-    admin: {
-      id: "1",
-      name: "Rafael Alves",
-      initials: "RA",
-      role: "admin",
-      dept: "Admin · Gerente",
-      avatarGradient: "linear-gradient(135deg,#0071e3,#5856d6)",
-    },
-    employee: {
-      id: "2",
-      name: "Ana Beatriz",
-      initials: "AB",
-      role: "employee",
-      dept: "Funcionário · Design",
-      avatarGradient: "linear-gradient(135deg,#28cd41,#0071e3)",
-    },
+// ─── INBOX / MESSAGE TYPES ────────────────────────────────────────────────────
+
+export interface InboxMessage {
+  id: string;
+  subject: string;
+  body: string;
+  isBroadcast: boolean;
+  unread: boolean;
+  starred: boolean;
+  archived: boolean;
+  deleted: boolean;
+  time: string;
+  createdAt: string;
+  folder: "inbox" | "sent";
+  sender: {
+    id: string; name: string; initials: string;
+    avatarGradient: string; roleName: string; dept: string;
   };
-  return users[role];
 }
 
-export async function fetchStats(): Promise<Stats> {
+export interface SentMessage {
+  id: string;
+  subject: string;
+  body: string;
+  isBroadcast: boolean;
+  time: string;
+  createdAt: string;
+  folder: "sent";
+  recipient: {
+    id: string; name: string; initials: string; avatarGradient: string;
+  } | null;
+}
+
+export interface SendMessagePayload {
+  recipientId: string;
+  subject: string;
+  body: string;
+}
+
+export interface BroadcastPayload {
+  subject: string;
+  body: string;
+}
+
+export interface ForwardPayload {
+  recipientId: string;
+  /** Opcional: prefixo personalizado no assunto. Default: "Fwd: <subject original>" */
+  subjectPrefix?: string;
+  /** Texto adicional antes do corpo original encaminhado */
+  note?: string;
+}
+
+export type MessageFolder = "inbox" | "starred" | "sent" | "archived" | "trash";
+
+export interface MessageListParams {
+  folder?: MessageFolder;
+  page?: number;
+  limit?: number;
+  search?: string;
+  sort?: "recent" | "unread" | "name";
+}
+
+export interface Task {
+  id: string; title: string; tag: string; tagClass: string; date: string;
+  assigneeInitials: string; assigneeColor: string; done: boolean;
+  description?:  string;
+  priority?:     "low" | "medium" | "high" | "urgent";
+  status?:       "todo" | "in_progress" | "review" | "done" | "cancelled";
+  assigneeId?:   string;
+  assigneeName?: string;
+  creatorId?:    string;
+  creatorName?:  string;
+  dueDate?:      string | null;
+  completedAt?:  string | null;
+  projectId?:    string | null;
+  projectName?:  string | null;
+  assignees?:    TaskAssignee[]; 
+}
+
+export interface TaskAssignee {
+  id: string; 
+  name: string; 
+  initials: string; 
+  avatarGradient: string;
+}
+
+export interface Notification {
+  id: string; icon: string; iconBg: string; iconColor: string;
+  title: string; body: string; time: string; isNew: boolean;
+}
+
+export interface TeamMember {
+  id: string; name: string; initials: string; role: string;
+  roleBg: string; roleColor: string; dept: string;
+  status: "online" | "offline" | "away"; avatarGradient: string;
+}
+
+export interface Activity { id: string; dotColor: string; text: string; time: string; }
+
+export interface Project {
+  id: string; name: string; color: string; progress: number;
+  team: string[]; deadline: string; status: string; statusBg: string; statusColor: string;
+}
+
+export interface OKR {
+  id: string; title: string; description?: string; progress: number; colorClass: string;
+  quarter: string; year: number; projectId?: string;
+}
+
+export interface OKRPayload {
+  title: string; description?: string; progress?: number; colorClass?: string;
+  quarter?: string; year?: number; projectId?: string;
+}
+
+export interface ProjectMember {
+  id: string; name: string; initials: string; avatarGradient: string;
+}
+
+export interface ProjectFull {
+  id: string; name: string; description?: string; color: string;
+  progress: number; status: string; statusLabel?: string;
+  deadline: string | null; startDate?: string | null;
+  team: string[]; teamFull: ProjectMember[];
+  taskCount: number; statusBg: string; statusColor: string;
+  createdAt?: string; updatedAt?: string;
+}
+
+export interface ProjectPayload {
+  name: string; description?: string; color?: string;
+  deadline?: string; memberIds?: string[];
+  progress?: number; status?: string; statusLabel?: string;
+}
+
+export const okrApi = {
+  list: () => request<OKR[]>("GET", "/okr"),
+  create: (payload: OKRPayload) => request<OKR>("POST", "/okr", payload),
+  update: (id: string, payload: Partial<OKRPayload>) => request<OKR>("PATCH", `/okr/${id}`, payload),
+  remove: (id: string) => request<{ message: string }>("DELETE", `/okr/${id}`),
+};
+
+export const projectsApi = {
+  list: () => request<ProjectFull[]>("GET", "/projects"),
+  create: (payload: ProjectPayload) => request<ProjectFull>("POST", "/projects", payload),
+  update: (id: string, payload: Partial<ProjectPayload>) => request<ProjectFull>("PATCH", `/projects/${id}`, payload),
+  remove: (id: string) => request<{ message: string }>("DELETE", `/projects/${id}`),
+};
+
+export interface Announcement {
+  id: string; title: string; body: string; author: string; date: string;
+  pinned: boolean; tag: string; tagBg: string; tagColor: string;
+}
+
+// ─── AUTH TYPES ───────────────────────────────────────────────────────────────
+
+export interface LoginPayload  { email: string; password: string; }
+export interface RegisterPayload { name: string; email: string; password: string; inviteCode: string; }
+export interface VerifyRegisterPayload { pendingToken: string; code: string; }
+export interface LoginResult   { accessToken: string; refreshToken: string; user: Pick<User,"id"|"name"|"email"|"initials"|"dept"|"roleName"|"avatarGradient">; }
+export interface Login2FAResult { requires2FA: boolean; tempToken: string; }
+export interface ChangePasswordPayload { currentPassword: string; newPassword: string; }
+export interface Verify2FAPayload { token: string; }
+export interface Setup2FAResult { secret: string; qrCode: string; }
+
+// ─── TOKEN STORE ──────────────────────────────────────────────────────────────
+
+const KEYS = { access: "inserth:accessToken", refresh: "inserth:refreshToken" };
+
+export const TokenStore = {
+  getAccess:   ()          => localStorage.getItem(KEYS.access),
+  getRefresh:  ()          => localStorage.getItem(KEYS.refresh),
+  setAccess:   (t: string) => localStorage.setItem(KEYS.access,  t),
+  setRefresh:  (t: string) => localStorage.setItem(KEYS.refresh, t),
+  setTokens:   (a: string, r: string) => { TokenStore.setAccess(a); TokenStore.setRefresh(r); },
+  clearTokens: () => { localStorage.removeItem(KEYS.access); localStorage.removeItem(KEYS.refresh); },
+  isLoggedIn:  () => !!TokenStore.getAccess(),
+};
+
+// ─── HTTP CLIENT ──────────────────────────────────────────────────────────────
+
+type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+let isRefreshing = false;
+let refreshQueue: Array<(token: string) => void> = [];
+
+function flushQueue(token: string) { refreshQueue.forEach(cb => cb(token)); refreshQueue = []; }
+
+async function doRefresh(): Promise<string> {
+  const refreshToken = TokenStore.getRefresh();
+  if (!refreshToken) throw new Error("Sem refresh token");
+  const res = await fetch(`${BASE_URL}/auth/refresh`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refreshToken }),
+  });
+  if (!res.ok) { TokenStore.clearTokens(); throw new Error("Sessão expirada"); }
+  const data = await res.json();
+  TokenStore.setAccess(data.accessToken);
+  return data.accessToken;
+}
+
+async function request<T>(
+  method: HttpMethod, path: string, body?: unknown,
+  options: { auth?: boolean; tempToken?: string } = { auth: true },
+): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (options.tempToken) headers["Authorization"] = `Bearer ${options.tempToken}`;
+  else if (options.auth !== false) {
+    const t = TokenStore.getAccess(); if (t) headers["Authorization"] = `Bearer ${t}`;
+  }
+
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method, headers, body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  if (res.status === 401 && options.auth !== false && !options.tempToken) {
+    if (isRefreshing) {
+      await new Promise<string>((resolve, reject) => {
+        refreshQueue.push(resolve);
+        setTimeout(() => reject(new Error("Timeout no refresh")), 10_000);
+      });
+      return request<T>(method, path, body, options);
+    }
+    isRefreshing = true;
+    try {
+      const newToken = await doRefresh();
+      flushQueue(newToken);
+      headers["Authorization"] = `Bearer ${newToken}`;
+      const retry = await fetch(`${BASE_URL}${path}`, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+      if (!retry.ok) { const err = await retry.json().catch(() => ({})); throw new ApiError(retry.status, (err as any).message ?? "Erro na requisição"); }
+      const rj = await retry.json();
+      return (rj?.data !== undefined ? rj.data : rj) as T;
+    } finally { isRefreshing = false; }
+  }
+
+  if (!res.ok) {
+    const p = await res.json().catch(() => ({})) as any;
+    throw new ApiError(res.status, p.message ?? p.data?.message ?? "Erro na requisição", p.errors ?? p.data?.errors);
+  }
+  if (res.status === 204) return undefined as T;
+  const json = await res.json();
+  return (json?.data !== undefined ? json.data : json) as T;
+}
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string, public readonly errors?: { field: string; message: string }[]) {
+    super(message); this.name = "ApiError";
+  }
+  get userMessage(): string { return this.errors?.length ? this.errors.map(e => e.message).join(". ") : this.message; }
+}
+
+
+
+async function tryApi<T>(fn: () => Promise<T>, fallback?: T): Promise<T | undefined> {
+  try { 
+    return await fn(); 
+  } catch { 
+    return fallback; // Se fallback não for enviado, retorna undefined automaticamente
+  }
+}
+
+/** Detecta IDs locais/otimistas (ex: "task-1772103494292"). UUIDs reais nunca começam com "task-". */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isLocalOptimisticId(id: string): boolean {
+  // IDs locais foram gerados com `task-${Date.now()}` — claramente não são UUIDs
+  return !UUID_RE.test(id);
+}
+
+function normalizeTask(t: any): Task {
   return {
-    inbox: 7,
-    inboxUnread: 2,
-    todo: 15,
-    todoPending: 8,
-    notifications: 3,
-    onlineNow: 6,
-    onlineTotal: 8,
+    id:               t.id,
+    title:            t.title,
+    tag:              t.tag      ?? "Geral",
+    tagClass:         t.tagClass ?? "tag-default",
+    date:             t.date ?? (t.dueDate ? new Date(t.dueDate).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }) : "Sem prazo"),
+    assigneeInitials: t.assigneeInitials ?? t.assignee?.initials      ?? "??",
+    assigneeColor:    t.assigneeColor    ?? t.assignee?.avatarGradient ?? "#0071e3",
+    done:             t.done ?? (t.status === "done"),
+    description:      t.description  ?? undefined,
+    priority:         t.priority     ?? undefined,
+    status:           t.status       ?? undefined,
+    assigneeId:       t.assigneeId   ?? t.assignee?.id   ?? undefined,
+    assigneeName:     t.assigneeName ?? t.assignee?.name ?? undefined,
+    creatorId:        t.creatorId    ?? t.creator?.id    ?? undefined,
+    creatorName:      t.creatorName  ?? t.creator?.name  ?? undefined,
+    dueDate:          t.dueDate      ?? undefined,
+    completedAt:      t.completedAt  ?? undefined,
+    projectId:        t.projectId    ?? t.project?.id    ?? null,
+    projectName:      t.projectName  ?? t.project?.name  ?? null,
   };
 }
 
-export async function fetchMessages(): Promise<Message[]> {
-  return [
-    { id: "1", name: "Carlos Lima", initials: "CL", avatarColor: "linear-gradient(135deg,#0071e3,#32ade6)", preview: "Preciso de acesso ao servidor de produção...", time: "09:41", unread: true },
-    { id: "2", name: "Mariana Costa", initials: "MC", avatarColor: "linear-gradient(135deg,#af52de,#5856d6)", preview: "Relatório do Q1 finalizado, você pode revisar?", time: "08:30", unread: true },
-    { id: "3", name: "Pedro Souza", initials: "PS", avatarColor: "linear-gradient(135deg,#28cd41,#0071e3)", preview: "A reunião de amanhã foi confirmada às 10h.", time: "Ontem", unread: false },
-    { id: "4", name: "Juliana Rocha", initials: "JR", avatarColor: "linear-gradient(135deg,#ff9500,#ff3b30)", preview: "Atualização do projeto Omega — etapa 2 concluída", time: "Ontem", unread: false },
-    { id: "5", name: "Fernando Dias", initials: "FD", avatarColor: "linear-gradient(135deg,#5856d6,#af52de)", preview: "Você tem os arquivos do cliente Brasiltech?", time: "Seg", unread: false },
-    { id: "6", name: "Lucia Fernandes", initials: "LF", avatarColor: "linear-gradient(135deg,#32ade6,#28cd41)", preview: "Deploy feito com sucesso no ambiente de homologação", time: "Sex", unread: false },
-    { id: "7", name: "Sistema", initials: "S!", avatarColor: "linear-gradient(135deg,#ff3b30,#ff9500)", preview: "Backup automático concluído — 14/02 02:00", time: "Sex", unread: false },
-  ];
+// ─── AUTH API ─────────────────────────────────────────────────────────────────
+
+export const authApi = {
+  register: (p: RegisterPayload) => request<{ message: string; pendingToken: string }>("POST", "/auth/register", p, { auth: false }),
+  verifyRegister: (p: VerifyRegisterPayload) => request<{ message: string }>("POST", "/auth/register/verify", p, { auth: false }),
+  login: async (p: LoginPayload): Promise<LoginResult | Login2FAResult> => {
+    const result = await request<LoginResult | Login2FAResult>("POST", "/auth/login", p, { auth: false });
+    if (!("requires2FA" in result)) { const r = result as LoginResult; TokenStore.setTokens(r.accessToken, r.refreshToken); }
+    return result;
+  },
+  verify2FA: async (p: Verify2FAPayload, tempToken: string): Promise<LoginResult> => {
+    const result = await request<LoginResult>("POST", "/auth/2fa/verify", p, { tempToken });
+    TokenStore.setTokens(result.accessToken, result.refreshToken);
+    return result;
+  },
+  refreshToken: () => doRefresh(),
+  logout: async () => { try { await request<void>("POST", "/auth/logout"); } finally { TokenStore.clearTokens(); } },
+  me: () => request<User>("GET", "/auth/me"),
+  changePassword: (p: ChangePasswordPayload) => request<{ message: string }>("PATCH", "/auth/change-password", p),
+  forgotPassword: (email: string) => request<{ message: string }>("POST", "/auth/forgot-password", { email }, { auth: false }),
+  resetPassword: (token: string, newPassword: string) => request<{ message: string }>("POST", "/auth/reset-password", { token, newPassword }, { auth: false }),
+  setup2FA: () => request<Setup2FAResult>("POST", "/auth/2fa/setup"),
+  enable2FA: (token: string) => request<{ message: string }>("POST", "/auth/2fa/enable", { token }),
+  disable2FA: (token: string) => request<{ message: string }>("POST", "/auth/2fa/disable", { token }),
+};
+
+// ─── FETCH HELPERS ────────────────────────────────────────────────────────────
+
+export async function fetchCurrentUser(_role?: string) { return tryApi(() => authApi.me()); }
+export async function fetchStats() { return tryApi(() => request<Stats>("GET", "/stats")); }
+/**
+ * fetchMessages — normaliza InboxMessage[] → Message[] para o state global.
+ * O tipo Message (usado em useAutoSync / overview / inbox card) espera:
+ * { id, name, initials, avatarColor, preview, time, unread, tag? }
+ */
+export async function fetchMessages(): Promise<Message[] | undefined> {
+  return tryApi(async () => {
+    const inbox = await messagesApi.getInbox();
+    return inbox.map((m): Message => ({
+      id:          m.id,
+      name:        m.sender?.name     ?? "Desconhecido",
+      initials:    m.sender?.initials ?? "??",
+      avatarColor: m.sender?.avatarGradient ?? "#0071e3",
+      preview:     m.subject,
+      time:        m.time,
+      unread:      m.unread,
+      tag:         m.isBroadcast ? "Broadcast" : undefined,
+    }));
+  });
 }
 
-export async function fetchTasks(): Promise<Task[]> {
-  return [
-    { id: "1", title: "Revisar proposta comercial — Brasiltech", tag: "Urgente", tagClass: "tag-urgent", date: "Hoje", assigneeInitials: "RA", assigneeColor: "#0071e3", done: false },
-    { id: "2", title: "Aprovar layouts do novo dashboard", tag: "Design", tagClass: "tag-design", date: "Hoje", assigneeInitials: "AB", assigneeColor: "#af52de", done: false },
-    { id: "3", title: "Revisar PRs do sprint #14", tag: "Dev", tagClass: "tag-dev", date: "Amanhã", assigneeInitials: "PS", assigneeColor: "#5856d6", done: false },
-    { id: "4", title: "Enviar notas da reunião de onboarding", tag: "Reunião", tagClass: "tag-meeting", date: "Amanhã", assigneeInitials: "MC", assigneeColor: "#32ade6", done: false },
-    { id: "5", title: "Atualizar documentação da API v2", tag: "Dev", tagClass: "tag-dev", date: "16 Fev", assigneeInitials: "FD", assigneeColor: "#5856d6", done: false },
-    { id: "6", title: "Criar campanha de email — março", tag: "Mkt", tagClass: "tag-mkt", date: "17 Fev", assigneeInitials: "JR", assigneeColor: "#ff9500", done: false },
-    { id: "7", title: "Configurar pipeline CI/CD para staging", tag: "Dev", tagClass: "tag-dev", date: "18 Fev", assigneeInitials: "PS", assigneeColor: "#5856d6", done: false },
-    { id: "8", title: "Planejar offsite da equipe — T1", tag: "Reunião", tagClass: "tag-meeting", date: "20 Fev", assigneeInitials: "RA", assigneeColor: "#0071e3", done: false },
-  ];
+export async function fetchTasks(filter?: "pending" | "done"): Promise<Task[]> {
+  return tryApi(async () => {
+    const qs = filter ? `?filter=${filter}` : "";
+    const res = await request<{ data: any[] } | any[]>("GET", `/tasks${qs}`);
+    const arr = Array.isArray(res) ? res : (res as any).data ?? [];
+    return arr.map(normalizeTask);
+  });
 }
 
-export async function fetchNotifications(): Promise<Notification[]> {
-  return [
-    { id: "1", title: "Nova mensagem de Carlos Lima", body: "Preciso de acesso ao servidor de produção com urgência.", time: "Há 12 min", isNew: true, iconBg: "var(--blue-tint)", iconColor: "var(--blue)", icon: "mail" },
-    { id: "2", title: "Sprint #14 atrasado", body: "2 tarefas críticas ainda não foram concluídas.", time: "Há 1h", isNew: true, iconBg: "var(--red-tint)", iconColor: "var(--red)", icon: "alert-circle" },
-    { id: "3", title: "PR aprovado — Ana Beatriz", body: "Dashboard v2: componentes de gráfico foram aprovados.", time: "Há 2h", isNew: true, iconBg: "var(--green-tint)", iconColor: "var(--green)", icon: "check-circle" },
-    { id: "4", title: "Reunião em 30 minutos", body: "Sprint Review com toda a equipe — Sala A.", time: "Há 3h", isNew: false, iconBg: "var(--purple-tint)", iconColor: "var(--purple)", icon: "calendar" },
-    { id: "5", title: "Relatório mensal disponível", body: "O relatório de janeiro já pode ser baixado.", time: "Ontem", isNew: false, iconBg: "var(--orange-tint)", iconColor: "var(--orange)", icon: "file-text" },
-    { id: "6", title: "Novo membro adicionado", body: "Lucas Mendes entrou no time de Desenvolvimento.", time: "Há 2 dias", isNew: false, iconBg: "var(--blue-tint)", iconColor: "var(--blue)", icon: "user-plus" },
-  ];
+export async function fetchNotifications() { return tryApi(() => request<Notification[]>("GET", "/notifications")); }
+export async function fetchTeam() { return tryApi(() => request<TeamMember[]>("GET", "/team")); }
+export async function fetchActivity() { return tryApi(() => request<Activity[]>("GET", "/activity")); }
+export async function fetchProjects() { return tryApi(() => request<any[]>("GET", "/projects")); }
+export async function fetchOKRs() { return tryApi(() => request<any[]>("GET", "/okr")); }
+export async function fetchAnnouncements() { return tryApi(() => request<any[]>("GET", "/announcements")); }
+
+export async function updateProfile(name: string, dept: string) { return request<User>("PATCH", "/users/me", { name, dept }); }
+export async function markNotificationRead(id: string) { return request<void>("PATCH", `/notifications/${id}/read`); }
+export async function markAllNotificationsRead() { return request<void>("PATCH", "/notifications/read-all"); }
+
+export async function createTask(payload: {
+  title: string; tag?: string; tagClass?: string; priority?: string;
+  description?: string; assigneeId?: string; dueDate?: string; projectId?: string;
+}): Promise<Task> {
+  const raw = await request<any>("POST", "/tasks", payload);
+  return normalizeTask(raw);
 }
 
-export async function fetchTeam(): Promise<TeamMember[]> {
-  return [
-    { id: "1", name: "Rafael Alves", dept: "Gestão · Admin", initials: "RA", avatarGradient: "linear-gradient(135deg,#0071e3,#5856d6)", status: "online", role: "Admin", roleBg: "var(--blue-tint)", roleColor: "var(--blue)" },
-    { id: "2", name: "Ana Beatriz", dept: "Design · UI/UX", initials: "AB", avatarGradient: "linear-gradient(135deg,#28cd41,#0071e3)", status: "online", role: "Designer", roleBg: "var(--purple-tint)", roleColor: "var(--purple)" },
-    { id: "3", name: "Pedro Souza", dept: "Desenvolvimento · Back", initials: "PS", avatarGradient: "linear-gradient(135deg,#5856d6,#af52de)", status: "online", role: "Dev", roleBg: "var(--blue-tint)", roleColor: "var(--blue)" },
-    { id: "4", name: "Mariana Costa", dept: "Produtos · PM", initials: "MC", avatarGradient: "linear-gradient(135deg,#af52de,#5856d6)", status: "online", role: "PM", roleBg: "var(--orange-tint)", roleColor: "var(--orange)" },
-    { id: "5", name: "Fernando Dias", dept: "Desenvolvimento · Front", initials: "FD", avatarGradient: "linear-gradient(135deg,#0071e3,#32ade6)", status: "away", role: "Dev", roleBg: "var(--blue-tint)", roleColor: "var(--blue)" },
-    { id: "6", name: "Juliana Rocha", dept: "Comercial · SDR", initials: "JR", avatarGradient: "linear-gradient(135deg,#ff9500,#ff3b30)", status: "online", role: "Comercial", roleBg: "var(--green-tint)", roleColor: "var(--green)" },
-    { id: "7", name: "Lucas Mendes", dept: "Desenvolvimento · Front", initials: "LM", avatarGradient: "linear-gradient(135deg,#32ade6,#5856d6)", status: "offline", role: "Dev", roleBg: "var(--blue-tint)", roleColor: "var(--blue)" },
-    { id: "8", name: "Lucia Fernandes", dept: "DevOps · Infra", initials: "LF", avatarGradient: "linear-gradient(135deg,#28cd41,#32ade6)", status: "away", role: "DevOps", roleBg: "var(--red-tint)", roleColor: "var(--red)" },
-  ];
+export async function toggleTask(id: string, done: boolean): Promise<Task> {
+  if (isLocalOptimisticId(id)) throw new Error("Tarefa ainda não sincronizada — toggle ignorado.");
+  const raw = await request<any>("PATCH", `/tasks/${id}`, { done });
+  return normalizeTask(raw);
 }
 
-export async function fetchActivity(): Promise<Activity[]> {
-  return [
-    { id: "1", text: "{Ana Beatriz} enviou os novos layouts do dashboard para revisão", boldParts: ["Ana Beatriz"], time: "Há 15 min", dotColor: "var(--blue)" },
-    { id: "2", text: "{Pedro Souza} fez deploy no ambiente de homologação", boldParts: ["Pedro Souza"], time: "Há 42 min", dotColor: "var(--green)" },
-    { id: "3", text: "{Mariana Costa} criou o projeto {Omega v2}", boldParts: ["Mariana Costa", "Omega v2"], time: "Há 1h", dotColor: "var(--purple)" },
-    { id: "4", text: "{Rafael Alves} aprovou 3 PRs do sprint #14", boldParts: ["Rafael Alves"], time: "Há 2h", dotColor: "var(--orange)" },
-    { id: "5", text: "{Sistema} executou backup automático com sucesso", boldParts: ["Sistema"], time: "Há 4h", dotColor: "var(--text4)" },
-  ];
+export async function updateTask(id: string, payload: Record<string, any>): Promise<Task> {
+  if (isLocalOptimisticId(id)) throw new Error("Tarefa ainda não sincronizada — update ignorado.");
+  const raw = await request<any>("PATCH", `/tasks/${id}`, payload);
+  return normalizeTask(raw);
 }
 
-export async function fetchProjects(): Promise<Project[]> {
-  return [
-    { id: "1", name: "Dashboard v2", progress: 78, color: "var(--blue)", status: "Em andamento", statusBg: "var(--blue-tint)", statusColor: "var(--blue)", team: ["RA", "AB", "PS"], deadline: "28 Fev" },
-    { id: "2", name: "API de Integração", progress: 45, color: "var(--purple)", status: "Em andamento", statusBg: "var(--purple-tint)", statusColor: "var(--purple)", team: ["PS", "FD", "LF"], deadline: "15 Mar" },
-    { id: "3", name: "Campanha Q1", progress: 90, color: "var(--green)", status: "Concluindo", statusBg: "var(--green-tint)", statusColor: "var(--green)", team: ["JR", "MC"], deadline: "18 Fev" },
-    { id: "4", name: "App Mobile Inserth", progress: 22, color: "var(--orange)", status: "Iniciando", statusBg: "var(--orange-tint)", statusColor: "var(--orange)", team: ["AB", "FD", "LM"], deadline: "30 Abr" },
-  ];
+/**
+ * deleteTask — SEMPRE bate na API para IDs reais (UUIDs).
+ * Para IDs locais otimistas (task-{timestamp}), remove só do front sem chamar API.
+ */
+export async function deleteTask(id: string): Promise<{ message: string }> {
+  if (isLocalOptimisticId(id)) {
+    return { message: "Local task removed" };
+  }
+  return request<{ message: string }>("DELETE", `/tasks/${id}`);
 }
 
-export async function fetchOKRs(): Promise<OKR[]> {
-  return [
-    { id: "1", title: "Crescimento de receita em 30%", progress: 68, colorClass: "okr-blue", description: "Expandir base de clientes e aumentar ticket médio" },
-    { id: "2", title: "NPS acima de 72 pontos", progress: 82, colorClass: "okr-green", description: "Melhorar suporte e experiência do produto" },
-    { id: "3", title: "Reduzir time-to-deploy em 40%", progress: 54, colorClass: "okr-purple", description: "Automatizar pipelines e melhorar processos CI/CD" },
-    { id: "4", title: "Lançar 3 novas integrações", progress: 33, colorClass: "okr-orange", description: "Conectar com Slack, Jira e Salesforce" },
-  ];
+export async function fetchTaskStats() {
+  return tryApi(
+    () => request<{ total: number; pending: number; done: number; urgent: number }>("GET", "/tasks/stats"),
+    { total: 0, pending: 0, done: 0, urgent: 0 },
+  );
 }
 
-export async function fetchAnnouncements(): Promise<Announcement[]> {
-  return [
-    { id: "1", title: "Novo processo de code review aprovado", body: "A partir desta semana, todos os PRs precisam de 2 aprovações antes do merge. Detalhes na wiki.", date: "14 Fev", tag: "Update", tagBg: "var(--blue-tint)", tagColor: "var(--blue)" },
-    { id: "2", title: "Inserth fechou parceria com TechBrasil!", body: "Grande conquista do time comercial. Contrato assinado por 24 meses — celebrações na sexta!", date: "13 Fev", tag: "Conquista", tagBg: "var(--green-tint)", tagColor: "var(--green)" },
-    { id: "3", title: "Manutenção programada — Sábado 00h–04h", body: "Os sistemas ficarão indisponíveis para atualização da infra. Planeje suas atividades.", date: "12 Fev", tag: "Urgente", tagBg: "var(--red-tint)", tagColor: "var(--red)" },
-    { id: "4", title: "Bem-vindo Lucas Mendes ao time de Dev!", body: "Lucas inicia nesta segunda no squad de frontend. Passem para se apresentar!", date: "10 Fev", tag: "Equipe", tagBg: "var(--purple-tint)", tagColor: "var(--purple)" },
-  ];
+export interface TaskChartDay {
+  day:       string; // "Dom", "Seg", ...
+  date:      string; // "YYYY-MM-DD"
+  created:   number;
+  completed: number;
 }
+
+/**
+ * fetchTasksChart — gera dados dos últimos 7 dias para o gráfico da overview.
+ * Tenta GET /tasks/chart?days=7; se o endpoint não existir (404/erro),
+ * deriva os dados localmente a partir da lista de tarefas já carregada
+ * para não deixar o gráfico em branco.
+ */
+export async function fetchTasksChart(): Promise<TaskChartDay[]> {
+  // 1. Tenta endpoint dedicado
+  const remote = await tryApi(() =>
+    request<TaskChartDay[]>("GET", "/tasks/chart?days=7"),
+  );
+  if (remote && remote.length > 0) return remote;
+
+  // 2. Fallback: deriva a partir da lista de tarefas
+  const tasks = await fetchTasks();
+  return buildTaskChartFromList(tasks ?? []);
+}
+
+function buildTaskChartFromList(tasks: Task[]): TaskChartDay[] {
+  const DAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const days: TaskChartDay[] = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    d.setHours(0, 0, 0, 0);
+    const dateStr = d.toISOString().slice(0, 10);
+
+    const created = tasks.filter(t => {
+      if (!t.dueDate) return false;
+      return t.dueDate.slice(0, 10) === dateStr;
+    }).length;
+
+    const completed = tasks.filter(t => {
+      if (!t.completedAt) return false;
+      return t.completedAt.slice(0, 10) === dateStr;
+    }).length;
+
+    days.push({ day: DAY_LABELS[d.getDay()], date: dateStr, created, completed });
+  }
+  return days;
+}
+
+export async function deleteAccount() {
+  await request<void>("DELETE", "/users/me");
+  TokenStore.clearTokens();
+}
+
+// ─── MESSAGES API ─────────────────────────────────────────────────────────────
+
+export const messagesApi = {
+  /** Get inbox (received + broadcasts) */
+  getInbox: () => request<InboxMessage[]>("GET", "/messages/inbox"),
+
+  /** Get sent messages */
+  getSent: () => request<SentMessage[]>("GET", "/messages/sent"),
+
+  /**
+   * Listagem genérica por pasta com suporte a paginação e busca.
+   * GET /messages?folder=inbox&page=1&limit=30&search=...&sort=recent
+   */
+  list: (params: MessageListParams = {}) => {
+    const qs = new URLSearchParams();
+    if (params.folder) qs.set("folder", params.folder);
+    if (params.page)   qs.set("page",   String(params.page));
+    if (params.limit)  qs.set("limit",  String(params.limit));
+    if (params.search) qs.set("search", params.search);
+    if (params.sort)   qs.set("sort",   params.sort);
+    const query = qs.toString();
+    return request<{ data: InboxMessage[]; total: number; page: number; limit: number }>(
+      "GET", `/messages${query ? `?${query}` : ""}`,
+    );
+  },
+
+  /** Unread count */
+  getUnreadCount: () => request<{ count: number }>("GET", "/messages/unread-count"),
+
+  /** Send a direct message to a user */
+  send: (payload: SendMessagePayload) => request<InboxMessage>("POST", "/messages", payload),
+
+  /** Broadcast to all users — owner/admin only */
+  broadcast: (payload: BroadcastPayload) => request<InboxMessage>("POST", "/messages/broadcast", payload),
+
+  /**
+   * Forward a received message to another user.
+   * POST /messages/:id/forward  { recipientId, subjectPrefix?, note? }
+   * O servidor cria uma nova mensagem com o corpo original citado.
+   */
+  forward: (id: string, payload: ForwardPayload) =>
+    request<InboxMessage>("POST", `/messages/${id}/forward`, payload),
+
+  /** Mark a single message as read */
+  markRead: (id: string) => request<void>("PATCH", `/messages/${id}/read`),
+
+  /**
+   * Mark a single message as unread (útil para "marcar como não lida" no detalhe).
+   * PATCH /messages/:id/unread
+   */
+  markUnread: (id: string) => request<void>("PATCH", `/messages/${id}/unread`),
+
+  /**
+   * Mark all inbox messages as read in one shot.
+   * POST /messages/read-all
+   */
+  markAllRead: () => request<{ count: number }>("POST", "/messages/read-all"),
+
+  /** Toggle star */
+  toggleStar: (id: string) => request<{ starred: boolean }>("PATCH", `/messages/${id}/star`),
+
+  /** Archive */
+  archive: (id: string) => request<void>("PATCH", `/messages/${id}/archive`),
+
+  /**
+   * Restore a message from trash or archived back to inbox.
+   * PATCH /messages/:id/restore
+   */
+  restore: (id: string) => request<void>("PATCH", `/messages/${id}/restore`),
+
+  /** Soft delete — move to trash */
+  delete: (id: string) => request<{ message: string }>("DELETE", `/messages/${id}`),
+
+  /**
+   * Permanently delete a message (already in trash).
+   * DELETE /messages/:id/permanent
+   */
+  deletePermanent: (id: string) => request<{ message: string }>("DELETE", `/messages/${id}/permanent`),
+
+  /**
+   * Empty the trash — permanently deletes all messages in trash for the current user.
+   * DELETE /messages/trash
+   */
+  emptyTrash: () => request<{ count: number }>("DELETE", "/messages/trash"),
+
+  /** Search users to send messages to */
+  searchUsers: async (q: string): Promise<{ id: string; name: string; initials: string; avatarGradient: string; roleName: string; dept: string }[]> => {
+    try {
+      const res = await request<any>("GET", `/users?search=${encodeURIComponent(q)}&limit=10`);
+      // GET /users returns paginated: { data: [...], total, page, limit }
+      const arr = Array.isArray(res) ? res : (res?.data ?? []);
+      return arr as { id: string; name: string; initials: string; avatarGradient: string; roleName: string; dept: string }[];
+    } catch {
+      return [];
+    }
+  },
+};
+export interface MessageChartDay {
+  day:      string; // "Dom", "Seg", ...
+  date:     string; // "YYYY-MM-DD"
+  received: number;
+  sent:     number;
+}
+
+/**
+ * fetchMessagesChart — dados dos últimos 7 dias para o gráfico de mensagens.
+ * Tenta GET /messages/chart?days=7; se não existir, deriva dos dados do inbox+sent.
+ */
+export async function fetchMessagesChart(): Promise<MessageChartDay[]> {
+  const remote = await tryApi(() =>
+    request<MessageChartDay[]>("GET", "/messages/chart?days=7"),
+  );
+  if (remote && remote.length > 0) return remote;
+
+  // Fallback: deriva de inbox + sent
+  const [inbox, sent] = await Promise.all([
+    tryApi(() => messagesApi.getInbox()),
+    tryApi(() => messagesApi.getSent()),
+  ]);
+  return buildMessageChartFromLists(inbox ?? [], sent ?? []);
+}
+
+function buildMessageChartFromLists(inbox: InboxMessage[], sent: SentMessage[]): MessageChartDay[] {
+  const DAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const days: MessageChartDay[] = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    d.setHours(0, 0, 0, 0);
+    const dateStr = d.toISOString().slice(0, 10);
+
+    const received = inbox.filter(m => m.createdAt?.slice(0, 10) === dateStr).length;
+    const sentCount = sent.filter(m => m.createdAt?.slice(0, 10) === dateStr).length;
+
+    days.push({ day: DAY_LABELS[d.getDay()], date: dateStr, received, sent: sentCount });
+  }
+  return days;
+}
+
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  description?: string | null;
+  date: string;        // "YYYY-MM-DD"
+  time?: string | null;
+  endTime?: string | null;
+  color: string;
+  type: "event" | "meeting";
+  createdAt: string;
+  updatedAt: string;
+  creator?: { id: string; name: string; initials: string } | null;
+  attendees?: { id: string; name: string; initials: string; avatarGradient: string }[];
+}
+
+export interface CreateCalendarEventPayload {
+  title: string;
+  description?: string;
+  date: string;        // "YYYY-MM-DD"
+  time?: string;       // "HH:MM"
+  endTime?: string;
+  color?: string;
+  type?: "event" | "meeting";
+  /** IDs de membros a notificar. Se omitido → notifica todos os usuários ativos. */
+  attendeeIds?: string[];
+}
+
+// ─── CALENDAR API ─────────────────────────────────────────────────────────────
+
+export const calendarApi = {
+  /** Lista eventos do calendário visíveis ao usuário atual */
+  getAll: (): Promise<CalendarEvent[]> =>
+    request<CalendarEvent[]>("GET", "/calendar/events"),
+
+  /** Cria novo evento — envia notificações para todos (ou attendeeIds) */
+  create: (payload: CreateCalendarEventPayload): Promise<CalendarEvent> =>
+    request<CalendarEvent>("POST", "/calendar/events", payload),
+
+  /** Atualiza evento — reenvia notificação de alteração para participantes */
+  update: (id: string, payload: Partial<CreateCalendarEventPayload>): Promise<CalendarEvent> =>
+    request<CalendarEvent>("PATCH", `/calendar/events/${id}`, payload),
+
+  /**
+   * Cancela/remove evento.
+   * O backend: (1) envia notificação de cancelamento, (2) apaga notificações
+   * anteriores do evento, (3) soft-delete do CalendarEvent.
+   */
+  delete: (id: string): Promise<{ message: string }> =>
+    request<{ message: string }>("DELETE", `/calendar/events/${id}`),
+};
+
+export async function fetchCalendarEvents(): Promise<CalendarEvent[]> {
+  return (await tryApi(() => calendarApi.getAll())) ?? [];
+}
+// ─── ADMIN USER TYPES ────────────────────────────────────────────────────────
+
+export interface ApiUser {
+  id: string; name: string; email: string; initials: string; dept: string;
+  roleName: string; accountStatus: "active" | "suspended" | "deleted";
+  avatarGradient: string; status?: "online" | "offline" | "away";
+  createdAt: string; lastLoginAt: string | null;
+}
+
+export interface InviteCode {
+  code: string;
+  status: "active" | "used" | "revoked" | "expired";
+  expiresAt: string;
+  usedAt: string | null;
+  note: string | null;
+  createdAt: string;
+  createdBy: { id: string; name: string; email: string } | null;
+  usedBy:    { id: string; name: string; email: string } | null;
+}
+
+export interface InviteStats {
+  total: number; active: number; used: number; revoked: number; expired: number;
+}
+
+// ─── API GENÉRICA COM TOKEN (para uso fora do request() principal) ────────────
+
+export async function apiPost<T = any>(
+  path: string,
+  body: Record<string, any>,
+): Promise<{ data?: T; error?: string }> {
+  try {
+    const res = await fetch(`${BASE_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}));
+      return { error: (json as any)?.message || `Erro ${res.status}` };
+    }
+    return { data: await res.json() };
+  } catch (e: any) {
+    return { error: e?.message || "Falha na conexão com o servidor." };
+  }
+}
+
+// Helper interno reutilizável (lê token do localStorage)
+async function authedReq<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const token = TokenStore.getAccess();
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({})) as any;
+    throw new Error(err.message ?? err.data?.message ?? `Erro ${res.status}`);
+  }
+  if (res.status === 204) return undefined as T;
+  const json = await res.json();
+  return (json?.data !== undefined ? json.data : json) as T;
+}
+
+// ─── USERS API (admin) ────────────────────────────────────────────────────────
+
+export const usersApi = {
+  list: (limit = 200) =>
+    authedReq<any>("GET", `/users?limit=${limit}`),
+
+  getActivity: (limit = 30) =>
+    authedReq<any[]>("GET", `/activity?limit=${limit}`),
+
+  getAudit: (userId: string, limit = 30) =>
+    authedReq<any>("GET", `/audit?userId=${userId}&limit=${limit}`),
+
+  updateRole: (userId: string, roleName: string) =>
+    authedReq<void>("PATCH", `/users/${userId}/role`, { roleName }),
+
+  updateProfile: (userId: string, payload: { name?: string; dept?: string }) =>
+    authedReq<ApiUser>("PATCH", `/users/${userId}`, payload),
+
+  suspend: (userId: string) =>
+    authedReq<void>("PATCH", `/users/${userId}/suspend`),
+
+  restore: (userId: string) =>
+    authedReq<void>("PATCH", `/users/${userId}/restore`),
+
+  remove: (userId: string) =>
+    authedReq<void>("DELETE", `/users/${userId}`),
+
+  sendMessage: (recipientId: string, name: string, body: string) =>
+    authedReq<void>("POST", "/messages", {
+      recipientId,
+      subject: `Msg: ${name}`,
+      body,
+    }),
+};
+
+// ─── INVITES API ──────────────────────────────────────────────────────────────
+
+export const invitesApi = {
+  list: () =>
+    authedReq<InviteCode[]>("GET", "/invites"),
+
+  stats: () =>
+    authedReq<InviteStats>("GET", "/invites/stats"),
+
+  create: (expiresInHours: number, note?: string) =>
+    authedReq<InviteCode>("POST", "/invites", {
+      expiresInHours,
+      ...(note?.trim() ? { note: note.trim() } : {}),
+    }),
+
+  revoke: (code: string) =>
+    authedReq<void>("DELETE", "/invites/revoke", { code }),
+
+  revokeAll: () =>
+    authedReq<{ message: string }>("DELETE", "/invites/revoke-all"),
+
+  cleanup: () =>
+    authedReq<{ message: string }>("DELETE", "/invites/cleanup"),
+
+  updateExpiry: (code: string, expiresInHours: number) =>
+    authedReq<InviteCode>("PATCH", `/invites/${code}`, { expiresInHours }),
+};
+
+// ─── REPORTS API ──────────────────────────────────────────────────────────────
+export interface ReportOverview {
+  kpis: {
+    mrr: number; arr: number; expenses: number; profit: number; profitMargin: number;
+    activeUsers: number; tasksDone: number; tasksTotal: number; messagesSent: number;
+    npsScore: number; churnRate: number; openTickets: number; uptime: number;
+  };
+  period: string;
+}
+
+export interface TeamPerformanceMember {
+  id: string; name: string; initials: string; dept: string; roleName: string;
+  avatarGradient: string; score: number; tasks: number; messages: number; commits: number;
+}
+
+export interface FinancialTrendPoint {
+  month: string; revenue: number; expenses: number; profit: number; margin: number;
+}
+
+export interface ExpenseBreakdownItem {
+  category: string; val: number; pct: number;
+}
+
+export interface WeeklyActivityDay {
+  day: string; tasks: number; messages: number; commits: number;
+}
+
+export interface NpsBreakdown {
+  score: number; respondents: number;
+  distribution: { label: string; pct: number; count: number }[];
+}
+
+export interface OperationsStatus {
+  uptime: number; mttr: number; incidentsThisMonth: number; deployFrequency: number;
+  systems: { name: string; status: string; uptime: string }[];
+}
+
+export interface FullReport {
+  overview:    ReportOverview;
+  team:        TeamPerformanceMember[];
+  financial:   FinancialTrendPoint[];
+  expenses:    ExpenseBreakdownItem[];
+  activity:    WeeklyActivityDay[];
+  nps:         NpsBreakdown;
+  operations:  OperationsStatus;
+}
+
+export const reportsApi = {
+  getFull:     (period?: string) =>
+    authedReq<FullReport>("GET", `/reports${period ? `?period=${period}` : ""}`),
+
+  getOverview: (period?: string) =>
+    authedReq<ReportOverview>("GET", `/reports/overview${period ? `?period=${period}` : ""}`),
+
+  getTeam:     () =>
+    authedReq<TeamPerformanceMember[]>("GET", "/reports/team"),
+
+  getFinancial:(months = 6) =>
+    authedReq<FinancialTrendPoint[]>("GET", `/reports/financial?months=${months}`),
+
+  getExpenses: () =>
+    authedReq<ExpenseBreakdownItem[]>("GET", "/reports/expenses"),
+
+  getActivity: () =>
+    authedReq<WeeklyActivityDay[]>("GET", "/reports/activity"),
+
+  getNps:      () =>
+    authedReq<NpsBreakdown>("GET", "/reports/nps"),
+
+  getOperations: () =>
+    authedReq<OperationsStatus>("GET", "/reports/operations"),
+};
+// ─── FINANCE TYPES ────────────────────────────────────────────────────────────
+
+export interface FinanceOverview {
+  kpis: { mrr: number; arr: number; expenses: number; profit: number; profitMargin: number };
+  trend: any[];
+  transactions: any[];
+  byCategory: { category: string; val: number; pct: number }[];
+}
+
+export interface FinanceHealthStats {
+  revenue: number; expenses: number; profit: number; margin: number;
+  costPerEmployee: number; headcount: number; healthScore: number; runway: number | null;
+}
+
+export interface FinanceTransaction {
+  id: string; type: "revenue" | "expense" | "transfer";
+  category: string; description: string; amount: number;
+  tag: string; tagColor: string; date: string; rawDate: string;
+  val: string; createdById: string; createdAt: string;
+}
+
+export interface FinanceMember {
+  id: string; name: string; initials: string; avatarGradient: string;
+  dept: string; role: string; salary: number; bonus: number;
+  commission: number; benefits: number; status: string;
+  performance: number; hireDate: string; costCenter: string; totalCost: number;
+}
+
+export interface FinanceTeamPayroll {
+  members: FinanceMember[];
+  summary: {
+    totalPayroll: number; avgSalary: number; avgPerformance: number;
+    payrollPctRevenue: number; headcount: number;
+  };
+}
+
+export interface CreateTransactionPayload {
+  type: "revenue" | "expense" | "transfer";
+  category: string; description: string; amount: number;
+  currency?: string; date?: string;
+  status?: "paid" | "pending" | "cancelled"; tags?: string[];
+}
+
+export interface TransactionListParams {
+  page?: number; limit?: number;
+  type?: "revenue" | "expense" | "transfer"; search?: string;
+}
+
+export interface TransactionListResult {
+  data: FinanceTransaction[]; total: number; page: number; pages: number;
+}
+
+// ─── FINANCE API ──────────────────────────────────────────────────────────────
+
+export const financeApi = {
+  getOverview: () =>
+    authedReq<FinanceOverview>("GET", "/finances/overview"),
+
+  getHealth: () =>
+    authedReq<FinanceHealthStats>("GET", "/finances/health"),
+
+  getTeamPayroll: () =>
+    authedReq<FinanceTeamPayroll>("GET", "/finances/payroll"),
+
+  getTransactions: (params: TransactionListParams = {}) => {
+    const q = new URLSearchParams();
+    if (params.page   != null) q.set("page",   String(params.page));
+    if (params.limit  != null) q.set("limit",  String(params.limit));
+    if (params.type)            q.set("type",   params.type);
+    if (params.search)          q.set("search", params.search);
+    const qs = q.toString();
+    return authedReq<TransactionListResult>("GET", `/finances/transactions${qs ? `?${qs}` : ""}`);
+  },
+
+  createTransaction: (payload: CreateTransactionPayload) =>
+    authedReq<FinanceTransaction>("POST", "/finances/transactions", payload),
+
+  deleteTransaction: (id: string) =>
+    authedReq<{ message: string }>("DELETE", `/finances/transactions/${id}`),
+};

@@ -732,14 +732,14 @@ select.form-input { cursor: pointer; }
 .goal-bar { height: 5px; background: var(--surface-inset); border-radius: 5px; overflow: hidden; margin-bottom: 5px; }
 .goal-bar-fill { height: 100%; border-radius: 5px; transition: width 0.7s var(--ease-spring); }
 .goal-desc { font-size: 11.5px; color: var(--text3); }
-.okr-blue .goal-pct { color: var(--blue); }
-.okr-blue .goal-bar-fill { background: var(--blue); }
-.okr-green .goal-pct { color: var(--green); }
-.okr-green .goal-bar-fill { background: var(--green); }
-.okr-purple .goal-pct { color: var(--purple); }
-.okr-purple .goal-bar-fill { background: var(--purple); }
-.okr-orange .goal-pct { color: var(--orange); }
-.okr-orange .goal-bar-fill { background: var(--orange); }
+.okr-blue .goal-pct, .goal-blue .goal-pct { color: var(--blue); }
+.okr-blue .goal-bar-fill, .goal-blue .goal-bar-fill { background: var(--blue); }
+.okr-green .goal-pct, .goal-green .goal-pct { color: var(--green); }
+.okr-green .goal-bar-fill, .goal-green .goal-bar-fill { background: var(--green); }
+.okr-purple .goal-pct, .goal-purple .goal-pct { color: var(--purple); }
+.okr-purple .goal-bar-fill, .goal-purple .goal-bar-fill { background: var(--purple); }
+.okr-orange .goal-pct, .goal-orange .goal-pct { color: var(--orange); }
+.okr-orange .goal-bar-fill, .goal-orange .goal-bar-fill { background: var(--orange); }
 
 .announce-item { padding: 14px 20px; transition: background 0.18s, transform 0.18s var(--ease-spring); cursor: pointer; }
 .announce-item:hover { background: var(--hover-tint); transform: translateX(2px); }
@@ -962,7 +962,7 @@ select.form-input { cursor: pointer; }
 [data-theme="dark"] .auth-f-input:focus { background: rgba(38,38,50,0.85); }
 .auth-f-input::placeholder { color: var(--text4); }
 
-.auth-select { cursor: pointer; -webkit-appearance: none; }
+.auth-select { cursor: pointer; /*-webkit-appearance: none;*/ }
 
 .auth-pass-eye {
   position: absolute; right: 12px;
@@ -2252,4 +2252,122 @@ textarea.mf-input { resize: vertical; min-height: 72px; }
 
 @media (max-width: 600px) {
   .fin-kpi-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ══════════════════════════════════════════════
+   AUTH PRELOADER (success + loading screen)
+══════════════════════════════════════════════ */
+
+/* Spinner grande para o ring do preloader */
+.auth-spinner-lg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(255,255,255,0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+/* Ring de sucesso animado */
+.auth-success-ring {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue), var(--indigo, #5856d6));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  margin: 0 auto 20px;
+  transition: background 0.4s;
+  box-shadow: 0 8px 28px rgba(0,113,227,0.35);
+}
+.auth-success-ring.done {
+  background: linear-gradient(135deg, var(--green), #28cd41);
+  box-shadow: 0 8px 28px rgba(40,205,65,0.35);
+  animation: pop-in 0.35s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+@keyframes pop-in {
+  from { transform: scale(0.7); opacity: 0.5; }
+  to   { transform: scale(1);   opacity: 1;   }
+}
+
+/* Barra de progresso */
+.auth-preload-bar-wrap {
+  width: 100%;
+  height: 5px;
+  background: var(--divider, rgba(0,0,0,0.08));
+  border-radius: 99px;
+  margin: 16px 0 6px;
+  overflow: hidden;
+}
+.auth-preload-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--indigo, #5856d6));
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+.auth-preload-pct {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--blue);
+  text-align: right;
+  letter-spacing: 0.02em;
+  margin-bottom: 14px;
+}
+
+/* Lista de etapas */
+.auth-preload-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  max-height: 200px;
+  overflow: hidden;
+}
+.auth-preload-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text4, #aaa);
+  transition: color 0.2s, opacity 0.2s;
+  opacity: 0.5;
+}
+.auth-preload-step.active {
+  color: var(--blue);
+  opacity: 1;
+  font-weight: 600;
+  animation: pulse-label 1s ease infinite;
+}
+.auth-preload-step.done {
+  color: var(--green);
+  opacity: 1;
+}
+.auth-preload-step-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.2s, border-color 0.2s;
+}
+.auth-preload-step.done .auth-preload-step-dot {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.auth-preload-step.active .auth-preload-step-dot {
+  border-color: var(--blue);
+  background: var(--blue-tint, rgba(0,113,227,0.1));
+}
+
+@keyframes pulse-label {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.65; }
 }
