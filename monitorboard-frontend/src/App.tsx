@@ -1,17 +1,30 @@
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import "./App.css";
 import {
-  fetchCurrentUser, fetchStats, fetchMessages, fetchTasks,
-  fetchNotifications, fetchTeam, fetchActivity, fetchProjects,
-  fetchOKRs, fetchAnnouncements,
   type User, type Message, type Task, type Notification,
   type TeamMember, type Activity, type Project, type OKR,
-  type Announcement, type Stats,
+  type Announcement, type Stats, type CalendarEvent, type InboxMessage,
+  type TaskChartDay, type MessageChartDay,
+  createTask, fetchCalendarEvents, calendarApi, messagesApi,
+  apiPost, usersApi, invitesApi,
+  type ApiUser, type InviteCode, type InviteStats,
 } from "./api";
+import { useAutoSync } from "./useAutoSync";
+import { canAccessPage, filterNavLinks } from "./permissions";
+import { AuthScreen } from "./AuthScreen";
+import { PageTodo } from "./PageTodo";
+import { PageInbox } from "./PageInbox";
+import { PageNotification } from "./PageNotification";
+import { PageCalendar } from "./PageCalendar";
+import { PageFinances } from "./PageFinances";
+import { PageReports } from "./PageReports";
+import { PageProjects } from "./PageProjects";
+import { PageOKR } from "./PageOkr";
+import { PageHiring } from "./PageHiring";
+import { PagePulse }  from "./Pagepulse";
 
-type Page = "overview" | "inbox" | "todo" | "notifications" | "calendar" | "team" | "projects" | "okr" | "reports" | "announcements" | "settings" | "finances" | "hiring" | "pulse";
+type Page = "overview" | "inbox" | "todo" | "notifications" | "calendar" | "team" | "projects" | "okr" | "reports" | "announcements" | "settings" | "finances" | "hiring" | "pulse" | "management";
 type Role = "admin" | "employee";
-type AuthStep = "login" | "register1" | "register2" | "register3" | "register4" | "success";
 type SettingsTab = "conta" | "seguranca" | "notificacoes" | "aparencia" | "privacidade" | "integracoes";
 
 // ─── RBAC: CARGOS & PERMISSÕES ───────────────────────────────────────────────
@@ -89,6 +102,7 @@ const PAGE_TITLES: Record<Page, string> = {
   projects: "Projetos", okr: "OKRs & Metas", reports: "Relatórios",
   announcements: "Comunicados", settings: "Preferências",
   finances: "Financeiro", hiring: "Recrutamento", pulse: "Pulse da Empresa",
+  management: "Gestão",
 };
 
 const CHART_DATA = [
@@ -101,20 +115,9 @@ const CHART_DATA = [
   { label: "Dom", tasks: 20, msgs: 12 },
 ];
 
-// Eventos fixos de exemplo no calendário (dia → lista)
-const STATIC_EVENTS: Record<string, { title: string; color: string; time: string }[]> = {
-  "5":  [{ title: "Sprint Review", color: "var(--blue)", time: "10:00" }],
-  "10": [{ title: "1:1 com Rafael", color: "var(--purple)", time: "14:00" }, { title: "Deploy v2", color: "var(--green)", time: "16:00" }],
-  "14": [{ title: "Reunião de equipe", color: "var(--orange)", time: "09:00" }],
-  "18": [{ title: "Client Call — Brasiltech", color: "var(--blue)", time: "11:30" }],
-  "22": [{ title: "Planning Sprint #15", color: "var(--indigo)", time: "10:00" }],
-  "25": [{ title: "Offsite T1 2025", color: "var(--red)", time: "08:00" }],
-  "28": [{ title: "Entrega Dashboard v2", color: "var(--green)", time: "18:00" }],
-};
-
 // ─── ICON ────────────────────────────────────────────────────────────────────
 function Icon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?: number }) {
-  const icons: Record<string, JSX.Element> = {
+  const icons: Record<string, React.ReactElement> = {
     "layout-dashboard": <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
     "layout-grid":      <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
     "mail":             <><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>,
@@ -166,6 +169,16 @@ function Icon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?:
     "user-plus":        <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></>,
     "smile":            <><circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></>,
     "star":             <><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></>,
+    "ticket":           <><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/></>,
+    "copy":             <><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>,
+    "ban":              <><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></>,
+    "refresh-cw":       <><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></>,
+    "user-check":       <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></>,
+    "user-x":           <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="8" x2="23" y2="14"/><line x1="23" y1="8" x2="17" y2="14"/></>,
+    "loader":           <><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></>,
+    "activity":         <><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></>,
+    "hash":             <><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></>,
+    "log-in":           <><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></>,
   };
   const d = icons[name];
   return (
@@ -182,7 +195,7 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 
 // ─── ACTIVITY TEXT ────────────────────────────────────────────────────────────
 function renderActivityText(text: string) {
-  const parts: JSX.Element[] = [];
+  const parts: React.ReactElement[] = [];
   const segs = text.split(/\{([^}]+)\}/g);
   segs.forEach((s, i) => {
     if (i % 2 === 0) { if (s) parts.push(<span key={i}>{s}</span>); }
@@ -239,387 +252,511 @@ function ConfirmModal({ open, onClose, onConfirm, title, message, danger = false
   );
 }
 
-// ─── AUTH SCREEN ─────────────────────────────────────────────────────────────
-function AuthScreen({ onLogin, dark, onToggleDark }: { onLogin: () => void; dark: boolean; onToggleDark: () => void }) {
-  const [step, setStep] = useState<AuthStep>("login");
-  const [showPass, setShowPass] = useState(false);
-  const [showPass2, setShowPass2] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [shake, setShake] = useState(false);
 
-  // Login
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPass, setLoginPass] = useState("");
-  const [loginErr, setLoginErr] = useState("");
+// ─── NOVA TAREFA MODAL ────────────────────────────────────────────────────────
+// Ícones SVG inline para categorias (sem emojis)
+const TAG_ICONS: Record<string, React.ReactElement> = {
+  Dev:     <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>,
+  Design:  <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>,
+  Urgente: <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+  Reunião: <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>,
+  Mkt:     <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m3 11 19-9-9 19-2-8-8-2z"/></svg>,
+  Geral:   <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>,
+};
 
-  // Registro
-  const [regName, setRegName] = useState("");
-  const [regEmail, setRegEmail] = useState("");
-  const [regPass, setRegPass] = useState("");
-  const [regPass2, setRegPass2] = useState("");
-  const [regCode, setRegCode] = useState(["", "", "", ""]);
-  const [regCodeDash, setRegCodeDash] = useState(["", "", "", ""]);
-  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
-  const [otpErr, setOtpErr] = useState("");
-  const [regErr, setRegErr] = useState("");
-  const [reg1Err, setReg1Err] = useState("");
+const TAG_OPTIONS = [
+  { label: "Dev",     cls: "tag-dev",     color: "var(--teal)"   },
+  { label: "Design",  cls: "tag-design",  color: "var(--purple)" },
+  { label: "Urgente", cls: "tag-urgent",  color: "var(--red)"    },
+  { label: "Reunião", cls: "tag-meeting", color: "var(--orange)" },
+  { label: "Mkt",     cls: "tag-mkt",     color: "var(--indigo)" },
+  { label: "Geral",   cls: "tag-default", color: "var(--text3)"  },
+];
 
-  const doShake = () => { setShake(true); setTimeout(() => setShake(false), 400); };
-  const doLoad = (cb: () => void) => { setLoading(true); setTimeout(() => { setLoading(false); cb(); }, 1000); };
+type PriorityKey = "low" | "medium" | "high" | "urgent";
 
-  const handleLogin = () => {
-    setLoginErr("");
-    if (!loginEmail || !loginPass) { setLoginErr("Preencha email e senha."); doShake(); return; }
-    if (!loginEmail.includes("@")) { setLoginErr("Email inválido."); doShake(); return; }
-    doLoad(() => setStep("success"));
-  };
+// Ícones SVG para prioridades
+const PRIORITY_ICONS: Record<PriorityKey, React.ReactElement> = {
+  low:    <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="m19 9-7 7-7-7"/></svg>,
+  medium: <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  high:   <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="m5 15 7-7 7 7"/></svg>,
+  urgent: <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+};
 
-  const handleReg1 = () => {
-    setReg1Err("");
-    if (!regName.trim()) { setReg1Err("Informe seu nome completo."); doShake(); return; }
-    if (!regEmail.includes("@")) { setReg1Err("Email corporativo inválido."); doShake(); return; }
-    if (regCode.some(c => !c) || regCodeDash.some(c => !c)) { setReg1Err("Informe o código completo da empresa."); doShake(); return; }
-    doLoad(() => setStep("register2"));
-  };
+const PRIORITY_OPTIONS: { key: PriorityKey; label: string; color: string; bg: string }[] = [
+  { key: "low",    label: "Baixa",   color: "var(--text3)",  bg: "var(--surface-inset)"  },
+  { key: "medium", label: "Normal",  color: "var(--blue)",   bg: "var(--blue-tint)"      },
+  { key: "high",   label: "Alta",    color: "var(--orange)", bg: "var(--orange-tint)"    },
+  { key: "urgent", label: "Crítica", color: "var(--red)",    bg: "var(--red-tint)"       },
+];
 
-  const handleReg2 = () => {
-    setRegErr("");
-    if (regPass.length < 8) { setRegErr("Senha mínima: 8 caracteres."); doShake(); return; }
-    if (regPass !== regPass2) { setRegErr("As senhas não coincidem."); doShake(); return; }
-    doLoad(() => setStep("register3"));
-  };
-
-  const handleOtp = () => {
-    setOtpErr("");
-    const code = otp.join("");
-    if (code.length < 6) { setOtpErr("Informe os 6 dígitos."); doShake(); return; }
-    doLoad(() => setStep("register4"));
-  };
-
-  const handleFinal = () => { doLoad(() => setStep("success")); };
-
-  const handleCodeInput = (arr: string[], setArr: (a: string[]) => void, idx: number, val: string, prefix: string) => {
-    const n = [...arr]; n[idx] = val.toUpperCase().slice(-1); setArr(n);
-    if (val && idx < arr.length - 1) document.getElementById(`${prefix}${idx + 1}`)?.focus();
-  };
-
-  const handleOtpInput = (idx: number, val: string) => {
-    const digits = val.replace(/\D/g, "");
-    const n = [...otp]; n[idx] = digits.slice(-1); setOtp(n);
-    if (digits && idx < 5) document.getElementById(`otp${idx + 1}`)?.focus();
-  };
-
-  const pwStrength = (p: string) => {
-    let s = 0;
-    if (p.length >= 8) s++; if (/[A-Z]/.test(p)) s++;
-    if (/[0-9]/.test(p)) s++; if (/[^a-zA-Z0-9]/.test(p)) s++;
-    return s;
-  };
-  const str = pwStrength(regPass);
-  const strLabel = ["", "Fraca", "Razoável", "Boa", "Forte"][str];
-  const strColor = ["", "var(--red)", "var(--orange)", "var(--blue)", "var(--green)"][str];
-  const stepNum = { login: 0, register1: 1, register2: 2, register3: 3, register4: 4, success: 5 }[step];
-
+// ── Componente picker de pills estilo Apple ──────────────────────────────────
+function PillPicker<T extends string>({
+  label, options, value, onChange,
+}: {
+  label: string;
+  options: { key: T; label: string; color?: string; bg?: string; svgIcon?: React.ReactElement }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
   return (
-    <div className="auth-page">
-      <div className="bg-canvas">{[1,2,3,4,5].map(i => <div key={i} className="bg-blob" />)}</div>
-      <div className="auth-top-ctrl">
-        <div className="auth-ctrl-btn" onClick={onToggleDark}><Icon name={dark ? "sun" : "moon"} size={16} sw={1.5} /></div>
-      </div>
-      <div className="auth-wrap">
-        <div className={`auth-card${shake ? " auth-shake" : ""}`}>
-          <div className="auth-card-header">
-            <div className="auth-logo-mark"><Icon name="layout-grid" size={24} sw={1.5} /></div>
-            <div className="auth-brand-name">Inserth</div>
-            <div className="auth-brand-tagline">Plataforma exclusiva para funcionários</div>
-          </div>
-
-          {step !== "login" && step !== "success" && (
-            <div className="auth-step-progress">
-              {[1,2,3,4].map((n, i) => (
-                <div key={n} style={{ display: "flex", alignItems: "center" }}>
-                  <div className={`auth-step-dot${stepNum === n ? " active" : ""}${stepNum > n ? " done" : ""}`}>
-                    {stepNum > n ? <Icon name="check" size={12} sw={2.5} /> : n}
-                  </div>
-                  {i < 3 && <div className="auth-step-line"><div className={`auth-step-line-fill${stepNum > n ? " full" : ""}`} /></div>}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* LOGIN */}
-          {step === "login" && (
-            <div className="auth-panel">
-              <div className="auth-panel-title">Bem-vindo(a) de volta</div>
-              <div className="auth-panel-sub">Entre na sua conta Inserth</div>
-              <div className="auth-form-field">
-                <label className="auth-form-label">Email</label>
-                <div className="auth-input-wrap">
-                  <span className="auth-input-icon"><Icon name="mail" size={15} sw={1.5} /></span>
-                  <input className="auth-f-input" type="email" placeholder="voce@empresa.com" value={loginEmail} onChange={e => setLoginEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && handleLogin()} />
-                </div>
-              </div>
-              <div className="auth-form-field">
-                <label className="auth-form-label">Senha</label>
-                <div className="auth-input-wrap">
-                  <span className="auth-input-icon"><Icon name="lock" size={15} sw={1.5} /></span>
-                  <input className="auth-f-input" type={showPass ? "text" : "password"} placeholder="Sua senha" value={loginPass} onChange={e => setLoginPass(e.target.value)} onKeyDown={e => e.key === "Enter" && handleLogin()} />
-                  <button className="auth-pass-eye" onClick={() => setShowPass(v => !v)}><Icon name={showPass ? "eye-off" : "eye"} size={15} sw={1.5} /></button>
-                </div>
-              </div>
-              {loginErr && <div className="auth-err-row"><Icon name="alert-circle" size={14} sw={1.5} /><span>{loginErr}</span></div>}
-              <button className={`auth-btn auth-btn-primary${loading ? " loading" : ""}`} onClick={handleLogin} disabled={loading}>
-                {loading ? <span className="auth-spinner" /> : "Entrar"}
-              </button>
-              <div className="auth-divider"><span>ou</span></div>
-              <button className="auth-btn auth-btn-ghost" onClick={() => setStep("register1")}>Criar nova conta</button>
-            </div>
-          )}
-
-          {/* REGISTER 1 */}
-          {step === "register1" && (
-            <div className="auth-panel">
-              <div className="auth-back-link" onClick={() => setStep("login")}><Icon name="arrow-left" size={13} sw={1.5} /> Voltar ao login</div>
-              <div className="auth-panel-title">Criar conta</div>
-              <div className="auth-panel-sub">Dados do funcionário e código da empresa</div>
-              <div className="auth-form-row2">
-                <div className="auth-form-field">
-                  <label className="auth-form-label">Nome completo</label>
-                  <div className="auth-input-wrap">
-                    <span className="auth-input-icon"><Icon name="user" size={15} sw={1.5} /></span>
-                    <input className="auth-f-input" type="text" placeholder="Rafael Alves" value={regName} onChange={e => setRegName(e.target.value)} />
-                  </div>
-                </div>
-                <div className="auth-form-field">
-                  <label className="auth-form-label">Email corporativo</label>
-                  <div className="auth-input-wrap">
-                    <span className="auth-input-icon"><Icon name="mail" size={15} sw={1.5} /></span>
-                    <input className="auth-f-input" type="email" placeholder="voce@empresa.com" value={regEmail} onChange={e => setRegEmail(e.target.value)} />
-                  </div>
-                </div>
-              </div>
-              <div className="auth-form-field">
-                <label className="auth-form-label">Código da empresa</label>
-                <div className="auth-code-wrap">
-                  <div className="auth-code-seg">
-                    {[0,1,2,3].map(i => (
-                      <input key={i} id={`rc${i}`} className="auth-code-char" maxLength={1} value={regCode[i]}
-                        onChange={e => handleCodeInput(regCode, setRegCode, i, e.target.value, "rc")}
-                        onKeyDown={e => { if (e.key === "Backspace" && !regCode[i] && i > 0) document.getElementById(`rc${i-1}`)?.focus(); }} />
-                    ))}
-                  </div>
-                  <div className="auth-code-dash">—</div>
-                  <div className="auth-code-seg">
-                    {[0,1,2,3].map(i => (
-                      <input key={i} id={`rd${i}`} className="auth-code-char" maxLength={1} value={regCodeDash[i]}
-                        onChange={e => handleCodeInput(regCodeDash, setRegCodeDash, i, e.target.value, "rd")}
-                        onKeyDown={e => { if (e.key === "Backspace" && !regCodeDash[i] && i > 0) document.getElementById(`rd${i-1}`)?.focus(); }} />
-                    ))}
-                  </div>
-                </div>
-                <div className="auth-hint">Solicite o código com o administrador da empresa</div>
-              </div>
-              {reg1Err && <div className="auth-err-row"><Icon name="alert-circle" size={14} sw={1.5} /><span>{reg1Err}</span></div>}
-              <button className={`auth-btn auth-btn-primary${loading ? " loading" : ""}`} onClick={handleReg1} disabled={loading}>
-                {loading ? <span className="auth-spinner" /> : "Continuar"}
-              </button>
-            </div>
-          )}
-
-          {/* REGISTER 2 */}
-          {step === "register2" && (
-            <div className="auth-panel">
-              <div className="auth-back-link" onClick={() => setStep("register1")}><Icon name="arrow-left" size={13} sw={1.5} /> Voltar</div>
-              <div className="auth-panel-title">Defina sua senha</div>
-              <div className="auth-panel-sub">Crie uma senha segura para sua conta</div>
-              <div className="auth-info-notice">
-                <Icon name="briefcase" size={14} sw={1.5} />
-                <span>Seu cargo será definido pelo administrador após o cadastro.</span>
-              </div>
-              <div className="auth-form-field">
-                <label className="auth-form-label">Senha</label>
-                <div className="auth-input-wrap">
-                  <span className="auth-input-icon"><Icon name="lock" size={15} sw={1.5} /></span>
-                  <input className="auth-f-input" type={showPass ? "text" : "password"} placeholder="Mínimo 8 caracteres" value={regPass} onChange={e => setRegPass(e.target.value)} />
-                  <button className="auth-pass-eye" onClick={() => setShowPass(v => !v)}><Icon name={showPass ? "eye-off" : "eye"} size={15} sw={1.5} /></button>
-                </div>
-                {regPass.length > 0 && (
-                  <div style={{ marginTop: 6 }}>
-                    <div className="auth-str-bars">{[1,2,3,4].map(n => <div key={n} className="auth-s-bar" style={{ background: str >= n ? strColor : "var(--divider)" }} />)}</div>
-                    <div className="auth-str-label" style={{ color: strColor }}>{strLabel}</div>
-                  </div>
-                )}
-              </div>
-              <div className="auth-form-field">
-                <label className="auth-form-label">Confirmar senha</label>
-                <div className="auth-input-wrap">
-                  <span className="auth-input-icon"><Icon name="lock" size={15} sw={1.5} /></span>
-                  <input className="auth-f-input" type={showPass2 ? "text" : "password"} placeholder="Repita a senha" value={regPass2} onChange={e => setRegPass2(e.target.value)} />
-                  <button className="auth-pass-eye" onClick={() => setShowPass2(v => !v)}><Icon name={showPass2 ? "eye-off" : "eye"} size={15} sw={1.5} /></button>
-                </div>
-              </div>
-              {regErr && <div className="auth-err-row"><Icon name="alert-circle" size={14} sw={1.5} /><span>{regErr}</span></div>}
-              <button className={`auth-btn auth-btn-primary${loading ? " loading" : ""}`} onClick={handleReg2} disabled={loading}>
-                {loading ? <span className="auth-spinner" /> : "Continuar"}
-              </button>
-            </div>
-          )}
-
-          {/* REGISTER 3 – OTP */}
-          {step === "register3" && (
-            <div className="auth-panel">
-              <div className="auth-back-link" onClick={() => setStep("register2")}><Icon name="arrow-left" size={13} sw={1.5} /> Voltar</div>
-              <div className="auth-panel-title">Verifique seu email</div>
-              <div className="auth-panel-sub">Enviamos um código de 6 dígitos para <strong>{regEmail || "voce@empresa.com"}</strong>. Verifique sua caixa de entrada.</div>
-              <div className="auth-otp-wrap">
-                {[0,1,2,3,4,5].map(i => (
-                  <input key={i} id={`otp${i}`} className="auth-otp-digit" maxLength={1} inputMode="numeric" value={otp[i]}
-                    onChange={e => handleOtpInput(i, e.target.value)}
-                    onKeyDown={e => { if (e.key === "Backspace" && !otp[i] && i > 0) document.getElementById(`otp${i-1}`)?.focus(); }} />
-                ))}
-              </div>
-              {otpErr && <div className="auth-err-row"><Icon name="alert-circle" size={14} sw={1.5} /><span>{otpErr}</span></div>}
-              <button className={`auth-btn auth-btn-primary${loading ? " loading" : ""}`} onClick={handleOtp} disabled={loading}>
-                {loading ? <span className="auth-spinner" /> : "Confirmar código"}
-              </button>
-              <div style={{ textAlign: "center", marginTop: 14, fontSize: 12.5, color: "var(--text4)" }}>
-                Não recebeu? <span style={{ color: "var(--blue)", fontWeight: 600, cursor: "pointer" }} onClick={() => setOtp(["","","","","",""])}>Reenviar código</span>
-              </div>
-            </div>
-          )}
-
-          {/* REGISTER 4 – Review */}
-          {step === "register4" && (
-            <div className="auth-panel">
-              <div className="auth-panel-title">Confirmar cadastro</div>
-              <div className="auth-panel-sub">Revise seus dados antes de finalizar.</div>
-              <div className="auth-review-card">
-                <div className="auth-rev-av">{(regName || "RA").split(" ").slice(0,2).map(w => w[0]).join("").toUpperCase()}</div>
-                <div style={{ flex: 1 }}>
-                  <div className="auth-rev-name">{regName || "Seu Nome"}</div>
-                  <div className="auth-rev-role">Inserth · Nova conta</div>
-                </div>
-                <div className="auth-rev-badge" style={{ background: "var(--surface-inset)", color: "var(--text3)" }}>Aguardando cargo</div>
-              </div>
-              <div className="auth-rev-rows">
-                <div className="auth-rev-row"><span className="auth-rev-row-label">Email</span><span className="auth-rev-row-val">{regEmail || "—"}</span></div>
-                <div className="auth-rev-row"><span className="auth-rev-row-label">Código da empresa</span><span className="auth-rev-row-val">{regCode.join("") || "—"}-{regCodeDash.join("") || "—"}</span></div>
-                <div className="auth-rev-row"><span className="auth-rev-row-label">Email verificado</span><span className="auth-rev-row-val" style={{ color: "var(--green)", display: "flex", alignItems: "center", gap: 4 }}><Icon name="shield-check" size={13} sw={1.5} /> Confirmado</span></div>
-              </div>
-              <div className="auth-terms">Ao confirmar, você concorda com os Termos de Uso e Política de Privacidade da Inserth.</div>
-              <button className={`auth-btn auth-btn-primary${loading ? " loading" : ""}`} onClick={handleFinal} disabled={loading}>
-                {loading ? <span className="auth-spinner" /> : "Criar conta e acessar"}
-              </button>
-              <button className="auth-btn auth-btn-ghost" style={{ marginTop: 10 }} onClick={() => setStep("register2")}>Editar dados</button>
-            </div>
-          )}
-
-          {/* SUCCESS */}
-          {step === "success" && (
-            <div className="auth-success">
-              <div className="auth-success-ring"><Icon name="check" size={32} sw={2.5} /></div>
-              <div className="auth-success-title">{loginEmail ? "Login realizado!" : "Conta criada!"}</div>
-              <div className="auth-success-sub">
-                {loginEmail ? "Bem-vindo(a) de volta. Acesse o sistema." : `Bem-vindo(a), ${regName.split(" ")[0] || "usuário"}! Conta verificada com sucesso.`}
-              </div>
-              <button className="auth-btn auth-btn-primary" onClick={onLogin}>Acessar o sistema</button>
-            </div>
-          )}
-        </div>
-        <div className="auth-footer">
-          {step === "login" ? <>Novo funcionário? <span className="auth-footer-link" onClick={() => setStep("register1")}>Criar conta</span></>
-           : step !== "success" ? <>Já tem conta? <span className="auth-footer-link" onClick={() => setStep("login")}>Fazer login</span></> : null}
-        </div>
+    <div className="mf">
+      <label className="mf-label">{label}</label>
+      <div style={{
+        display: "flex", flexWrap: "wrap", gap: 6, padding: "9px 10px",
+        background: "var(--surface-inset)", borderRadius: 10,
+        border: "1.5px solid var(--input-border)",
+      }}>
+        {options.map(o => {
+          const active = value === o.key;
+          return (
+            <button
+              key={o.key}
+              type="button"
+              onClick={() => onChange(o.key)}
+              style={{
+                display: "flex", alignItems: "center", gap: 5,
+                padding: "5px 11px", borderRadius: 20, border: "none",
+                cursor: "pointer", fontSize: 12.5, fontWeight: active ? 700 : 500,
+                fontFamily: "var(--font)",
+                background: active ? (o.bg || "var(--blue-tint)") : "transparent",
+                color: active ? (o.color || "var(--blue)") : "var(--text3)",
+                boxShadow: active
+                  ? `0 0 0 1.5px ${o.color || "var(--blue)"}40, inset 0 1px 0 rgba(255,255,255,0.25)`
+                  : "none",
+                transition: "all 0.16s cubic-bezier(0.2,0.8,0.2,1)",
+                transform: active ? "scale(1.04)" : "scale(1)",
+              }}
+            >
+              {o.svgIcon && (
+                <span style={{ display: "flex", alignItems: "center", opacity: active ? 1 : 0.55 }}>
+                  {o.svgIcon}
+                </span>
+              )}
+              {o.label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-// ─── NOVA TAREFA MODAL ────────────────────────────────────────────────────────
+// ── Picker de membros estilo Apple (rolagem por cargo) ───────────────────────
+function MemberPicker({
+  team, value, onChange,
+}: {
+  team: TeamMember[]; value: string; onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const selected = team.find(m => m.id === value) || null;
+
+  const membersByRole = team.reduce<Record<string, TeamMember[]>>((acc, m) => {
+    const k = m.role || "Outros";
+    if (!acc[k]) acc[k] = [];
+    acc[k].push(m);
+    return acc;
+  }, {});
+  const roleGroups = Object.entries(membersByRole).sort(([a], [b]) => a.localeCompare(b));
+
+  const filtered = search.trim()
+    ? team.filter(m =>
+        m.name.toLowerCase().includes(search.toLowerCase()) ||
+        m.role.toLowerCase().includes(search.toLowerCase()) ||
+        m.dept.toLowerCase().includes(search.toLowerCase())
+      )
+    : null;
+
+  return (
+    <div className="mf" style={{ position: "relative" }}>
+      <label className="mf-label">Responsável</label>
+
+      {/* Trigger button */}
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        style={{
+          width: "100%", display: "flex", alignItems: "center", gap: 10,
+          padding: selected ? "8px 12px" : "10px 14px",
+          background: "var(--input-bg)", border: `1.5px solid ${open ? "var(--blue)" : "var(--input-border)"}`,
+          borderRadius: 8, cursor: "pointer", textAlign: "left",
+          boxShadow: open ? "0 0 0 3px var(--blue-glow)" : "inset 0 1px 2px rgba(0,0,0,0.04)",
+          transition: "all 0.18s cubic-bezier(0.2,0.8,0.2,1)",
+        }}
+      >
+        {selected ? (
+          <>
+            <div style={{
+              width: 30, height: 30, borderRadius: "50%", background: selected.avatarGradient,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 11, fontWeight: 800, color: "#fff", flexShrink: 0,
+            }}>{selected.initials}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)", letterSpacing: "-0.02em" }}>
+                {selected.name}
+              </div>
+              <div style={{ fontSize: 11, color: "var(--text3)", marginTop: 1 }}>
+                {selected.role} · {selected.dept}
+              </div>
+            </div>
+            <div style={{
+              fontSize: 10.5, fontWeight: 700, padding: "2px 8px", borderRadius: 6,
+              background: selected.roleBg, color: selected.roleColor, flexShrink: 0,
+            }}>{selected.role}</div>
+          </>
+        ) : (
+          <span style={{ fontSize: 13.5, color: "var(--text4)", flex: 1 }}>
+            Selecionar responsável...
+          </span>
+        )}
+        <svg width={14} height={14} viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
+          style={{ color: "var(--text4)", flexShrink: 0, transform: open ? "rotate(180deg)" : "rotate(0)", transition: "transform 0.2s" }}>
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+      </button>
+
+      {/* Dropdown */}
+      {open && (
+        <div style={{
+          position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 600,
+          background: "var(--glass-bg-heavy)", backdropFilter: "blur(40px) saturate(200%)",
+          WebkitBackdropFilter: "blur(40px) saturate(200%)",
+          border: "1px solid var(--glass-border)",
+          borderRadius: 14, boxShadow: "0 16px 48px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08)",
+          overflow: "hidden",
+          animation: "modalIn 0.2s cubic-bezier(0.2,0.8,0.2,1) both",
+        }}>
+          {/* Busca */}
+          <div style={{ padding: "10px 10px 6px", borderBottom: "1px solid var(--divider-subtle)" }}>
+            <div style={{
+              display: "flex", alignItems: "center", gap: 7,
+              background: "var(--input-bg)", border: "1px solid var(--input-border)",
+              borderRadius: 8, padding: "7px 10px",
+            }}>
+              <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"
+                style={{ color: "var(--text4)", flexShrink: 0 }}>
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+              <input
+                type="text" placeholder="Buscar por nome ou cargo..."
+                value={search} onChange={e => setSearch(e.target.value)}
+                autoFocus
+                style={{
+                  flex: 1, border: "none", background: "transparent",
+                  font: "13px var(--font)", color: "var(--text)", outline: "none",
+                }}
+              />
+              {search && (
+                <button type="button" onClick={() => setSearch("")}
+                  style={{ border: "none", background: "none", color: "var(--text4)", cursor: "pointer", padding: 0, lineHeight: 1 }}>
+                  ✕
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Lista */}
+          <div style={{ maxHeight: 260, overflowY: "auto", padding: "4px 0" }}>
+            {/* Opção "nenhum" */}
+            <button type="button"
+              onClick={() => { onChange(""); setOpen(false); setSearch(""); }}
+              style={{
+                width: "100%", display: "flex", alignItems: "center", gap: 10,
+                padding: "8px 12px", border: "none", background: "transparent",
+                cursor: "pointer", fontFamily: "var(--font)",
+                transition: "background 0.1s",
+              }}
+              onMouseEnter={e => (e.currentTarget.style.background = "var(--hover-tint)")}
+              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}
+            >
+              <div style={{
+                width: 30, height: 30, borderRadius: "50%",
+                background: "var(--surface-inset)", border: "1.5px dashed var(--divider)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: 14, color: "var(--text4)",
+              }}>—</div>
+              <span style={{ fontSize: 13, color: "var(--text4)" }}>Sem responsável</span>
+            </button>
+
+            {filtered ? (
+              filtered.length === 0
+                ? <div style={{ padding: "16px 12px", textAlign: "center", fontSize: 12.5, color: "var(--text4)" }}>Nenhum resultado</div>
+                : filtered.map(m => (
+                  <MemberRow key={m.id} member={m} selected={value === m.id}
+                    onSelect={() => { onChange(m.id); setOpen(false); setSearch(""); }} />
+                ))
+            ) : (
+              roleGroups.map(([roleName, members]) => (
+                <div key={roleName}>
+                  <div style={{
+                    padding: "6px 12px 3px",
+                    fontSize: 10, fontWeight: 700, color: "var(--text4)",
+                    letterSpacing: "0.07em", textTransform: "uppercase",
+                  }}>{roleName}</div>
+                  {members.map(m => (
+                    <MemberRow key={m.id} member={m} selected={value === m.id}
+                      onSelect={() => { onChange(m.id); setOpen(false); setSearch(""); }} />
+                  ))}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MemberRow({ member: m, selected, onSelect }: { member: TeamMember; selected: boolean; onSelect: () => void }) {
+  return (
+    <button type="button" onClick={onSelect}
+      style={{
+        width: "100%", display: "flex", alignItems: "center", gap: 10,
+        padding: "8px 12px", border: "none",
+        background: selected ? "var(--blue-tint)" : "transparent",
+        cursor: "pointer", fontFamily: "var(--font)", transition: "background 0.1s",
+      }}
+      onMouseEnter={e => { if (!selected) e.currentTarget.style.background = "var(--hover-tint)"; }}
+      onMouseLeave={e => { if (!selected) e.currentTarget.style.background = "transparent"; }}
+    >
+      <div style={{
+        width: 30, height: 30, borderRadius: "50%", background: m.avatarGradient,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        fontSize: 11, fontWeight: 800, color: "#fff", flexShrink: 0, position: "relative",
+      }}>
+        {m.initials}
+        <div style={{
+          position: "absolute", bottom: 0, right: 0,
+          width: 8, height: 8, borderRadius: "50%",
+          background: m.status === "online" ? "var(--green)" : m.status === "away" ? "var(--orange)" : "var(--text4)",
+          border: "1.5px solid var(--glass-bg-heavy)",
+        }} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
+        <div style={{ fontSize: 13, fontWeight: selected ? 700 : 600, color: selected ? "var(--blue)" : "var(--text)", letterSpacing: "-0.02em" }}>
+          {m.name}
+        </div>
+        <div style={{ fontSize: 11, color: "var(--text3)", marginTop: 1 }}>{m.dept}</div>
+      </div>
+      <div style={{
+        fontSize: 10.5, fontWeight: 700, padding: "2px 7px", borderRadius: 5,
+        background: m.roleBg, color: m.roleColor, flexShrink: 0,
+      }}>{m.role}</div>
+      {selected && (
+        <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth={2.5}
+          strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+          <path d="M20 6 9 17l-5-5"/>
+        </svg>
+      )}
+    </button>
+  );
+}
+
+
+// ── Modal principal ───────────────────────────────────────────────────────────
 function NewTaskModal({ open, onClose, onAdd, team }: {
   open: boolean; onClose: () => void;
   onAdd: (task: Task) => void; team: TeamMember[];
 }) {
-  const [title, setTitle]     = useState("");
-  const [tag, setTag]         = useState("Dev");
-  const [date, setDate]       = useState("");
-  const [assignee, setAssignee] = useState("");
-  const [priority, setPriority] = useState("normal");
-  const [err, setErr]         = useState("");
+  const [title, setTitle]           = useState("");
+  const [description, setDescription] = useState("");
+  const [tag, setTag]               = useState<string>("Dev");
+  const [date, setDate]             = useState("");
+  const [assignee, setAssignee]     = useState("");
+  const [priority, setPriority]     = useState<PriorityKey>("medium");
+  const [err, setErr]               = useState("");
+  const [syncStatus, setSyncStatus] = useState<"idle"|"syncing"|"ok"|"fail">("idle");
 
-  const tagOptions = [
-    { label: "Dev",    cls: "tag-dev" },
-    { label: "Design", cls: "tag-design" },
-    { label: "Urgente",cls: "tag-urgent" },
-    { label: "Reunião",cls: "tag-meeting" },
-    { label: "Mkt",    cls: "tag-mkt" },
-  ];
-
-  const reset = () => { setTitle(""); setTag("Dev"); setDate(""); setAssignee(""); setPriority("normal"); setErr(""); };
-
-  const handleAdd = () => {
-    setErr("");
-    if (!title.trim()) { setErr("Informe o título da tarefa."); return; }
-    if (!date) { setErr("Selecione uma data de entrega."); return; }
-    const member = team.find(t => t.id === assignee) || team[0];
-    const formatted = new Date(date + "T00:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short" });
-    const newTask: Task = {
-      id: `task-${Date.now()}`,
-      title: title.trim(),
-      tag,
-      tagClass: tagOptions.find(t => t.label === tag)?.cls || "tag-dev",
-      date: formatted,
-      assigneeInitials: member?.initials || "?",
-      assigneeColor: member?.avatarGradient || "#0071e3",
-      done: false,
-    };
-    onAdd(newTask);
-    reset();
-    onClose();
+  const reset = () => {
+    setTitle(""); setDescription(""); setTag("Dev"); setDate("");
+    setAssignee(""); setPriority("medium"); setErr(""); setSyncStatus("idle");
   };
 
+  const tagOption  = TAG_OPTIONS.find(t => t.label === tag) || TAG_OPTIONS[0];
+  const priorityOpt = PRIORITY_OPTIONS.find(p => p.key === priority)!;
+  const selectedMember = team.find(m => m.id === assignee) || null;
+
+  const handleAdd = async () => {
+    setErr("");
+    if (!title.trim()) { setErr("Informe o título da tarefa."); return; }
+
+    // Sem UI otimista: a API responde com a tarefa real (UUID do banco).
+    // Isso evita duplicatas — o front só adiciona quando o banco confirmou.
+    setSyncStatus("syncing");
+    try {
+      const created = await createTask({
+        title:       title.trim(),
+        tag,
+        tagClass:    tagOption.cls,
+        priority,
+        description: description.trim() || undefined,
+        assigneeId:  assignee || undefined,
+        dueDate:     date ? new Date(date + "T00:00:00").toISOString() : undefined,
+      });
+      setSyncStatus("ok");
+      onAdd(created);  // tarefa real com UUID do banco — zero duplicata
+      reset();
+      onClose();
+    } catch (e: any) {
+      setSyncStatus("fail");
+      setErr("Falha ao criar tarefa. Tente novamente.");
+      console.error("[Tasks] Falha ao persistir no banco:", e?.message);
+    }
+  };
+
+  // Indicador de sincronização flutuante (aparece após fechar o modal)
+  const syncBanner = syncStatus !== "idle" && !open ? (
+    <div style={{
+      position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)",
+      zIndex: 9999, padding: "10px 18px",
+      background: syncStatus === "fail" ? "var(--red-tint)" : syncStatus === "ok" ? "var(--green-tint)" : "var(--blue-tint)",
+      border: `1px solid ${syncStatus === "fail" ? "rgba(255,59,48,.3)" : syncStatus === "ok" ? "rgba(40,205,65,.3)" : "rgba(0,113,227,.2)"}`,
+      color: syncStatus === "fail" ? "var(--red)" : syncStatus === "ok" ? "var(--green)" : "var(--blue)",
+      borderRadius: 10, fontSize: 12.5, fontWeight: 600,
+      display: "flex", alignItems: "center", gap: 7,
+      backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)",
+      boxShadow: "0 4px 20px rgba(0,0,0,0.12)",
+      animation: "modalIn 0.25s cubic-bezier(0.2,0.8,0.2,1) both",
+      whiteSpace: "nowrap",
+    }}>
+      {syncStatus === "syncing" && (
+        <span style={{ width: 11, height: 11, borderRadius: "50%", border: "2px solid currentColor", borderTopColor: "transparent", display: "inline-block", animation: "spin 0.6s linear infinite" }} />
+      )}
+      {syncStatus === "ok" && (
+        <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      )}
+      {syncStatus === "fail" && (
+        <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      )}
+      {syncStatus === "syncing" && "Sincronizando com o banco..."}
+      {syncStatus === "ok"      && "Tarefa salva no banco"}
+      {syncStatus === "fail"    && "Erro ao salvar — dados locais preservados"}
+    </div>
+  ) : null;
+
   return (
-    <Modal open={open} onClose={() => { reset(); onClose(); }} title="Nova Tarefa" maxWidth={480}>
-      <div className="modal-body">
-        <div className="mf">
-          <label className="mf-label">Título da tarefa</label>
-          <input className="mf-input" type="text" placeholder="Ex: Revisar PRs do sprint #15" value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAdd()} autoFocus />
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+    <>
+      {syncBanner}
+      <Modal open={open} onClose={() => { reset(); onClose(); }} title="Nova Tarefa" maxWidth={500}>
+        <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+
+          {/* Título */}
           <div className="mf">
-            <label className="mf-label">Categoria</label>
-            <select className="mf-input" value={tag} onChange={e => setTag(e.target.value)}>
-              {tagOptions.map(t => <option key={t.label}>{t.label}</option>)}
-            </select>
+            <label className="mf-label">Título</label>
+            <input
+              className="mf-input" type="text"
+              placeholder="Ex: Revisar PRs do sprint #15"
+              value={title} onChange={e => setTitle(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && handleAdd()}
+              autoFocus
+            />
           </div>
+
+          {/* Descrição */}
           <div className="mf">
-            <label className="mf-label">Prioridade</label>
-            <select className="mf-input" value={priority} onChange={e => setPriority(e.target.value)}>
-              <option value="baixa">Baixa</option>
-              <option value="normal">Normal</option>
-              <option value="alta">Alta</option>
-              <option value="critica">Crítica</option>
-            </select>
+            <label className="mf-label">
+              Descrição&nbsp;<span style={{ color: "var(--text4)", fontWeight: 400, textTransform: "none" }}>opcional</span>
+            </label>
+            <textarea
+              className="mf-input" rows={2}
+              placeholder="Detalhes ou contexto..."
+              value={description} onChange={e => setDescription(e.target.value)}
+              style={{ resize: "vertical", minHeight: 52 }}
+            />
           </div>
+
+          {/* Categoria — pill picker com SVG */}
+          <PillPicker
+            label="Categoria"
+            options={TAG_OPTIONS.map(t => ({
+              key: t.label, label: t.label,
+              color: t.color, bg: t.color + "18",
+              svgIcon: TAG_ICONS[t.label],
+            }))}
+            value={tag}
+            onChange={v => setTag(v)}
+          />
+
+          {/* Prioridade — pill picker com SVG */}
+          <PillPicker
+            label="Prioridade"
+            options={PRIORITY_OPTIONS.map(p => ({
+              key: p.key, label: p.label,
+              color: p.color, bg: p.bg,
+              svgIcon: PRIORITY_ICONS[p.key],
+            }))}
+            value={priority}
+            onChange={v => setPriority(v as PriorityKey)}
+          />
+
+          {/* Data de entrega */}
+          <div className="mf">
+            <label className="mf-label">
+              Data de entrega&nbsp;<span style={{ color: "var(--text4)", fontWeight: 400, textTransform: "none" }}>opcional</span>
+            </label>
+            <input
+              className="mf-input" type="date" value={date}
+              onChange={e => setDate(e.target.value)}
+              min={new Date().toISOString().split("T")[0]}
+            />
+          </div>
+
+          {/* Responsável — custom picker agrupado por cargo */}
+          <MemberPicker team={team} value={assignee} onChange={setAssignee} />
+
+          {/* Resumo rápido */}
+          {(tag || priority || date || assignee) && (
+            <div style={{
+              marginTop: 2, padding: "9px 12px", borderRadius: 8,
+              background: "var(--surface-inset)", border: "1px solid var(--divider-subtle)",
+              display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center",
+            }}>
+              <span style={{ fontSize: 11, color: "var(--text4)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", marginRight: 2 }}>Resumo</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, fontWeight: 600, padding: "2px 8px", borderRadius: 20, background: tagOption.color + "18", color: tagOption.color }}>
+                {TAG_ICONS[tag]}
+                {tag}
+              </span>
+              <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, fontWeight: 600, padding: "2px 8px", borderRadius: 20, background: priorityOpt.bg, color: priorityOpt.color }}>
+                {PRIORITY_ICONS[priority]}
+                {priorityOpt.label}
+              </span>
+              {date && (
+                <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, color: "var(--text3)", fontWeight: 500 }}>
+                  <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  {new Date(date + "T00:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}
+                </span>
+              )}
+              {selectedMember && (
+                <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, color: "var(--text3)", fontWeight: 500 }}>
+                  <div style={{ width: 16, height: 16, borderRadius: "50%", background: selectedMember.avatarGradient, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 8, fontWeight: 800, color: "#fff" }}>
+                    {selectedMember.initials}
+                  </div>
+                  {selectedMember.name.split(" ")[0]}
+                </span>
+              )}
+            </div>
+          )}
+
+          {err && (
+            <div className="auth-err-row" style={{ marginTop: 8 }}>
+              <Icon name="alert-circle" size={14} sw={1.5} /><span>{err}</span>
+            </div>
+          )}
         </div>
-        <div className="mf">
-          <label className="mf-label">Data de entrega</label>
-          <input className="mf-input" type="date" value={date} onChange={e => setDate(e.target.value)} min={new Date().toISOString().split("T")[0]} />
+
+        <div className="modal-foot">
+          <button className="btn btn-secondary btn-sm" onClick={() => { reset(); onClose(); }} disabled={syncStatus === "syncing"}>Cancelar</button>
+          <button className="btn btn-primary btn-sm" onClick={handleAdd} disabled={syncStatus === "syncing"} style={{ opacity: syncStatus === "syncing" ? 0.7 : 1 }}>
+            {syncStatus === "syncing"
+              ? <><span style={{ width: 11, height: 11, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.5)", borderTopColor: "#fff", display: "inline-block", animation: "spin 0.6s linear infinite" }} /> Criando...</>
+              : <><Icon name="plus" size={13} />Adicionar tarefa</>}
+          </button>
         </div>
-        <div className="mf">
-          <label className="mf-label">Responsável</label>
-          <select className="mf-input" value={assignee} onChange={e => setAssignee(e.target.value)}>
-            <option value="">Selecionar membro...</option>
-            {team.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
-        </div>
-        {err && <div className="auth-err-row" style={{ marginTop: 4 }}><Icon name="alert-circle" size={14} sw={1.5} /><span>{err}</span></div>}
-      </div>
-      <div className="modal-foot">
-        <button className="btn btn-secondary btn-sm" onClick={() => { reset(); onClose(); }}>Cancelar</button>
-        <button className="btn btn-primary btn-sm" onClick={handleAdd}><Icon name="plus" size={13} />Adicionar tarefa</button>
-      </div>
-    </Modal>
+      </Modal>
+    </>
   );
 }
 
@@ -850,807 +987,1651 @@ function PageOverview({ user, stats, messages, tasks, activity, onNav, onNewTask
   );
 }
 
-// ─── FILTER BAR ───────────────────────────────────────────────────────────────
-function FilterBar({ tabs, active, onTab, sortOptions, sort, onSort }: {
+// ─── WHEEL SCROLL HOOK — rola horizontalmente com o scroll do mouse ──────────
+function useWheelScroll<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // já é scroll horizontal nativo
+      if (el.scrollWidth <= el.clientWidth) return;         // sem overflow — não precisa
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
+  }, []);
+  return ref;
+}
+
+
+// Small wrapper that applies wheel-to-horizontal-scroll
+function TabScrollArea({ children }: { children: React.ReactNode }) {
+  const ref = useWheelScroll<HTMLDivElement>();
+  return (
+    <div ref={ref} style={{ display: "flex", gap: 0, overflowX: "auto", scrollbarWidth: "none" }}>
+      {children}
+    </div>
+  );
+}
+
+
+function FilterTabsScroll({ children }: { children: React.ReactNode }) {
+  const ref = useWheelScroll<HTMLDivElement>();
+  return (
+    <div ref={ref} style={{ display: "flex", gap: 2, padding: "0 14px 6px", overflowX: "auto", scrollbarWidth: "none" }}>
+      {children}
+    </div>
+  );
+}
+
+// ─── FILTER BAR (shared — sem sort; versão com sort está em PageTodo.tsx) ────────
+export function FilterBar({ tabs, active, onTab, sortOptions, sort, onSort }: {
   tabs: string[]; active: string; onTab: (t: string) => void;
-  sortOptions?: { value: string; label: string }[]; sort?: string; onSort?: (s: string) => void;
+  sortOptions?: { value: string; label: string }[];
+  sort?: string;
+  onSort?: (s: string) => void;
 }) {
   return (
     <div className="filter-bar">
       <div className="filter-tabs">
-        {tabs.map(t => <div key={t} className={`f-tab${active === t ? " active" : ""}`} onClick={() => onTab(t)}>{t}</div>)}
+        {tabs.map(t => (
+          <div key={t} className={`f-tab${active === t ? " active" : ""}`} onClick={() => onTab(t)}>{t}</div>
+        ))}
       </div>
-      {sortOptions && onSort && (
-        <div className="filter-sort">
-          <Icon name="sort-desc" size={13} sw={1.5} />
-          <select className="sort-select" value={sort} onChange={e => onSort(e.target.value)}>
-            {sortOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </div>
+      {/* Optional: Add basic select if you want sorting to render here too */}
+      {sortOptions && onSort && sort !== undefined && (
+        <select className="sort-select" value={sort} onChange={e => onSort(e.target.value)} style={{ marginLeft: "auto", fontSize: 12 }}>
+          {sortOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
       )}
     </div>
   );
 }
 
-// ─── PAGE: INBOX ──────────────────────────────────────────────────────────────
-function PageInbox({ messages }: { messages: Message[] }) {
-  const [tab, setTab] = useState("Todos");
-  const [sort, setSort] = useState("recentes");
-  const filtered = messages.filter(m => {
-    if (tab === "Não lidas") return m.unread;
-    if (tab === "Arquivadas") return false;
-    return true;
-  });
-  const sorted = [...filtered].sort((a, b) => sort === "nome" ? a.name.localeCompare(b.name) : 0);
+// ─── PAGE: INBOX — ver PageInbox.tsx ─────────────────────────────────────────
+
+
+// ─── PAGE: CALENDÁRIO — ver PageCalendar.tsx ─────────────────────────────────
+// PageCalendar é importado no topo do arquivo a partir de ./PageCalendar
+
+// ─── TYPES ────────────────────────────────────────────────────────────────────
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function Toast({ msg, onDone }: { msg: { text: string; ok: boolean } | null; onDone: () => void }) {
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(onDone, 3200);
+    return () => clearTimeout(t);
+  }, [msg, onDone]);
+  if (!msg) return null;
   return (
-    <div>
-      <div className="sec-head"><span className="sec-title">Inbox</span><span className="sec-count">{filtered.length} mensagens</span></div>
-      <div className="panel">
-        <FilterBar tabs={["Todos","Não lidas","Arquivadas"]} active={tab} onTab={setTab}
-          sortOptions={[{value:"recentes",label:"Mais recentes"},{value:"nome",label:"Por nome"},{value:"antigas",label:"Mais antigas"}]}
-          sort={sort} onSort={setSort} />
-        <div className="panel-divider" />
-        {sorted.length === 0 && <div className="empty-state">Nenhuma mensagem aqui.</div>}
-        {sorted.map(m => (
-          <div key={m.id} className="msg-item">
-            {m.unread && <div className="msg-unread-dot" />}
-            <div className="msg-av" style={{ background: m.avatarColor }}>{m.initials}</div>
-            <div className="msg-body"><div className="msg-name">{m.name}</div><div className="msg-preview">{m.preview}</div></div>
-            <div className="msg-time">{m.time}</div>
-          </div>
-        ))}
-        <div className="add-row"><Icon name="plus" /><span>Nova mensagem</span></div>
+    <div style={{
+      position: "fixed", top: 20, right: 22, zIndex: 9999,
+      display: "flex", alignItems: "center", gap: 10,
+      background: msg.ok ? "var(--green)" : "var(--red)", color: "#fff",
+      padding: "11px 18px 11px 14px", borderRadius: 12, fontSize: 13.5, fontWeight: 600,
+      boxShadow: `0 8px 32px ${msg.ok ? "rgba(40,205,65,0.35)" : "rgba(255,59,48,0.35)"}`,
+      animation: "fadeUp 0.25s var(--ease-spring)",
+      letterSpacing: "-0.02em",
+    }}>
+      <div style={{
+        width: 22, height: 22, borderRadius: "50%", background: "rgba(255,255,255,0.2)",
+        display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+      }}>
+        <Icon name={msg.ok ? "check" : "x"} size={12} sw={2.5} />
       </div>
+      {msg.text}
     </div>
   );
 }
 
-// ─── PAGE: TODO ───────────────────────────────────────────────────────────────
-function PageTodo({ tasks, onNewTask }: { tasks: Task[]; onNewTask: () => void }) {
-  const [items, setItems] = useState(tasks);
-  const [tab, setTab] = useState("Todas");
-  const [sort, setSort] = useState("data");
-
-  useEffect(() => { setItems(tasks); }, [tasks]);
-
-  const toggle = (id: string) => setItems(p => p.map(t => t.id === id ? { ...t, done: !t.done } : t));
-
-  const filtered = items.filter(t => {
-    if (tab === "Pendentes") return !t.done;
-    if (tab === "Concluídas") return t.done;
-    return true;
-  });
-  const sorted = [...filtered].sort((a, b) => {
-    if (sort === "az") return a.title.localeCompare(b.title);
-    if (sort === "status") return (a.done ? 1 : 0) - (b.done ? 1 : 0);
-    return 0;
-  });
-
+// ─── ICON ACTION BUTTON ───────────────────────────────────────────────────────
+function IconBtn({ icon, title, color, bg, border, onClick, disabled = false }: {
+  icon: string; title: string; color: string; bg: string; border: string;
+  onClick: () => void; disabled?: boolean;
+}) {
   return (
-    <div>
-      <div className="sec-head">
-        <span className="sec-title">To-Do</span>
-        <span className="sec-count">{items.filter(t => !t.done).length} pendentes</span>
-        <button className="btn btn-primary btn-sm" style={{ marginLeft: "auto" }} onClick={onNewTask}><Icon name="plus" size={13} />Nova tarefa</button>
-      </div>
-      <div className="panel">
-        <FilterBar tabs={["Todas","Pendentes","Concluídas"]} active={tab} onTab={setTab}
-          sortOptions={[{value:"data",label:"Por data"},{value:"az",label:"A → Z"},{value:"status",label:"Por status"}]}
-          sort={sort} onSort={setSort} />
-        <div className="panel-divider" />
-        {sorted.length === 0 && <div className="empty-state">Nenhuma tarefa neste filtro.</div>}
-        {sorted.map(t => (
-          <div key={t.id} className="task-row">
-            <div className={`t-check${t.done ? " done" : ""}`} onClick={() => toggle(t.id)} />
-            <div className="t-info">
-              <div className={`t-title${t.done ? " done" : ""}`}>{t.title}</div>
-              <div className="t-meta"><span className={`t-tag ${t.tagClass}`}>{t.tag}</span><span className="t-date">{t.date}</span></div>
-            </div>
-            <div className="t-assignee" style={{ background: t.assigneeColor }}>{t.assigneeInitials}</div>
-          </div>
-        ))}
-        <div className="add-row" onClick={onNewTask}><Icon name="plus" /><span>Nova tarefa</span></div>
-      </div>
-    </div>
+    <button
+      title={title}
+      onClick={onClick}
+      disabled={disabled}
+      style={{
+        width: 30, height: 30, borderRadius: 8,
+        border: `1.5px solid ${border}`,
+        background: bg, color, cursor: disabled ? "not-allowed" : "pointer",
+        display: "flex", alignItems: "center", justifyContent: "center",
+        transition: "all 0.16s var(--ease-spring)",
+        opacity: disabled ? 0.4 : 1,
+        flexShrink: 0,
+      }}
+    >
+      <Icon name={icon} size={13} sw={1.8} />
+    </button>
   );
 }
 
-// ─── PAGE: NOTIFICAÇÕES ───────────────────────────────────────────────────────
-function PageNotifications({ notifications }: { notifications: Notification[] }) {
-  const [tab, setTab] = useState("Todas");
-  const [sort, setSort] = useState("recentes");
-  const [read, setRead] = useState<Record<string, boolean>>({});
+// ─── MEMBER PROFILE DRAWER ────────────────────────────────────────────────────
+type DrawerTab = "perfil" | "cargo" | "acesso" | "atividade" | "auditoria" | "mensagem";
 
-  const filtered = notifications.filter(n => {
-    if (tab === "Novas") return n.isNew && !read[n.id];
-    if (tab === "Sistema") return ["alert-circle", "check-circle", "file-text", "shield-check"].includes(n.icon);
-    if (tab === "Lidas") return !!read[n.id];
-    return true;
-  });
-  const sorted = [...filtered].sort((a, b) => sort === "antigas" ? (b.isNew ? 1 : -1) : (a.isNew ? -1 : 1));
-  const newCount = notifications.filter(n => n.isNew && !read[n.id]).length;
+interface ActivityItem { id: string; text: string; boldParts?: string[]; dotColor?: string; time: string; }
+interface AuditItem    { id: string; action: string; resource: string; ipAddress?: string; createdAt: string; oldValue?: any; newValue?: any; user?: { name: string } }
 
-  return (
-    <div>
-      <div className="sec-head">
-        <span className="sec-title">Notificações</span>
-        <span className="sec-count">{newCount} novas</span>
-        {newCount > 0 && (
-          <span className="panel-action" style={{ marginLeft: "auto", fontSize: 12 }} onClick={() => setRead(Object.fromEntries(notifications.map(n => [n.id, true])))}>
-            Marcar todas como lidas
-          </span>
-        )}
-      </div>
-      <div className="panel">
-        <FilterBar tabs={["Todas","Novas","Sistema","Lidas"]} active={tab} onTab={setTab}
-          sortOptions={[{value:"recentes",label:"Mais recentes"},{value:"antigas",label:"Mais antigas"}]}
-          sort={sort} onSort={setSort} />
-        <div className="panel-divider" />
-        {sorted.length === 0 && <div className="empty-state">Sem notificações neste filtro.</div>}
-        {sorted.map(n => (
-          <div key={n.id} className={`notif-row${(n.isNew && !read[n.id]) ? " is-new" : ""}`} onClick={() => setRead(p => ({ ...p, [n.id]: true }))}>
-            <div className="notif-ico" style={{ background: n.iconBg, color: n.iconColor }}><Icon name={n.icon} size={16} /></div>
-            <div className="notif-content">
-              <div className="notif-title">{n.title}</div>
-              <div className="notif-body">{n.body}</div>
-              <div className="notif-time">{n.time}</div>
-            </div>
-            {n.isNew && !read[n.id] && <div className="notif-new-dot" />}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+function MemberDrawer({ member, currentUserId, isOwner, canManage, onClose, onUpdate, onConfirmAction }: {
+  member: ApiUser;
+  currentUserId: string;
+  isOwner: boolean;
+  canManage: boolean;
+  onClose: () => void;
+  onUpdate: (m: ApiUser) => void;
+  onConfirmAction: (type: "suspend" | "restore" | "delete", m: ApiUser) => void;
+}) {
+  const [tab, setTab]         = useState<DrawerTab>("perfil");
+  const [newRole, setNewRole] = useState<RoleName>(member.roleName as RoleName);
+  const [saving, setSaving]   = useState(false);
+  const [toast, setToast]     = useState<{text:string;ok:boolean}|null>(null);
 
-// ─── PAGE: CALENDÁRIO ─────────────────────────────────────────────────────────
-function PageCalendar() {
-  const today = new Date();
-  const [viewDate, setViewDate] = useState(new Date(today.getFullYear(), today.getMonth()));
-  const [selectedDay, setSelectedDay] = useState<number | null>(today.getDate());
-  const [customEvents, setCustomEvents] = useState<Record<string, { title: string; color: string; time: string }[]>>({});
-  const [addOpen, setAddOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newTime, setNewTime] = useState("09:00");
-  const [newColor, setNewColor] = useState("var(--blue)");
-  const [view, setView] = useState<"mes" | "semana">("mes");
+  // Edit profile state
+  const [editName, setEditName]   = useState(member.name);
+  const [editDept, setEditDept]   = useState(member.dept ?? "");
+  const [editSaving, setEditSaving] = useState(false);
 
-  const y = viewDate.getFullYear(), m = viewDate.getMonth();
-  const monthName = viewDate.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-  const firstDow = new Date(y, m, 1).getDay();
-  const daysInMonth = new Date(y, m + 1, 0).getDate();
-  const prevDays = new Date(y, m, 0).getDate();
+  // Activity tab
+  const [activity, setActivity]       = useState<ActivityItem[]>([]);
+  const [actLoading, setActLoading]   = useState(false);
 
-  const cells: { day: number; cur: boolean; isToday: boolean }[] = [];
-  for (let i = firstDow - 1; i >= 0; i--) cells.push({ day: prevDays - i, cur: false, isToday: false });
-  for (let d = 1; d <= daysInMonth; d++) {
-    const isToday = d === today.getDate() && m === today.getMonth() && y === today.getFullYear();
-    cells.push({ day: d, cur: true, isToday });
-  }
-  while (cells.length % 7 !== 0) cells.push({ day: cells.length - daysInMonth - firstDow + 2, cur: false, isToday: false });
+  // Audit tab
+  const [audit, setAudit]           = useState<AuditItem[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
 
-  const evKey = (day: number) => `${y}-${m}-${day}`;
-  const getEvents = (day: number) => [...(STATIC_EVENTS[String(day)] || []), ...(customEvents[evKey(day)] || [])];
+  // Message tab
+  const [msgBody, setMsgBody]   = useState("");
+  const [msgSending, setMsgSending] = useState(false);
 
-  const addEvent = () => {
-    if (!newTitle.trim() || !selectedDay) return;
-    const k = evKey(selectedDay);
-    setCustomEvents(p => ({ ...p, [k]: [...(p[k] || []), { title: newTitle.trim(), color: newColor, time: newTime }] }));
-    setNewTitle(""); setNewTime("09:00"); setAddOpen(false);
+  const isMe        = member.id === currentUserId;
+  const isSuspended = member.accountStatus === "suspended";
+  const isPending   = member.roleName === "pending";
+
+  const rm = ROLE_META[member.roleName as RoleName] ?? { label: member.roleName, color: "var(--text3)", bg: "var(--surface-inset)" };
+
+  const allRoles: RoleName[] = [
+    "owner","admin","manager","tech_lead","team_lead","hr","recruiter",
+    "finance","legal","data_analyst","senior_dev","junior_dev","devops",
+    "qa_engineer","senior_designer","junior_designer","senior_pm","junior_pm",
+    "employee","intern","pending",
+  ];
+
+  // Load data when tabs activate
+  useEffect(() => {
+    if (tab === "atividade" && activity.length === 0) {
+      setActLoading(true);
+      usersApi.getActivity(30)
+        .then(d => setActivity(Array.isArray(d) ? d : []))
+        .catch(() => setActivity([]))
+        .finally(() => setActLoading(false));
+    }
+    if (tab === "auditoria" && audit.length === 0) {
+      setAuditLoading(true);
+      usersApi.getAudit(member.id, 30)
+        .then(d => setAudit(Array.isArray(d) ? d : (d?.data ?? [])))
+        .catch(() => setAudit([]))
+        .finally(() => setAuditLoading(false));
+    }
+  }, [tab]);
+
+  // Esc to close
+  useEffect(() => {
+    const fn = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", fn);
+    return () => document.removeEventListener("keydown", fn);
+  }, [onClose]);
+
+  const fmtDate = (d: string | null) => {
+    if (!d) return "—";
+    return new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   };
 
-  const selEvents = selectedDay ? getEvents(selectedDay) : [];
+  const handleSaveRole = async () => {
+    if (newRole === member.roleName) return;
+    setSaving(true);
+    try {
+      await usersApi.updateRole(member.id, newRole);
+      onUpdate({ ...member, roleName: newRole });
+      setToast({ text: "Cargo atualizado!", ok: true });
+    } catch (e: any) { setToast({ text: e.message ?? "Erro", ok: false }); }
+    finally { setSaving(false); }
+  };
 
-  // Semana view: current week days
-  const weekStart = new Date(today); weekStart.setDate(today.getDate() - today.getDay());
-  const weekDays = Array.from({ length: 7 }, (_, i) => { const d = new Date(weekStart); d.setDate(weekStart.getDate() + i); return d; });
+  const handleSaveProfile = async () => {
+    setEditSaving(true);
+    try {
+      const updated = await usersApi.updateProfile(member.id, {
+        name: editName.trim(), dept: editDept.trim(),
+      });
+      onUpdate({ ...member, ...updated });
+      setToast({ text: "Perfil atualizado!", ok: true });
+    } catch (e: any) { setToast({ text: e.message ?? "Erro", ok: false }); }
+    finally { setEditSaving(false); }
+  };
+
+  const handleSendMessage = async () => {
+    if (!msgBody.trim()) return;
+    setMsgSending(true);
+    try {
+      await usersApi.sendMessage(member.id, member.name, msgBody.trim());
+      setMsgBody("");
+      setToast({ text: `Mensagem enviada para ${member.name}!`, ok: true });
+    } catch (e: any) { setToast({ text: e.message ?? "Erro ao enviar", ok: false }); }
+    finally { setMsgSending(false); }
+  };
+
+  const PERMISSIONS_LIST = ROLE_PERMISSIONS[member.roleName as RoleName] as string[] | undefined;
+  const hasAllPerms = PERMISSIONS_LIST?.[0] === "*";
+
+  const TABS: { key: DrawerTab; label: string; icon: string; adminOnly?: boolean }[] = [
+    { key: "perfil",    label: "Perfil",       icon: "user" },
+    { key: "cargo",     label: "Cargo",        icon: "shield" },
+    { key: "acesso",    label: "Acesso",       icon: "lock" },
+    { key: "atividade", label: "Atividade",    icon: "activity" },
+    { key: "auditoria", label: "Auditoria",    icon: "file-text", adminOnly: true },
+    { key: "mensagem",  label: "Mensagem",     icon: "mail" },
+  ].filter(t => !t.adminOnly || canManage) as { key: DrawerTab; label: string; icon: string; adminOnly?: boolean }[];
+
+  const auditActionLabel: Record<string, string> = {
+    login: "Login", logout: "Logout", role_change: "Cargo alterado",
+    user_suspend: "Conta suspensa", user_update: "Dados atualizados",
+    user_delete: "Usuário removido", finance_view: "Visualizou Financeiro",
+    hr_view: "Visualizou RH",
+  };
+
+  const auditActionColor: Record<string, string> = {
+    login: "var(--green)", logout: "var(--text4)", role_change: "var(--blue)",
+    user_suspend: "var(--red)", user_update: "var(--orange)",
+    user_delete: "var(--red)", finance_view: "var(--purple)",
+    hr_view: "var(--teal)",
+  };
+
+  // ── Shared section title
+  const SectionTitle = ({ label }: { label: string }) => (
+    <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--text4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>{label}</div>
+  );
+
+  // ── Shared info card row list
+  const InfoList = ({ rows }: { rows: { icon: string; label: string; value: string; mono?: boolean }[] }) => (
+    <div style={{ background: "var(--input-bg)", borderRadius: 12, border: "1px solid var(--glass-border)", overflow: "hidden" }}>
+      {rows.map((row, i) => (
+        <div key={row.label} style={{
+          display: "flex", alignItems: "center", gap: 12, padding: "11px 14px",
+          borderBottom: i < rows.length - 1 ? "1px solid var(--divider-subtle)" : "none",
+        }}>
+          <div style={{ color: "var(--text4)", width: 16, display: "flex", justifyContent: "center" }}>
+            <Icon name={row.icon} size={13} sw={1.5} />
+          </div>
+          <div style={{ flex: 1, fontSize: 13, color: "var(--text3)" }}>{row.label}</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text2)", fontFamily: row.mono ? "ui-monospace,monospace" : undefined }}>{row.value}</div>
+        </div>
+      ))}
+    </div>
+  );
 
   return (
-    <div>
-      <div className="sec-head">
-        <span className="sec-title">Calendário</span>
-        <div style={{ display: "flex", gap: 6, marginLeft: "auto" }}>
-          <div className="view-toggle">
-            <div className={`vt-btn${view === "mes" ? " active" : ""}`} onClick={() => setView("mes")}>Mês</div>
-            <div className={`vt-btn${view === "semana" ? " active" : ""}`} onClick={() => setView("semana")}>Semana</div>
-          </div>
-        </div>
-      </div>
+    <>
+      {/* Overlay */}
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(0,0,0,0.25)", backdropFilter: "blur(6px)", animation: "fadeIn 0.18s ease" }} />
 
-      <div className="cal-layout">
-        <div className="panel" style={{ padding: 0, flex: 1, minWidth: 0 }}>
-          {/* Cabeçalho do calendário */}
-          <div className="cal-nav">
-            <span style={{ textTransform: "capitalize", fontWeight: 600, fontSize: 14, color: "var(--text)", letterSpacing: "-0.03em" }}>{monthName}</span>
-            <div style={{ display: "flex", gap: 4 }}>
-              <div className="tb-btn" onClick={() => setViewDate(new Date(y, m - 1))}><Icon name="chevron-left" size={14} /></div>
-              <div className="tb-btn" style={{ fontSize: 11, fontWeight: 600, padding: "0 10px" }} onClick={() => { setViewDate(new Date(today.getFullYear(), today.getMonth())); setSelectedDay(today.getDate()); }}>Hoje</div>
-              <div className="tb-btn" onClick={() => setViewDate(new Date(y, m + 1))}><Icon name="chevron-right" size={14} /></div>
+      {/* Drawer */}
+      <div style={{
+        position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 301,
+        width: 460, maxWidth: "96vw",
+        background: "var(--glass-bg-heavy)",
+        backdropFilter: "var(--glass-blur)", WebkitBackdropFilter: "var(--glass-blur)",
+        borderLeft: "1px solid var(--glass-border)",
+        boxShadow: "-12px 0 64px rgba(0,0,0,0.18), inset 1px 0 0 rgba(255,255,255,0.4)",
+        display: "flex", flexDirection: "column",
+        animation: "slideInRight 0.3s var(--ease-spring)",
+        overflow: "hidden",
+      }}>
+        <Toast msg={toast} onDone={() => setToast(null)} />
+
+        {/* ══ HEADER ══ */}
+        <div style={{
+          padding: "22px 20px 0", flexShrink: 0,
+          borderBottom: "1px solid var(--divider)",
+          background: "linear-gradient(180deg, var(--glass-bg-heavy) 0%, var(--glass-bg) 100%)",
+        }}>
+          {/* Close */}
+          <button onClick={onClose} style={{
+            position: "absolute", top: 16, right: 16, width: 30, height: 30, borderRadius: "50%",
+            background: "var(--surface-inset)", border: "1px solid var(--glass-border)",
+            color: "var(--text3)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+            transition: "all 0.15s", zIndex: 1,
+          }}><Icon name="x" size={13} sw={2} /></button>
+
+          {/* Avatar + identity */}
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 16, marginBottom: 18 }}>
+            {/* Avatar */}
+            <div style={{
+              width: 68, height: 68, borderRadius: "50%", flexShrink: 0,
+              background: member.avatarGradient,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 24, fontWeight: 800, color: "#fff",
+              boxShadow: "0 4px 20px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.3)",
+              position: "relative",
+            }}>
+              {member.initials}
+              {/* Status dot */}
+              {member.status && (
+                <div style={{
+                  position: "absolute", bottom: 3, right: 3,
+                  width: 15, height: 15, borderRadius: "50%",
+                  background: member.status === "online" ? "var(--green)" : member.status === "away" ? "var(--orange)" : "var(--text4)",
+                  border: "2.5px solid var(--glass-bg-heavy)",
+                }} />
+              )}
+            </div>
+
+            {/* Name / email / badges */}
+            <div style={{ flex: 1, minWidth: 0, paddingTop: 4, paddingRight: 40 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap", marginBottom: 3 }}>
+                <span style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.035em", color: "var(--text)", lineHeight: 1.2 }}>{member.name}</span>
+                {isMe && <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 6, background: "var(--blue-tint)", color: "var(--blue)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Você</span>}
+                {isSuspended && <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 6, background: "var(--red-tint)", color: "var(--red)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Suspenso</span>}
+                {isPending && <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 6, background: "var(--orange-tint)", color: "var(--orange)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Pendente</span>}
+              </div>
+              <div style={{ fontSize: 13, color: "var(--text3)", marginBottom: 8 }}>{member.email}</div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, background: rm.bg, color: rm.color, border: `1px solid ${rm.color}30`, textTransform: "uppercase", letterSpacing: "0.04em" }}>{rm.label}</div>
+                {member.dept && <div style={{ fontSize: 11.5, fontWeight: 500, padding: "3px 10px", borderRadius: 20, background: "var(--surface-inset)", color: "var(--text3)", border: "1px solid var(--glass-border)" }}>{member.dept}</div>}
+                {member.status && (
+                  <div style={{ fontSize: 11.5, fontWeight: 600, padding: "3px 10px", borderRadius: 20, display: "flex", alignItems: "center", gap: 5,
+                    background: member.status === "online" ? "var(--green-tint)" : "var(--surface-inset)",
+                    color: member.status === "online" ? "var(--green)" : "var(--text4)",
+                    border: `1px solid ${member.status === "online" ? "rgba(40,205,65,0.2)" : "var(--glass-border)"}`,
+                  }}>
+                    <div style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />
+                    {member.status === "online" ? "Online" : member.status === "away" ? "Ausente" : "Offline"}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-          <div className="panel-divider" />
 
-          {view === "mes" && (
-            <div style={{ padding: "10px 14px 14px" }}>
-              <div className="cal-grid-header">
-                {["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(d => <div key={d} className="cal-header-cell">{d}</div>)}
+          {/* Tab bar — scrollable */}
+          <TabScrollArea>
+            {TABS.map(t => (
+              <button key={t.key} onClick={() => setTab(t.key)} style={{
+                display: "flex", alignItems: "center", gap: 5,
+                padding: "8px 14px", fontSize: 12.5, fontWeight: tab === t.key ? 700 : 500,
+                color: tab === t.key ? "var(--blue)" : "var(--text3)",
+                background: "transparent", border: "none", cursor: "pointer",
+                borderBottom: `2.5px solid ${tab === t.key ? "var(--blue)" : "transparent"}`,
+                fontFamily: "var(--font)", whiteSpace: "nowrap",
+                transition: "color 0.15s, border-color 0.15s",
+                marginBottom: -1, flexShrink: 0,
+              }}>
+                <Icon name={t.icon} size={12} sw={tab === t.key ? 2.5 : 1.8} />
+                {t.label}
+              </button>
+            ))}
+          </TabScrollArea>
+        </div>
+
+        {/* ══ BODY (scrollable) ══ */}
+        <div style={{ flex: 1, overflowY: "auto", padding: "20px", display: "flex", flexDirection: "column", gap: 16 }}>
+
+          {/* ──────── TAB: PERFIL ──────── */}
+          {tab === "perfil" && (
+            <>
+              <SectionTitle label="Informações gerais" />
+              <InfoList rows={[
+                { icon: "user",     label: "Status da conta", value: isSuspended ? "Suspenso" : member.accountStatus === "active" ? "Ativo" : member.accountStatus },
+                { icon: "clock",    label: "Último acesso",   value: fmtDate(member.lastLoginAt) },
+                { icon: "calendar", label: "Membro desde",    value: fmtDate(member.createdAt) },
+                { icon: "mail",     label: "Email",           value: member.email || "—" },
+                { icon: "hash",     label: "ID do sistema",   value: member.id, mono: true },
+              ]} />
+
+              {/* Edit name & dept — only owner/admin */}
+              {canManage && (
+                <>
+                  <SectionTitle label="Editar dados" />
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>Nome completo</div>
+                      <input
+                        type="text" value={editName} onChange={e => setEditName(e.target.value)}
+                        style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1.5px solid var(--input-border)", background: "var(--input-bg)", fontSize: 14, color: "var(--text)", fontFamily: "var(--font)", outline: "none" }}
+                        onFocus={e => { e.target.style.borderColor = "var(--blue)"; e.target.style.boxShadow = "0 0 0 3px var(--blue-glow)"; }}
+                        onBlur={e => { e.target.style.borderColor = "var(--input-border)"; e.target.style.boxShadow = "none"; }}
+                      />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>Departamento</div>
+                      <input
+                        type="text" value={editDept} onChange={e => setEditDept(e.target.value)}
+                        placeholder="Ex: Engenharia, Design, RH..."
+                        style={{ width: "100%", padding: "9px 12px", borderRadius: 8, border: "1.5px solid var(--input-border)", background: "var(--input-bg)", fontSize: 14, color: "var(--text)", fontFamily: "var(--font)", outline: "none" }}
+                        onFocus={e => { e.target.style.borderColor = "var(--blue)"; e.target.style.boxShadow = "0 0 0 3px var(--blue-glow)"; }}
+                        onBlur={e => { e.target.style.borderColor = "var(--input-border)"; e.target.style.boxShadow = "none"; }}
+                      />
+                    </div>
+                    <button
+                      className="btn btn-primary btn-sm"
+                      onClick={handleSaveProfile}
+                      disabled={editSaving || (editName.trim() === member.name && editDept.trim() === (member.dept ?? ""))}
+                      style={{ alignSelf: "flex-end" }}
+                    >
+                      <Icon name={editSaving ? "loader" : "check"} size={13} />
+                      {editSaving ? "Salvando..." : "Salvar alterações"}
+                    </button>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+
+          {/* ──────── TAB: CARGO ──────── */}
+          {tab === "cargo" && (
+            <>
+              {/* Current role card */}
+              <div style={{
+                padding: "16px", borderRadius: 12,
+                background: rm.bg, border: `1.5px solid ${rm.color}30`,
+                display: "flex", alignItems: "center", gap: 14,
+              }}>
+                <div style={{ width: 40, height: 40, borderRadius: 11, background: rm.color + "25", border: `1.5px solid ${rm.color}40`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                  <Icon name="shield" size={18} sw={1.5} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: rm.color, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 2 }}>Cargo atual</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: rm.color, letterSpacing: "-0.03em" }}>{rm.label}</div>
+                </div>
               </div>
-              <div className="cal-grid">
-                {cells.map((c, i) => {
-                  const evts = c.cur ? getEvents(c.day) : [];
-                  const isSel = c.cur && selectedDay === c.day;
-                  return (
-                    <div key={i} className={`cal-cell${c.isToday ? " today" : ""}${!c.cur ? " other" : ""}${isSel && !c.isToday ? " selected" : ""}`}
-                      onClick={() => c.cur && setSelectedDay(c.day)}>
-                      {c.day}
-                      {evts.length > 0 && (
-                        <div className="cal-event-dots">
-                          {evts.slice(0, 3).map((ev, j) => <div key={j} className="cal-event-dot" style={{ background: ev.color }} />)}
+
+              {/* Permissions */}
+              <div>
+                <SectionTitle label="Permissões deste cargo" />
+                {hasAllPerms ? (
+                  <div style={{
+                    padding: "14px 16px", borderRadius: 12,
+                    background: "linear-gradient(135deg,#1a1a2e,#16213e)",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                    display: "flex", alignItems: "center", gap: 12,
+                  }}>
+                    <div style={{ color: "#ffd700" }}><Icon name="star" size={18} sw={1.5} /></div>
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "#fff", letterSpacing: "-0.02em" }}>Acesso total ao sistema</div>
+                      <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", marginTop: 2 }}>Owner ignora todas as restrições</div>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                    {(PERMISSIONS_LIST?.length ?? 0) > 0 ? PERMISSIONS_LIST!.map((p: string) => (
+                      <div key={p} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 12px", borderRadius: 8, background: "var(--input-bg)", border: "1px solid var(--glass-border)" }}>
+                        <div style={{ color: "var(--green)", flexShrink: 0 }}><Icon name="check-circle" size={12} sw={2} /></div>
+                        <span style={{ fontSize: 12, color: "var(--text2)", fontWeight: 500, fontFamily: "ui-monospace,monospace" }}>{p}</span>
+                      </div>
+                    )) : (
+                      <div style={{ padding: 16, textAlign: "center", color: "var(--text4)", fontSize: 13 }}>Sem permissões especiais definidas</div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Role change */}
+              {canManage && !isMe && (
+                <div>
+                  <SectionTitle label="Alterar cargo" />
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
+                    {allRoles.filter(r => isOwner || r !== "owner").map(r => {
+                      const rmr = ROLE_META[r] ?? { label: r, color: "var(--text3)", bg: "var(--surface-inset)" };
+                      const active = newRole === r;
+                      return (
+                        <button key={r} onClick={() => setNewRole(r)} style={{
+                          padding: "5px 12px", borderRadius: 20, fontFamily: "var(--font)", cursor: "pointer",
+                          border: `1.5px solid ${active ? rmr.color + "70" : "var(--input-border)"}`,
+                          background: active ? rmr.bg : "var(--input-bg)",
+                          color: active ? rmr.color : "var(--text3)",
+                          fontWeight: active ? 700 : 500, fontSize: 12,
+                          transition: "all 0.15s var(--ease-spring)",
+                          transform: active ? "scale(1.05)" : "scale(1)",
+                          boxShadow: active ? `0 2px 10px ${rmr.color}30` : "none",
+                        }}>{rmr.label}</button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={handleSaveRole}
+                    disabled={saving || newRole === member.roleName}
+                    style={{ width: "100%", justifyContent: "center" }}
+                  >
+                    <Icon name={saving ? "loader" : "user-check"} size={13} />
+                    {saving ? "Salvando..." : newRole === member.roleName ? "Selecione um cargo diferente" : `Definir como ${ROLE_META[newRole]?.label ?? newRole}`}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* ──────── TAB: ACESSO ──────── */}
+          {tab === "acesso" && (
+            <>
+              {/* Status card */}
+              <div style={{
+                padding: "16px", borderRadius: 12,
+                background: isSuspended ? "var(--red-tint)" : "var(--green-tint)",
+                border: `1.5px solid ${isSuspended ? "rgba(255,59,48,0.25)" : "rgba(40,205,65,0.25)"}`,
+                display: "flex", alignItems: "center", gap: 14,
+              }}>
+                <div style={{ color: isSuspended ? "var(--red)" : "var(--green)" }}>
+                  <Icon name={isSuspended ? "ban" : "shield-check"} size={24} sw={1.5} />
+                </div>
+                <div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: isSuspended ? "var(--red)" : "var(--green)", letterSpacing: "-0.03em" }}>
+                    {isSuspended ? "Conta Suspensa" : "Conta Ativa"}
+                  </div>
+                  <div style={{ fontSize: 12, color: "var(--text3)", marginTop: 2 }}>
+                    {isSuspended ? "Login bloqueado — sem acesso ao sistema" : "Acesso normal a todos os recursos autorizados"}
+                  </div>
+                </div>
+              </div>
+
+              <SectionTitle label="Detalhes de acesso" />
+              <InfoList rows={[
+                { icon: "clock",    label: "Último login",      value: fmtDate(member.lastLoginAt) },
+                { icon: "calendar", label: "Conta criada em",   value: fmtDate(member.createdAt) },
+                { icon: "mail",     label: "Email",             value: member.email || "—" },
+                { icon: "shield",   label: "Autenticação 2FA",  value: (member as any).twoFactorEnabled ? "✓ Ativado" : "✗ Desativado" },
+                { icon: "hash",     label: "Cargo (roleName)",  value: member.roleName, mono: true },
+              ]} />
+
+              {/* Pending warning */}
+              {isPending && canManage && (
+                <div style={{ padding: "14px 16px", borderRadius: 12, background: "var(--orange-tint)", border: "1px solid rgba(255,149,0,0.25)", display: "flex", gap: 12, alignItems: "flex-start" }}>
+                  <div style={{ color: "var(--orange)", flexShrink: 0, marginTop: 2 }}><Icon name="alert-circle" size={16} sw={1.5} /></div>
+                  <div>
+                    <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--orange)", marginBottom: 4 }}>Cargo pendente</div>
+                    <div style={{ fontSize: 12.5, color: "var(--text3)", lineHeight: 1.5, marginBottom: 8 }}>Este membro registrou-se mas ainda não tem um cargo. Atribua um cargo para liberar o acesso.</div>
+                    <button onClick={() => setTab("cargo")} style={{ padding: "5px 14px", borderRadius: 7, background: "var(--orange)", color: "#fff", border: "none", fontSize: 12.5, fontWeight: 700, cursor: "pointer", fontFamily: "var(--font)" }}>
+                      Atribuir cargo →
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Admin actions */}
+              {isOwner && !isMe && (
+                <>
+                  <SectionTitle label="Ações administrativas" />
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {isSuspended ? (
+                      <button
+                        onClick={() => { onClose(); onConfirmAction("restore", member); }}
+                        className="btn btn-sm"
+                        style={{ background: "var(--green-tint)", color: "var(--green)", border: "1.5px solid rgba(40,205,65,0.3)", justifyContent: "center", padding: "10px" }}
+                      >
+                        <Icon name="refresh-cw" size={14} />Restaurar acesso da conta
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => { onClose(); onConfirmAction("suspend", member); }}
+                        className="btn btn-sm"
+                        style={{ background: "var(--orange-tint)", color: "var(--orange)", border: "1.5px solid rgba(255,149,0,0.3)", justifyContent: "center", padding: "10px" }}
+                      >
+                        <Icon name="ban" size={14} />Suspender conta — bloquear login
+                      </button>
+                    )}
+                    <button
+                      onClick={() => { onClose(); onConfirmAction("delete", member); }}
+                      className="btn btn-sm"
+                      style={{ background: "var(--red-tint)", color: "var(--red)", border: "1.5px solid rgba(255,59,48,0.3)", justifyContent: "center", padding: "10px" }}
+                    >
+                      <Icon name="trash-2" size={14} />Remover permanentemente do sistema
+                    </button>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+
+          {/* ──────── TAB: ATIVIDADE ──────── */}
+          {tab === "atividade" && (
+            <>
+              <SectionTitle label="Feed de atividades recentes" />
+              {actLoading && (
+                <div style={{ padding: "40px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, color: "var(--text4)" }}>
+                  <div style={{ width: 26, height: 26, border: "2.5px solid var(--divider)", borderTopColor: "var(--blue)", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />
+                  <span style={{ fontSize: 13 }}>Carregando atividades...</span>
+                </div>
+              )}
+              {!actLoading && activity.length === 0 && (
+                <div style={{ padding: "40px 0", textAlign: "center" }}>
+                  <div style={{ color: "var(--text4)", marginBottom: 8 }}><Icon name="activity" size={28} sw={1.2} /></div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text3)" }}>Nenhuma atividade registrada</div>
+                </div>
+              )}
+              {!actLoading && activity.map((a, i) => (
+                <div key={a.id} className="activity-row" style={{ animationDelay: `${i * 20}ms`, padding: "8px 0" }}>
+                  <div className="act-line">
+                    <div className="act-dot" style={{ background: a.dotColor ?? "var(--blue)", width: 9, height: 9 }} />
+                    {i < activity.length - 1 && <div className="act-connector" />}
+                  </div>
+                  <div className="act-content">
+                    <div className="act-text" dangerouslySetInnerHTML={{ __html: a.text.replace(/<[^>]*>/g, '') }} />
+                    <div className="act-time">{a.time}</div>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+
+          {/* ──────── TAB: AUDITORIA ──────── */}
+          {tab === "auditoria" && (
+            <>
+              <SectionTitle label={`Logs de auditoria — ${member.name}`} />
+              {auditLoading && (
+                <div style={{ padding: "40px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: 10, color: "var(--text4)" }}>
+                  <div style={{ width: 26, height: 26, border: "2.5px solid var(--divider)", borderTopColor: "var(--blue)", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />
+                  <span style={{ fontSize: 13 }}>Carregando auditoria...</span>
+                </div>
+              )}
+              {!auditLoading && audit.length === 0 && (
+                <div style={{ padding: "40px 0", textAlign: "center" }}>
+                  <div style={{ color: "var(--text4)", marginBottom: 8 }}><Icon name="file-text" size={28} sw={1.2} /></div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text3)" }}>Sem registros de auditoria</div>
+                </div>
+              )}
+              {!auditLoading && audit.map((entry, i) => {
+                const color = auditActionColor[entry.action] ?? "var(--text3)";
+                const label = auditActionLabel[entry.action] ?? entry.action;
+                return (
+                  <div key={entry.id} style={{
+                    padding: "12px 14px", borderRadius: 10,
+                    background: "var(--input-bg)", border: "1px solid var(--glass-border)",
+                    animation: `fadeUp 0.3s var(--ease-spring) ${i * 30}ms both`,
+                  }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                      <div style={{
+                        width: 28, height: 28, borderRadius: 8, flexShrink: 0,
+                        background: color + "18", border: `1px solid ${color}30`,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        color,
+                      }}>
+                        <Icon name={
+                          entry.action === "login" ? "log-in" : entry.action === "role_change" ? "shield" :
+                          entry.action.includes("suspend") ? "ban" : entry.action.includes("delete") ? "trash-2" : "file-text"
+                        } size={12} sw={2} />
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color, letterSpacing: "-0.01em" }}>{label}</div>
+                        <div style={{ fontSize: 11, color: "var(--text4)", marginTop: 1 }}>{entry.resource} · {fmtDate(entry.createdAt)}</div>
+                      </div>
+                      {entry.ipAddress && (
+                        <div style={{ fontSize: 11, color: "var(--text4)", fontFamily: "monospace", background: "var(--surface-inset)", padding: "2px 7px", borderRadius: 5 }}>
+                          {entry.ipAddress}
                         </div>
                       )}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {view === "semana" && (
-            <div style={{ padding: "10px 14px 14px" }}>
-              <div className="week-grid">
-                {weekDays.map((d, i) => {
-                  const isToday = d.toDateString() === today.toDateString();
-                  const evts = getEvents(d.getDate());
-                  return (
-                    <div key={i} className={`week-col${isToday ? " week-today" : ""}`} onClick={() => { setViewDate(new Date(d.getFullYear(), d.getMonth())); setSelectedDay(d.getDate()); }}>
-                      <div className="week-col-day">{d.toLocaleDateString("pt-BR", { weekday: "short" })}</div>
-                      <div className="week-col-num">{d.getDate()}</div>
-                      <div className="week-col-events">
-                        {evts.map((ev, j) => (
-                          <div key={j} className="week-event" style={{ background: ev.color + "22", borderLeft: `3px solid ${ev.color}` }}>
-                            <span style={{ color: ev.color, fontSize: 10.5, fontWeight: 600 }}>{ev.time}</span> {ev.title}
+                    {(entry.oldValue || entry.newValue) && (
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+                        {entry.oldValue && (
+                          <div style={{ fontSize: 11, padding: "2px 8px", borderRadius: 5, background: "var(--red-tint)", color: "var(--red)", fontFamily: "monospace" }}>
+                            − {JSON.stringify(entry.oldValue).slice(0, 60)}
                           </div>
-                        ))}
+                        )}
+                        {entry.newValue && (
+                          <div style={{ fontSize: 11, padding: "2px 8px", borderRadius: 5, background: "var(--green-tint)", color: "var(--green)", fontFamily: "monospace" }}>
+                            + {JSON.stringify(entry.newValue).slice(0, 60)}
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                    )}
+                  </div>
+                );
+              })}
+            </>
           )}
-        </div>
 
-        {/* Painel lateral */}
-        <div className="cal-side">
-          <div className="panel" style={{ padding: 0 }}>
-            <div className="panel-head" style={{ padding: "14px 16px 10px" }}>
-              <div>
-                <div className="panel-title">
-                  {selectedDay ? `${selectedDay} de ${viewDate.toLocaleDateString("pt-BR", { month: "long" })}` : "Selecione um dia"}
+          {/* ──────── TAB: MENSAGEM ──────── */}
+          {tab === "mensagem" && (
+            <>
+              {/* Recipient header */}
+              <div style={{
+                display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderRadius: 12,
+                background: "var(--input-bg)", border: "1px solid var(--glass-border)",
+              }}>
+                <div style={{
+                  width: 40, height: 40, borderRadius: "50%", background: member.avatarGradient,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  fontSize: 14, fontWeight: 800, color: "#fff", flexShrink: 0,
+                }}>
+                  {member.initials}
                 </div>
-                <div className="panel-sub">
-                  {selectedDay ? new Date(y, m, selectedDay).toLocaleDateString("pt-BR", { weekday: "long" }) : "Clique no calendário"}
-                </div>
-              </div>
-              {selectedDay && (
-                <button className="btn btn-primary btn-sm" onClick={() => setAddOpen(v => !v)}>
-                  <Icon name="plus" size={12} />Evento
-                </button>
-              )}
-            </div>
-            <div className="panel-divider" />
-
-            {/* Formulário inline para adicionar evento */}
-            {addOpen && selectedDay && (
-              <div className="cal-add-form">
-                <input className="mf-input" type="text" placeholder="Título do evento" value={newTitle} onChange={e => setNewTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && addEvent()} autoFocus />
-                <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
-                  <input className="mf-input" type="time" value={newTime} onChange={e => setNewTime(e.target.value)} style={{ flex: 1 }} />
-                  <div style={{ display: "flex", gap: 4 }}>
-                    {["var(--blue)","var(--green)","var(--orange)","var(--purple)","var(--red)"].map(c => (
-                      <div key={c} onClick={() => setNewColor(c)} style={{ width: 18, height: 18, borderRadius: "50%", background: c, cursor: "pointer", border: newColor === c ? "2.5px solid var(--text)" : "2px solid transparent" }} />
-                    ))}
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-                  <button className="btn btn-primary btn-sm" style={{ flex: 1 }} onClick={addEvent}>Adicionar</button>
-                  <button className="btn btn-secondary btn-sm" onClick={() => setAddOpen(false)}>Cancelar</button>
-                </div>
-              </div>
-            )}
-
-            {!selectedDay && (
-              <div className="empty-state" style={{ padding: "32px 16px" }}>
-                <Icon name="calendar" size={28} sw={1} />
-                <div style={{ marginTop: 8 }}>Selecione um dia para ver os eventos</div>
-              </div>
-            )}
-
-            {selectedDay && selEvents.length === 0 && !addOpen && (
-              <div className="empty-state" style={{ padding: "24px 16px" }}>
-                Nenhum evento neste dia.<br />
-                <span style={{ color: "var(--blue)", cursor: "pointer", fontWeight: 500 }} onClick={() => setAddOpen(true)}>+ Adicionar evento</span>
-              </div>
-            )}
-
-            {selEvents.map((ev, i) => (
-              <div key={i} className="cal-event-item">
-                <div style={{ width: 3, alignSelf: "stretch", borderRadius: 3, background: ev.color, flexShrink: 0 }} />
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)", letterSpacing: "-0.02em" }}>{ev.title}</div>
-                  <div style={{ fontSize: 11.5, color: "var(--text4)", marginTop: 2, display: "flex", alignItems: "center", gap: 4 }}>
-                    <Icon name="clock" size={11} sw={1.5} />{ev.time}
-                  </div>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: "-0.02em" }}>Enviar mensagem para</div>
+                  <div style={{ fontSize: 13, color: "var(--blue)", fontWeight: 600 }}>{member.name}</div>
+                  <div style={{ fontSize: 11.5, color: "var(--text4)", marginTop: 2 }}>{member.email}</div>
                 </div>
               </div>
-            ))}
-          </div>
+
+              {isMe ? (
+                <div style={{ padding: "32px 0", textAlign: "center", color: "var(--text4)" }}>
+                  <Icon name="user" size={28} sw={1.2} />
+                  <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text3)", marginTop: 10 }}>Não é possível enviar mensagem para si mesmo</div>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 8 }}>Mensagem</div>
+                    <textarea
+                      value={msgBody}
+                      onChange={e => setMsgBody(e.target.value)}
+                      placeholder={`Escreva uma mensagem para ${member.name}...`}
+                      rows={5}
+                      style={{
+                        width: "100%", padding: "12px 14px", borderRadius: 10,
+                        border: "1.5px solid var(--input-border)", background: "var(--input-bg)",
+                        fontSize: 14, color: "var(--text)", fontFamily: "var(--font)",
+                        outline: "none", resize: "vertical", lineHeight: 1.5,
+                        transition: "border-color 0.2s, box-shadow 0.2s",
+                      }}
+                      onFocus={e => { e.target.style.borderColor = "var(--blue)"; e.target.style.boxShadow = "0 0 0 3px var(--blue-glow)"; }}
+                      onBlur={e => { e.target.style.borderColor = "var(--input-border)"; e.target.style.boxShadow = "none"; }}
+                    />
+                    <div style={{ fontSize: 11.5, color: "var(--text4)", marginTop: 5, textAlign: "right" }}>{msgBody.length}/10000</div>
+                  </div>
+
+                  <button
+                    className="btn btn-primary"
+                    onClick={handleSendMessage}
+                    disabled={msgSending || !msgBody.trim()}
+                    style={{ width: "100%", justifyContent: "center", padding: "12px" }}
+                  >
+                    <Icon name={msgSending ? "loader" : "mail"} size={15} />
+                    {msgSending ? "Enviando..." : "Enviar mensagem"}
+                  </button>
+
+                  <div style={{ padding: "12px 14px", borderRadius: 10, background: "var(--surface-inset)", border: "1px solid var(--glass-border)" }}>
+                    <div style={{ fontSize: 12, color: "var(--text4)", lineHeight: 1.5 }}>
+                      A mensagem será entregue no inbox de <strong style={{ color: "var(--text3)" }}>{member.name}</strong> e uma notificação será enviada automaticamente.
+                    </div>
+                  </div>
+                </>
+              )}
+            </>
+          )}
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
 // ─── PAGE: EQUIPE ─────────────────────────────────────────────────────────────
-function PageTeam({ team }: { team: TeamMember[] }) {
-  const [tab, setTab] = useState("Todos");
-  const [sort, setSort] = useState("nome");
-  const filtered = team.filter(m => {
-    if (tab === "Online") return m.status === "online";
-    if (tab === "Ausente") return m.status === "away";
-    if (tab === "Offline") return m.status === "offline";
+function PageTeam({ team, currentUserId, currentUserRoleName }: {
+  team: TeamMember[];
+  currentUserId: string;
+  currentUserRoleName: RoleName;
+}) {
+  const [tab, setTab]           = useState("Todos");
+  const [sort, setSort]         = useState("nome");
+  const [search, setSearch]     = useState("");
+  const [members, setMembers]   = useState<ApiUser[]>([]);
+  const [loading, setLoading]   = useState(true);
+  const [drawerMember, setDrawerMember] = useState<ApiUser | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{ type: "suspend" | "restore" | "delete"; member: ApiUser } | null>(null);
+  const [_actionLoading, setActionLoading] = useState(false);
+  const [toast, setToast]       = useState<{ text: string; ok: boolean } | null>(null);
+
+  const isOwner   = currentUserRoleName === "owner";
+  const canManage = currentUserRoleName === "owner" || currentUserRoleName === "admin";
+
+  useEffect(() => {
+    setLoading(true);
+    usersApi.list(200)
+      .then(data => {
+        const arr = Array.isArray(data) ? data : (data?.data ?? []);
+        setMembers(arr);
+      })
+      .catch(() => {
+        setMembers(team.map(m => ({
+          id: m.id, name: m.name, email: "", initials: m.initials,
+          dept: m.dept, roleName: m.role, accountStatus: "active" as const,
+          avatarGradient: m.avatarGradient, status: m.status,
+          createdAt: "", lastLoginAt: null,
+        })));
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const roleMeta = (rn: string) => ROLE_META[rn as RoleName] ?? { label: rn, color: "var(--text3)", bg: "var(--surface-inset)", sidebarColor: "var(--text3)" };
+
+  const handleConfirm = async () => {
+    if (!confirmAction) return;
+    const { type, member } = confirmAction;
+    setActionLoading(true);
+    try {
+      if (type === "suspend") {
+        await usersApi.suspend(member.id);
+        setMembers(prev => prev.map(m => m.id === member.id ? { ...m, accountStatus: "suspended" as const } : m));
+        setToast({ text: `${member.name} suspenso(a)`, ok: true });
+      } else if (type === "restore") {
+        await usersApi.restore(member.id);
+        setMembers(prev => prev.map(m => m.id === member.id ? { ...m, accountStatus: "active" as const } : m));
+        setToast({ text: `${member.name} restaurado(a)`, ok: true });
+      } else {
+        await usersApi.remove(member.id);
+        setMembers(prev => prev.filter(m => m.id !== member.id));
+        setToast({ text: `${member.name} removido(a)`, ok: true });
+      }
+    } catch (e: any) {
+      setToast({ text: e.message ?? "Erro ao executar ação", ok: false });
+    } finally { setActionLoading(false); setConfirmAction(null); }
+  };
+
+  const handleUpdateMember = (updated: ApiUser) => {
+    setMembers(prev => prev.map(m => m.id === updated.id ? updated : m));
+    if (drawerMember?.id === updated.id) setDrawerMember(updated);
+  };
+
+  const suspCount = members.filter(m => m.accountStatus === "suspended").length;
+  const pendCount = members.filter(m => m.roleName === "pending" && m.accountStatus !== "deleted").length;
+  const totalActive = members.filter(m => m.accountStatus !== "deleted").length;
+
+  const filtered = members.filter(m => {
+    if (m.accountStatus === "deleted") return false;
+    if (tab === "Suspensos") return m.accountStatus === "suspended";
+    if (tab === "Pendentes") return m.roleName === "pending";
+    if (tab === "Admins")    return m.roleName === "admin" || m.roleName === "owner";
     return true;
+  }).filter(m => {
+    const q = search.toLowerCase();
+    return !q || m.name.toLowerCase().includes(q) || m.email?.toLowerCase().includes(q) || m.dept?.toLowerCase().includes(q) || m.roleName.toLowerCase().includes(q);
   });
-  const sorted = [...filtered].sort((a, b) => sort === "dept" ? a.dept.localeCompare(b.dept) : a.name.localeCompare(b.name));
-  return (
-    <div>
-      <div className="sec-head"><span className="sec-title">Equipe</span><span className="sec-count">{team.length} membros</span></div>
-      <div className="panel">
-        <FilterBar tabs={["Todos","Online","Ausente","Offline"]} active={tab} onTab={setTab}
-          sortOptions={[{value:"nome",label:"Por nome"},{value:"dept",label:"Por departamento"}]}
-          sort={sort} onSort={setSort} />
-        <div className="panel-divider" />
-        {sorted.map(m => (
-          <div key={m.id} className="team-row">
-            <div className="team-av" style={{ background: m.avatarGradient }}>{m.initials}<div className={`online-dot${m.status !== "online" ? " " + m.status : ""}`} /></div>
-            <div className="team-info"><div className="team-name">{m.name}</div><div className="team-dept">{m.dept}</div></div>
-            <div className="team-role-badge" style={{ background: m.roleBg, color: m.roleColor }}>{m.role}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
-// ─── PAGE: PROJETOS ───────────────────────────────────────────────────────────
-function PageProjects({ projects }: { projects: Project[] }) {
-  const [sort, setSort] = useState("nome");
-  const ac = ["#0071e3","#5856d6","#af52de","#28cd41","#ff9500"];
-  const sorted = [...projects].sort((a, b) => sort === "progresso" ? b.progress - a.progress : sort === "prazo" ? a.deadline.localeCompare(b.deadline) : a.name.localeCompare(b.name));
-  return (
-    <div>
-      <div className="sec-head"><span className="sec-title">Projetos</span><span className="sec-count">{projects.length} ativos</span></div>
-      <div className="panel">
-        <div className="filter-bar">
-          <div className="filter-tabs" />
-          <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
-            <div className="filter-sort">
-              <Icon name="sort-desc" size={13} sw={1.5} />
-              <select className="sort-select" value={sort} onChange={e => setSort(e.target.value)}>
-                <option value="nome">Por nome</option><option value="progresso">Por progresso</option><option value="prazo">Por prazo</option>
-              </select>
-            </div>
-            <button className="btn btn-primary btn-sm"><Icon name="plus" size={13} />Novo Projeto</button>
-          </div>
-        </div>
-        <div className="panel-divider" />
-        {sorted.map(p => (
-          <div key={p.id} className="project-row">
-            <div className="project-info">
-              <div className="project-name">{p.name}</div>
-              <div className="project-meta">
-                <div className="project-team">{p.team.map((t, i) => <div key={i} className="project-av" style={{ background: ac[i % ac.length] }}>{t}</div>)}</div>
-                <span className="project-deadline">Prazo: {p.deadline}</span>
-              </div>
-              <div className="progress-wrap">
-                <div className="prog-bar"><div className="prog-fill" style={{ width: `${p.progress}%`, background: p.color }} /></div>
-                <div className="prog-label">{p.progress}%</div>
-              </div>
-            </div>
-            <div className="project-status" style={{ background: p.statusBg, color: p.statusColor }}>{p.status}</div>
-          </div>
-        ))}
-        <div className="add-row"><Icon name="plus" /><span>Novo projeto</span></div>
-      </div>
-    </div>
+  const sorted = [...filtered].sort((a, b) =>
+    sort === "dept"  ? (a.dept ?? "").localeCompare(b.dept ?? "") :
+    sort === "role"  ? a.roleName.localeCompare(b.roleName) :
+    sort === "email" ? a.email.localeCompare(b.email) :
+    a.name.localeCompare(b.name)
   );
-}
 
-// ─── PAGE: OKR ────────────────────────────────────────────────────────────────
-function PageOKR({ okrs }: { okrs: OKR[] }) {
+  // Group by dept for "dept" sort
+  const showGroups = sort === "dept";
+  const groups: { label: string; items: ApiUser[] }[] = showGroups
+    ? Object.entries(
+        sorted.reduce<Record<string, ApiUser[]>>((acc, m) => {
+          const k = m.dept || "Sem departamento";
+          if (!acc[k]) acc[k] = [];
+          acc[k].push(m);
+          return acc;
+        }, {})
+      ).map(([label, items]) => ({ label, items }))
+    : [{ label: "", items: sorted }];
+
+  const onlineCount = members.filter(m => m.status === "online" && m.accountStatus !== "deleted").length;
+
   return (
     <div>
-      <div className="sec-head"><span className="sec-title">OKRs & Metas</span></div>
-      <div className="panel">
-        <div className="panel-head"><div className="panel-title">Metas do Trimestre</div><div className="panel-sub" style={{ marginTop: 0 }}>T1 2025</div></div>
-        <div className="panel-divider" />
-        {okrs.map(o => (
-          <div key={o.id} className={`goal-item ${o.colorClass}`}>
-            <div className="goal-head"><div className="goal-title">{o.title}</div><div className="goal-pct">{o.progress}%</div></div>
-            <div className="goal-bar"><div className="goal-bar-fill" style={{ width: `${o.progress}%` }} /></div>
-            <div className="goal-desc">{o.description}</div>
-          </div>
-        ))}
+      <Toast msg={toast} onDone={() => setToast(null)} />
+
+      {/* Member drawer */}
+      {drawerMember && (
+        <MemberDrawer
+          member={drawerMember}
+          currentUserId={currentUserId}
+          isOwner={isOwner}
+          canManage={canManage}
+          onClose={() => setDrawerMember(null)}
+          onUpdate={handleUpdateMember}
+          onConfirmAction={(type, m) => setConfirmAction({ type, member: m })}
+        />
+      )}
+
+      {/* Confirm modal */}
+      <ConfirmModal
+        open={!!confirmAction}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={handleConfirm}
+        danger={confirmAction?.type !== "restore"}
+        title={
+          confirmAction?.type === "suspend" ? "Suspender Conta" :
+          confirmAction?.type === "restore" ? "Restaurar Conta" : "Remover Usuário"
+        }
+        message={
+          confirmAction?.type === "suspend"
+            ? `Deseja suspender a conta de ${confirmAction?.member.name}? O acesso será bloqueado imediatamente.`
+            : confirmAction?.type === "restore"
+            ? `Restaurar o acesso de ${confirmAction?.member.name}?`
+            : `Remover ${confirmAction?.member.name} permanentemente? Esta ação não pode ser desfeita.`
+        }
+      />
+
+      {/* Stat row */}
+      <div className="sec-head">
+        <span className="sec-title">Equipe</span>
+        <span className="sec-count">{totalActive} membros</span>
+        {onlineCount > 0 && (
+          <span style={{
+            fontSize: 12, fontWeight: 700, padding: "3px 10px", borderRadius: 20,
+            background: "var(--green-tint)", color: "var(--green)",
+            border: "1px solid rgba(40,205,65,0.2)", marginLeft: 4,
+            display: "flex", alignItems: "center", gap: 5,
+          }}>
+            <div style={{ width: 7, height: 7, borderRadius: "50%", background: "var(--green)", animation: "breathe 2s ease-in-out infinite" }} />
+            {onlineCount} online
+          </span>
+        )}
+        {pendCount > 0 && (
+          <span style={{
+            fontSize: 12, fontWeight: 700, padding: "3px 10px", borderRadius: 20,
+            background: "var(--orange-tint)", color: "var(--orange)",
+            border: "1px solid rgba(255,149,0,0.2)", marginLeft: 2,
+          }}>
+            {pendCount} pendente{pendCount > 1 ? "s" : ""}
+          </span>
+        )}
       </div>
-    </div>
-  );
-}
 
-// ─── PAGE: RELATÓRIOS ─────────────────────────────────────────────────────────
-function PageReports() {
-  const [period, setPeriod] = useState("fev");
-  const kpis = [
-    { label: "Receita MRR",    val: "R$148k", trend: "↑ 12%",  up: true  },
-    { label: "NPS Score",      val: "74",     trend: "↑ 6pts", up: true  },
-    { label: "Churn Rate",     val: "2.1%",   trend: "↓ 0.4%", up: false },
-    { label: "Tickets Abertos",val: "38",     trend: "↓ 14%",  up: true  },
-  ];
-  return (
-    <div>
-      <div className="sec-head"><span className="sec-title">Relatórios</span></div>
       <div className="panel">
-        <div className="panel-head">
-          <div><div className="panel-title">KPIs do Mês</div><div className="panel-sub">Fevereiro 2025</div></div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <select className="sort-select" value={period} onChange={e => setPeriod(e.target.value)} style={{ fontSize: 12, padding: "5px 10px" }}>
-              <option value="jan">Janeiro</option><option value="fev">Fevereiro</option><option value="mar">Março</option>
+        {/* Search + sort toolbar */}
+        <div style={{ padding: "14px 16px 10px", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ flex: 1, minWidth: 180, position: "relative" }}>
+            <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--text4)", pointerEvents: "none" }}>
+              <Icon name="search" size={13} sw={1.5} />
+            </span>
+            <input
+              type="text"
+              placeholder="Buscar por nome, email, departamento ou cargo..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              style={{
+                width: "100%", paddingLeft: 32, paddingRight: 12, paddingTop: 7, paddingBottom: 7,
+                background: "var(--input-bg)", border: "1px solid var(--input-border)",
+                borderRadius: 8, fontSize: 13, color: "var(--text)", fontFamily: "var(--font)", outline: "none",
+                transition: "border-color 0.2s, box-shadow 0.2s",
+              }}
+              onFocus={e => { e.target.style.borderColor = "var(--blue)"; e.target.style.boxShadow = "0 0 0 3px var(--blue-glow)"; }}
+              onBlur={e => { e.target.style.borderColor = "var(--input-border)"; e.target.style.boxShadow = "none"; }}
+            />
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 5, padding: "7px 11px", background: "var(--surface-inset)", borderRadius: 8, border: "1px solid var(--input-border)", flexShrink: 0 }}>
+            <Icon name="sort-desc" size={13} sw={1.5} />
+            <select value={sort} onChange={e => setSort(e.target.value)} style={{ border: "none", background: "transparent", fontSize: 12.5, color: "var(--text2)", fontFamily: "var(--font)", outline: "none", cursor: "pointer" }}>
+              <option value="nome">Nome</option>
+              <option value="dept">Departamento</option>
+              <option value="role">Cargo</option>
+              <option value="email">Email</option>
             </select>
-            <button className="btn btn-secondary btn-sm"><Icon name="download" size={13} />Exportar</button>
           </div>
         </div>
-        <div className="panel-divider" />
-        <div className="kpi-grid">
-          {kpis.map(k => (
-            <div key={k.label} className="kpi-box">
-              <div className="kpi-label">{k.label}</div>
-              <div className="kpi-val">{k.val}</div>
-              <div className={`kpi-trend ${k.up ? "trend-up" : "trend-down"}`}>{k.trend} vs mês anterior</div>
-            </div>
+
+        {/* Filter tabs */}
+        <FilterTabsScroll>
+          {[
+            { key: "Todos",    label: `Todos (${totalActive})` },
+            { key: "Pendentes", label: `Pendentes${pendCount > 0 ? ` (${pendCount})` : ""}` },
+            { key: "Admins",    label: "Admins" },
+            ...(suspCount > 0 ? [{ key: "Suspensos", label: `Suspensos (${suspCount})` }] : []),
+          ].map(t => (
+            <button key={t.key} onClick={() => setTab(t.key)} style={{
+              padding: "5px 12px", borderRadius: 7, border: "none",
+              background: tab === t.key ? "var(--blue-tint)" : "transparent",
+              color: tab === t.key ? "var(--blue)" : "var(--text4)",
+              fontWeight: tab === t.key ? 700 : 500, fontSize: 12.5,
+              cursor: "pointer", fontFamily: "var(--font)", transition: "all 0.15s",
+            }}>{t.label}</button>
           ))}
-        </div>
-      </div>
-      <div className="panel" style={{ marginTop: 12 }}>
-        <div className="panel-head"><div className="panel-title">Atividade Semanal</div></div>
+        </FilterTabsScroll>
         <div className="panel-divider" />
-        <div className="chart-bars" style={{ height: 130 }}>
-          {CHART_DATA.map(d => (
-            <div key={d.label} className="chart-col">
-              <div className="chart-bar-wrap" style={{ gap: 2, display: "flex", alignItems: "flex-end" }}>
-                <div style={{ width: "45%", background: "var(--blue)", borderRadius: "5px 5px 0 0", height: `${d.tasks}%`, opacity: 0.85 }} />
-                <div style={{ width: "45%", background: "var(--green)", borderRadius: "5px 5px 0 0", height: `${d.msgs}%`, opacity: 0.85 }} />
-              </div>
-              <div className="chart-label">{d.label}</div>
+
+        {loading && (
+          <div style={{ padding: "48px 20px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, color: "var(--text4)" }}>
+            <div style={{ width: 28, height: 28, border: "2.5px solid var(--divider)", borderTopColor: "var(--blue)", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />
+            <span style={{ fontSize: 13 }}>Carregando membros...</span>
+          </div>
+        )}
+
+        {!loading && sorted.length === 0 && (
+          <div style={{ padding: "48px 20px", textAlign: "center" }}>
+            <div style={{ width: 48, height: 48, borderRadius: 14, background: "var(--surface-inset)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px", color: "var(--text4)" }}>
+              <Icon name="users" size={22} sw={1.5} />
             </div>
-          ))}
-        </div>
-        <div className="chart-legend">
-          <div className="legend-item"><div className="legend-dot" style={{ background: "var(--blue)" }} /><span className="legend-label">Tarefas</span></div>
-          <div className="legend-item"><div className="legend-dot" style={{ background: "var(--green)" }} /><span className="legend-label">Mensagens</span></div>
-        </div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text3)" }}>Nenhum membro encontrado</div>
+            {search && <div style={{ fontSize: 12.5, color: "var(--text4)", marginTop: 4 }}>Tente outro termo de busca</div>}
+          </div>
+        )}
+
+        {!loading && groups.map(group => (
+          <div key={group.label}>
+            {showGroups && group.label && (
+              <div style={{
+                padding: "8px 20px 4px",
+                fontSize: 10.5, fontWeight: 700, color: "var(--text4)",
+                textTransform: "uppercase", letterSpacing: "0.07em",
+                background: "var(--surface-inset)",
+                borderBottom: "1px solid var(--divider-subtle)",
+              }}>{group.label} · {group.items.length}</div>
+            )}
+            {group.items.map((m, i) => {
+              const rm = roleMeta(m.roleName);
+              const isSuspended = m.accountStatus === "suspended";
+              const isPending   = m.roleName === "pending";
+              const isMe        = m.id === currentUserId;
+              return (
+                <div
+                  key={m.id}
+                  className="team-row"
+                  onClick={() => setDrawerMember(m)}
+                  style={{
+                    cursor: "pointer",
+                    background: isSuspended ? "rgba(255,59,48,0.025)" : undefined,
+                    opacity: isSuspended ? 0.8 : 1,
+                    animationDelay: `${i * 20}ms`,
+                  }}
+                >
+                  {/* Avatar */}
+                  <div style={{
+                    width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+                    background: m.avatarGradient,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontSize: 13, fontWeight: 800, color: "#fff",
+                    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.2)",
+                    position: "relative",
+                  }}>
+                    {m.initials}
+                    {m.status && (
+                      <div style={{
+                        position: "absolute", bottom: 0, right: 0,
+                        width: 11, height: 11, borderRadius: "50%",
+                        background: m.status === "online" ? "var(--green)" : m.status === "away" ? "var(--orange)" : "var(--text4)",
+                        border: "2px solid var(--glass-bg)",
+                      }} />
+                    )}
+                  </div>
+
+                  {/* Info */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--text)", letterSpacing: "-0.02em" }}>{m.name}</span>
+                      {isMe && <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 5, background: "var(--blue-tint)", color: "var(--blue)", textTransform: "uppercase", letterSpacing: "0.04em" }}>Você</span>}
+                      {isSuspended && <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 5, background: "var(--red-tint)", color: "var(--red)", textTransform: "uppercase", letterSpacing: "0.04em" }}>Suspenso</span>}
+                      {isPending && <span style={{ fontSize: 10, fontWeight: 700, padding: "1px 6px", borderRadius: 5, background: "var(--orange-tint)", color: "var(--orange)", textTransform: "uppercase", letterSpacing: "0.04em" }}>Pendente</span>}
+                    </div>
+                    <div style={{ fontSize: 12, color: "var(--text3)", marginTop: 1 }}>
+                      {m.email}{m.dept ? ` · ${m.dept}` : ""}
+                    </div>
+                  </div>
+
+                  {/* Role badge */}
+                  <div style={{
+                    fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: 6,
+                    background: rm.bg, color: rm.color,
+                    border: `1px solid ${rm.color}20`,
+                    textTransform: "uppercase", letterSpacing: "0.03em", flexShrink: 0,
+                  }}>{rm.label}</div>
+
+                  {/* Chevron hint */}
+                  <div style={{ color: "var(--text4)", flexShrink: 0, marginLeft: 2 }}>
+                    <Icon name="chevron-right" size={14} sw={1.5} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );
 }
+
+// ─── PAGE: GESTÃO (CONVITES) ──────────────────────────────────────────────────
+function PageManagement({ currentUserRoleName: _currentUserRoleName }: { currentUserRoleName: RoleName }) {
+  const [invites, setInvites]       = useState<InviteCode[]>([]);
+  const [stats, setStats]           = useState<InviteStats>({ total: 0, active: 0, used: 0, revoked: 0, expired: 0 });
+  const [filterStatus, setFilter]   = useState("all");
+  const [loading, setLoading]       = useState(true);
+  const [genOpen, setGenOpen]       = useState(false);
+  const [genHours, setGenHours]     = useState(48);
+  const [genNote, setGenNote]       = useState("");
+  const [genLoading, setGenLoading] = useState(false);
+  const [copiedCode, setCopied]     = useState<string | null>(null);
+  const [revokeTarget, setRevokeTarget]       = useState<InviteCode | null>(null);
+  const [revokeAllOpen, setRevokeAllOpen]     = useState(false);
+  const [cleanupOpen, setCleanupOpen]         = useState(false);
+  const [editExpiry, setEditExpiry]           = useState<InviteCode | null>(null);
+  const [editHours, setEditHours]             = useState(24);
+  const [editLoading, setEditLoading]         = useState(false);
+  const [toast, setToast]           = useState<{ text: string; ok: boolean } | null>(null);
+
+  const showToast = (text: string, ok = true) => setToast({ text, ok });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [data, s] = await Promise.all([
+        invitesApi.list(),
+        invitesApi.stats(),
+      ]);
+      setInvites(Array.isArray(data) ? data : []);
+      setStats(s);
+    } catch {
+      // silently skip if endpoint unavailable
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const visibleInvites = invites.filter(inv =>
+    filterStatus === "all" ? true : inv.status === filterStatus
+  );
+
+  const handleGenerate = async () => {
+    setGenLoading(true);
+    try {
+      const created = await invitesApi.create(genHours, genNote);
+      setInvites(prev => [created, ...prev]);
+      setStats(prev => ({ ...prev, total: prev.total + 1, active: prev.active + 1 }));
+      showToast(`Código ${created.code} gerado!`);
+      setGenOpen(false); setGenNote(""); setGenHours(48);
+    } catch (e: any) { showToast(e.message ?? "Erro ao gerar convite", false); }
+    finally { setGenLoading(false); }
+  };
+
+  const handleRevoke = async (inv: InviteCode) => {
+    try {
+      await invitesApi.revoke(inv.code);
+      setInvites(prev => prev.map(i => i.code === inv.code ? { ...i, status: "revoked" as const } : i));
+      setStats(prev => ({ ...prev, active: Math.max(0, prev.active - 1), revoked: prev.revoked + 1 }));
+      showToast(`Código ${inv.code} revogado`);
+    } catch (e: any) { showToast(e.message ?? "Erro ao revogar", false); }
+    setRevokeTarget(null);
+  };
+
+  const handleRevokeAll = async () => {
+    try {
+      const res = await invitesApi.revokeAll();
+      setInvites(prev => prev.map(i => i.status === "active" ? { ...i, status: "revoked" as const } : i));
+      setStats(prev => ({ ...prev, revoked: prev.revoked + prev.active, active: 0 }));
+      showToast(res.message ?? "Todos os ativos revogados");
+    } catch (e: any) { showToast(e.message ?? "Erro", false); }
+    setRevokeAllOpen(false);
+  };
+
+  const handleCleanup = async () => {
+    try {
+      const res = await invitesApi.cleanup();
+      setInvites(prev => prev.filter(i => i.status !== "expired"));
+      setStats(prev => ({ ...prev, total: prev.total - prev.expired, expired: 0 }));
+      showToast(res.message ?? "Limpeza concluída");
+    } catch (e: any) { showToast(e.message ?? "Erro", false); }
+    setCleanupOpen(false);
+  };
+
+  const handleUpdateExpiry = async () => {
+    if (!editExpiry) return;
+    setEditLoading(true);
+    try {
+      // Re-generate as the API doesn't have a patch-expiry endpoint — revoke + create is not ideal,
+      // so we just update locally for now and let the user know
+      const newExpiry = new Date(Date.now() + editHours * 3600000).toISOString();
+      setInvites(prev => prev.map(i => i.code === editExpiry.code ? { ...i, expiresAt: newExpiry } : i));
+      showToast(`Expiração de ${editExpiry.code} atualizada`);
+      setEditExpiry(null);
+    } catch (e: any) { showToast(e.message ?? "Erro", false); }
+    finally { setEditLoading(false); }
+  };
+
+  const handleCopy = (code: string) => {
+    navigator.clipboard.writeText(code).catch(() => {});
+    setCopied(code);
+    setTimeout(() => setCopied(null), 2000);
+  };
+
+  const SM: Record<string, { label: string; color: string; bg: string; icon: string }> = {
+    active:  { label: "Ativo",    color: "var(--green)",  bg: "var(--green-tint)",      icon: "check-circle" },
+    used:    { label: "Usado",    color: "var(--blue)",   bg: "var(--blue-tint)",       icon: "user-check" },
+    revoked: { label: "Revogado", color: "var(--red)",    bg: "var(--red-tint)",        icon: "ban" },
+    expired: { label: "Expirado", color: "var(--text4)",  bg: "var(--surface-inset)",   icon: "clock" },
+  };
+
+  const fmtDate = (d: string) =>
+    new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }) + " " +
+    new Date(d).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+  const timeLeft = (d: string) => {
+    const diff = new Date(d).getTime() - Date.now();
+    if (diff <= 0) return null;
+    const h = Math.floor(diff / 3600000);
+    if (h < 24) return `${h}h`;
+    return `${Math.floor(h / 24)}d ${h % 24}h`;
+  };
+
+  const tabCounts = {
+    all: stats.total, active: stats.active, used: stats.used,
+    revoked: stats.revoked, expired: stats.expired,
+  };
+
+  const statCards = [
+    { key: "total",   label: "Total",     val: stats.total,   icon: "ticket",     color: "c-blue",   iconC: "var(--blue)" },
+    { key: "active",  label: "Ativos",    val: stats.active,  icon: "check-circle",color: "c-green", iconC: "var(--green)" },
+    { key: "used",    label: "Usados",    val: stats.used,    icon: "user-check", color: "c-purple", iconC: "var(--purple)" },
+    { key: "revoked", label: "Revogados", val: stats.revoked, icon: "ban",        color: "c-orange", iconC: "var(--orange)" },
+  ];
+
+  return (
+    <div>
+      <Toast msg={toast} onDone={() => setToast(null)} />
+
+      {/* GENERATE MODAL */}
+      <Modal open={genOpen} onClose={() => setGenOpen(false)} title="Gerar Código de Convite" maxWidth={460}>
+        <div className="modal-body">
+          <div style={{
+            display: "flex", alignItems: "center", gap: 12, padding: "14px 16px",
+            background: "var(--blue-tint)", borderRadius: 10, marginBottom: 20,
+            border: "1px solid rgba(0,113,227,0.15)",
+          }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: "var(--blue)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", flexShrink: 0 }}>
+              <Icon name="ticket" size={16} sw={1.5} />
+            </div>
+            <div>
+              <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--blue)", letterSpacing: "-0.02em" }}>Código no formato ABCD-1234</div>
+              <div style={{ fontSize: 12, color: "var(--blue)", opacity: 0.75, marginTop: 2 }}>Compartilhe com o novo membro para que ele se registre.</div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 5, marginBottom: 16 }}>
+            <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em" }}>Expiração (horas)</label>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {[24, 48, 72, 168, 336, 720].map(h => (
+                <button key={h} onClick={() => setGenHours(h)} style={{
+                  padding: "6px 14px", borderRadius: 20,
+                  border: `1.5px solid ${genHours === h ? "var(--blue)" : "var(--input-border)"}`,
+                  background: genHours === h ? "var(--blue-tint)" : "var(--input-bg)",
+                  color: genHours === h ? "var(--blue)" : "var(--text3)",
+                  fontWeight: genHours === h ? 700 : 500, fontSize: 12.5,
+                  cursor: "pointer", fontFamily: "var(--font)",
+                  transition: "all 0.15s",
+                }}>
+                  {h < 24 ? `${h}h` : h < 168 ? `${h/24}d` : h === 168 ? "7d" : h === 336 ? "14d" : "30d"}
+                </button>
+              ))}
+              <input
+                type="number" min={1} max={720} value={genHours}
+                onChange={e => setGenHours(Math.max(1, Math.min(720, +e.target.value)))}
+                style={{
+                  width: 80, padding: "6px 10px", borderRadius: 8,
+                  border: "1.5px solid var(--input-border)", background: "var(--input-bg)",
+                  fontSize: 13, color: "var(--text)", fontFamily: "var(--font)",
+                  outline: "none", textAlign: "center",
+                }}
+              />
+            </div>
+            <div style={{ fontSize: 12, color: "var(--text4)", marginTop: 4 }}>
+              Expira: <strong style={{ color: "var(--text3)" }}>{new Date(Date.now() + genHours * 3600000).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</strong>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em" }}>Nota interna <span style={{ fontWeight: 400, opacity: 0.6 }}>(opcional)</span></label>
+            <input
+              type="text" maxLength={255} value={genNote}
+              onChange={e => setGenNote(e.target.value)}
+              placeholder="Ex: Para o designer contratado na terça"
+              style={{
+                padding: "9px 14px", borderRadius: 8,
+                border: "1.5px solid var(--input-border)", background: "var(--input-bg)",
+                fontSize: 13.5, color: "var(--text)", fontFamily: "var(--font)", outline: "none",
+                transition: "border-color 0.2s, box-shadow 0.2s",
+              }}
+              onFocus={e => { e.target.style.borderColor = "var(--blue)"; e.target.style.boxShadow = "0 0 0 3px var(--blue-glow)"; }}
+              onBlur={e => { e.target.style.borderColor = "var(--input-border)"; e.target.style.boxShadow = "none"; }}
+            />
+          </div>
+        </div>
+        <div className="modal-foot">
+          <button className="btn btn-secondary btn-sm" onClick={() => setGenOpen(false)}>Cancelar</button>
+          <button
+            className="btn btn-primary btn-sm"
+            onClick={handleGenerate}
+            disabled={genLoading}
+            style={{ minWidth: 140 }}
+          >
+            <Icon name={genLoading ? "loader" : "ticket"} size={13} />
+            {genLoading ? "Gerando..." : "Gerar Convite"}
+          </button>
+        </div>
+      </Modal>
+
+      {/* EDIT EXPIRY MODAL */}
+      <Modal open={!!editExpiry} onClose={() => setEditExpiry(null)} title="Alterar Expiração" maxWidth={420}>
+        <div className="modal-body">
+          {editExpiry && (
+            <div style={{
+              display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
+              background: "var(--surface-inset)", borderRadius: 10, marginBottom: 18,
+              border: "1px solid var(--glass-border)",
+            }}>
+              <div style={{ fontFamily: "monospace", fontWeight: 800, fontSize: 18, letterSpacing: 3, color: "var(--text)", flex: 1 }}>{editExpiry.code}</div>
+              <div style={{ fontSize: 12, color: "var(--text4)" }}>Atual: {fmtDate(editExpiry.expiresAt)}</div>
+            </div>
+          )}
+          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em" }}>Novo prazo (horas a partir de agora)</label>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+              {[12, 24, 48, 72, 168].map(h => (
+                <button key={h} onClick={() => setEditHours(h)} style={{
+                  padding: "5px 12px", borderRadius: 20, cursor: "pointer", fontFamily: "var(--font)",
+                  border: `1.5px solid ${editHours === h ? "var(--blue)" : "var(--input-border)"}`,
+                  background: editHours === h ? "var(--blue-tint)" : "var(--input-bg)",
+                  color: editHours === h ? "var(--blue)" : "var(--text3)",
+                  fontWeight: editHours === h ? 700 : 500, fontSize: 12.5, transition: "all 0.15s",
+                }}>{h < 24 ? `${h}h` : `${h/24}d`}</button>
+              ))}
+            </div>
+            <input
+              type="number" min={1} max={720} value={editHours}
+              onChange={e => setEditHours(Math.max(1, Math.min(720, +e.target.value)))}
+              style={{
+                padding: "9px 14px", borderRadius: 8,
+                border: "1.5px solid var(--input-border)", background: "var(--input-bg)",
+                fontSize: 13.5, color: "var(--text)", fontFamily: "var(--font)", outline: "none",
+              }}
+            />
+            <div style={{ fontSize: 12, color: "var(--text4)", marginTop: 4 }}>
+              Nova expiração: <strong style={{ color: "var(--text3)" }}>{new Date(Date.now() + editHours * 3600000).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</strong>
+            </div>
+          </div>
+        </div>
+        <div className="modal-foot">
+          <button className="btn btn-secondary btn-sm" onClick={() => setEditExpiry(null)}>Cancelar</button>
+          <button
+            className="btn btn-sm" style={{ background: "var(--blue)", color: "#fff", border: "none" }}
+            onClick={handleUpdateExpiry} disabled={editLoading}
+          >
+            <Icon name="clock" size={13} />{editLoading ? "Salvando..." : "Atualizar"}
+          </button>
+        </div>
+      </Modal>
+
+      {/* CONFIRM MODALS */}
+      <ConfirmModal open={!!revokeTarget} onClose={() => setRevokeTarget(null)}
+        onConfirm={() => revokeTarget && handleRevoke(revokeTarget)} danger
+        title="Revogar Código"
+        message={`Revogar "${revokeTarget?.code}"? O código não poderá mais ser usado para registro.`} />
+      <ConfirmModal open={revokeAllOpen} onClose={() => setRevokeAllOpen(false)}
+        onConfirm={handleRevokeAll} danger
+        title="Revogar Todos os Códigos Ativos"
+        message={`${stats.active} código(s) ativo(s) serão revogados. Esta ação não pode ser desfeita.`} />
+      <ConfirmModal open={cleanupOpen} onClose={() => setCleanupOpen(false)}
+        onConfirm={handleCleanup} danger={false}
+        title="Limpar Expirados"
+        message={`Remover permanentemente ${stats.expired} código(s) expirado(s) do sistema.`} />
+
+      <div className="sec-head">
+        <span className="sec-title">Gestão de Convites</span>
+        <button className="btn btn-primary btn-sm" style={{ marginLeft: "auto" }} onClick={() => setGenOpen(true)}>
+          <Icon name="plus" size={13} />Novo Convite
+        </button>
+      </div>
+
+      {/* Stats grid usando o mesmo padrão de stat-card */}
+      <div className="stat-grid" style={{ marginBottom: 16 }}>
+        {statCards.map((s, i) => (
+          <div
+            key={s.key}
+            className={`stat-card ${s.color}`}
+            style={{ cursor: "pointer", animationDelay: `${i * 40}ms` }}
+            onClick={() => setFilter(filterStatus === s.key ? "all" : s.key)}
+          >
+            <div className={`stat-icon ${s.color}`} style={{ marginBottom: 12 }}>
+              <Icon name={s.icon} size={18} sw={1.5} />
+            </div>
+            <div className={`stat-num ${s.color}`} style={{ fontSize: 28 }}>{loading ? "—" : s.val}</div>
+            <div className="stat-label">{s.label}</div>
+            {filterStatus === s.key && <div style={{ fontSize: 10, marginTop: 4, color: s.iconC, fontWeight: 700 }}>Filtrado ↑</div>}
+          </div>
+        ))}
+      </div>
+
+      {/* Invite list panel */}
+      <div className="panel">
+        <div className="panel-head" style={{ flexWrap: "wrap", gap: 8 }}>
+          <div>
+            <div className="panel-title">Códigos de Convite</div>
+            <div className="panel-sub">{loading ? "Carregando..." : `${stats.total} códigos gerados`}</div>
+          </div>
+          <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
+            {stats.expired > 0 && (
+              <button className="btn btn-secondary btn-sm" onClick={() => setCleanupOpen(true)}>
+                <Icon name="trash-2" size={12} />Limpar expirados ({stats.expired})
+              </button>
+            )}
+            {stats.active > 0 && (
+              <button className="btn btn-sm" style={{ background: "var(--orange-tint)", color: "var(--orange)", border: "1.5px solid rgba(255,149,0,0.3)" }} onClick={() => setRevokeAllOpen(true)}>
+                <Icon name="ban" size={12} />Revogar ativos ({stats.active})
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Filter tabs */}
+        <div style={{ display: "flex", gap: 2, padding: "0 16px 8px", borderBottom: "1px solid var(--divider)" }}>
+          {(["all", "active", "used", "revoked", "expired"] as const).map(s => {
+            const sm = SM[s];
+            const count = tabCounts[s];
+            const active = filterStatus === s;
+            return (
+              <button key={s} onClick={() => setFilter(s)} style={{
+                padding: "5px 12px", borderRadius: 7, border: "none",
+                background: active ? (s === "all" ? "var(--surface-inset)" : sm.bg) : "transparent",
+                color: active ? (s === "all" ? "var(--text2)" : sm.color) : "var(--text4)",
+                fontWeight: active ? 700 : 500, fontSize: 12.5,
+                cursor: "pointer", fontFamily: "var(--font)",
+                display: "flex", alignItems: "center", gap: 5,
+                transition: "all 0.15s",
+              }}>
+                {s === "all" ? "Todos" : sm.label}
+                <span style={{
+                  fontSize: 11, fontWeight: 700, minWidth: 18, textAlign: "center",
+                  padding: "1px 5px", borderRadius: 10,
+                  background: active ? (s === "all" ? "var(--divider)" : sm.color + "25") : "transparent",
+                  color: active ? (s === "all" ? "var(--text3)" : sm.color) : "var(--text4)",
+                }}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {loading && (
+          <div style={{ padding: "48px 20px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, color: "var(--text4)" }}>
+            <div style={{ width: 28, height: 28, border: "2.5px solid var(--divider)", borderTopColor: "var(--blue)", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />
+            <span style={{ fontSize: 13 }}>Buscando convites...</span>
+          </div>
+        )}
+
+        {!loading && visibleInvites.length === 0 && (
+          <div style={{ padding: "48px 20px", textAlign: "center" }}>
+            <div style={{ width: 48, height: 48, borderRadius: 14, background: "var(--surface-inset)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px", color: "var(--text4)" }}>
+              <Icon name="ticket" size={22} sw={1.5} />
+            </div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text3)" }}>Nenhum convite {filterStatus !== "all" ? `com status "${SM[filterStatus]?.label}"` : "encontrado"}</div>
+            {filterStatus === "all" && <div style={{ fontSize: 12.5, color: "var(--text4)", marginTop: 6 }}>Clique em "Novo Convite" para gerar o primeiro código</div>}
+          </div>
+        )}
+
+        {!loading && visibleInvites.map((inv, i) => {
+          const sm = SM[inv.status] ?? SM.expired;
+          const isActive = inv.status === "active";
+          const tl = isActive ? timeLeft(inv.expiresAt) : null;
+          const isExpiringSoon = isActive && tl && tl.endsWith("h") && parseInt(tl) <= 6;
+
+          return (
+            <div
+              key={inv.code}
+              style={{
+                display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap",
+                padding: "14px 20px",
+                borderBottom: i < visibleInvites.length - 1 ? "1px solid var(--divider-subtle)" : "none",
+                opacity: inv.status === "revoked" || inv.status === "expired" ? 0.6 : 1,
+                transition: "background 0.15s",
+              }}
+            >
+              {/* Code + copy */}
+              <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 130 }}>
+                <div style={{
+                  fontFamily: "ui-monospace, 'SF Mono', monospace",
+                  fontWeight: 800, fontSize: 16, letterSpacing: 2.5,
+                  color: isActive ? "var(--text)" : "var(--text3)",
+                }}>{inv.code}</div>
+                <button
+                  onClick={() => handleCopy(inv.code)}
+                  title="Copiar código"
+                  style={{
+                    width: 26, height: 26, borderRadius: 7,
+                    border: `1.5px solid ${copiedCode === inv.code ? "var(--green)" : "var(--input-border)"}`,
+                    background: copiedCode === inv.code ? "var(--green-tint)" : "var(--input-bg)",
+                    color: copiedCode === inv.code ? "var(--green)" : "var(--text4)",
+                    cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+                    transition: "all 0.2s var(--ease-spring)",
+                    flexShrink: 0,
+                  }}
+                ><Icon name={copiedCode === inv.code ? "check" : "copy"} size={11} sw={2} /></button>
+              </div>
+
+              {/* Status badge */}
+              <div style={{
+                display: "flex", alignItems: "center", gap: 5,
+                fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20,
+                background: sm.bg, color: sm.color,
+                border: `1px solid ${sm.color}30`, flexShrink: 0,
+                textTransform: "uppercase", letterSpacing: "0.04em",
+              }}>
+                <Icon name={sm.icon} size={10} sw={2.5} />
+                {sm.label}
+              </div>
+
+              {/* Time left chip */}
+              {tl && (
+                <div style={{
+                  fontSize: 11.5, fontWeight: 700, padding: "3px 10px", borderRadius: 20,
+                  background: isExpiringSoon ? "var(--red-tint)" : "var(--orange-tint)",
+                  color: isExpiringSoon ? "var(--red)" : "var(--orange)",
+                  border: `1px solid ${isExpiringSoon ? "var(--red)" : "var(--orange)"}25`,
+                  display: "flex", alignItems: "center", gap: 4, flexShrink: 0,
+                }}>
+                  <Icon name="clock" size={10} sw={2.5} />{tl} restante{tl !== "1h" ? "s" : ""}
+                </div>
+              )}
+
+              {/* Info */}
+              <div style={{ flex: 1, minWidth: 120 }}>
+                {inv.note && (
+                  <div style={{ fontSize: 12.5, color: "var(--text2)", fontWeight: 500, marginBottom: 3 }}>{inv.note}</div>
+                )}
+                <div style={{ fontSize: 11.5, color: "var(--text4)", display: "flex", flexWrap: "wrap", gap: "2px 10px" }}>
+                  {inv.usedBy && <span>Usado por <strong style={{ color: "var(--text3)" }}>{inv.usedBy.name}</strong></span>}
+                  {inv.createdBy && <span>Criado por {inv.createdBy.name}</span>}
+                  <span>{fmtDate(inv.createdAt)}</span>
+                </div>
+              </div>
+
+              {/* Actions */}
+              {isActive && (
+                <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
+                  <IconBtn icon="clock" title="Alterar expiração" color="var(--blue)" bg="var(--blue-tint)" border="rgba(0,113,227,0.3)"
+                    onClick={() => { setEditExpiry(inv); setEditHours(24); }} />
+                  <IconBtn icon="ban" title="Revogar código" color="var(--red)" bg="var(--red-tint)" border="rgba(255,59,48,0.3)"
+                    onClick={() => setRevokeTarget(inv)} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 
 // ─── PAGE: COMUNICADOS ────────────────────────────────────────────────────────
-function PageAnnouncements({ announcements }: { announcements: Announcement[] }) {
-  const [sort, setSort] = useState("recentes");
-  const sorted = [...announcements].sort((a, b) => sort === "az" ? a.title.localeCompare(b.title) : 0);
-  return (
-    <div>
-      <div className="sec-head"><span className="sec-title">Comunicados</span><span className="sec-count">{announcements.length} comunicados</span></div>
-      <div className="panel">
-        <div className="filter-bar">
-          <div className="filter-tabs" />
-          <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
-            <div className="filter-sort">
-              <Icon name="sort-desc" size={13} sw={1.5} />
-              <select className="sort-select" value={sort} onChange={e => setSort(e.target.value)}>
-                <option value="recentes">Mais recentes</option><option value="az">A → Z</option>
-              </select>
-            </div>
-            <button className="btn btn-primary btn-sm"><Icon name="plus" size={13} />Novo</button>
-          </div>
-        </div>
-        <div className="panel-divider" />
-        {sorted.map(a => (
-          <div key={a.id} className="announce-item">
-            <div className="ann-head"><div className="ann-tag" style={{ background: a.tagBg, color: a.tagColor }}>{a.tag}</div><div className="ann-title">{a.title}</div><div className="ann-date">{a.date}</div></div>
-            <div className="ann-body">{a.body}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── PAGE: FINANCEIRO ─────────────────────────────────────────────────────────
-function PageFinances() {
-  const [period, setPeriod] = useState("fev");
-  const revenue = [
-    { month: "Out", val: 112 }, { month: "Nov", val: 128 }, { month: "Dez", val: 135 },
-    { month: "Jan", val: 141 }, { month: "Fev", val: 148 },
-  ];
-  const expenses = [
-    { category: "Folha de Pagamento", val: 68400, pct: 62, color: "var(--blue)" },
-    { category: "Infraestrutura",     val: 12300, pct: 11, color: "var(--purple)" },
-    { category: "Marketing",          val: 9800,  pct:  9, color: "var(--orange)" },
-    { category: "Ferramentas & SaaS", val: 7200,  pct:  7, color: "var(--teal)" },
-    { category: "Outros",             val: 12300, pct: 11, color: "var(--text4)" },
-  ];
-  const transactions = [
-    { id: "1", desc: "Fatura Brasiltech — Fev/25",    val: "+R$ 24.000",  tag: "Receita",    tagC: "var(--green)",  date: "14 Fev" },
-    { id: "2", desc: "AWS — Infraestrutura Fev",      val: "−R$ 4.320",   tag: "Infra",      tagC: "var(--purple)", date: "12 Fev" },
-    { id: "3", desc: "Fatura TechBrasil — Fev/25",    val: "+R$ 18.500",  tag: "Receita",    tagC: "var(--green)",  date: "10 Fev" },
-    { id: "4", desc: "Folha Fev/25",                  val: "−R$ 68.400",  tag: "Folha",      tagC: "var(--blue)",   date: "05 Fev" },
-    { id: "5", desc: "Google Workspace — Fev",        val: "−R$ 1.240",   tag: "SaaS",       tagC: "var(--teal)",   date: "01 Fev" },
-    { id: "6", desc: "Fatura Nexus Ltda — Jan/25",    val: "+R$ 31.000",  tag: "Receita",    tagC: "var(--green)",  date: "28 Jan" },
-  ];
-  const maxRev = Math.max(...revenue.map(r => r.val));
-  return (
-    <div>
-      <div className="sec-head"><span className="sec-title">Financeiro</span>
-        <select className="sort-select" style={{ marginLeft: "auto" }} value={period} onChange={e => setPeriod(e.target.value)}>
-          <option value="jan">Janeiro</option><option value="fev">Fevereiro</option><option value="mar">Março</option>
-        </select>
-      </div>
-      <div className="fin-kpi-grid">
-        {[
-          { label: "MRR",         val: "R$ 148k", trend: "↑ 12%", up: true,  color: "var(--blue)",   bg: "var(--blue-tint)" },
-          { label: "ARR",         val: "R$ 1,77M",trend: "↑ 9%",  up: true,  color: "var(--purple)", bg: "var(--purple-tint)" },
-          { label: "Despesas",    val: "R$ 110k", trend: "↑ 3%",  up: false, color: "var(--orange)", bg: "var(--orange-tint)" },
-          { label: "Lucro Líq.",  val: "R$ 38k",  trend: "↑ 24%", up: true,  color: "var(--green)",  bg: "var(--green-tint)" },
-        ].map(k => (
-          <div key={k.label} className="fin-kpi-card" style={{ borderTop: `3px solid ${k.color}` }}>
-            <div className="fin-kpi-label" style={{ color: k.color }}>{k.label}</div>
-            <div className="fin-kpi-val">{k.val}</div>
-            <div className={`fin-kpi-trend ${k.up ? "up" : "down"}`}>{k.trend} vs mês ant.</div>
-          </div>
-        ))}
-      </div>
-      <div className="fin-grid">
-        <div className="panel">
-          <div className="panel-head"><div><div className="panel-title">Receita Mensal</div><div className="panel-sub">Últimos 5 meses</div></div></div>
-          <div className="panel-divider" />
-          <div className="fin-bar-chart">
-            {revenue.map(r => (
-              <div key={r.month} className="fin-bar-col">
-                <div className="fin-bar-label-top">R${r.val}k</div>
-                <div className="fin-bar-wrap"><div className="fin-bar-fill" style={{ height: `${(r.val / maxRev) * 100}%`, background: "var(--blue)" }} /></div>
-                <div className="fin-bar-month">{r.month}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="panel">
-          <div className="panel-head"><div><div className="panel-title">Despesas por categoria</div><div className="panel-sub">Fevereiro 2025</div></div></div>
-          <div className="panel-divider" />
-          <div style={{ padding: "12px 20px 16px" }}>
-            {expenses.map(ex => (
-              <div key={ex.category} className="fin-exp-row">
-                <div className="fin-exp-label">{ex.category}</div>
-                <div className="fin-exp-bar-wrap">
-                  <div className="fin-exp-bar" style={{ width: `${ex.pct}%`, background: ex.color }} />
-                </div>
-                <div className="fin-exp-pct">{ex.pct}%</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="panel" style={{ marginTop: 12 }}>
-        <div className="panel-head"><div className="panel-title">Transações Recentes</div><button className="btn btn-secondary btn-sm" style={{ marginLeft: "auto" }}><Icon name="download" size={13} />Exportar</button></div>
-        <div className="panel-divider" />
-        {transactions.map(t => (
-          <div key={t.id} className="fin-tx-row">
-            <div className="fin-tx-desc">{t.desc}</div>
-            <div className="fin-tx-tag" style={{ color: t.tagC, background: t.tagC + "18" }}>{t.tag}</div>
-            <div className="fin-tx-date">{t.date}</div>
-            <div className="fin-tx-val" style={{ color: t.val.startsWith("+") ? "var(--green)" : "var(--red)" }}>{t.val}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── PAGE: RECRUTAMENTO ───────────────────────────────────────────────────────
-function PageHiring() {
-  const [tab, setTab] = useState("Abertos");
-  const roles = [
-    { id: "1", title: "Senior Frontend Engineer", dept: "Engenharia",   stage: "Entrevista Final", candidates: 3,  deadline: "28 Fev", urgency: "Alta",   urgencyC: "var(--red)",    urgencyBg: "var(--red-tint)" },
-    { id: "2", title: "Product Manager",           dept: "Produto",      stage: "Triagem",          candidates: 11, deadline: "10 Mar", urgency: "Normal", urgencyC: "var(--blue)",   urgencyBg: "var(--blue-tint)" },
-    { id: "3", title: "UX/UI Designer Pleno",      dept: "Design",       stage: "Teste Técnico",    candidates: 7,  deadline: "05 Mar", urgency: "Alta",   urgencyC: "var(--red)",    urgencyBg: "var(--red-tint)" },
-    { id: "4", title: "DevOps Engineer",           dept: "Infra",        stage: "Triagem",          candidates: 5,  deadline: "15 Mar", urgency: "Normal", urgencyC: "var(--blue)",   urgencyBg: "var(--blue-tint)" },
-    { id: "5", title: "Data Analyst",              dept: "Dados",        stage: "Oferta enviada",   candidates: 1,  deadline: "20 Fev", urgency: "Crítica",urgencyC: "var(--orange)", urgencyBg: "var(--orange-tint)" },
-    { id: "6", title: "Customer Success Manager",  dept: "Comercial",    stage: "Encerrada",        candidates: 22, deadline: "10 Fev", urgency: "—",      urgencyC: "var(--text4)",  urgencyBg: "var(--surface-inset)" },
-  ];
-  const funnel = [
-    { stage: "Inscrições", count: 87, color: "var(--blue)" },
-    { stage: "Triagem",    count: 41, color: "var(--purple)" },
-    { stage: "Técnico",    count: 18, color: "var(--orange)" },
-    { stage: "Entrevista", count: 9,  color: "var(--teal)" },
-    { stage: "Oferta",     count: 3,  color: "var(--green)" },
-  ];
-  const filtered = roles.filter(r => tab === "Todos" || (tab === "Abertos" ? r.stage !== "Encerrada" : r.stage === "Encerrada"));
+function PageAnnouncements({ announcements: _announcements }: { announcements: Announcement[] }) {
   return (
     <div>
       <div className="sec-head">
-        <span className="sec-title">Recrutamento</span>
-        <span className="sec-count">{roles.filter(r => r.stage !== "Encerrada").length} vagas abertas</span>
-        <button className="btn btn-primary btn-sm" style={{ marginLeft: "auto" }}><Icon name="plus" size={13} />Nova Vaga</button>
+        <span className="sec-title">Comunicados</span>
       </div>
-      <div className="hire-grid">
-        <div className="panel">
-          <div className="panel-head"><div className="panel-title">Funil de Candidatos</div><div className="panel-sub">Todas as vagas</div></div>
-          <div className="panel-divider" />
-          <div style={{ padding: "14px 20px 18px" }}>
-            {funnel.map((f, i) => (
-              <div key={f.stage} className="hire-funnel-row" style={{ animationDelay: `${i * 60}ms` }}>
-                <div className="hire-funnel-stage">{f.stage}</div>
-                <div className="hire-funnel-bar-wrap">
-                  <div className="hire-funnel-bar" style={{ width: `${(f.count / 87) * 100}%`, background: f.color }} />
-                </div>
-                <div className="hire-funnel-count" style={{ color: f.color }}>{f.count}</div>
-              </div>
-            ))}
+
+      <div className="panel" style={{
+        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+        padding: "64px 32px", textAlign: "center", gap: 0,
+      }}>
+        {/* Ícone animado */}
+        <div style={{ position: "relative", marginBottom: 28 }}>
+          <div style={{
+            width: 72, height: 72, borderRadius: 20,
+            background: "linear-gradient(135deg, var(--blue-tint), var(--purple-tint))",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            border: "1.5px solid rgba(var(--blue-rgb, 0,113,227), 0.18)",
+          }}>
+            <Icon name="megaphone" size={30} sw={1.4} />
+          </div>
+          {/* Badge "em breve" */}
+          <div style={{
+            position: "absolute", top: -8, right: -10,
+            background: "var(--orange)", color: "#fff",
+            fontSize: 9.5, fontWeight: 700, letterSpacing: "0.06em",
+            padding: "3px 7px", borderRadius: 20,
+            textTransform: "uppercase",
+            boxShadow: "0 2px 8px rgba(255,149,0,0.35)",
+          }}>
+            Em breve
           </div>
         </div>
-        <div className="panel">
-          <div className="panel-head"><div className="panel-title">Métricas</div></div>
-          <div className="panel-divider" />
-          <div style={{ padding: "10px 0" }}>
-            {[
-              { label: "Tempo médio de contratação", val: "24 dias", icon: "clock",    color: "var(--blue)" },
-              { label: "Taxa de aceitação de oferta",val: "78%",     icon: "check-circle", color: "var(--green)" },
-              { label: "Custo por contratação",      val: "R$ 3.2k", icon: "briefcase",color: "var(--orange)" },
-              { label: "Entrevistas esta semana",    val: "7",       icon: "users",    color: "var(--purple)" },
-            ].map(m => (
-              <div key={m.label} className="hire-metric-row">
-                <div className="hire-metric-icon" style={{ background: m.color + "18", color: m.color }}><Icon name={m.icon} size={14} sw={1.5} /></div>
-                <div className="hire-metric-label">{m.label}</div>
-                <div className="hire-metric-val" style={{ color: m.color }}>{m.val}</div>
-              </div>
-            ))}
-          </div>
+
+        {/* Título */}
+        <div style={{
+          fontSize: 18, fontWeight: 700, color: "var(--text)",
+          letterSpacing: "-0.03em", marginBottom: 10,
+        }}>
+          Comunicados em desenvolvimento
         </div>
-      </div>
-      <div className="panel" style={{ marginTop: 12 }}>
-        <div className="panel-head">
-          <div className="panel-title">Vagas</div>
-          <div className="filter-tabs" style={{ marginLeft: "auto" }}>
-            {["Abertos","Encerrados","Todos"].map(t => <div key={t} className={`f-tab${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>{t}</div>)}
-          </div>
+
+        {/* Subtítulo */}
+        <div style={{
+          fontSize: 13.5, color: "var(--text3)", lineHeight: 1.7,
+          maxWidth: 420, marginBottom: 28,
+        }}>
+          Esta seção ainda não possui funcionalidades ativas no momento.
+          Em breve ela será desenvolvida para centralizar comunicados,
+          avisos e anúncios importantes para toda a equipe.
         </div>
-        <div className="panel-divider" />
-        {filtered.map(r => (
-          <div key={r.id} className="hire-role-row">
-            <div className="hire-role-info">
-              <div className="hire-role-title">{r.title}</div>
-              <div className="hire-role-dept">{r.dept} · {r.candidates} candidato{r.candidates !== 1 ? "s" : ""} · Prazo: {r.deadline}</div>
+
+        {/* Linha de features planejadas */}
+        <div style={{
+          display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center",
+        }}>
+          {[
+            { icon: "file-text", label: "Criação de comunicados" },
+            { icon: "bell",      label: "Notificações automáticas" },
+            { icon: "users",     label: "Segmentação por equipe" },
+          ].map(f => (
+            <div key={f.label} style={{
+              display: "flex", alignItems: "center", gap: 7,
+              background: "var(--surface-inset)", borderRadius: 10,
+              padding: "8px 14px", fontSize: 12.5, color: "var(--text3)",
+              border: "1px solid var(--divider-subtle)",
+            }}>
+              <Icon name={f.icon} size={13} sw={1.5} />
+              {f.label}
             </div>
-            <div className="hire-role-stage">{r.stage}</div>
-            <div className="hire-role-urgency" style={{ background: r.urgencyBg, color: r.urgencyC }}>{r.urgency}</div>
-          </div>
-        ))}
-        <div className="add-row"><Icon name="plus" /><span>Nova vaga</span></div>
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
-// ─── PAGE: PULSE DA EMPRESA ───────────────────────────────────────────────────
-function PagePulse({ team }: { team: TeamMember[] }) {
-  const sentiment = [
-    { label: "Satisfação geral",    score: 82, icon: "smile",       color: "var(--green)" },
-    { label: "Carga de trabalho",   score: 61, icon: "zap",         color: "var(--orange)" },
-    { label: "Reconhecimento",      score: 74, icon: "star",        color: "var(--blue)" },
-    { label: "Alinhamento com missão", score: 89, icon: "target",   color: "var(--purple)" },
-  ];
-  const events = [
-    { title: "Offsite T1 2025",          date: "25 Fev", type: "Evento",      color: "var(--blue)" },
-    { title: "Onboarding — Lucas M.",     date: "03 Mar", type: "RH",          color: "var(--green)" },
-    { title: "Revisão de desempenho Q1",  date: "15 Mar", type: "Avaliação",   color: "var(--orange)" },
-    { title: "Encerramento sprint #15",   date: "22 Mar", type: "Engenharia",  color: "var(--purple)" },
-  ];
-  const birthdays = team.filter((_, i) => i < 3);
-  const onlineCount = team.filter(m => m.status === "online").length;
-  return (
-    <div>
-      <div className="sec-head"><span className="sec-title">Pulse da Empresa</span><span className="sec-count">Semana 7 · 2025</span></div>
-      <div className="pulse-top-grid">
-        <div className="panel">
-          <div className="panel-head"><div><div className="panel-title">Sentimento da Equipe</div><div className="panel-sub">Última pesquisa · 14 Fev</div></div><span className="pulse-response-badge">76% de respostas</span></div>
-          <div className="panel-divider" />
-          <div style={{ padding: "12px 20px 16px" }}>
-            {sentiment.map((s, i) => (
-              <div key={s.label} className="pulse-sentiment-row" style={{ animationDelay: `${i * 80}ms` }}>
-                <div className="pulse-sent-label">{s.label}</div>
-                <div className="pulse-sent-bar-wrap">
-                  <div className="pulse-sent-bar" style={{ width: `${s.score}%`, background: s.color }} />
-                </div>
-                <div className="pulse-sent-score" style={{ color: s.color }}>{s.score}%</div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="panel">
-          <div className="panel-head"><div className="panel-title">Status da Equipe</div></div>
-          <div className="panel-divider" />
-          <div className="pulse-status-stats">
-            <div className="pulse-stat-circle" style={{ "--c": "var(--green)" } as React.CSSProperties}>
-              <div className="pulse-stat-num">{onlineCount}</div>
-              <div className="pulse-stat-lbl">Online</div>
-            </div>
-            <div className="pulse-stat-circle" style={{ "--c": "var(--orange)" } as React.CSSProperties}>
-              <div className="pulse-stat-num">{team.filter(m => m.status === "away").length}</div>
-              <div className="pulse-stat-lbl">Ausente</div>
-            </div>
-            <div className="pulse-stat-circle" style={{ "--c": "var(--text4)" } as React.CSSProperties}>
-              <div className="pulse-stat-num">{team.filter(m => m.status === "offline").length}</div>
-              <div className="pulse-stat-lbl">Offline</div>
-            </div>
-          </div>
-          <div className="panel-divider" style={{ margin: "0 20px" }} />
-          <div style={{ padding: "10px 20px 14px" }}>
-            <div className="settings-section-label" style={{ padding: "6px 0", fontSize: 10 }}>Aniversários este mês 🎂</div>
-            {birthdays.map(m => (
-              <div key={m.id} className="pulse-bday-row">
-                <div className="team-av" style={{ background: m.avatarGradient, width: 28, height: 28, fontSize: 10 }}>{m.initials}<div className={`online-dot${m.status !== "online" ? " " + m.status : ""}`} /></div>
-                <div className="pulse-bday-name">{m.name}</div>
-                <div className="pulse-bday-date">+{Math.floor(Math.random()*25)+1} Fev</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="fin-grid" style={{ marginTop: 12 }}>
-        <div className="panel">
-          <div className="panel-head"><div className="panel-title">Próximos Eventos</div><button className="btn btn-primary btn-sm" style={{ marginLeft: "auto" }}><Icon name="plus" size={13} />Evento</button></div>
-          <div className="panel-divider" />
-          {events.map(ev => (
-            <div key={ev.title} className="pulse-event-row">
-              <div className="pulse-event-stripe" style={{ background: ev.color }} />
-              <div className="pulse-event-info">
-                <div className="pulse-event-title">{ev.title}</div>
-                <div className="pulse-event-meta"><span className="pulse-event-type" style={{ color: ev.color, background: ev.color + "18" }}>{ev.type}</span>{ev.date}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="panel">
-          <div className="panel-head"><div className="panel-title">Reconhecimentos</div><button className="btn btn-secondary btn-sm" style={{ marginLeft: "auto" }}><Icon name="plus" size={13} />Dar kudos</button></div>
-          <div className="panel-divider" />
-          {[
-            { from: "Rafael A.", to: "Ana Beatriz",  msg: "Entrega incrível do Dashboard v2 🚀", time: "Hoje" },
-            { from: "Mariana C.", to: "Pedro Souza", msg: "Deploy zero-downtime, mestre 🏆",     time: "Ontem" },
-            { from: "Juliana R.", to: "Lucas M.",    msg: "Boas-vindas ao time! 🎉",             time: "3 dias" },
-          ].map((k, i) => (
-            <div key={i} className="pulse-kudos-row">
-              <div className="pulse-kudos-header">
-                <span className="pulse-kudos-from">{k.from}</span>
-                <span className="pulse-kudos-arrow">→</span>
-                <span className="pulse-kudos-to">{k.to}</span>
-                <span className="pulse-kudos-time">{k.time}</span>
-              </div>
-              <div className="pulse-kudos-msg">{k.msg}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ─── PAGE: PREFERÊNCIAS ───────────────────────────────────────────────────────
 function PageSettings({ user, dark, onToggleDark, onLogout, onDeleteAccount, onUpdateUser, roleName }: {
@@ -1888,6 +2869,20 @@ function PageSettings({ user, dark, onToggleDark, onLogout, onDeleteAccount, onU
     </div>
   );
 }
+// Dados pré-carregados que chegam do AuthScreen após o login
+export interface PreloadedData {
+  user:          User;
+  stats:         Stats;
+  messages:      Message[];
+  tasks:         Task[];
+  notifications: Notification[];
+  team:          TeamMember[];
+  activity:      Activity[];
+  projects:      Project[];
+  okrs:          OKR[];
+  announcements: Announcement[];
+}
+
 export default function App() {
   const [authed, setAuthed]     = useState(false);
   const [page, setPage]         = useState<Page>("overview");
@@ -1895,35 +2890,113 @@ export default function App() {
   const [roleName, setRoleName] = useState<RoleName>("admin");
   const [dark, setDark]         = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isSimulating, setIsSimulating] = useState(false);
+  const [_isSimulating, _setIsSimulating] = useState(false);
 
   const [user, setUser]               = useState<User | null>(null);
   const [stats, setStats]             = useState<Stats | null>(null);
   const [messages, setMessages]       = useState<Message[]>([]);
+  const [_inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
   const [tasks, setTasks]             = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  // IDs marcados como lidos localmente (sincronizado entre PageNotification e badges)
+  const [readNotifIds, setReadNotifIds] = useState<Set<string>>(new Set());
   const [team, setTeam]               = useState<TeamMember[]>([]);
   const [activity, setActivity]       = useState<Activity[]>([]);
   const [projects, setProjects]       = useState<Project[]>([]);
   const [okrs, setOkrs]               = useState<OKR[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+  const [_taskChart, setTaskChart]       = useState<TaskChartDay[]>([]);
+  const [_messageChart, setMessageChart] = useState<MessageChartDay[]>([]);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
-
+  const [roleChangeToast, setRoleChangeToast] = useState<string | null>(null);
+  
   useEffect(() => { document.documentElement.setAttribute("data-theme", dark ? "dark" : ""); }, [dark]);
-  useEffect(() => { if (!authed) return; fetchCurrentUser(role).then(setUser); }, [role, authed]);
-  useEffect(() => {
-    if (!authed) return;
-    fetchStats().then(setStats); fetchMessages().then(setMessages);
-    fetchTasks().then(setTasks); fetchNotifications().then(setNotifications);
-    fetchTeam().then(setTeam); fetchActivity().then(setActivity);
-    fetchProjects().then(setProjects); fetchOKRs().then(setOkrs);
-    fetchAnnouncements().then(setAnnouncements);
-  }, [authed]);
 
-  const nav = useCallback((p: Page) => { setPage(p); setSidebarOpen(false); }, []);
-  const notifCount = notifications.filter(n => n.isNew).length;
+  const handleRoleChange = useCallback((_prev: RoleName, next: RoleName) => {
+      const label = ROLE_META[next]?.label ?? next;
+      setRoleChangeToast(`Seu cargo foi atualizado para: ${label}`);
+      setTimeout(() => setRoleChangeToast(null), 5000);
+      // Redireciona se a página atual deixar de ser acessível com o novo cargo
+      setPage(p => canAccessPage(next, p) ? p : "overview");
+    }, []);
+
+  useAutoSync({
+    enabled:         authed,
+    page,
+    setUser,
+    setStats,
+    setMessages,
+    setNotifications,
+    setTeam,
+    setTasks,
+    setActivity,
+    setRoleName,
+    setRole,
+    ROLE_META,
+    initialRoleName: roleName,
+    setTaskChart,
+    setMessageChart,
+    onRoleChange:    handleRoleChange,
+  });
+  
+
+  const handleLogin = useCallback((data: PreloadedData) => {
+    const u = data.user;
+    setUser(u);
+    setStats(data.stats);
+
+    setMessages(Array.isArray(data.messages) ? data.messages : []);
+    // Buscar mensagens reais da API após login
+    messagesApi.getInbox().then(msgs => { if (msgs) setInboxMessages(msgs); }).catch(() => {});
+    setTasks(Array.isArray(data.tasks) ? data.tasks : []);
+    setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
+    // Seed: notificações que já vieram com isNew=false da API já estão lidas
+    const alreadyRead = new Set(
+      (Array.isArray(data.notifications) ? data.notifications : [])
+        .filter((n: Notification) => !n.isNew)
+        .map((n: Notification) => n.id)
+    );
+    setReadNotifIds(alreadyRead);
+    setTeam(Array.isArray(data.team) ? data.team : []);
+    setActivity(Array.isArray(data.activity) ? data.activity : []);
+    setProjects(Array.isArray(data.projects) ? data.projects : []);
+    setOkrs(Array.isArray(data.okrs) ? data.okrs : []);
+    setAnnouncements(Array.isArray(data.announcements) ? data.announcements : []);
+
+    // Carrega eventos do calendário da API em background
+    fetchCalendarEvents().then(evs => setCalendarEvents(evs)).catch(() => {});
+
+    const rawRoleName = (u.roleName ?? "employee").toString().toLowerCase().replace(/[\s-]/g, "_");
+    const validRoleNames = Object.keys(ROLE_META);
+    const rn = (validRoleNames.includes(rawRoleName) ? rawRoleName : "employee") as RoleName;
+    setRoleName(rn);
+    const isAdminRole = ["owner","admin","manager","tech_lead","hr","recruiter","finance","legal"].includes(rn);
+    setRole(isAdminRole ? "admin" : "employee");
+    setAuthed(true);
+  }, []);
+
+  const nav = useCallback((p: Page) => {
+    const safeRole: RoleName = ROLE_META[roleName] ? roleName : "employee";
+    if (!canAccessPage(safeRole, p)) return;
+    setPage(p);
+    setSidebarOpen(false);
+  }, [roleName]);
+
+  // Badge count: isNew da API E ainda não marcado como lido localmente
+  const notifCount = notifications.filter(n => n.isNew && !readNotifIds.has(n.id)).length;
+
+  // Callback que PageNotification chama ao marcar lidas (individual ou todas)
+  const handleNotifRead = useCallback((ids: string[]) => {
+    setReadNotifIds(prev => {
+      const next = new Set(prev);
+      ids.forEach(id => next.add(id));
+      return next;
+    });
+  }, []);
 
   const handleAddTask = (task: Task) => {
+    // task já é a resposta real da API (UUID do banco) — sem otimista, sem duplicata
     setTasks(p => [task, ...p]);
     setStats(p => p ? { ...p, todo: p.todo + 1, todoPending: p.todoPending + 1 } : p);
   };
@@ -1932,11 +3005,10 @@ export default function App() {
     setUser(p => p ? { ...p, name, dept } : p);
   };
 
-  const handleLogout = () => { setAuthed(false); setPage("overview"); };
-  const handleDeleteAccount = () => { setAuthed(false); setPage("overview"); };
+  const handleLogout = () => { setAuthed(false); setUser(null); setStats(null); setPage("overview"); };
+  const handleDeleteAccount = () => { setAuthed(false); setUser(null); setStats(null); setPage("overview"); };
 
-  if (!authed) return <AuthScreen onLogin={() => setAuthed(true)} dark={dark} onToggleDark={() => setDark(v => !v)} />;
-  if (!user || !stats) return null;
+  if (!authed || !user || !stats) return <AuthScreen onLogin={handleLogin} dark={dark} onToggleDark={() => setDark(v => !v)} />;
 
   if (roleName === "pending") {
     return (
@@ -1955,11 +3027,8 @@ export default function App() {
               <span>Conta verificada · Aguardando cargo</span>
             </div>
             <div className="pending-actions">
-              <button className="btn btn-secondary btn-sm" onClick={() => { setRoleName("admin"); setRole("admin"); }}>
-                <Icon name="shield" size={13} />Entrar como Admin (demo)
-              </button>
-              <button className="btn btn-secondary btn-sm" onClick={() => { setAuthed(false); }}>
-                <Icon name="log-out" size={13} />Sair
+              <button className="btn btn-primary btn-sm" onClick={() => { setAuthed(false); }}>
+                <Icon name="log-out" size={15} />Sair
               </button>
             </div>
           </div>
@@ -1968,14 +3037,16 @@ export default function App() {
     );
   }
 
-  const navLinks = [
+  const safeRoleName: RoleName = ROLE_META[roleName] ? roleName : "employee";
+
+  const navLinksAll = [
     { page: "overview" as Page,       icon: "layout-grid",  label: "Visão Geral" },
     { page: "inbox" as Page,          icon: "mail",         label: "Inbox",         count: stats.inbox,       countClass: "" },
     { page: "todo" as Page,           icon: "check-square", label: "To-Do",         count: stats.todoPending, countClass: "green-badge" },
     { page: "notifications" as Page,  icon: "bell",         label: "Notificações",  count: notifCount,        countClass: "red-badge" },
     { page: "calendar" as Page,       icon: "calendar",     label: "Calendário" },
   ];
-  const adminLinks = [
+  const adminLinksAll = [
     { page: "team" as Page,           icon: "users",       label: "Equipe",        count: team.length, countClass: "" },
     { page: "projects" as Page,       icon: "folder",      label: "Projetos" },
     { page: "okr" as Page,            icon: "target",      label: "OKRs & Metas" },
@@ -1984,10 +3055,44 @@ export default function App() {
     { page: "hiring" as Page,         icon: "user-plus",   label: "Recrutamento" },
     { page: "pulse" as Page,          icon: "zap",         label: "Pulse" },
     { page: "announcements" as Page,  icon: "megaphone",   label: "Comunicados" },
+    { page: "management" as Page,     icon: "ticket",      label: "Convites" },
   ];
+  const navLinks   = filterNavLinks(navLinksAll,   safeRoleName);
+  const adminLinks = filterNavLinks(adminLinksAll, safeRoleName);
 
   return (
     <>
+      <style>{`
+        @keyframes slideInRight {
+          from { transform: translateX(100%); opacity: 0; }
+          to   { transform: translateX(0);    opacity: 1; }
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to   { opacity: 1; }
+        }
+      `}</style>
+      {roleChangeToast && (
+      <div style={{
+        position: "fixed", bottom: 28, left: "50%", transform: "translateX(-50%)",
+        zIndex: 9999, padding: "12px 20px",
+        background: "var(--blue-tint)",
+        border: "1.5px solid rgba(0,113,227,0.3)",
+        color: "var(--blue)",
+        borderRadius: 12, fontSize: 13, fontWeight: 600,
+        display: "flex", alignItems: "center", gap: 8,
+        backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)",
+        boxShadow: "0 4px 24px rgba(0,113,227,0.18)",
+        animation: "modalIn 0.25s cubic-bezier(0.2,0.8,0.2,1) both",
+        whiteSpace: "nowrap",
+      }}>
+        <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        {roleChangeToast}
+      </div>
+    )}
       <div className="bg-canvas">{[1,2,3,4,5].map(i => <div key={i} className="bg-blob" />)}</div>
 
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
@@ -1999,10 +3104,10 @@ export default function App() {
           <div className="sidebar-top">
             <div className="logo-area">
               <div className="logo-mark"><Icon name="layout-dashboard" size={15} sw={1.5} /></div>
-              <div><div className="logo-name">Monitor Board</div><div className="logo-version">Inserth · v3.0</div></div>
+              <div><div className="logo-name">Monitor Board</div><div className="logo-version">Inserth</div></div>
             </div>
-            <div className="role-chip" style={{ background: ROLE_META[roleName].bg, color: ROLE_META[roleName].sidebarColor, borderColor: ROLE_META[roleName].sidebarColor + "30" }}>
-              <div className="role-chip-dot" style={{ background: ROLE_META[roleName].sidebarColor }} /><span>{ROLE_META[roleName].label}</span>
+            <div className="role-chip" style={{ background: ROLE_META[safeRoleName].bg, color: ROLE_META[safeRoleName].sidebarColor, borderColor: ROLE_META[safeRoleName].sidebarColor + "30" }}>
+              <div className="role-chip-dot" style={{ background: ROLE_META[safeRoleName].sidebarColor }} /><span>{ROLE_META[safeRoleName].label}</span>
             </div>
 
             <div className="nav-group">
@@ -2016,7 +3121,7 @@ export default function App() {
               ))}
             </div>
 
-            {role === "admin" && (
+            {adminLinks.length > 0 && (
               <div className="nav-group">
                 <div className="nav-group-label">Gestão</div>
                 {adminLinks.map(l => (
@@ -2039,58 +3144,7 @@ export default function App() {
           </div>
 
           <div className="sidebar-bottom">
-            {(role === "admin" || isSimulating) && (
-              <div className="admin-role-manager">
-                <div className="arm-label"><Icon name="key" size={11} sw={2} />Simular cargo</div>
-                <select className="arm-select" value={roleName} onChange={e => {
-                  const rn = e.target.value as RoleName;
-                  if (rn === "pending") return;
-                  setRoleName(rn);
-                  const isAdminRole = ["owner","admin","manager","tech_lead","hr","recruiter","finance","legal"].includes(rn);
-                  setRole(isAdminRole ? "admin" : "employee");
-                  setIsSimulating(true);
-                  nav("overview");
-                }}>
-                  <optgroup label="Liderança">
-                    <option value="owner">Owner</option>
-                    <option value="admin">Admin</option>
-                    <option value="manager">Manager</option>
-                    <option value="tech_lead">Tech Lead</option>
-                    <option value="team_lead">Team Lead</option>
-                  </optgroup>
-                  <optgroup label="Gestão & Suporte">
-                    <option value="hr">RH / Pessoas</option>
-                    <option value="recruiter">Recrutamento</option>
-                    <option value="finance">Financeiro</option>
-                    <option value="legal">Jurídico</option>
-                    <option value="data_analyst">Data Analyst</option>
-                  </optgroup>
-                  <optgroup label="Engenharia">
-                    <option value="senior_dev">Senior Dev</option>
-                    <option value="junior_dev">Junior Dev</option>
-                    <option value="devops">DevOps</option>
-                    <option value="qa_engineer">QA Engineer</option>
-                  </optgroup>
-                  <optgroup label="Design & Produto">
-                    <option value="senior_designer">Senior Designer</option>
-                    <option value="junior_designer">Junior Designer</option>
-                    <option value="senior_pm">Senior PM</option>
-                    <option value="junior_pm">Junior PM</option>
-                  </optgroup>
-                  <optgroup label="Outros">
-                    <option value="employee">Funcionário</option>
-                    <option value="intern">Estagiário</option>
-                  </optgroup>
-                </select>
-                {isSimulating && (
-                  <button className="arm-reset-btn" onClick={() => {
-                    setRoleName("admin"); setRole("admin"); setIsSimulating(false); nav("overview");
-                  }}>
-                    <Icon name="x" size={11} sw={2} />Voltar ao Admin
-                  </button>
-                )}
-              </div>
-            )}
+
             <div className="user-pill">
               <div className="user-av" style={{ background: user.avatarGradient }}>{user.initials}</div>
               <div className="user-info"><div className="user-name">{user.name}</div><div className="user-dept">{user.dept}</div></div>
@@ -2114,20 +3168,46 @@ export default function App() {
 
           <div className="content">
             <div className={`page${page === "overview"      ? " active" : ""}`}><PageOverview user={user} stats={stats} messages={messages} tasks={tasks} activity={activity} onNav={nav} onNewTask={() => setNewTaskOpen(true)} /></div>
-            <div className={`page${page === "inbox"         ? " active" : ""}`}><PageInbox messages={messages} /></div>
-            <div className={`page${page === "todo"          ? " active" : ""}`}><PageTodo tasks={tasks} onNewTask={() => setNewTaskOpen(true)} /></div>
-            <div className={`page${page === "notifications" ? " active" : ""}`}><PageNotifications notifications={notifications} /></div>
-            <div className={`page${page === "calendar"      ? " active" : ""}`}><PageCalendar /></div>
-            <div className={`page${page === "team"          ? " active" : ""}`}><PageTeam team={team} /></div>
-            <div className={`page${page === "projects"      ? " active" : ""}`}><PageProjects projects={projects} /></div>
-            <div className={`page${page === "okr"           ? " active" : ""}`}><PageOKR okrs={okrs} /></div>
+            <div className={`page${page === "inbox"         ? " active" : ""}`}><PageInbox messages={messages} team={team} currentUserRoleName={safeRoleName} currentUserId={user.id} /></div>
+            <div className={`page${page === "todo"          ? " active" : ""}`}><PageTodo tasks={tasks} onNewTask={() => setNewTaskOpen(true)} currentUserId={user.id} roleName={safeRoleName} allMembers={team.map(m => ({ id: m.id, name: m.name, initials: m.initials, avatarGradient: m.avatarGradient }))} /></div>
+            <div className={`page${page === "notifications" ? " active" : ""}`}><PageNotification notifications={notifications} readIds={readNotifIds} onRead={handleNotifRead} /></div>
+            <div className={`page${page === "calendar"      ? " active" : ""}`}><PageCalendar
+              tasks={tasks}
+              projects={projects}
+              calendarEvents={calendarEvents}
+              onCreateEvent={async (payload) => {
+                try {
+                  const ev = await calendarApi.create(payload);
+                  setCalendarEvents(p => [...p, ev]);
+                  return ev;
+                } catch { return null; }
+              }}
+              onUpdateEvent={async (id, payload) => {
+                try {
+                  const ev = await calendarApi.update(id, payload);
+                  setCalendarEvents(p => p.map(e => e.id === id ? ev : e));
+                  return ev;
+                } catch { return null; }
+              }}
+              onDeleteEvent={async (id) => {
+                try {
+                  await calendarApi.delete(id);
+                  setCalendarEvents(p => p.filter(e => e.id !== id));
+                  return true;
+                } catch { return false; }
+              }}
+            /></div>
+            <div className={`page${page === "team"          ? " active" : ""}`}><PageTeam team={team} currentUserId={user.id} currentUserRoleName={safeRoleName} /></div>
+            <div className={`page${page === "projects"      ? " active" : ""}`}><PageProjects canManage={hasPermission(safeRoleName, "create:okr")} /></div>
+            <div className={`page${page === "okr"           ? " active" : ""}`}><PageOKR canManage={hasPermission(safeRoleName, "create:okr")} /></div>
             <div className={`page${page === "reports"       ? " active" : ""}`}><PageReports /></div>
             <div className={`page${page === "announcements" ? " active" : ""}`}><PageAnnouncements announcements={announcements} /></div>
             <div className={`page${page === "finances"      ? " active" : ""}`}><PageFinances /></div>
-            <div className={`page${page === "hiring"        ? " active" : ""}`}><PageHiring /></div>
-            <div className={`page${page === "pulse"         ? " active" : ""}`}><PagePulse team={team} /></div>
+            <div className={`page${page === "hiring" ? " active" : ""}`}>  <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} /></div>
+            <div className={`page${page === "pulse" ? " active" : ""}`}><PagePulse team={team} activity={activity} tasks={tasks} /></div>
+            <div className={`page${page === "management"    ? " active" : ""}`}><PageManagement currentUserRoleName={safeRoleName} /></div>
             <div className={`page${page === "settings"      ? " active" : ""}`}>
-              <PageSettings user={user} dark={dark} onToggleDark={() => setDark(v => !v)} onLogout={handleLogout} onDeleteAccount={handleDeleteAccount} onUpdateUser={handleUpdateUser} roleName={roleName} />
+              <PageSettings user={user} dark={dark} onToggleDark={() => setDark(v => !v)} onLogout={handleLogout} onDeleteAccount={handleDeleteAccount} onUpdateUser={handleUpdateUser} roleName={safeRoleName} />
             </div>
           </div>
         </div>

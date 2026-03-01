@@ -1,32 +1,38 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// @ts-expect-error process is a nodejs global
-const host = process.env.TAURI_DEV_HOST;
+export default defineConfig(async () => {
+  const isDev = process.env.NODE_ENV !== "production";
 
-// https://vite.dev/config/
-export default defineConfig(async () => ({
-  plugins: [react()],
+  return {
+    plugins: [react()],
 
-  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
-  //
-  // 1. prevent Vite from obscuring rust errors
-  clearScreen: false,
-  // 2. tauri expects a fixed port, fail if that port is not available
-  server: {
-    port: 1420,
-    strictPort: true,
-    host: host || false,
-    hmr: host
-      ? {
-          protocol: "ws",
-          host,
-          port: 1421,
-        }
-      : undefined,
-    watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+    define: {
+      // Em dev  → usa o proxy do Vite (/api → onrender.com)
+      // Em prod → chama a API diretamente (proxy não existe no build)
+      __API_BASE__: JSON.stringify(
+        isDev
+          ? "/api"
+          : "https://monitorboard-api.onrender.com/api"
+      ),
     },
-  },
-}));
+
+    server: {
+      port: process.env.PORT ? parseInt(process.env.PORT) : 1573,
+      strictPort: false,
+      host: "0.0.0.0",
+
+      proxy: {
+        "/api": {
+          target: "https://monitorboard-api.onrender.com",
+          changeOrigin: true,
+          secure: true,
+        },
+      },
+
+      watch: {
+        ignored: ["**/src-tauri/**"],
+      },
+    },
+  };
+});
