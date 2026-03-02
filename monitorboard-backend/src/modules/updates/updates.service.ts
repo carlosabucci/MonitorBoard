@@ -18,9 +18,34 @@ export interface UpdateManifest {
 export class UpdatesService {
   private readonly logger = new Logger(UpdatesService.name);
 
+  private resolvePath(...segments: string[]): string {
+    // Candidatos em ordem de prioridade:
+    // 1. Relativo ao __dirname (dist compilado — funciona se nest-cli assets copiou o arquivo)
+    // 2. Relativo ao process.cwd()/src (source disponível no Render em /opt/render/project/src/src/)
+    // 3. Relativo ao process.cwd() direto
+    const candidates = [
+      join(__dirname, ...segments),
+      join(process.cwd(), 'src', 'modules', 'updates', ...segments),
+      join(process.cwd(), ...segments),
+    ];
+
+    for (const candidate of candidates) {
+      if (existsSync(candidate)) {
+        this.logger.debug(`Arquivo encontrado em: ${candidate}`);
+        return candidate;
+      }
+    }
+
+    // Retorna o primeiro candidato para mensagem de erro informativa
+    this.logger.warn(
+      `Arquivo não encontrado em nenhum candidato:\n${candidates.join('\n')}`,
+    );
+    return candidates[0];
+  }
+
   getLatestManifest(): UpdateManifest | null {
     try {
-      const filePath = join(__dirname, 'update-manifest.json');
+      const filePath = this.resolvePath('update-manifest.json');
       const raw = readFileSync(filePath, 'utf-8');
       const manifest: UpdateManifest = JSON.parse(raw);
 
@@ -41,7 +66,7 @@ export class UpdatesService {
 
     const ext = platform === 'windows' ? 'nsis.zip' : 'tar.gz';
     const fileName = `MonitorBoard_${manifest.version}.${ext}`;
-    const filePath = join(__dirname, 'releases', fileName);
+    const filePath = this.resolvePath('releases', fileName);
 
     if (!existsSync(filePath)) {
       this.logger.error(`Arquivo não encontrado: ${filePath}`);
