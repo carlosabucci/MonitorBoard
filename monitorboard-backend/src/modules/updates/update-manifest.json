@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "notes": "Primeira versão estável do MonitorBoard.",
+  "pub_date": "2026-03-02T00:00:00Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "COLE_AQUI_A_ASSINATURA_GERADA_PELO_TAURI_SIGNER",
+      "url": "COLE_AQUI_A_URL_PUBLICA_DO_INSTALLER"
+    }
+  }
+}

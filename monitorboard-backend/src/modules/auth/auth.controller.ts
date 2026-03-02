@@ -1,5 +1,5 @@
 import {
-  Controller, Post, Get, Body, Patch, HttpCode, HttpStatus,
+  Controller, Post, Get, Delete, Body, Patch, HttpCode, HttpStatus,
   UsePipes, Headers,
 } from '@nestjs/common';
 import {
@@ -227,6 +227,30 @@ export class AuthController {
     return this.authService.disable2FA(id, dto, ip);
   }
 
+  // ─── Sessions ────────────────────────────────────────────────────────────────
+
+  @Auth()
+  @Get('sessions')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Listar sessão ativa e histórico de logins' })
+  @ApiResponse({ status: 200, description: 'Sessão atual + histórico de acesso.' })
+  getSessions(@CurrentUser('id') userId: string) {
+    return this.authService.getSessions(userId);
+  }
+
+  @Auth()
+  @Delete('sessions/all')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Revogar todas as sessões ativas' })
+  @ApiResponse({ status: 200, description: 'Todas as sessões revogadas.' })
+  revokeAllSessions(
+    @CurrentUser('id') userId: string,
+    @IpAddress() ip: string,
+  ) {
+    return this.authService.revokeAllSessions(userId, ip);
+  }
+
   // ─── 2FA Verify (pós-login) ───────────────────────────────────────────────────
 
   @Public()
@@ -243,10 +267,11 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Código 2FA inválido.' })
   verify2FA(
     @Body() dto: Verify2FADto,
-    @CurrentUser('id') id: string,
+    @Headers('authorization') authHeader: string,
     @IpAddress() ip: string,
     @Headers('user-agent') userAgent: string,
   ) {
-    return this.authService.verify2FA(dto, id, ip, userAgent ?? 'unknown');
+    const userId = this.authService.extractUserIdFromTempToken(authHeader);
+    return this.authService.verify2FA(dto, userId, ip, userAgent ?? 'unknown');
   }
 }

@@ -39,6 +39,8 @@ const envSchema = z.object({
 
   SWAGGER_ENABLED: z.string().default('true'),
   SWAGGER_PATH: z.string().default('api/docs'),
+
+  UPDATER_SECRET: z.string().min(16, 'UPDATER_SECRET must be at least 16 chars'),
 });
 
 export function envValidation(config: Record<string, unknown>) {

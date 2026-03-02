@@ -336,7 +336,28 @@ export class AuthService {
 
   // ─── Verify 2FA ─────────────────────────────────────────────────────────────
 
+  /**
+   * Extrai e valida o userId do tempToken enviado como Bearer no header Authorization.
+   * Lança UnauthorizedException se o token for inválido, expirado ou não for um tempToken 2FA.
+   */
+  extractUserIdFromTempToken(authHeader: string | undefined): string {
+    const token = authHeader?.replace(/^Bearer\s+/i, '').trim();
+    if (!token) throw new UnauthorizedException('Token 2FA ausente');
+    try {
+      const payload = this.jwt.verify(token, {
+        secret: this.config.getOrThrow('JWT_SECRET'),
+      }) as any;
+      if (payload.step !== '2fa') throw new UnauthorizedException('Token inválido para este endpoint');
+      if (!payload.sub)           throw new UnauthorizedException('Token sem identificador de usuário');
+      return payload.sub as string;
+    } catch (e: any) {
+      if (e instanceof UnauthorizedException) throw e;
+      throw new UnauthorizedException('Token 2FA inválido ou expirado');
+    }
+  }
+
   async verify2FA(dto: Verify2FADto, userId: string, ip: string, userAgent = 'unknown') {
+    if (!userId) throw new UnauthorizedException('Usuário não identificado');
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user?.twoFactorSecret) throw new BadRequestException('2FA não configurado');
 
@@ -627,6 +648,68 @@ export class AuthService {
     });
     if (!user) throw new NotFoundException('Usuário não encontrado');
     return user;
+  }
+
+  // ─── Sessions ────────────────────────────────────────────────────────────────
+
+  async getSessions(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        lastLoginAt:     true,
+        lastLoginIp:     true,
+        refreshTokenExp: true,
+      },
+    });
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+
+    const loginLogs = await this.prisma.auditLog.findMany({
+      where: { userId, action: AuditAction.login },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      select: {
+        id:        true,
+        createdAt: true,
+        ipAddress: true,
+        userAgent: true,
+        metadata:  true,
+      },
+    });
+
+    const isActive = !!user.refreshTokenExp && new Date() < new Date(user.refreshTokenExp);
+
+    return {
+      currentSession: {
+        ipAddress:  user.lastLoginIp  ?? 'Desconhecido',
+        lastSeenAt: user.lastLoginAt  ?? new Date(),
+        expiresAt:  user.refreshTokenExp ?? null,
+        isActive,
+      },
+      loginHistory: loginLogs.map(l => ({
+        id:        l.id,
+        ipAddress: l.ipAddress ?? 'Desconhecido',
+        userAgent: l.userAgent ?? 'Desconhecido',
+        createdAt: l.createdAt,
+        failed:    !!(l.metadata as Record<string, unknown> | null)?.failed,
+      })),
+    };
+  }
+
+  async revokeAllSessions(userId: string, ip: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data:  { refreshToken: null, refreshTokenExp: null },
+    });
+    await this.prisma.auditLog.create({
+      data: {
+        userId,
+        action:    AuditAction.logout,
+        resource:  'auth',
+        ipAddress: ip,
+        metadata:  { revokeAll: true },
+      },
+    });
+    return { message: 'Todas as sessões foram revogadas' };
   }
 
   // ─── Timing-safe dummy ───────────────────────────────────────────────────────

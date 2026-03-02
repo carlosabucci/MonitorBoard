@@ -165,6 +165,7 @@ model User {
 
   lastLoginAt DateTime?
   lastLoginIp String?
+  preferences Json?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
@@ -188,6 +189,8 @@ model User {
 
   calendarEventsCreated CalendarEvent[]        @relation("CalendarEventCreator")
   calendarEventAttendances CalendarEventAttendee[]
+  feedbacks        Feedback[]       @relation("FeedbackAuthor")
+  feedbackAccess   FeedbackAccess?
 
   @@index([email])
   @@index([roleName])
@@ -473,6 +476,18 @@ model Kudos {
   @@index([toId])
 }
 
+enum FeedbackType {
+  bug_report
+  suggestion
+}
+
+enum FeedbackStatus {
+  open
+  in_progress
+  resolved
+  closed
+}
+
 enum CalendarEventType {
   event
   meeting
@@ -512,5 +527,35 @@ model CalendarEventAttendee {
   user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([eventId, userId])
+  @@index([userId])
+}
+
+model Feedback {
+  id          String         @id @default(uuid())
+  title       String         @db.VarChar(300)
+  description String         @db.Text
+  type        FeedbackType   @default(bug_report)
+  status      FeedbackStatus @default(open)
+  priority    String         @default("medium")
+
+  authorId    String
+  author      User           @relation("FeedbackAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  resolvedAt  DateTime?
+
+  @@index([authorId])
+  @@index([status])
+  @@index([type])
+}
+
+model FeedbackAccess {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grantedBy String
+  grantedAt DateTime @default(now())
+
   @@index([userId])
 }

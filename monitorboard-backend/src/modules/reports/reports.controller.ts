@@ -1,19 +1,94 @@
-import { Controller, Get, Version } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { Controller, Get, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { ReportsService } from './reports.service';
 import { Auth } from '../../shared/decorators';
 
 @ApiTags('Reports')
 @Controller('reports')
-@Auth()
+@Auth('view:finance_reports')
 export class ReportsController {
   constructor(private readonly reportsService: ReportsService) {}
 
-  @Get('weekly-activity')
-  @ApiOperation({ summary: 'Atividade semanal (tasks + messages por dia)' })
-  weeklyActivity() { return this.reportsService.getWeeklyActivity(); }
+  /**
+   * GET /reports
+   * Full composite report — overview + team + financial + ops + NPS
+   */
+  @Get()
+  @ApiOperation({ summary: '🔒 Relatório completo (KPIs, equipe, financeiro, operações)' })
+  @ApiQuery({ name: 'period', required: false, description: 'Ex: fev, jan, q1, 2024' })
+  getFullReport(@Query('period') period?: string) {
+    return this.reportsService.getFullReport(period);
+  }
 
-  @Get('summary')
-  @ApiOperation({ summary: 'Resumo geral da plataforma' })
-  summary() { return this.reportsService.getSummary(); }
+  /**
+   * GET /reports/overview
+   * High-level KPIs: MRR, NPS, Churn, Uptime, Tickets, etc.
+   */
+  @Get('overview')
+  @ApiOperation({ summary: '🔒 KPIs gerais do período' })
+  @ApiQuery({ name: 'period', required: false })
+  getOverview(@Query('period') period?: string) {
+    return this.reportsService.getOverview(period);
+  }
+
+  /**
+   * GET /reports/team
+   * Per-member performance score, task count, messages, commits
+   */
+  @Get('team')
+  @ApiOperation({ summary: '🔒 Desempenho por membro da equipe' })
+  getTeamPerformance() {
+    return this.reportsService.getTeamPerformance();
+  }
+
+  /**
+   * GET /reports/financial
+   * Monthly revenue/expense/profit trend (last N months)
+   */
+  @Get('financial')
+  @ApiOperation({ summary: '🔒 Tendência financeira mensal' })
+  @ApiQuery({ name: 'months', required: false, description: 'Número de meses retroativos (default: 6)' })
+  getFinancialTrend(@Query('months') months?: string) {
+    return this.reportsService.getFinancialTrend(months ? +months : 6);
+  }
+
+  /**
+   * GET /reports/expenses
+   * Expense breakdown by category with % of total
+   */
+  @Get('expenses')
+  @ApiOperation({ summary: '🔒 Breakdown de despesas por categoria' })
+  getExpenseBreakdown() {
+    return this.reportsService.getExpenseBreakdown();
+  }
+
+  /**
+   * GET /reports/activity
+   * 7-day activity chart: tasks, messages, commits per day
+   */
+  @Get('activity')
+  @ApiOperation({ summary: '🔒 Atividade semanal (tarefas, mensagens, commits)' })
+  getWeeklyActivity() {
+    return this.reportsService.getWeeklyActivity();
+  }
+
+  /**
+   * GET /reports/nps
+   * NPS score + promoters/neutrals/detractors breakdown
+   */
+  @Get('nps')
+  @ApiOperation({ summary: '🔒 NPS Score e distribuição de respondentes' })
+  getNps() {
+    return this.reportsService.getNpsBreakdown();
+  }
+
+  /**
+   * GET /reports/operations
+   * System status, uptime, incident counts, deploy frequency
+   */
+  @Get('operations')
+  @ApiOperation({ summary: '🔒 Status de sistemas e métricas operacionais' })
+  getOperations() {
+    return this.reportsService.getOperationsStatus();
+  }
 }
