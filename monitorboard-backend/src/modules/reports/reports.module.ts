@@ -8,5 +8,6 @@ import { AuthModule } from '../auth/auth.module';
   imports: [PrismaModule, AuthModule],
   controllers: [ReportsController],
   providers: [ReportsService],
+  exports: [ReportsService],   // export so other modules (e.g. Finance) can compose
 })
 export class ReportsModule {}

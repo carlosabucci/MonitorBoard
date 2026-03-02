@@ -4,6 +4,9 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "deleteOutDir": true,
+    "assets": [
+      { "include": "modules/updates/update-manifest.json", "outDir": "dist" }
+    ],
     "plugins": [{ "name": "@nestjs/swagger", "options": { "introspectComments": true } }]
   }
 }

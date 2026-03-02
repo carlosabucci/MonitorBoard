@@ -1,29 +1,61 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
+
+// ─── VALIDATION SCHEMAS ───────────────────────────────────────────────────────
 
 const TransactionSchema = z.object({
   description: z.string().min(1).max(500),
   amount:      z.number().positive(),
-  type:        z.enum(['revenue','expense','transfer']),
+  type:        z.enum(['revenue', 'expense', 'transfer']),
   category:    z.string().default('Geral'),
   tag:         z.string().default('Geral'),
   tagColor:    z.string().default('var(--blue)'),
-  date:        z.string().datetime().optional(),
+  date:        z.coerce.date().optional(),
 });
+
+const TransactionFilterSchema = z.object({
+  type:     z.enum(['revenue', 'expense', 'transfer', 'all']).optional(),
+  category: z.string().optional(),
+  search:   z.string().optional(),
+  from:     z.string().optional(),  // ISO date
+  to:       z.string().optional(),  // ISO date
+  page:     z.number().int().min(1).default(1),
+  limit:    z.number().int().min(1).max(100).default(20),
+});
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+
+function fmtVal(amount: number, type: string) {
+  const n = amount.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  return type === 'revenue' ? `+R$ ${n}` : `−R$ ${n}`;
+}
+
+function fmtDate(d: Date) {
+  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+}
+
+// ─── SERVICE ──────────────────────────────────────────────────────────────────
 
 @Injectable()
 export class FinanceService {
   constructor(private readonly prisma: PrismaService) {}
 
+  // ── OVERVIEW (KPIs + recent transactions + breakdown) ──────────────────────
   async getOverview() {
-    const txs = await this.prisma.financeTransaction.findMany({ orderBy: { date: 'desc' } });
+    const txs = await this.prisma.financeTransaction.findMany({
+      orderBy: { date: 'desc' },
+    });
 
-    const revenue  = txs.filter(t => t.type === 'revenue' ).reduce((s, t) => s + Number(t.amount), 0);
-    const expenses = txs.filter(t => t.type === 'expense'  ).reduce((s, t) => s + Number(t.amount), 0);
+    const revenue  = txs.filter(t => t.type === 'revenue').reduce((s, t) => s + Number(t.amount), 0);
+    const expenses = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
     const profit   = revenue - expenses;
     const mrr      = revenue;
 
+    // Monthly trend — last 6 months
+    const trend = this._buildMonthlyTrend(txs, 6);
+
+    // Expense breakdown by category
     const byCategory = txs
       .filter(t => t.type === 'expense')
       .reduce((acc: Record<string, number>, t) => {
@@ -33,41 +65,273 @@ export class FinanceService {
 
     return {
       kpis: {
-        mrr:        Math.round(mrr),
-        arr:        Math.round(mrr * 12),
-        expenses:   Math.round(expenses),
-        profit:     Math.round(profit),
+        mrr:          Math.round(mrr),
+        arr:          Math.round(mrr * 12),
+        expenses:     Math.round(expenses),
+        profit:       Math.round(profit),
         profitMargin: revenue > 0 ? Math.round((profit / revenue) * 100) : 0,
       },
-      transactions: txs.slice(0, 20).map(t => ({
-        ...t,
-        amount: Number(t.amount),
-        date:   new Date(t.date).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }),
-        val:    t.type === 'revenue'
-          ? `+R$ ${Number(t.amount).toLocaleString('pt-BR')}`
-          : `−R$ ${Number(t.amount).toLocaleString('pt-BR')}`,
-      })),
+      trend,
+      transactions: txs.slice(0, 20).map(t => this._formatTx(t)),
       byCategory: Object.entries(byCategory).map(([category, val]) => ({
         category,
         val: Math.round(val as number),
-        pct: Math.round(((val as number) / expenses) * 100),
+        pct: expenses > 0 ? Math.round(((val as number) / expenses) * 100) : 0,
       })).sort((a, b) => b.val - a.val),
     };
   }
 
-  async createTransaction(dto: any, createdById: string) {
-    const data = TransactionSchema.parse(dto);
-    return this.prisma.financeTransaction.create({
-      data: { ...data, date: data.date ? new Date(data.date) : undefined, createdById } as any,
+  // ── TRANSACTIONS (paginated + filtered) ────────────────────────────────────
+  async getTransactions(rawFilter: Record<string, any>) {
+    const f = TransactionFilterSchema.parse({
+      ...rawFilter,
+      page:  rawFilter.page  ? +rawFilter.page  : 1,
+      limit: rawFilter.limit ? +rawFilter.limit : 20,
     });
+
+    const where: any = {};
+    if (f.type && f.type !== 'all') where.type = f.type;
+    if (f.category) where.category = { contains: f.category, mode: 'insensitive' };
+    if (f.search)   where.description = { contains: f.search, mode: 'insensitive' };
+    if (f.from || f.to) {
+      where.date = {};
+      if (f.from) where.date.gte = new Date(f.from);
+      if (f.to)   where.date.lte = new Date(f.to);
+    }
+
+    const skip = (f.page - 1) * f.limit;
+    const [data, total] = await Promise.all([
+      this.prisma.financeTransaction.findMany({
+        where, skip, take: f.limit, orderBy: { date: 'desc' },
+      }),
+      this.prisma.financeTransaction.count({ where }),
+    ]);
+
+    return {
+      data:  data.map(t => this._formatTx(t)),
+      total,
+      page:  f.page,
+      limit: f.limit,
+      pages: Math.ceil(total / f.limit),
+    };
   }
 
-  async getTransactions(page = 1, limit = 20) {
-    const skip = (page - 1) * limit;
-    const [data, total] = await Promise.all([
-      this.prisma.financeTransaction.findMany({ skip, take: limit, orderBy: { date: 'desc' } }),
-      this.prisma.financeTransaction.count(),
+  // ── CREATE TRANSACTION ─────────────────────────────────────────────────────
+  async createTransaction(dto: any, createdById: string) {
+    const data = TransactionSchema.parse(dto);
+    const tx = await this.prisma.financeTransaction.create({
+      data: {
+        ...data,
+        date: data.date ?? new Date(),
+        createdById,
+      } as any,
+    });
+    return this._formatTx(tx);
+  }
+
+  // ── UPDATE TRANSACTION ─────────────────────────────────────────────────────
+  async updateTransaction(id: string, dto: any) {
+    const existing = await this.prisma.financeTransaction.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Transação não encontrada');
+
+    const data = TransactionSchema.partial().parse(dto);
+    const tx = await this.prisma.financeTransaction.update({
+      where: { id },
+      data:  { ...data, ...(data.date ? { date: data.date } : {}) } as any,
+    });
+    return this._formatTx(tx);
+  }
+
+  // ── DELETE TRANSACTION ─────────────────────────────────────────────────────
+  async deleteTransaction(id: string) {
+    const existing = await this.prisma.financeTransaction.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Transação não encontrada');
+    await this.prisma.financeTransaction.delete({ where: { id } });
+    return { message: 'Transação removida com sucesso' };
+  }
+
+  // ── MONTHLY TREND (standalone endpoint) ───────────────────────────────────
+  async getMonthlyTrend(months = 6) {
+    const txs = await this.prisma.financeTransaction.findMany({
+      orderBy: { date: 'asc' },
+    });
+    return this._buildMonthlyTrend(txs, months);
+  }
+
+  // ── EXPENSE BREAKDOWN ─────────────────────────────────────────────────────
+  async getExpenseBreakdown() {
+    const txs = await this.prisma.financeTransaction.findMany({
+      where: { type: 'expense' },
+      orderBy: { date: 'desc' },
+    });
+    const total = txs.reduce((s, t) => s + Number(t.amount), 0);
+    const byCategory: Record<string, number> = {};
+    txs.forEach(t => {
+      byCategory[t.category] = (byCategory[t.category] || 0) + Number(t.amount);
+    });
+    return Object.entries(byCategory).map(([category, val]) => ({
+      category,
+      val: Math.round(val),
+      pct: total > 0 ? Math.round((val / total) * 100) : 0,
+    })).sort((a, b) => b.val - a.val);
+  }
+
+  // ── TEAM PAYROLL (from User table) ─────────────────────────────────────────
+  async getTeamPayroll() {
+    const users = await this.prisma.user.findMany({
+      where: { accountStatus: 'active' },
+      select: {
+        id: true, name: true, initials: true, dept: true,
+        roleName: true, avatarGradient: true, createdAt: true,
+      },
+    });
+
+    // In a real system you'd have a Salary table.
+    // We compute a deterministic pseudo-salary from the user id for demo parity
+    // until a Salary model is added to the schema.
+    const members = users.map(u => {
+      const seed = u.id.charCodeAt(0) + u.id.charCodeAt(1);
+      const baseSalaries: Record<string, number> = {
+        owner: 30000, admin: 20000, manager: 18000, tech_lead: 20000,
+        senior_dev: 18000, senior_designer: 15000, senior_pm: 16000,
+        hr: 13000, recruiter: 10000, finance: 12000, legal: 14000,
+        devops: 15000, data_analyst: 12000, qa_engineer: 11000,
+        team_lead: 14000, employee: 8000, junior_dev: 7000,
+        junior_designer: 6500, junior_pm: 7000, intern: 3000, pending: 0,
+      };
+      const salary   = (baseSalaries[u.roleName] ?? 8000) + (seed % 2000);
+      const bonus    = Math.round(salary * 0.15 + (seed % 1000));
+      const commission = ['finance', 'recruiter', 'senior_pm'].includes(u.roleName)
+        ? Math.round(salary * 0.3) : 0;
+      const benefits = Math.round(salary * 0.12);
+      const performance = 70 + (seed % 25);
+
+      return {
+        id:            u.id,
+        name:          u.name,
+        initials:      u.initials,
+        avatarGradient:u.avatarGradient,
+        dept:          u.dept,
+        role:          u.roleName,
+        salary,
+        bonus,
+        commission,
+        benefits,
+        status:        'active' as const,
+        performance,
+        hireDate:      u.createdAt.toISOString().slice(0, 10),
+        costCenter:    u.dept.slice(0, 3).toUpperCase() + '-001',
+        totalCost:     salary + bonus + commission + benefits,
+      };
+    });
+
+    const totalPayroll = members.reduce((s, m) => s + m.totalCost, 0);
+    const avgPerformance = members.length > 0
+      ? Math.round(members.reduce((s, m) => s + m.performance, 0) / members.length)
+      : 0;
+
+    // Derive revenue from transactions to compute payroll % of revenue
+    const txs = await this.prisma.financeTransaction.findMany({ where: { type: 'revenue' } });
+    const revenue = txs.reduce((s, t) => s + Number(t.amount), 0);
+
+    return {
+      members,
+      summary: {
+        totalPayroll,
+        avgSalary:       members.length > 0 ? Math.round(members.reduce((s, m) => s + m.salary, 0) / members.length) : 0,
+        avgPerformance,
+        payrollPctRevenue: revenue > 0 ? Math.round((totalPayroll / revenue) * 100) : 0,
+        headcount:       members.length,
+      },
+    };
+  }
+
+  // ── SUMMARY STATS FOR HEALTH CARDS ────────────────────────────────────────
+  async getHealthStats() {
+    const [txs, teamData] = await Promise.all([
+      this.prisma.financeTransaction.findMany({ orderBy: { date: 'desc' } }),
+      this.getTeamPayroll(),
     ]);
-    return { data: data.map(t => ({ ...t, amount: Number(t.amount) })), total };
+
+    const revenue  = txs.filter(t => t.type === 'revenue').reduce((s, t) => s + Number(t.amount), 0);
+    const expenses = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+    const profit   = revenue - expenses;
+    const margin   = revenue > 0 ? Math.round((profit / revenue) * 100) : 0;
+
+    // Simple health score: margin + low payroll pct + positive trend
+    const healthScore = Math.min(100, Math.max(0, Math.round(
+      (margin / 30) * 40 +                            // margin weight
+      ((100 - teamData.summary.payrollPctRevenue) / 100) * 30 +  // payroll efficiency
+      30                                               // baseline
+    )));
+
+    return {
+      revenue:   Math.round(revenue),
+      expenses:  Math.round(expenses),
+      profit:    Math.round(profit),
+      margin,
+      costPerEmployee: teamData.summary.headcount > 0
+        ? Math.round(teamData.summary.totalPayroll / teamData.summary.headcount)
+        : 0,
+      headcount: teamData.summary.headcount,
+      healthScore,
+      runway: expenses > 0 ? +(420000 / expenses * 12).toFixed(1) : null, // demo cash / monthly burn
+    };
+  }
+
+  // ── CATEGORIES list ────────────────────────────────────────────────────────
+  async getCategories() {
+    const rows = await this.prisma.financeTransaction.findMany({
+      select: { category: true },
+      distinct: ['category'],
+      orderBy: { category: 'asc' },
+    });
+    return rows.map(r => r.category);
+  }
+
+  // ── PRIVATE HELPERS ────────────────────────────────────────────────────────
+
+  private _formatTx(t: any) {
+    const amount = Number(t.amount);
+    return {
+      id:          t.id,
+      description: t.description,
+      amount,
+      type:        t.type,
+      category:    t.category,
+      tag:         t.tag,
+      tagColor:    t.tagColor,
+      date:        fmtDate(new Date(t.date)),
+      rawDate:     new Date(t.date).toISOString(),
+      val:         fmtVal(amount, t.type),
+      createdById: t.createdById,
+      createdAt:   t.createdAt,
+    };
+  }
+
+  private _buildMonthlyTrend(txs: any[], months: number) {
+    const byMonth: Record<string, { revenue: number; expenses: number; label: string }> = {};
+
+    txs.forEach(t => {
+      const d    = new Date(t.date);
+      const key  = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+      if (!byMonth[key]) byMonth[key] = { revenue: 0, expenses: 0, label };
+      if (t.type === 'revenue') byMonth[key].revenue += Number(t.amount);
+      if (t.type === 'expense') byMonth[key].expenses += Number(t.amount);
+    });
+
+    return Object.entries(byMonth)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-months)
+      .map(([, v]) => ({
+        month:    v.label,
+        revenue:  Math.round(v.revenue),
+        expenses: Math.round(v.expenses),
+        profit:   Math.round(v.revenue - v.expenses),
+        margin:   v.revenue > 0
+          ? Math.round(((v.revenue - v.expenses) / v.revenue) * 100)
+          : 0,
+      }));
   }
 }

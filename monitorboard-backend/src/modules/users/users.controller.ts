@@ -32,6 +32,22 @@ export class UsersController {
     return this.usersService.getPendingUsers();
   }
 
+  @Get('me/preferences')
+  @ApiOperation({ summary: 'Obter preferências do usuário autenticado' })
+  getPreferences(@CurrentUser('id') userId: string) {
+    return this.usersService.getPreferences(userId);
+  }
+
+  @Patch('me/preferences')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Atualizar preferências do usuário autenticado' })
+  updatePreferences(
+    @CurrentUser('id') userId: string,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.usersService.updatePreferences(userId, body);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Buscar usuário por ID' })
   findOne(@Param('id') id: string) {
@@ -94,4 +110,5 @@ export class UsersController {
   ) {
     return this.usersService.softDelete(id, actorId, ip);
   }
+
 }

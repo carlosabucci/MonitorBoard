@@ -1,31 +1,106 @@
-import { Controller, Get, Post, Body, Query, Version } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  Controller, Get, Post, Patch, Delete,
+  Body, Query, Param,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { FinanceService } from './finance.service';
 import { Auth, CurrentUser, Permissions } from '../../shared/decorators';
 
 @ApiTags('Finance')
-@Controller('finance')
-
+@Controller('finances')
 @Auth('view:finance_reports')
 export class FinanceController {
   constructor(private readonly financeService: FinanceService) {}
 
-  @Get()
-  @ApiOperation({ summary: '🔒 Visão geral financeira (KPIs, transações, breakdown)' })
+  // ── OVERVIEW ────────────────────────────────────────────────────────────────
+  @Get('overview')
+  @ApiOperation({ summary: '🔒 Visão geral financeira (KPIs, trend, transações, breakdown)' })
   getOverview() {
     return this.financeService.getOverview();
   }
 
-  @Get('transactions')
-  @ApiOperation({ summary: '🔒 Listar transações paginadas' })
-  getTransactions(@Query('page') page = 1, @Query('limit') limit = 20) {
-    return this.financeService.getTransactions(+page, +limit);
+  // ── HEALTH STATS ────────────────────────────────────────────────────────────
+  @Get('health')
+  @ApiOperation({ summary: '🔒 Indicadores de saúde financeira (margem, runway, healthScore)' })
+  getHealthStats() {
+    return this.financeService.getHealthStats();
   }
 
+  // ── MONTHLY TREND ────────────────────────────────────────────────────────────
+  @Get('trend')
+  @ApiOperation({ summary: '🔒 Tendência mensal de receita/despesa/lucro' })
+  @ApiQuery({ name: 'months', required: false, description: 'Número de meses (default: 6)' })
+  getMonthlyTrend(@Query('months') months?: string) {
+    return this.financeService.getMonthlyTrend(months ? +months : 6);
+  }
+
+  // ── EXPENSE BREAKDOWN ────────────────────────────────────────────────────────
+  @Get('breakdown')
+  @ApiOperation({ summary: '🔒 Breakdown de despesas por categoria' })
+  getExpenseBreakdown() {
+    return this.financeService.getExpenseBreakdown();
+  }
+
+  // ── CATEGORIES ───────────────────────────────────────────────────────────────
+  @Get('categories')
+  @ApiOperation({ summary: '🔒 Lista de categorias cadastradas' })
+  getCategories() {
+    return this.financeService.getCategories();
+  }
+
+  // ── TEAM PAYROLL ─────────────────────────────────────────────────────────────
+  @Get('payroll')
+  @Permissions('view:payroll')
+  @ApiOperation({ summary: '🔒 Folha de pagamento e métricas de equipe' })
+  getTeamPayroll() {
+    return this.financeService.getTeamPayroll();
+  }
+
+  // ── TRANSACTIONS LIST (filtered + paginated) ─────────────────────────────────
+  @Get('transactions')
+  @ApiOperation({ summary: '🔒 Listar transações (filtro por tipo, categoria, busca, datas)' })
+  @ApiQuery({ name: 'page',     required: false })
+  @ApiQuery({ name: 'limit',    required: false })
+  @ApiQuery({ name: 'type',     required: false, enum: ['revenue', 'expense', 'transfer', 'all'] })
+  @ApiQuery({ name: 'category', required: false })
+  @ApiQuery({ name: 'search',   required: false })
+  @ApiQuery({ name: 'from',     required: false, description: 'ISO date YYYY-MM-DD' })
+  @ApiQuery({ name: 'to',       required: false, description: 'ISO date YYYY-MM-DD' })
+  getTransactions(
+    @Query('page')     page?:     string,
+    @Query('limit')    limit?:    string,
+    @Query('type')     type?:     string,
+    @Query('category') category?: string,
+    @Query('search')   search?:   string,
+    @Query('from')     from?:     string,
+    @Query('to')       to?:       string,
+  ) {
+    return this.financeService.getTransactions({ page, limit, type, category, search, from, to });
+  }
+
+  // ── CREATE TRANSACTION ───────────────────────────────────────────────────────
   @Post('transactions')
   @Permissions('view:payroll')
-  @ApiOperation({ summary: '🔒 Registrar transação financeira' })
-  create(@Body() body: any, @CurrentUser('id') uid: string) {
+  @ApiOperation({ summary: '🔒 Registrar nova transação financeira' })
+  createTransaction(@Body() body: any, @CurrentUser('id') uid: string) {
     return this.financeService.createTransaction(body, uid);
+  }
+
+  // ── UPDATE TRANSACTION ───────────────────────────────────────────────────────
+  @Patch('transactions/:id')
+  @Permissions('view:payroll')
+  @ApiOperation({ summary: '🔒 Atualizar transação existente' })
+  @ApiParam({ name: 'id', description: 'ID da transação' })
+  updateTransaction(@Param('id') id: string, @Body() body: any) {
+    return this.financeService.updateTransaction(id, body);
+  }
+
+  // ── DELETE TRANSACTION ───────────────────────────────────────────────────────
+  @Delete('transactions/:id')
+  @Permissions('view:payroll')
+  @ApiOperation({ summary: '🔒 Remover transação' })
+  @ApiParam({ name: 'id', description: 'ID da transação' })
+  deleteTransaction(@Param('id') id: string) {
+    return this.financeService.deleteTransaction(id);
   }
 }

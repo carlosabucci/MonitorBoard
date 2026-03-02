@@ -24,6 +24,10 @@ import { HrModule } from './modules/hr/hr.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { CalendarEventsModule } from './modules/calendar/calendar_events.module';
+import { EventsModule } from './modules/events/events.module';
+import { FeedbackModule } from './modules/feedback/feedback.module';
+import { UpdatesModule } from './modules/updates/updates.module';
+
 
 @Module({
   imports: [
@@ -59,6 +63,9 @@ import { CalendarEventsModule } from './modules/calendar/calendar_events.module'
     FinanceModule,
     AuditModule,
     CalendarEventsModule,
+    EventsModule,
+    FeedbackModule,
+    UpdatesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

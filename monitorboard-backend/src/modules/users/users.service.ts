@@ -5,6 +5,7 @@ import { PrismaService } from '../../config/prisma.module';
 import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/paginate';
 import { RoleName } from '../../shared/types/role.types';
 import { z } from 'zod';
+import { EventsBusService } from '../events/events.service';
 
 export const UpdateUserSchema = z.object({
   name: z.string().min(2).max(100).optional(),
@@ -23,7 +24,10 @@ export const UpdateRoleSchema = z.object({
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsBusService,
+  ) {}
 
   private selectPublic = {
     id: true, name: true, email: true, initials: true, dept: true,
@@ -72,6 +76,13 @@ export class UsersService {
     await this.prisma.auditLog.create({
       data: { userId: actorId, action: 'user_update', resource: 'users', resourceId: id, ipAddress: ip, newValue: data },
     });
+    this.events.emit('user.updated', {
+      userId:        updated.id,
+      name:          updated.name,
+      initials:      (updated as any).initials ?? '',
+      dept:          updated.dept,
+      avatarGradient:updated.avatarGradient,
+    });
     return updated;
   }
 
@@ -104,6 +115,15 @@ export class UsersService {
       },
     });
 
+    this.events.emit('user.role_changed', {
+      userId:        updated.id,
+      roleName:      updated.roleName,
+      name:          updated.name,
+      initials:      (updated as any).initials ?? '',
+      dept:          updated.dept,
+      avatarGradient:updated.avatarGradient,
+    });
+
     return updated;
   }
 
@@ -118,6 +138,7 @@ export class UsersService {
     await this.prisma.auditLog.create({
       data: { userId: actorId, action: 'user_suspend', resource: 'users', resourceId: id, ipAddress: ip },
     });
+    this.events.emit('user.suspended', { userId: id });
     return user;
   }
 
@@ -131,6 +152,7 @@ export class UsersService {
     await this.prisma.auditLog.create({
       data: { userId: actorId, action: 'user_update', resource: 'users', resourceId: id, ipAddress: ip, metadata: { restored: true } },
     });
+    this.events.emit('user.restored', { userId: id, accountStatus: 'active' });
     return user;
   }
 
@@ -145,6 +167,7 @@ export class UsersService {
     await this.prisma.auditLog.create({
       data: { userId: actorId, action: 'user_delete', resource: 'users', resourceId: id, ipAddress: ip },
     });
+    this.events.emit('user.deleted', { userId: id });
     return { message: 'Usuário removido' };
   }
 
@@ -154,5 +177,23 @@ export class UsersService {
       select: this.selectPublic,
       orderBy: { createdAt: 'asc' },
     });
+  }
+
+  async getPreferences(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { preferences: true },
+    });
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+    return { preferences: user.preferences ?? {} };
+  }
+
+  async updatePreferences(userId: string, data: Record<string, unknown>) {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { preferences: data as any },
+      select: { preferences: true },
+    });
+    return { preferences: user.preferences };
   }
 }
