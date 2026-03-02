@@ -4,8 +4,8 @@
   "pub_date": "2026-03-02T00:00:00Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "COLE_AQUI_A_ASSINATURA_GERADA_PELO_TAURI_SIGNER",
-      "url": "COLE_AQUI_A_URL_PUBLICA_DO_INSTALLER"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA5OEYwMzEwNTdERkUzNjYKUldSbTQ5OVhFQU9QQ2JDTlY5K1hIdnNWbzFUQklrZExxUXVNOVFYYUlGYzFyUTVmenYwcSt0cHEK",
+      "url": "https://monitorboard-api.onrender.com/api/v1/updates/download/windows"
     }
   }
 }

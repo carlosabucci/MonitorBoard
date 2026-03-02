@@ -1,5 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { readFileSync } from 'fs';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 export interface UpdatePlatformEntry {
@@ -24,7 +24,6 @@ export class UpdatesService {
       const raw = readFileSync(filePath, 'utf-8');
       const manifest: UpdateManifest = JSON.parse(raw);
 
-      // Se a versão ainda não foi preenchida, não há update disponível
       if (!manifest.version || manifest.version === '') {
         return null;
       }
@@ -34,5 +33,21 @@ export class UpdatesService {
       this.logger.error('Falha ao ler update-manifest.json', err);
       return null;
     }
+  }
+
+  getReleasePath(platform: string): string {
+    const manifest = this.getLatestManifest();
+    if (!manifest) throw new NotFoundException('Nenhuma versão configurada');
+
+    const ext = platform === 'windows' ? 'nsis.zip' : 'tar.gz';
+    const fileName = `MonitorBoard_${manifest.version}.${ext}`;
+    const filePath = join(__dirname, 'releases', fileName);
+
+    if (!existsSync(filePath)) {
+      this.logger.error(`Arquivo não encontrado: ${filePath}`);
+      throw new NotFoundException('Arquivo de atualização não encontrado');
+    }
+
+    return filePath;
   }
 }
