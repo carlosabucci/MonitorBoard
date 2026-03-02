@@ -5,7 +5,8 @@
   "compilerOptions": {
     "deleteOutDir": true,
     "assets": [
-      { "include": "modules/updates/update-manifest.json", "outDir": "dist" }
+      { "include": "modules/updates/update-manifest.json", "outDir": "dist" },
+      { "include": "modules/updates/releases/**", "outDir": "dist" }
     ],
     "plugins": [{ "name": "@nestjs/swagger", "options": { "introspectComments": true } }]
   }
