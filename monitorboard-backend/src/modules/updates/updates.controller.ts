@@ -23,20 +23,11 @@ export class UpdatesController {
   @Public()
   @Get('latest')
   @ApiOperation({ summary: 'Manifesto de atualização para o Tauri updater' })
-  getLatest(
-    @Headers('x-update-token') token: string | undefined,
-    @Res() res: Response,
-  ) {
-    const secret = this.config.getOrThrow<string>('UPDATER_SECRET');
-
-    if (!token || token !== secret) {
-      throw new UnauthorizedException();
-    }
-
+  getLatest(@Res() res: Response) {
     const manifest = this.updatesService.getLatestManifest();
 
     if (!manifest) {
-      return res.status(HttpStatus.NO_CONTENT).send();
+      return res.status(HttpStatus.NOT_FOUND).send();
     }
 
     return res.status(HttpStatus.OK).json(manifest);
