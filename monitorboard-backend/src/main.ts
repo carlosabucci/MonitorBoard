@@ -104,7 +104,7 @@ async function bootstrap() {
     },
     credentials:    true,
     methods:        ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID', 'X-Update-Token'],
     maxAge:         86_400, // preflight cacheado por 24h
   });
 
