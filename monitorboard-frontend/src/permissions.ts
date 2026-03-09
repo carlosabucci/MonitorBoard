@@ -38,7 +38,8 @@ export type RoleName =
 export type Page =
   | "overview" | "inbox" | "todo" | "notifications" | "calendar"
   | "team" | "projects" | "okr" | "reports" | "announcements"
-  | "settings" | "finances" | "hiring" | "pulse" | "management";
+  | "settings" | "finances" | "hiring" | "pulse" | "management"
+  | "feedback";
 
 // ─── Páginas acessíveis por todos os usuários autenticados ────────────────────
 const BASE_PAGES: Page[] = [
@@ -161,7 +162,7 @@ export function getAccessiblePages(roleName: RoleName): Page[] {
     return [
       "overview", "inbox", "todo", "notifications", "calendar",
       "team", "projects", "okr", "reports", "announcements",
-      "settings", "finances", "hiring", "pulse", "management",
+      "settings", "finances", "hiring", "pulse", "management", "feedback",
     ];
   }
   return access as Page[];
@@ -182,7 +183,7 @@ export function filterNavLinks<T extends { page: Page }>(
  * Retorna a primeira página acessível dado um cargo.
  * Útil para redirecionar o usuário se ele tentar acessar uma página proibida.
  */
-export function getDefaultPage(roleName: RoleName): Page {
+export function getDefaultPage(_roleName: RoleName): Page {
   return "overview";
 }
 

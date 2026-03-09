@@ -36,6 +36,12 @@ function Icon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?:
     "minimize-2":      <><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="10" y1="14" x2="3" y2="21"/><line x1="21" y1="3" x2="14" y2="10"/></>,
     "bold":            <><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></>,
     "italic":          <><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></>,
+    "underline":       <><path d="M6 4v6a6 6 0 0 0 12 0V4"/><line x1="4" y1="20" x2="20" y2="20"/></>,
+    "strikethrough":   <><path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><line x1="4" y1="12" x2="20" y2="12"/></>,
+    "code-2":          <><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></>,
+    "quote":           <><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></>,
+    "link-2":          <><path d="M15 7h3a5 5 0 0 1 5 5 5 5 0 0 1-5 5h-3m-6 0H6a5 5 0 0 1-5-5 5 5 0 0 1 5-5h3"/><line x1="8" y1="12" x2="16" y2="12"/></>,
+    "list-ordered":    <><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></>,
     "list":            <><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></>,
     "smile":           <><circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></>,
     "at-sign":         <><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"/></>,
@@ -55,6 +61,75 @@ function Icon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?:
       {icons[name] ?? null}
     </svg>
   );
+}
+
+// ─── MARKDOWN UTILS ──────────────────────────────────────────────────────────
+/** Wraps the currently selected text in a textarea with open+close markers. */
+function wrapSelection(
+  ta: HTMLTextAreaElement,
+  open: string,
+  close: string,
+  setter: (v: string) => void,
+) {
+  const { selectionStart: s, selectionEnd: e, value } = ta;
+  const selected = value.slice(s, e) || "texto";
+  const newVal = value.slice(0, s) + open + selected + close + value.slice(e);
+  setter(newVal);
+  requestAnimationFrame(() => {
+    ta.focus();
+    if (s === e) ta.setSelectionRange(s + open.length, s + open.length + 5);
+    else ta.setSelectionRange(s + open.length, e + open.length);
+  });
+}
+
+/** Toggles a line-prefix on every selected line (e.g. "> " for quote). */
+function prefixLines(
+  ta: HTMLTextAreaElement,
+  prefix: string,
+  setter: (v: string) => void,
+) {
+  const { selectionStart: s, selectionEnd: e, value } = ta;
+  const slice = value.slice(s, e) || value.slice(s);
+  const toggled = slice.split("\n")
+    .map(l => l.startsWith(prefix) ? l.slice(prefix.length) : prefix + l)
+    .join("\n");
+  const newVal = value.slice(0, s) + toggled + value.slice(e || value.length);
+  setter(newVal);
+  requestAnimationFrame(() => { ta.focus(); ta.setSelectionRange(s, s + toggled.length); });
+}
+
+/** Converts a subset of Markdown to safe HTML for display. */
+function parseMarkdown(raw: string): string {
+  // 1. HTML-escape to prevent XSS
+  let t = raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // 2. Bold + Italic combined
+  t = t.replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>");
+  // 3. Bold **text**
+  t = t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  // 4. Italic *text*
+  t = t.replace(/\*([^\s*].*?[^\s*]|\S)\*/g, "<em>$1</em>");
+  // 5. Underline __text__
+  t = t.replace(/__(.+?)__/g, "<u>$1</u>");
+  // 6. Strikethrough ~~text~~
+  t = t.replace(/~~(.+?)~~/g, "<s>$1</s>");
+  // 7. Inline code `text`
+  t = t.replace(/`([^`\n]+?)`/g,
+    '<code style="background:var(--surface-inset);padding:1px 5px;border-radius:4px;font-family:ui-monospace,monospace;font-size:.875em;color:var(--text2)">$1</code>');
+  // 8. Links [label](url)
+  t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:var(--blue);text-decoration:underline">$1</a>');
+  // 9. Blockquote &gt; text  (already HTML-escaped)
+  t = t.replace(/^&gt; (.+)$/gm,
+    '<blockquote style="border-left:3px solid var(--blue);margin:6px 0;padding:6px 14px;background:var(--blue-tint);border-radius:0 8px 8px 0;font-style:italic;color:var(--text2)">$1</blockquote>');
+  // 10. Bullet list - item
+  t = t.replace(/^[-•] (.+)$/gm,
+    '<div style="display:flex;gap:8px;align-items:baseline;margin:2px 0"><span style="color:var(--blue);flex-shrink:0">•</span><span>$1</span></div>');
+  // 11. Numbered list 1. item
+  t = t.replace(/^\d+\. (.+)$/gm,
+    '<div style="display:flex;gap:8px;align-items:baseline;margin:2px 0"><span style="color:var(--blue);flex-shrink:0;font-variant-numeric:tabular-nums;min-width:1.5em">1.</span><span>$1</span></div>');
+  // 12. Newlines
+  t = t.replace(/\n/g, "<br>");
+  return t;
 }
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
@@ -242,9 +317,8 @@ function ComposeModal({
   const [sent, setSent]         = useState(false);
   const [error, setError]       = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
-  const [bold, setBold]         = useState(false);
-  const [italic, setItalic]     = useState(false);
-  const toRef = useRef<HTMLInputElement>(null);
+  const toRef  = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -475,22 +549,59 @@ function ComposeModal({
         </div>
       </div>
 
-      {/* Toolbar */}
-      <div style={{ display: "flex", gap: 2, padding: "6px 12px", borderBottom: "1px solid var(--divider-subtle)" }}>
-        {[{ name: "bold", label: "B" }, { name: "italic", label: "I" }].map(t => (
-          <button key={t.name} onClick={() => t.name === "bold" ? setBold(v => !v) : setItalic(v => !v)} style={{
-            width: 26, height: 26, borderRadius: 6, border: "none",
-            background: (t.name === "bold" ? bold : italic) ? "var(--blue-tint)" : "transparent",
-            color: (t.name === "bold" ? bold : italic) ? "var(--blue)" : "var(--text4)",
-            cursor: "pointer", fontSize: 12, fontWeight: 700,
-            display: "flex", alignItems: "center", justifyContent: "center",
-          }}>{t.label}</button>
-        ))}
+      {/* Formatting Toolbar */}
+      <div style={{ display: "flex", gap: 1, padding: "5px 10px", borderBottom: "1px solid var(--divider-subtle)", alignItems: "center", flexWrap: "wrap" }}>
+        {([
+          { icon: "bold",          title: "Negrito (Ctrl+B)",     open: "**", close: "**" },
+          { icon: "italic",        title: "Itálico (Ctrl+I)",     open: "*",  close: "*"  },
+          { icon: "underline",     title: "Sublinhado (Ctrl+U)",  open: "__", close: "__" },
+          { icon: "strikethrough", title: "Tachado",              open: "~~", close: "~~" },
+          { icon: "code-2",        title: "Código inline",        open: "`",  close: "`"  },
+          { sep: true },
+          { icon: "quote",         title: "Citação",              prefix: "> " },
+          { icon: "list",          title: "Lista com marcadores", prefix: "- " },
+          { icon: "list-ordered",  title: "Lista numerada",       prefix: "1. " },
+          { sep: true },
+          { icon: "link-2",        title: "Link [texto](url)",    open: "[", close: "](url)" },
+        ] as any[]).map((t: any, i: number) => {
+          if (t.sep) return (
+            <div key={i} style={{ width: 1, height: 16, background: "var(--divider-subtle)", margin: "0 3px", flexShrink: 0 }} />
+          );
+          const run = () => {
+            const ta = bodyRef.current;
+            if (!ta) return;
+            if (t.prefix) prefixLines(ta, t.prefix, setBody);
+            else wrapSelection(ta, t.open, t.close, setBody);
+          };
+          return (
+            <button key={i} title={t.title} onClick={run} style={{
+              width: 28, height: 26, borderRadius: 6, border: "none",
+              background: "transparent", color: "var(--text4)",
+              cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+              transition: "background .1s, color .1s", flexShrink: 0,
+            }}
+              onMouseEnter={e => { e.currentTarget.style.background = "var(--hover-tint)"; e.currentTarget.style.color = "var(--text)"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text4)"; }}
+            >
+              <Icon name={t.icon} size={13} sw={1.8} />
+            </button>
+          );
+        })}
+        <div style={{ flex: 1 }} />
+        <span style={{ fontSize: 10, color: "var(--text4)", letterSpacing: "0.04em", userSelect: "none" }}>MARKDOWN</span>
       </div>
 
       {/* Body */}
       <textarea
+        ref={bodyRef}
         value={body} onChange={e => setBody(e.target.value)}
+        onKeyDown={e => {
+          if (!e.ctrlKey && !e.metaKey) return;
+          const ta = e.currentTarget;
+          if (e.key === "b") { e.preventDefault(); wrapSelection(ta, "**", "**", setBody); }
+          if (e.key === "i") { e.preventDefault(); wrapSelection(ta, "*",  "*",  setBody); }
+          if (e.key === "u") { e.preventDefault(); wrapSelection(ta, "__", "__", setBody); }
+        }}
         placeholder={
           isBroadcast
             ? "Escreva a mensagem para toda a empresa..."
@@ -502,7 +613,7 @@ function ComposeModal({
           flex: 1, minHeight: 220, maxHeight: 400, resize: "vertical",
           padding: "16px 18px", border: "none", background: "transparent",
           fontSize: 14, color: "var(--text)", fontFamily: "var(--font)", outline: "none",
-          lineHeight: 1.7, fontWeight: bold ? 700 : 400, fontStyle: italic ? "italic" : "normal",
+          lineHeight: 1.7,
         }}
       />
 
@@ -563,6 +674,7 @@ function MessageDetail({
   const [replyText, setReplyText] = useState("");
   const [sendingReply, setSendingReply] = useState(false);
   const [sentReply, setSentReply] = useState(false);
+  const replyBodyRef = useRef<HTMLTextAreaElement>(null);
 
   const handleInlineReply = async () => {
     if (!replyText.trim() || !msg.senderId) return;
@@ -669,9 +781,10 @@ function MessageDetail({
 
           {/* Body */}
           <div style={{ padding: "20px 22px" }}>
-            <p style={{ fontSize: 15, color: "var(--text2)", lineHeight: 1.8, whiteSpace: "pre-wrap", margin: 0 }}>
-              {msg.body}
-            </p>
+            <div
+              style={{ fontSize: 15, color: "var(--text2)", lineHeight: 1.8, margin: 0 }}
+              dangerouslySetInnerHTML={{ __html: parseMarkdown(msg.body) }}
+            />
           </div>
         </div>
 
@@ -690,11 +803,43 @@ function MessageDetail({
               <div style={{ flex: 1 }} />
               <button style={btnBase} onClick={() => setReplyOpen(false)}><Icon name="x" size={12} sw={2} /></button>
             </div>
+            {/* Inline reply mini toolbar */}
+            <div style={{ display: "flex", gap: 1, padding: "4px 10px", borderBottom: "1px solid var(--divider-subtle)", alignItems: "center" }}>
+              {([
+                { icon: "bold",    title: "Negrito",  open: "**", close: "**" },
+                { icon: "italic",  title: "Itálico",  open: "*",  close: "*"  },
+                { icon: "code-2",  title: "Código",   open: "`",  close: "`"  },
+                { icon: "quote",   title: "Citação",  prefix: "> " },
+              ] as any[]).map((t: any, i: number) => (
+                <button key={i} title={t.title} onClick={() => {
+                  const ta = replyBodyRef.current;
+                  if (!ta) return;
+                  if (t.prefix) prefixLines(ta, t.prefix, setReplyText);
+                  else wrapSelection(ta, t.open, t.close, setReplyText);
+                }} style={{
+                  width: 26, height: 24, borderRadius: 5, border: "none",
+                  background: "transparent", color: "var(--text4)",
+                  cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+                }}
+                  onMouseEnter={e => { e.currentTarget.style.background = "var(--hover-tint)"; e.currentTarget.style.color = "var(--text)"; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--text4)"; }}
+                >
+                  <Icon name={t.icon} size={12} sw={1.8} />
+                </button>
+              ))}
+            </div>
             <textarea
+              ref={replyBodyRef}
               value={replyText} onChange={e => setReplyText(e.target.value)}
+              onKeyDown={e => {
+                if (!e.ctrlKey && !e.metaKey) return;
+                const ta = e.currentTarget;
+                if (e.key === "b") { e.preventDefault(); wrapSelection(ta, "**", "**", setReplyText); }
+                if (e.key === "i") { e.preventDefault(); wrapSelection(ta, "*",  "*",  setReplyText); }
+              }}
               placeholder={`Escreva sua resposta para ${msg.name}...`} autoFocus
               style={{
-                width: "100%", minHeight: 130, padding: "14px 16px", border: "none",
+                width: "100%", minHeight: 120, padding: "14px 16px", border: "none",
                 background: "transparent", resize: "none",
                 fontSize: 14, color: "var(--text)", fontFamily: "var(--font)",
                 outline: "none", lineHeight: 1.7, boxSizing: "border-box",

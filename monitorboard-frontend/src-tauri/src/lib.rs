@@ -1,7 +1,7 @@
 use tauri::{
     menu::{MenuBuilder, MenuItemBuilder},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager, WindowEvent,
+    Emitter, Manager, WindowEvent,
 };
 
 fn show_main_window(app: &tauri::AppHandle) {
@@ -11,22 +11,59 @@ fn show_main_window(app: &tauri::AppHandle) {
     }
 }
 
+#[tauri::command]
+fn toggle_autostart(enabled: bool) -> Result<(), String> {
+    println!("Autostart toggled: {}", enabled);
+    Ok(())
+}
+
+#[tauri::command]
+fn get_app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
+#[tauri::command]
+fn open_devtools(window: tauri::WebviewWindow) {
+    window.open_devtools();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec!["--minimized"]),
+        ))
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_store::Builder::default().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .invoke_handler(tauri::generate_handler![
+            toggle_autostart,
+            get_app_version,
+            open_devtools,
+        ])
         .setup(|app| {
-            let open_item = MenuItemBuilder::with_id("open", "Abrir").build(app)?;
+            let open_item = MenuItemBuilder::with_id("open", "Abrir MonitorBoard").build(app)?;
+            let check_updates = MenuItemBuilder::with_id("check_updates", "Verificar atualizações").build(app)?;
             let quit_item = MenuItemBuilder::with_id("quit", "Sair").build(app)?;
             let menu = MenuBuilder::new(app)
-                .items(&[&open_item, &quit_item])
+                .items(&[&open_item, &check_updates, &quit_item])
                 .build()?;
 
             TrayIconBuilder::new()
+                .icon(tauri::include_image!("icons/32branco.png"))
                 .menu(&menu)
+                .tooltip("MonitorBoard - Inserth")
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "open" => show_main_window(app),
+                    "check_updates" => {
+                        show_main_window(app);
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.emit("check-updates", ());
+                        }
+                    }
                     "quit" => app.exit(0),
                     _ => {}
                 })

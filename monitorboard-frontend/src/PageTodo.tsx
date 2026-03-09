@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { type Task, type TaskAssignee, toggleTask, deleteTask, updateTask } from "./api";
 
 // ─── CONSTANTES ───────────────────────────────────────────────────────────────
@@ -270,19 +271,48 @@ function MultiAssigneePicker({ assignees, allMembers, onChange }: {
   allMembers: TaskAssignee[];
   onChange: (next: TaskAssignee[]) => void;
 }) {
-  const [search, setSearch] = useState("");
-  const [open, setOpen]     = useState(false);
-  const ref                 = useRef<HTMLDivElement>(null);
+  const [search, setSearch]         = useState("");
+  const [open, setOpen]             = useState(false);
+  const [dropPos, setDropPos]       = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const containerRef                = useRef<HTMLDivElement>(null);
+  const btnRef                      = useRef<HTMLButtonElement>(null);
+  const dropRef                     = useRef<HTMLDivElement>(null);
 
+  // Close on outside click (checks both container and portal dropdown)
   useEffect(() => {
     if (!open) return;
-    const fn = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const fn = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!containerRef.current?.contains(t) && !dropRef.current?.contains(t)) setOpen(false);
+    };
     document.addEventListener("mousedown", fn);
     return () => document.removeEventListener("mousedown", fn);
   }, [open]);
 
+  // Recalculate position on window resize / scroll
+  useEffect(() => {
+    if (!open) return;
+    const update = () => {
+      if (!btnRef.current) return;
+      const r = btnRef.current.getBoundingClientRect();
+      setDropPos({ top: r.bottom + 6, left: r.left });
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => { window.removeEventListener("resize", update); window.removeEventListener("scroll", update, true); };
+  }, [open]);
+
+  const handleOpen = () => {
+    if (btnRef.current) {
+      const r = btnRef.current.getBoundingClientRect();
+      setDropPos({ top: r.bottom + 6, left: r.left });
+    }
+    setOpen(v => !v);
+  };
+
   const selectedIds = new Set(assignees.map(a => a.id));
-  const filtered = allMembers.filter(m =>
+  const filteredMembers = allMembers.filter(m =>
     m.name.toLowerCase().includes(search.toLowerCase()) ||
     (m.initials ?? "").toLowerCase().includes(search.toLowerCase())
   );
@@ -293,7 +323,8 @@ function MultiAssigneePicker({ assignees, allMembers, onChange }: {
   };
 
   return (
-    <div ref={ref} style={{ position: "relative" }}>
+    <div ref={containerRef} style={{ position: "relative" }}>
+      {/* Selected chips */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: assignees.length > 0 ? 8 : 0 }}>
         {assignees.map(a => (
           <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 8px 4px 5px", borderRadius: 20, background: "var(--surface-inset)", border: "1px solid var(--divider-subtle)" }}>
@@ -304,7 +335,7 @@ function MultiAssigneePicker({ assignees, allMembers, onChange }: {
             </button>
           </div>
         ))}
-        <button type="button" onClick={() => setOpen(v => !v)} style={{
+        <button ref={btnRef} type="button" onClick={handleOpen} style={{
           display: "flex", alignItems: "center", gap: 5, padding: "4px 10px 4px 7px", borderRadius: 20,
           background: open ? "var(--blue-tint)" : "var(--surface-inset)",
           border: `1px dashed ${open ? "var(--blue)" : "var(--divider)"}`,
@@ -312,17 +343,18 @@ function MultiAssigneePicker({ assignees, allMembers, onChange }: {
           color: open ? "var(--blue)" : "var(--text3)", transition: "all 0.15s",
         }}>
           <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-          Adicionar
+          {assignees.length > 0 ? `${assignees.length} selecionado${assignees.length > 1 ? "s" : ""}` : "Adicionar"}
         </button>
       </div>
 
-      {open && (
-        <div style={{
-          position: "absolute", top: "calc(100% + 4px)", left: 0, zIndex: 9999,
+      {/* Portal dropdown — renders at root, never clipped by overflow */}
+      {open && createPortal(
+        <div ref={dropRef} style={{
+          position: "fixed", top: dropPos.top, left: dropPos.left, zIndex: 99999,
           background: "var(--glass-bg-heavy)", backdropFilter: "blur(40px) saturate(200%)",
           WebkitBackdropFilter: "blur(40px) saturate(200%)",
           border: "1px solid var(--glass-border)", borderRadius: 12,
-          boxShadow: "0 16px 40px rgba(0,0,0,0.18)", width: 260,
+          boxShadow: "0 16px 40px rgba(0,0,0,0.22)", width: 268,
           animation: "modalIn 0.15s ease both",
         }}>
           <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--divider-subtle)" }}>
@@ -332,29 +364,36 @@ function MultiAssigneePicker({ assignees, allMembers, onChange }: {
                 style={{ border: "none", background: "transparent", outline: "none", fontFamily: "var(--font)", fontSize: 12.5, color: "var(--text)", flex: 1, width: 0 }}
               />
             </div>
+            {assignees.length > 0 && (
+              <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--blue)" }}>
+                <svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                {assignees.length} responsável{assignees.length > 1 ? "is" : ""} selecionado{assignees.length > 1 ? "s" : ""}
+              </div>
+            )}
           </div>
-          <div style={{ maxHeight: 220, overflowY: "auto", padding: "4px 0" }}>
-            {filtered.length === 0
+          <div style={{ maxHeight: 240, overflowY: "auto", padding: "4px 0" }}>
+            {filteredMembers.length === 0
               ? <div style={{ padding: "12px 14px", fontSize: 12, color: "var(--text4)", textAlign: "center" }}>Nenhum membro encontrado</div>
-              : filtered.map(m => {
-                const selected = selectedIds.has(m.id);
+              : filteredMembers.map(m => {
+                const sel = selectedIds.has(m.id);
                 return (
                   <button key={m.id} type="button" onClick={() => toggle(m)} style={{
                     width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "7px 12px",
-                    background: selected ? "var(--blue-tint)" : "transparent", border: "none", cursor: "pointer",
+                    background: sel ? "var(--blue-tint)" : "transparent", border: "none", cursor: "pointer",
                     fontFamily: "var(--font)", transition: "background 0.1s",
                   }}
-                    onMouseEnter={e => { if (!selected) (e.currentTarget as HTMLElement).style.background = "var(--hover-tint)"; }}
-                    onMouseLeave={e => { if (!selected) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+                    onMouseEnter={e => { if (!sel) (e.currentTarget as HTMLElement).style.background = "var(--hover-tint)"; }}
+                    onMouseLeave={e => { if (!sel) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
                   >
                     <div style={{ width: 28, height: 28, borderRadius: "50%", background: m.avatarGradient, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 800, color: "#fff", flexShrink: 0 }}>{m.initials}</div>
-                    <span style={{ fontSize: 13, fontWeight: 500, color: selected ? "var(--blue)" : "var(--text)", flex: 1, textAlign: "left" }}>{m.name}</span>
-                    {selected && <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>}
+                    <span style={{ fontSize: 13, fontWeight: 500, color: sel ? "var(--blue)" : "var(--text)", flex: 1, textAlign: "left" }}>{m.name}</span>
+                    {sel && <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>}
                   </button>
                 );
               })}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
@@ -1165,7 +1204,12 @@ export function PageTodo({ tasks: initialTasks, onNewTask, currentUserId, roleNa
     const updated = { ...task, assignees, assigneeId: assignees[0]?.id, assigneeName: assignees[0]?.name, assigneeInitials: assignees[0]?.initials ?? "??", assigneeColor: assignees[0]?.avatarGradient ?? "#0071e3" };
     setItems(p => p.map(t => t.id === id ? updated : t));
     setSelectedTask(prev => prev?.id === id ? updated : prev);
-    try { await updateTask(id, { assigneeIds: assignees.map(a => a.id) }); }
+    try {
+      // Backend accepts single assigneeId (UUID) — send first if any
+      const patch: Record<string, any> = {};
+      if (assignees.length > 0) patch.assigneeId = assignees[0].id;
+      await updateTask(id, patch);
+    }
     catch { setItems(p => p.map(t => t.id === id ? { ...task } : t)); setSelectedTask(prev => prev?.id === id ? { ...task } : prev); }
   }, [items]);
 
@@ -1179,6 +1223,7 @@ export function PageTodo({ tasks: initialTasks, onNewTask, currentUserId, roleNa
   };
 
   const filtered = items.filter(t => {
+    if (tab === "Para mim")   return !!(t.assignees?.some(a => a.id === currentUserId) || t.assigneeId === currentUserId || t.creatorId === currentUserId);
     if (tab === "Pendentes")  return !t.done;
     if (tab === "Concluídas") return t.done;
     if (tab === "Urgentes")   return t.priority === "urgent" && !t.done;
@@ -1252,7 +1297,7 @@ export function PageTodo({ tasks: initialTasks, onNewTask, currentUserId, roleNa
         {viewMode === "list" && (
           <div className="panel">
             <FilterBar
-              tabs={["Todas","Pendentes","Concluídas","Urgentes","Em Análise"]}
+              tabs={["Todas","Para mim","Pendentes","Concluídas","Urgentes","Em Análise"]}
               active={tab} onTab={setTab}
               sortOptions={[
                 { value: "data",        label: "Por data"        },
@@ -1266,7 +1311,11 @@ export function PageTodo({ tasks: initialTasks, onNewTask, currentUserId, roleNa
             <div className="panel-divider" />
 
             {sorted.length === 0 && (
-              <div className="empty-state">{tab === "Urgentes" ? "Nenhuma tarefa urgente." : "Nenhuma tarefa neste filtro."}</div>
+              <div className="empty-state">
+                {tab === "Para mim"   ? "Nenhuma tarefa atribuída a você."
+                : tab === "Urgentes" ? "Nenhuma tarefa urgente."
+                : "Nenhuma tarefa neste filtro."}
+              </div>
             )}
 
             {sorted.map(t => {

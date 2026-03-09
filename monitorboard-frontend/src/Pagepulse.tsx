@@ -7,8 +7,8 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
-  type TeamMember, type Activity, type Task, type CalendarEvent, type ApiUser,
-  usersApi, fetchCalendarEvents,
+  type TeamMember, type Activity, type Task, type CalendarEvent, type ApiUser, type ApiKudos,
+  usersApi, fetchCalendarEvents, hrApi,
 } from "./api";
 
 // ─── SVG Icon ─────────────────────────────────────────────────────────────────
@@ -60,7 +60,6 @@ interface Kudos {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const KUDOS_KEY = "inserth:kudos:v2";
 const KUDOS_CATEGORIES = [
   { value: "inovacao",    label: "Inovação",     icon: "zap"          },
   { value: "colaboracao", label: "Colaboração",  icon: "users"        },
@@ -76,8 +75,33 @@ const REACTIONS = [
   { icon: "zap",       label: "Incrível"},
 ];
 
-function loadKudos(): Kudos[] { try { return JSON.parse(localStorage.getItem(KUDOS_KEY) ?? "[]"); } catch { return []; } }
-function saveKudos(k: Kudos[]) { try { localStorage.setItem(KUDOS_KEY, JSON.stringify(k)); } catch {} }
+/** Converte ApiKudos (backend) → Kudos (frontend), derivando initials/gradient dos users. */
+function mapApiKudos(ak: ApiKudos, users: ApiUser[]): Kudos {
+  const giver    = users.find(u => u.id === ak.giver.id);
+  const receiver = users.find(u => u.id === ak.receiver.id);
+  const fallbackGradient = (name: string) => {
+    const h = name.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+    const hues = [210, 260, 160, 30, 0, 300, 180];
+    const hue  = hues[h % hues.length];
+    return `linear-gradient(135deg, hsl(${hue},70%,50%), hsl(${(hue + 40) % 360},80%,60%))`;
+  };
+  const initials = (name: string) => name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+  return {
+    id:            ak.id,
+    fromId:        ak.giver.id,
+    fromName:      ak.giver.name,
+    fromInitials:  giver?.initials   ?? initials(ak.giver.name),
+    fromGradient:  giver?.avatarGradient ?? fallbackGradient(ak.giver.name),
+    toId:          ak.receiver.id,
+    toName:        ak.receiver.name,
+    toInitials:    receiver?.initials   ?? initials(ak.receiver.name),
+    toGradient:    receiver?.avatarGradient ?? fallbackGradient(ak.receiver.name),
+    message:       ak.message,
+    category:      "colaboracao",
+    createdAt:     ak.createdAt,
+    reactions:     [],
+  };
+}
 
 function fmtRel(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -334,37 +358,50 @@ export function PagePulse({ team, activity, tasks, currentUser, isHR = false }: 
   const showToast = (text: string, ok = true) => setToast({ text, ok });
 
   useEffect(() => {
-    setKudos(loadKudos());
-    Promise.allSettled([usersApi.list(200), fetchCalendarEvents()]).then(([uRes, eRes]) => {
-      if (uRes.status === "fulfilled") setAllUsers(Array.isArray(uRes.value) ? uRes.value : (uRes.value as any)?.data ?? []);
+    Promise.allSettled([usersApi.list(200), fetchCalendarEvents(), hrApi.getPulse()]).then(([uRes, eRes, pRes]) => {
+      const users: ApiUser[] = uRes.status === "fulfilled" ? (Array.isArray(uRes.value) ? uRes.value : (uRes.value as any)?.data ?? []) : [];
+      if (uRes.status === "fulfilled") setAllUsers(users);
       if (eRes.status === "fulfilled") {
         const today = new Date(new Date().toDateString());
         setEvents((eRes.value as CalendarEvent[]).filter(e => new Date(e.date) >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 10));
+      }
+      if (pRes.status === "fulfilled" && pRes.value?.kudos) {
+        setKudos(pRes.value.kudos.map(ak => mapApiKudos(ak, users)));
       }
     }).finally(() => setLoading(false));
   }, []);
 
   // ── Kudos CRUD ────────────────────────────────────────────────────────────
-  const createKudos = useCallback((k: Omit<Kudos, "id" | "createdAt" | "reactions">) => {
-    const next = [{ ...k, id: `k${Date.now()}`, createdAt: new Date().toISOString(), reactions: [] }, ...kudos];
-    setKudos(next); saveKudos(next); showToast(`Kudos enviado para ${k.toName}!`);
-  }, [kudos]);
+  const createKudos = useCallback(async (k: Omit<Kudos, "id" | "createdAt" | "reactions">) => {
+    // Optimistic update
+    const optimistic: Kudos = { ...k, id: `k${Date.now()}`, createdAt: new Date().toISOString(), reactions: [] };
+    setKudos(prev => [optimistic, ...prev]);
+    showToast(`Kudos enviado para ${k.toName}!`);
+    try {
+      const created = await hrApi.createKudos(k.toId, k.message);
+      // Replace optimistic entry with real ID from API
+      setKudos(prev => prev.map(entry =>
+        entry.id === optimistic.id ? { ...entry, id: created.id, createdAt: created.createdAt } : entry
+      ));
+    } catch {
+      // Keep optimistic entry on error — kudos is already shown
+    }
+  }, []);
 
   const deleteKudos = useCallback((id: string) => {
-    const next = kudos.filter(k => k.id !== id);
-    setKudos(next); saveKudos(next); showToast("Kudos removido.");
-  }, [kudos]);
+    setKudos(prev => prev.filter(k => k.id !== id));
+    showToast("Kudos removido.");
+  }, []);
 
   const reactKudos = useCallback((id: string, icon: string) => {
     if (!currentUser) return;
-    const next = kudos.map(k => {
+    setKudos(prev => prev.map(k => {
       if (k.id !== id) return k;
       const idx = k.reactions.findIndex(r => r.icon === icon && r.userId === currentUser.id);
       const reactions = idx >= 0 ? k.reactions.filter((_, i) => i !== idx) : [...k.reactions, { icon, userId: currentUser.id }];
       return { ...k, reactions };
-    });
-    setKudos(next); saveKudos(next);
-  }, [kudos, currentUser]);
+    }));
+  }, [currentUser]);
 
   // ── Derived ───────────────────────────────────────────────────────────────
   const online     = team.filter(m => m.status === "online").length;
@@ -604,7 +641,7 @@ export function PagePulse({ team, activity, tasks, currentUser, isHR = false }: 
                 <div className="panel-head"><span className="panel-title">Atividade Recente</span></div>
                 <div className="panel-divider" />
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
-                  {activity.slice(0, 10).map((a, i) => (
+                  {activity.slice(0, 10).map((a) => (
                     <div key={a.id} style={{ display: "flex", alignItems: "flex-start", gap: 10, padding: "9px 18px", borderBottom: "1px solid var(--divider-subtle)", transition: "background 0.15s" }}
                       onMouseEnter={e => (e.currentTarget.style.background = "var(--hover-tint)")}
                       onMouseLeave={e => (e.currentTarget.style.background = "")}>
@@ -702,7 +739,7 @@ export function PagePulse({ team, activity, tasks, currentUser, isHR = false }: 
                     ))}
                     {isHR && kudos.length > 0 && (
                       <div style={{ padding: "10px 16px 4px" }}>
-                        <button onClick={() => { if (window.confirm("Remover todos os kudos? Esta ação é irreversível.")) { setKudos([]); saveKudos([]); showToast("Todos os kudos removidos."); } }} style={{ width: "100%", background: "none", border: "1px solid var(--divider)", borderRadius: 8, padding: "7px 0", fontSize: 12, fontWeight: 600, color: "var(--red)", cursor: "pointer", transition: "all 0.15s", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+                        <button onClick={() => { if (window.confirm("Remover todos os kudos? Esta ação é irreversível.")) { setKudos([]); showToast("Todos os kudos removidos."); } }} style={{ width: "100%", background: "none", border: "1px solid var(--divider)", borderRadius: 8, padding: "7px 0", fontSize: 12, fontWeight: 600, color: "var(--red)", cursor: "pointer", transition: "all 0.15s", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
                           onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "var(--red-tint)"; }}
                           onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "none"; }}>
                           <Icon n="trash-2" s={12} /> Limpar todos

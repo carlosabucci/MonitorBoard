@@ -12,6 +12,7 @@ const BASE_URL = import.meta.env.DEV
 export interface User {
   id: string; name: string; email: string; initials: string; dept: string;
   role: "admin" | "employee"; roleName: string; avatarGradient: string;
+  avatarUrl?: string | null;
   twoFactorEnabled: boolean; emailVerified: boolean;
   lastLoginAt: string | null; createdAt: string;
 }
@@ -122,6 +123,7 @@ export interface TeamMember {
   id: string; name: string; initials: string; role: string;
   roleBg: string; roleColor: string; dept: string;
   status: "online" | "offline" | "away"; avatarGradient: string;
+  avatarUrl?: string | null;
 }
 
 export interface Activity { id: string; dotColor: string; text: string; time: string; }
@@ -193,15 +195,22 @@ export interface Setup2FAResult { secret: string; qrCode: string; }
 // ─── TOKEN STORE ──────────────────────────────────────────────────────────────
 
 const KEYS = { access: "inserth:accessToken", refresh: "inserth:refreshToken" };
+const REMEMBER_KEY = "inserth:rememberMe";
 
 export const TokenStore = {
-  getAccess:   ()          => localStorage.getItem(KEYS.access),
-  getRefresh:  ()          => localStorage.getItem(KEYS.refresh),
-  setAccess:   (t: string) => localStorage.setItem(KEYS.access,  t),
-  setRefresh:  (t: string) => localStorage.setItem(KEYS.refresh, t),
-  setTokens:   (a: string, r: string) => { TokenStore.setAccess(a); TokenStore.setRefresh(r); },
-  clearTokens: () => { localStorage.removeItem(KEYS.access); localStorage.removeItem(KEYS.refresh); },
-  isLoggedIn:  () => !!TokenStore.getAccess(),
+  getAccess:     ()          => localStorage.getItem(KEYS.access),
+  getRefresh:    ()          => localStorage.getItem(KEYS.refresh),
+  setAccess:     (t: string) => localStorage.setItem(KEYS.access,  t),
+  setRefresh:    (t: string) => localStorage.setItem(KEYS.refresh, t),
+  setTokens:     (a: string, r: string) => { TokenStore.setAccess(a); TokenStore.setRefresh(r); },
+  clearTokens:   () => { localStorage.removeItem(KEYS.access); localStorage.removeItem(KEYS.refresh); },
+  isLoggedIn:    () => !!TokenStore.getAccess(),
+  // Persistência de sessão — "Lembrar de mim"
+  setRememberMe: (val: boolean) => val
+    ? localStorage.setItem(REMEMBER_KEY, "1")
+    : localStorage.removeItem(REMEMBER_KEY),
+  isRemembered:  () => localStorage.getItem(REMEMBER_KEY) === "1",
+  hasSession:    () => !!(localStorage.getItem(KEYS.access) || localStorage.getItem(KEYS.refresh)),
 };
 
 // ─── HTTP CLIENT ──────────────────────────────────────────────────────────────
@@ -337,10 +346,43 @@ export const authApi = {
   changePassword: (p: ChangePasswordPayload) => request<{ message: string }>("PATCH", "/auth/change-password", p),
   forgotPassword: (email: string) => request<{ message: string }>("POST", "/auth/forgot-password", { email }, { auth: false }),
   resetPassword: (token: string, newPassword: string) => request<{ message: string }>("POST", "/auth/reset-password", { token, newPassword }, { auth: false }),
-  setup2FA: () => request<Setup2FAResult>("POST", "/auth/2fa/setup"),
-  enable2FA: (token: string) => request<{ message: string }>("POST", "/auth/2fa/enable", { token }),
-  disable2FA: (token: string) => request<{ message: string }>("POST", "/auth/2fa/disable", { token }),
+  setup2FA:          ()                       => request<Setup2FAResult>("POST", "/auth/2fa/setup"),
+  enable2FA:         (token: string)          => request<{ message: string }>("POST", "/auth/2fa/enable", { token }),
+  disable2FA:        (token: string)          => request<{ message: string }>("POST", "/auth/2fa/disable", { token }),
+  getSessions:       ()                       => request<ApiSession[]>("GET", "/auth/sessions"),
+  revokeSession:     (id: string)             => request<{ message: string }>("DELETE", `/auth/sessions/${id}`),
+  revokeAllSessions: ()                       => request<{ message: string }>("DELETE", "/auth/sessions/all"),
+  /** Tenta restaurar a sessão a partir do refresh token armazenado.
+   *  Retorna os dados do usuário se bem-sucedido, null caso contrário. */
+  tryRestoreSession: async (): Promise<User | null> => {
+    if (!TokenStore.hasSession()) return null;
+    try {
+      return await authApi.me();             // access token ainda válido
+    } catch {
+      try {
+        await doRefresh();                   // access expirou → renovar silenciosamente
+        return await authApi.me();
+      } catch {
+        TokenStore.clearTokens();
+        TokenStore.setRememberMe(false);
+        return null;
+      }
+    }
+  },
 };
+
+// ─── SESSÃO ───────────────────────────────────────────────────────────────────
+export interface ApiSession {
+  id:          string;
+  browser?:    string;
+  os?:         string;
+  ip?:         string;
+  location?:   string;
+  current:     boolean;
+  lastUsed:    string;
+  createdAt:   string;
+  userAgent?:  string;
+}
 
 // ─── FETCH HELPERS ────────────────────────────────────────────────────────────
 
@@ -681,6 +723,7 @@ export interface ApiUser {
   id: string; name: string; email: string; initials: string; dept: string;
   roleName: string; accountStatus: "active" | "suspended" | "deleted";
   avatarGradient: string; status?: "online" | "offline" | "away";
+  avatarUrl?: string | null;
   createdAt: string; lastLoginAt: string | null;
 }
 
@@ -757,7 +800,7 @@ export const usersApi = {
   updateRole: (userId: string, roleName: string) =>
     authedReq<void>("PATCH", `/users/${userId}/role`, { roleName }),
 
-  updateProfile: (userId: string, payload: { name?: string; dept?: string }) =>
+  updateProfile: (userId: string, payload: { name?: string; dept?: string; avatarUrl?: string | null }) =>
     authedReq<ApiUser>("PATCH", `/users/${userId}`, payload),
 
   suspend: (userId: string) =>
@@ -956,4 +999,138 @@ export const financeApi = {
 
   deleteTransaction: (id: string) =>
     authedReq<{ message: string }>("DELETE", `/finances/transactions/${id}`),
+};
+
+// ─── HR / Kudos ───────────────────────────────────────────────────────────────
+export interface ApiKudos {
+  id:        string;
+  createdAt: string;
+  message:   string;
+  giver:     { id: string; name: string };
+  receiver:  { id: string; name: string };
+}
+
+export interface PulseData {
+  survey: null | { id: string; score: number; createdAt: string };
+  kudos:  ApiKudos[];
+}
+
+export const hrApi = {
+  getPulse:     ()                                  => authedReq<PulseData>("GET",  "/hr/pulse"),
+  createKudos:  (toId: string, message: string)    => authedReq<ApiKudos>("POST", "/hr/kudos", { toId, message }),
+};
+
+// ─── PREFERENCES API ──────────────────────────────────────────────────────────
+export interface UserPreferences {
+  notifPush?:  boolean;
+  notifEmail?: boolean;
+  notifTasks?: boolean;
+  notifTeam?:  boolean;
+  compact?:      boolean;
+  dark?:         boolean;
+  lang?:         string;
+  dataShare?:    boolean;
+  analytics?:    boolean;
+  loginAlerts?:  boolean;
+  soundMaster?:  boolean;
+  sounds?: {
+    messages?:      boolean;
+    tasks?:         boolean;
+    notifications?: boolean;
+    mentions?:      boolean;
+    calendar?:      boolean;
+    alerts?:        boolean;
+  };
+  theme?:   "light" | "dark" | "system"
+          | "midnight" | "warm" | "sepia" | "high-contrast"
+          | "ocean" | "forest" | "rose" | "nord"
+          | "glass" | "aurora" | "carbon" | "mesh"
+          | "crimson" | "dracula" | "catppuccin" | "gruvbox" | "tokyo"
+          | "cyberpunk" | "void" | "neon" | "onyx" | "cobalt"
+          | "emerald" | "monokai" | "slate" | "sunset" | "copper"
+          | "sakura" | "lavender" | "mint" | "ivory" | "sand"
+          | "custom";
+  accent?:  string;
+  [key: string]: unknown;
+}
+
+export const preferencesApi = {
+  get: () =>
+    authedReq<{ preferences: UserPreferences }>("GET", "/users/me/preferences"),
+  update: (preferences: Partial<UserPreferences>) =>
+    authedReq<{ preferences: UserPreferences }>("PATCH", "/users/me/preferences", preferences),
+};
+
+// ─── FEEDBACK TYPES ───────────────────────────────────────────────────────────
+
+export type FeedbackType   = "bug_report" | "suggestion";
+export type FeedbackStatus = "open" | "in_progress" | "resolved" | "closed";
+export type FeedbackPriority = "low" | "medium" | "high" | "critical";
+
+export interface FeedbackAuthor {
+  id: string; name: string; initials: string; avatarGradient: string;
+}
+
+export interface Feedback {
+  id: string;
+  title: string;
+  description: string;
+  type: FeedbackType;
+  status: FeedbackStatus;
+  priority: FeedbackPriority;
+  author: FeedbackAuthor;
+  createdAt: string;
+  updatedAt: string;
+  resolvedAt?: string | null;
+}
+
+export interface FeedbackAccessUser {
+  id: string; name: string; email: string; initials: string;
+  roleName: string; avatarGradient: string; hasAccess?: boolean;
+}
+
+export interface FeedbackAccessEntry {
+  id: string;
+  userId: string;
+  grantedBy: string;
+  grantedAt: string;
+  user: FeedbackAccessUser;
+}
+
+export interface CreateFeedbackDto {
+  title: string;
+  description: string;
+  type: FeedbackType;
+  priority: FeedbackPriority;
+}
+
+// ─── FEEDBACK API ─────────────────────────────────────────────────────────────
+
+export const feedbackApi = {
+  checkAccess: () =>
+    authedReq<{ hasAccess: boolean; isOwner: boolean }>("GET", "/feedback/access/check"),
+
+  getAccessList: () =>
+    authedReq<FeedbackAccessEntry[]>("GET", "/feedback/access"),
+
+  getUsers: () =>
+    authedReq<FeedbackAccessUser[]>("GET", "/feedback/access/users"),
+
+  grantAccess: (userId: string) =>
+    authedReq<FeedbackAccessEntry>("POST", "/feedback/access", { userId }),
+
+  revokeAccess: (userId: string) =>
+    authedReq<{ message: string }>("DELETE", `/feedback/access/${userId}`),
+
+  list: () =>
+    authedReq<Feedback[]>("GET", "/feedback"),
+
+  create: (dto: CreateFeedbackDto) =>
+    authedReq<Feedback>("POST", "/feedback", dto),
+
+  updateStatus: (id: string, status: FeedbackStatus) =>
+    authedReq<Feedback>("PATCH", `/feedback/${id}/status`, { status }),
+
+  delete: (id: string) =>
+    authedReq<{ message: string }>("DELETE", `/feedback/${id}`),
 };
