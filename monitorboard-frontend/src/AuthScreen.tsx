@@ -10,7 +10,7 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  authApi, ApiError,
+  authApi, ApiError, TokenStore,
   fetchCurrentUser, fetchStats, fetchMessages, fetchTasks,
   fetchNotifications, fetchTeam, fetchActivity, fetchProjects,
   fetchOKRs, fetchAnnouncements,
@@ -189,10 +189,11 @@ export function AuthScreen({
   const [shake, setShake]         = useState(false);
 
   // ── Login ──────────────────────────────────────────────────────────────────
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPass, setLoginPass]   = useState("");
-  const [loginErr, setLoginErr]     = useState("");
-  const [tempToken, setTempToken]   = useState(""); // para 2FA
+  const [loginEmail, setLoginEmail]   = useState("");
+  const [loginPass, setLoginPass]     = useState("");
+  const [loginErr, setLoginErr]       = useState("");
+  const [rememberMe, setRememberMe]   = useState(false);
+  const [tempToken, setTempToken]     = useState(""); // para 2FA
 
   // ── Registro ───────────────────────────────────────────────────────────────
   const [regName, setRegName]         = useState("");
@@ -262,6 +263,7 @@ export function AuthScreen({
         setStep("2fa");
       } else {
         // Login completo — tokens já foram persistidos pelo authApi.login
+        TokenStore.setRememberMe(rememberMe);
         setStep("success");
       }
     } catch (err) {
@@ -281,6 +283,7 @@ export function AuthScreen({
     setLoading(true);
     try {
       await authApi.verify2FA({ token: code }, tempToken);
+      TokenStore.setRememberMe(rememberMe);
       setStep("success");
     } catch (err) {
       const msg = err instanceof ApiError ? err.userMessage : "Código inválido.";
@@ -423,7 +426,10 @@ export function AuthScreen({
 
           {/* Header */}
           <div className="auth-card-header">
-            <div className="auth-logo-mark"><Icon name="layout-grid" size={24} sw={1.5} /></div>
+            <div className="auth-logo-mark">
+              <img src="/logo-preto.png" className="auth-logo-mark-light" alt="MonitorBoard" />
+              <img src="/logo-branco.png" className="auth-logo-mark-dark" alt="MonitorBoard" />
+            </div>
             <div className="auth-brand-name">Inserth</div>
             <div className="auth-brand-tagline">Plataforma exclusiva para funcionários</div>
           </div>
@@ -473,6 +479,17 @@ export function AuthScreen({
                     <Icon name={showPass ? "eye-off" : "eye"} size={15} sw={1.5} />
                   </button>
                 </div>
+              </div>
+
+              <div className="auth-remember-row">
+                <input
+                  type="checkbox"
+                  id="rememberMe"
+                  className="auth-remember-check"
+                  checked={rememberMe}
+                  onChange={e => setRememberMe(e.target.checked)}
+                />
+                <label htmlFor="rememberMe" className="auth-remember-label">Lembrar por 30 dias</label>
               </div>
 
               {loginErr && (

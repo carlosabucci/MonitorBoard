@@ -1,31 +1,31 @@
 {
   "name": "monitorboard",
   "private": true,
-  "version": "0.1.0",
+  "version": "3.1.0",
   "type": "module",
   "scripts": {
+    "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "dev": "vite",
-    "tauri": "tauri",
-    "dev:multi": "concurrently \"npm run tauri dev\" \"npm run dev:instancia2\"",
-    "dev:instancia2": "cross-env PORT=1574 TAURI_DEV_URL=http://localhost:1574 TAURI_CONFIG_IDENTIFIER=com.monitor.dev2 tauri dev"
+    "tauri": "tauri"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-http": "^2.5.7",
-    "@tauri-apps/plugin-opener": "^2",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2",
+    "@tauri-apps/plugin-autostart": "^2",
+    "@tauri-apps/plugin-notification": "^2",
+    "@tauri-apps/plugin-store": "^2",
+    "@tauri-apps/plugin-updater": "^2",
+    "@tauri-apps/plugin-process": "^2"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^4.6.0",
-    "concurrently": "^9.2.1",
-    "cross-env": "^10.1.0",
     "typescript": "~5.8.3",
-    "vite": "^7.0.4"
+    "vite": "^7.0.4",
+    "@tauri-apps/cli": "^2"
   }
 }

@@ -6,10 +6,9 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   reportsApi, financeApi, fetchTaskStats, fetchTasksChart, fetchMessagesChart,
   fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
-  invitesApi, usersApi,
-  type FullReport, type TeamPerformanceMember, type FinancialTrendPoint,
-  type WeeklyActivityDay, type NpsBreakdown, type OperationsStatus,
-  type ExpenseBreakdownItem, type FinanceHealthStats, type FinanceTeamPayroll,
+  invitesApi,
+  type FullReport,
+  type FinanceHealthStats, type FinanceTeamPayroll,
 } from "./api";
 
 // ─── ERROR LOG TYPES ──────────────────────────────────────────────────────────
@@ -525,7 +524,7 @@ export function PageReports() {
           if (dur > 3000) {
             addLog({ ts: new Date(), endpoint: ep.key, label: `Resposta lenta: ${ep.label}`, message: `Endpoint demorou ${fmtDur(dur)} para responder. Considere otimização no backend.`, severity: "warn", duration: dur });
           }
-          if (!value && value !== 0) {
+          if (value == null) {
             addLog({ ts: new Date(), endpoint: ep.key, label: `Dados vazios: ${ep.label}`, message: `O endpoint retornou valor nulo ou indefinido. Exibindo dados parciais.`, severity: "warn", duration: dur });
           }
           return { status: "fulfilled", value, dur };
@@ -544,17 +543,17 @@ export function PageReports() {
 
     const [r, h, pr, ts, tc, mc, tm, act, proj, ok, ann, inv] = results;
 
-    if (r.status === "fulfilled" && r.value) setReport(r.value);
-    if (h.status === "fulfilled" && h.value) setHealth(h.value);
-    if (pr.status === "fulfilled" && pr.value) setPayroll(pr.value);
-    if (ts.status === "fulfilled" && ts.value) setTaskStats(ts.value);
-    if (tc.status === "fulfilled" && tc.value) setTaskChart(tc.value);
-    if (mc.status === "fulfilled" && mc.value) setMsgChart(mc.value);
-    if (tm.status === "fulfilled" && tm.value) setTeam(tm.value);
-    if (act.status === "fulfilled" && act.value) setActivity(act.value);
-    if (proj.status === "fulfilled" && proj.value) setProjects(proj.value);
-    if (ok.status === "fulfilled" && ok.value) setOkrs(ok.value);
-    if (ann.status === "fulfilled" && ann.value) setAnnouncements(ann.value);
+    if (r.status === "fulfilled" && r.value) setReport(r.value as any);
+    if (h.status === "fulfilled" && h.value) setHealth(h.value as any);
+    if (pr.status === "fulfilled" && pr.value) setPayroll(pr.value as any);
+    if (ts.status === "fulfilled" && ts.value) setTaskStats(ts.value as any);
+    if (tc.status === "fulfilled" && tc.value) setTaskChart(tc.value as any);
+    if (mc.status === "fulfilled" && mc.value) setMsgChart(mc.value as any);
+    if (tm.status === "fulfilled" && tm.value) setTeam(tm.value as any);
+    if (act.status === "fulfilled" && act.value) setActivity(act.value as any);
+    if (proj.status === "fulfilled" && proj.value) setProjects(proj.value as any);
+    if (ok.status === "fulfilled" && ok.value) setOkrs(ok.value as any);
+    if (ann.status === "fulfilled" && ann.value) setAnnouncements(ann.value as any);
     if (inv.status === "fulfilled") setInviteStats(inv.value);
 
     const failCount = results.filter(r => r.status === "rejected").length;
@@ -751,12 +750,11 @@ export function PageReports() {
                         { ep: "okrs",          label: "OKRs",                   data: okrs.length > 0 ? okrs : null },
                         { ep: "announcements", label: "Anúncios",               data: announcements.length > 0 ? announcements : null },
                         { ep: "invites",       label: "Convites",               data: inviteStats },
-                      ].map((row, i) => {
+                      ].map((row) => {
                         const epErrors = errorLog.filter(e => e.endpoint === row.ep && e.severity === "error");
-                        const epWarns = errorLog.filter(e => e.endpoint === row.ep && e.severity === "warn");
+                        const epWarns  = errorLog.filter(e => e.endpoint === row.ep && e.severity === "warn");
                         const lastLog = errorLog.find(e => e.endpoint === row.ep);
                         const hasErr = epErrors.length > 0;
-                        const hasWarn = epWarns.length > 0;
                         const ok = !hasErr && row.data !== null && row.data !== undefined;
                         const sc = ok ? "#10b981" : hasErr ? "#ef4444" : "#f59e0b";
                         return (
@@ -1053,7 +1051,7 @@ export function PageReports() {
                   </div>
 
                   {/* Payroll employee detail table */}
-                  {payroll?.employees && payroll.employees.length > 0 && (
+                  {payroll?.members && payroll.members.length > 0 && (
                     <>
                       <div style={{ height:1, background:"var(--divider)", margin:"0 18px" }}/>
                       <div style={{ overflowX:"auto", maxHeight:280, overflowY:"auto" }}>
@@ -1066,7 +1064,7 @@ export function PageReports() {
                             </tr>
                           </thead>
                           <tbody>
-                            {payroll.employees.map((emp:any, i:number) => (
+                            {payroll.members.map((emp:any, i:number) => (
                               <tr key={emp.id??i} className="rp-row" style={{ borderBottom:"1px solid var(--divider)", transition:"background .1s" }}>
                                 <td style={{ padding:"9px 16px" }}>
                                   <div style={{ display:"flex", alignItems:"center", gap:9 }}>

@@ -782,35 +782,42 @@ export function PageCalendar({
         {/* ── MAIN CALENDAR PANEL ─────────────────────────────────────── */}
         <div className="panel" style={{ overflow: "hidden", display: "flex", flexDirection: "column", minHeight: 520 }}>
           {/* Toolbar */}
-          <div style={{
-            display: "flex", alignItems: "center", justifyContent: "space-between",
-            padding: "14px 20px 12px", borderBottom: "1px solid var(--divider)", flexShrink: 0, gap: 12,
-          }}>
-            {/* Nav arrows + title */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <button className="tb-btn" onClick={view === "month" ? prevMonth : prevWeek}>
-                <Icon name="chevron_left" size={14} />
-              </button>
-              <button className="tb-btn" onClick={view === "month" ? nextMonth : nextWeek}>
-                <Icon name="chevron_right" size={14} />
-              </button>
-              <span style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", letterSpacing: "-0.03em", minWidth: 180 }}>
+          <div className="cal-toolbar">
+            {/* Left: nav group + period label */}
+            <div className="cal-toolbar-left">
+              <div className="cal-nav-group">
+                <button className="cal-nav-btn cal-nav-arrow"
+                  onClick={view === "month" ? prevMonth : view === "week" ? prevWeek : prevWeek}
+                  title="Anterior">
+                  <Icon name="chevron_left" size={15} />
+                </button>
+                <button className="cal-nav-btn cal-nav-today" onClick={goToday} title="Ir para hoje">
+                  Hoje
+                </button>
+                <button className="cal-nav-btn cal-nav-arrow"
+                  onClick={view === "month" ? nextMonth : view === "week" ? nextWeek : nextWeek}
+                  title="Próximo">
+                  <Icon name="chevron_right" size={15} />
+                </button>
+              </div>
+              <h2 className="cal-period-label">
                 {view === "month"
                   ? `${MONTHS_PT[month]} ${year}`
                   : view === "week"
-                  ? `${DAYS_FULL[weekDays[0].getDay()].slice(0,3)} ${weekDays[0].getDate()} — ${DAYS_FULL[weekDays[6].getDay()].slice(0,3)} ${weekDays[6].getDate()}, ${weekDays[0].getFullYear()}`
-                  : "Agenda"}
-              </span>
-              <button className="btn btn-secondary btn-sm" onClick={goToday}
-                style={{ fontSize: 12 }}>
-                Hoje
-              </button>
+                  ? (() => {
+                      const s = weekDays[0], e = weekDays[6];
+                      return s.getMonth() === e.getMonth()
+                        ? `${s.getDate()}–${e.getDate()} ${MONTHS_PT[s.getMonth()]} ${s.getFullYear()}`
+                        : `${s.getDate()} ${MONTHS_PT[s.getMonth()]} – ${e.getDate()} ${MONTHS_PT[e.getMonth()]} ${e.getFullYear()}`;
+                    })()
+                  : `Agenda · ${MONTHS_PT[month]} ${year}`}
+              </h2>
             </div>
 
-            {/* View toggle */}
-            <div className="view-toggle">
+            {/* Right: segmented view switcher */}
+            <div className="cal-view-seg">
               {(["month","week","agenda"] as CalendarView[]).map(v => (
-                <button key={v} className={`vt-btn${view === v ? " active" : ""}`} onClick={() => setView(v)}>
+                <button key={v} className={`cal-seg-btn${view === v ? " active" : ""}`} onClick={() => setView(v)}>
                   {v === "month" ? "Mês" : v === "week" ? "Semana" : "Agenda"}
                 </button>
               ))}

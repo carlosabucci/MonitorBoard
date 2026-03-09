@@ -43,7 +43,7 @@ import {
 } from "./api";
 
 // ─── Configuração ─────────────────────────────────────────────────────────────
-const POLL_MS = 60_000; // polling de fundo: 60s
+const POLL_MS = 8_000; // polling de fundo: 8s (sincronização rápida)
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 type RoleName =
@@ -59,7 +59,7 @@ type Role = "admin" | "employee";
 type Page =
   | "overview" | "inbox" | "todo" | "notifications" | "calendar"
   | "team" | "projects" | "okr" | "reports" | "announcements"
-  | "settings" | "finances" | "hiring" | "pulse" | "management";
+  | "settings" | "finances" | "hiring" | "pulse" | "management" | "feedback";
 
 type DataGroup = "user" | "stats" | "messages" | "notifications" | "team" | "tasks" | "activity" | "taskChart" | "messageChart";
 
@@ -80,6 +80,7 @@ const PAGE_NEEDS: Record<Page, DataGroup[]> = {
   hiring:        ["team"],
   pulse:         ["team", "stats"],
   management:    ["team"],
+  feedback:      [],
 };
 
 export interface UseAutoSyncOptions {

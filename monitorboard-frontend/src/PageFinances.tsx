@@ -135,8 +135,8 @@ function calcPricing(input: PricingIn) {
 }
 
 // ─── UTILS ────────────────────────────────────────────────────────────────────
-const fmtBRL   = (n: number) => "R$ " + Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 0 });
-const fmtShort = (n: number) => { const s = n < 0 ? "-" : "", a = Math.abs(n); return a >= 1_000_000 ? `${s}R$ ${(a/1e6).toFixed(1)}M` : a >= 1_000 ? `${s}R$ ${(a/1000).toFixed(0)}k` : `${s}R$ ${a}`; };
+const fmtBRL   = (n: number) => "R$ " + Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtShort = (n: number) => { const s = n < 0 ? "-" : "", a = Math.abs(n); return a >= 1_000_000 ? `${s}R$ ${(a/1e6).toFixed(1)}M` : a >= 1_000 ? `${s}R$ ${(a/1000).toFixed(0)}k` : `${s}R$ ${a.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const SC: Record<string, string> = { underpaid: "var(--red)", fair: "var(--green)", overpaid: "var(--orange)" };
 const SL: Record<string, string> = { underpaid: "Subpago",   fair: "Justo",        overpaid: "Sobrepago" };
@@ -220,9 +220,9 @@ function FIcon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?
   );
 }
 
-function Card({ children, style = {}, onClick }: { children: React.ReactNode; style?: React.CSSProperties; onClick?: () => void }) {
+function Card({ children, style = {}, onClick, className }: { children: React.ReactNode; style?: React.CSSProperties; onClick?: () => void; className?: string }) {
   return (
-    <div onClick={onClick} style={{
+    <div onClick={onClick} className={className} style={{
       background: "var(--glass-bg)", backdropFilter: "var(--glass-blur)",
       WebkitBackdropFilter: "var(--glass-blur)", border: "1px solid var(--glass-border)",
       boxShadow: "var(--glass-shadow-card)", borderRadius: 18, ...style,
@@ -733,7 +733,6 @@ function EmpModal({ emp, all, onClose, onSalaryOverride, salaryOverrides }: {
 }
 
 // ─── MODULE 1: TREND & BREAKDOWN + TRANSACTIONS ───────────────────────────────
-const EXPENSE_COLORS = ["var(--red)", "var(--orange)", "var(--purple)", "var(--teal)", "var(--blue)", "#f59e0b", "#ec4899", "#06b6d4"];
 const DONUT_COLORS = [
   "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6",
   "#06b6d4", "#f43f5e", "#84cc16", "#e879f9", "#fb923c"

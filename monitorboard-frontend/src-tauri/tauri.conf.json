@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "monitorboard",
-  "version": "0.1.0",
-  "identifier": "xiiter",
+  "productName": "MonitorBoard",
+  "version": "1.0.1",
+  "identifier": "com.inserth.monitorboard",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1573",
@@ -12,11 +12,16 @@
   "app": {
     "windows": [
       {
-        "title": "monitorboard",
-        "width": 900,
-        "height": 700,
-        "visible": true,
-        "devtools": true
+        "title": "MonitorBoard - Inserth",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 800,
+        "minHeight": 600,
+        "visible": false,
+        "decorations": true,
+        "resizable": true,
+        "center": true,
+        "transparent": true
       }
     ],
     "security": {
@@ -25,13 +30,34 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis", "msi"],
     "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
+      "icons/16preto.png",
+      "icons/32preto.png",
+      "icons/64preto.png",
+      "icons/128preto.png",
+      "icons/256preto.png",
+      "icons/512preto.png",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "both"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ4RTAzNkJERUUwRDI5NjcKUldSbktRM3V2VGJnU0lJYjByNk9xclRSV1luU3E3dVZuam9HblFLVE9GUFZzcldTTnFXN2ZEckMK",
+      "endpoints": [
+        "https://monitorboard-api.onrender.com/api/v1/updates/latest"
+      ],
+      "headers": {
+        "X-Update-Token": "16382bec3edd52491919e49d38f75bca5876958c6b290bfda571d31069a06118"
+      },
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }
