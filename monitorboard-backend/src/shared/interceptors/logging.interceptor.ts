@@ -2,13 +2,33 @@ import { Injectable, NestInterceptor, ExecutionContext, CallHandler, Logger } fr
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 
+/** Extrai o IP real do cliente com a seguinte prioridade:
+ *  1. X-Forwarded-For (primeiro IP da lista, inserido pelo proxy/load-balancer)
+ *  2. X-Real-IP (cabeçalho alternativo de alguns proxies como nginx)
+ *  3. req.ip — Express resolve com base em trust proxy; retorna o IP do socket direto se não configurado
+ *  4. socket.remoteAddress — fallback de último recurso
+ */
+function extractIp(req: any): string {
+  const xff = req.headers['x-forwarded-for'];
+  if (xff) {
+    const first = (Array.isArray(xff) ? xff[0] : xff).split(',')[0].trim();
+    if (first) return first;
+  }
+
+  const xri = req.headers['x-real-ip'];
+  if (xri) return (Array.isArray(xri) ? xri[0] : xri).trim();
+
+  return req.ip || req.socket?.remoteAddress || '0.0.0.0';
+}
+
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
   private readonly logger = new Logger('HTTP');
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const req = context.switchToHttp().getRequest();
-    const { method, url, ip } = req;
+    const { method, url } = req;
+    const ip    = extractIp(req);
     const start = Date.now();
 
     // Ignora logs de ficheiros estáticos do Swagger para limpar o terminal
@@ -17,17 +37,15 @@ export class LoggingInterceptor implements NestInterceptor {
     return next.handle().pipe(
       tap({
         next: () => {
-          const res = context.switchToHttp().getResponse();
-          const ms = Date.now() - start;
+          const res    = context.switchToHttp().getResponse();
+          const ms     = Date.now() - start;
           const userId = req.user?.id ? ` [uid:${req.user.id.slice(0, 8)}]` : '';
-          // Log de sucesso
           this.logger.log(`[${method}] ${url} ${res.statusCode} - ${ms}ms${userId} - IP: ${ip}`);
         },
         error: (err) => {
-          const ms = Date.now() - start;
+          const ms         = Date.now() - start;
           const statusCode = err.status || 500;
-          // Log de erro (aparece a vermelho no terminal)
-          this.logger.error(`[${method}] ${url} ${statusCode} - ${ms}ms - Error: ${err.message}`);
+          this.logger.error(`[${method}] ${url} ${statusCode} - ${ms}ms - IP: ${ip} - Error: ${err.message}`);
         },
       }),
     );

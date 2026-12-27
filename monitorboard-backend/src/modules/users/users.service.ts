@@ -8,9 +8,11 @@ import { z } from 'zod';
 import { EventsBusService } from '../events/events.service';
 
 export const UpdateUserSchema = z.object({
-  name: z.string().min(2).max(100).optional(),
-  dept: z.string().max(100).optional(),
+  name:           z.string().min(2).max(100).optional(),
+  dept:           z.string().max(100).optional(),
   avatarGradient: z.string().optional(),
+  // base64 data URL ou URL externa — limitado a ~1 MB (base64 de ~750 KB de imagem)
+  avatarUrl:      z.string().max(1_100_000).nullable().optional(),
 });
 
 export const UpdateRoleSchema = z.object({
@@ -31,7 +33,7 @@ export class UsersService {
 
   private selectPublic = {
     id: true, name: true, email: true, initials: true, dept: true,
-    roleName: true, status: true, avatarGradient: true,
+    roleName: true, status: true, avatarGradient: true, avatarUrl: true,
     accountStatus: true, createdAt: true, lastLoginAt: true,
   };
 
@@ -77,11 +79,12 @@ export class UsersService {
       data: { userId: actorId, action: 'user_update', resource: 'users', resourceId: id, ipAddress: ip, newValue: data },
     });
     this.events.emit('user.updated', {
-      userId:        updated.id,
-      name:          updated.name,
-      initials:      (updated as any).initials ?? '',
-      dept:          updated.dept,
-      avatarGradient:updated.avatarGradient,
+      userId:         updated.id,
+      name:           updated.name,
+      initials:       (updated as any).initials ?? '',
+      dept:           updated.dept,
+      avatarGradient: updated.avatarGradient,
+      avatarUrl:      updated.avatarUrl ?? null,
     });
     return updated;
   }
