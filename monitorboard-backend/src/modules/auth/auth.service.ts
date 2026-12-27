@@ -415,6 +415,7 @@ export class AuthService {
         dept:           user.dept,
         roleName:       user.roleName,
         avatarGradient: user.avatarGradient,
+        avatarUrl:      user.avatarUrl ?? null,
       },
     };
   }
@@ -641,7 +642,7 @@ export class AuthService {
       where: { id: userId },
       select: {
         id: true, email: true, name: true, initials: true,
-        dept: true, roleName: true, status: true, avatarGradient: true,
+        dept: true, roleName: true, status: true, avatarGradient: true, avatarUrl: true,
         twoFactorEnabled: true, emailVerified: true,
         lastLoginAt: true, createdAt: true,
       },

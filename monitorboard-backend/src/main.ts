@@ -46,6 +46,10 @@ async function bootstrap() {
     bufferLogs: false,
   });
 
+  // Confia no cabeçalho X-Forwarded-For de um único nível de proxy (dev ou load-balancer).
+  // Sem isso, req.ip retorna sempre 127.0.0.1 quando a API roda atrás de qualquer proxy.
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
   const config = app.get(ConfigService);
   const port   = config.get<number>('PORT', 3000);
   const isProd = config.get<string>('NODE_ENV') === 'production';

@@ -146,6 +146,7 @@ model User {
   initials       String
   dept           String        @default("")
   avatarGradient String        @default("linear-gradient(135deg,#0071e3,#5856d6)")
+  avatarUrl      String?       @db.Text
   roleName       RoleName      @default(pending)
   status         UserStatus    @default(offline)
   accountStatus  AccountStatus @default(active)

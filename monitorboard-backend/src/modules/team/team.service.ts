@@ -12,7 +12,7 @@ export class TeamService {
       where: { accountStatus: 'active', deletedAt: null },
       select: {
         id: true, name: true, initials: true, dept: true,
-        avatarGradient: true, status: true, roleName: true,
+        avatarGradient: true, avatarUrl: true, status: true, roleName: true,
         lastLoginAt: true,
       },
       orderBy: { name: 'asc' },
