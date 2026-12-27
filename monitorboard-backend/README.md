@@ -1,222 +1,193 @@
-# Inserth API
+<div align="center">
 
-Backend da plataforma Inserth — NestJS + PostgreSQL + Prisma + JWT + RBAC
+# inserth-api
+
+**A API que sustenta o [MonitorBoard](https://github.com/carlosabucci/MonitorBoard).**
+
+Monólito modular em NestJS: 21 módulos, um contrato HTTP versionado em `/api/v1`, autenticação com JWT + 2FA,
+RBAC por cargo e documentação Swagger gerada a partir do código.
+
+<img alt="NestJS" src="https://img.shields.io/badge/NestJS_10-E0234E?logo=nestjs&logoColor=white">
+<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript_5-3178C6?logo=typescript&logoColor=white">
+<img alt="Prisma" src="https://img.shields.io/badge/Prisma_5-2D3748?logo=prisma&logoColor=white">
+<img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL_16-4169E1?logo=postgresql&logoColor=white">
+<img alt="Redis" src="https://img.shields.io/badge/Redis_7-DC382D?logo=redis&logoColor=white">
+<img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
+<img alt="Swagger" src="https://img.shields.io/badge/OpenAPI_3-85EA2D?logo=swagger&logoColor=black">
+
+</div>
 
 ---
 
-## 🚀 Stack
+## Sobre
 
-| Camada     | Tecnologia              |
-|------------|------------------------|
-| Framework  | NestJS v10             |
-| Linguagem  | TypeScript 5           |
-| ORM        | Prisma 5               |
-| Banco      | PostgreSQL 16          |
-| Cache      | Redis 7                |
-| Auth       | JWT (Access + Refresh) |
-| 2FA        | TOTP (speakeasy)       |
-| Validação  | Zod + class-validator  |
-| Docs       | Swagger / OpenAPI      |
+A API é o cérebro do MonitorBoard: guarda o estado de tudo (tarefas, projetos, calendário, financeiro, RH, metas,
+mensagens), valida cada entrada e decide quem pode ver o quê. O cliente desktop não tem regra de negócio — ele pede,
+a API responde.
 
----
+Duas escolhas estruturais:
 
-## ⚡ Setup rápido
+- **Monólito modular, não microsserviços.** Cada domínio é um módulo NestJS com controller, service, DTOs e seu
+  próprio acesso a dados. Um deploy só, domínios separados, e a possibilidade de extrair um módulo depois sem
+  reescrever o resto.
+- **Um contrato versionado.** Tudo vive sob `/api/v1`, documentado no Swagger, com envelope de resposta único
+  (`{ data, message }`) e um filtro global que traduz exceções em erros previsíveis.
 
-### Pré-requisitos
-- Node.js 20+
-- Docker e Docker Compose
+## Arquitetura
 
-### 1. Clone e instale dependências
+```mermaid
+flowchart TB
+  Client["MonitorBoard (Tauri)"] -->|HTTPS · /api/v1| Pipe
+
+  subgraph API["inserth-api · NestJS"]
+    direction TB
+    Pipe["ValidationPipe · DTOs (class-validator)"]
+    Pipe --> Guard["Guards<br/>JWT · 2FA · RBAC · Throttler"]
+    Guard --> Modules
+
+    subgraph Modules["21 módulos de domínio"]
+      direction LR
+      M1["auth · users · invites"]
+      M2["tasks · projects · okr · calendar"]
+      M3["team · hr · hiring · feedback"]
+      M4["finance · reports · stats"]
+      M5["messages · notifications · announcements"]
+      M6["activity · audit · updates"]
+    end
+
+    Modules --> Interceptor["Interceptors<br/>resposta · logging · auditoria"]
+  end
+
+  Interceptor --> Prisma[("PostgreSQL · Prisma")]
+  Interceptor --> Redis[("Redis · cache")]
+  Modules --> Mail["E-mail<br/>SMTP + Resend"]
+```
+
+### Ciclo de uma requisição
+
+```mermaid
+sequenceDiagram
+  participant C as Cliente
+  participant V as ValidationPipe
+  participant G as Guards
+  participant S as Service
+  participant P as Prisma
+  C->>V: requisição + DTO
+  V->>G: payload validado
+  G->>S: usuário autorizado (role + escopo)
+  S->>P: leitura/escrita
+  P-->>S: entidades
+  S-->>C: { data } com envelope padrão
+  Note over G,C: 401 sem token · 403 sem permissão · 429 acima do limite
+```
+
+## Domínios
+
+| Módulo | Rotas | O que faz |
+| --- | --- | --- |
+| `auth` | `/auth/*` | login, refresh, 2FA (setup, verify, enable, disable), troca e reset de senha, sessões, cadastro com convite |
+| `users` | `/users/*` | perfil, preferências, listagem administrativa, exclusão de conta |
+| `invites` | `/invites/*` | convites de acesso com expiração, revogação e estatísticas |
+| `roles` | `/roles/*` | cargos e o que cada um pode fazer |
+| `tasks` | `/tasks/*` | CRUD, filtros, estatísticas e série por dia |
+| `projects` | `/projects/*` | projetos, membros, progresso e prazo |
+| `okr` | `/okr/*` | objetivos e metas por trimestre |
+| `calendar` | `/calendar/events` | eventos e reuniões com participantes e notificação |
+| `team` | `/team/*` | diretório, presença e status |
+| `hr` | `/hr/*` | pulse surveys, kudos, notas de RH e vagas com etapas de recrutamento |
+| `finance` | `/finances/*` | transações, visão geral, folha e saúde financeira |
+| `reports` | `/reports/*` | KPIs, tendência, despesas, atividade, NPS e operação |
+| `stats` | `/stats` | números do painel inicial |
+| `events` | `/events` | feed de eventos do sistema |
+| `messages` | `/messages/*` | caixa de entrada interna, envio, broadcast, pastas e busca |
+| `notifications` | `/notifications/*` | notificações por evento, leitura individual e em lote |
+| `announcements` | `/announcements/*` | comunicados fixados para toda a empresa |
+| `activity` | `/activity` | feed de atividade do time |
+| `audit` | `/audit` | log de auditoria das ações sensíveis |
+| `feedback` | `/feedback/*` | bugs e sugestões, com controle de acesso por usuário |
+| `updates` | `/updates/*` | manifesto e pacotes do updater do app desktop |
+
+## Segurança
+
+- **JWT** de acesso curto (15 min por padrão) + refresh token de 7 dias, com rotação e revogação por sessão
+- **2FA por TOTP**: segredo, QR code e verificação em duas etapas no login
+- **RBAC** por cargo, com guard global e escopo por recurso (o usuário só alcança o que é dele)
+- **Rate limiting** por rota e por IP, com limite mais duro nas rotas de autenticação
+- **Proteção contra força bruta**: contador de falhas e bloqueio progressivo por conta
+- **Helmet** com CSP em produção, HSTS, `noSniff`, `frameguard` e política de referência
+- **CORS por allowlist**, incluindo as origens nativas do Tauri
+- **Validação de tudo que entra** com `class-validator` + schema de ambiente em Zod (a API não sobe com env inválida)
+- **Log de auditoria** e interceptor de logging com request id
+
+## Estrutura
+
+```
+inserth-api/
+├── prisma/
+│   └── schema.prisma        # ~20 modelos e enums do domínio
+├── src/
+│   ├── main.ts              # bootstrap, Helmet, CORS, versionamento, Swagger
+│   ├── app.module.ts        # composição dos módulos
+│   ├── config/              # validação de ambiente (Zod)
+│   ├── modules/             # 21 domínios, cada um com controller/service/dto
+│   └── shared/              # guards, interceptors, filters, pipes, mail, utils
+├── tests/                   # e2e (auth, RBAC)
+├── Dockerfile               # build multi-stage
+└── docker-compose.yml       # api + postgres + redis
+```
+
+## Rodando localmente
 
 ```bash
+# 1. dependências
 npm install
-```
 
-### 2. Configurar variáveis de ambiente
+# 2. ambiente
+cp .env.example .env        # preencha JWT_SECRET, JWT_REFRESH_SECRET e UPDATER_SECRET
 
-```bash
-cp .env.example .env
-# edite .env com suas configurações
-```
+# 3. banco e cache
+docker compose up -d postgres redis
 
-**Variáveis obrigatórias:**
-```
-JWT_SECRET=<string aleatória com 64+ chars>
-JWT_REFRESH_SECRET=<outra string aleatória com 64+ chars>
-DATABASE_URL=postgresql://inserth:password@localhost:5432/inserth_db
-```
-
-Gerar secrets seguros:
-```bash
-node -e "console.log(require('crypto').randomBytes(64).toString('base64'))"
-```
-
-### 3. Subir banco e Redis
-
-```bash
-docker-compose up postgres redis -d
-```
-
-### 4. Gerar cliente Prisma + migrations + seed
-
-```bash
+# 4. schema e cliente
 npm run prisma:generate
 npm run prisma:migrate
-npm run prisma:seed
-```
 
-### 5. Iniciar em desenvolvimento
-
-```bash
+# 5. API em modo watch (http://localhost:3000/api/v1)
 npm run start:dev
 ```
 
-### 6. Acessar
+Swagger em **http://localhost:3000/api/docs**.
 
-- **API:** http://localhost:3000/api/v1
-- **Swagger:** http://localhost:3000/api/docs
-- **Health:** http://localhost:3000/api
+### Scripts
 
----
+| Comando | O que faz |
+| --- | --- |
+| `npm run start:dev` | sobe a API em watch |
+| `npm run build` | compila para `dist/` |
+| `npm run start:prod` | roda o build |
+| `npm run lint` | ESLint com fix |
+| `npm test` | testes unitários |
+| `npm run test:e2e` | testes de integração |
+| `npm run prisma:migrate` | aplica migrations em dev |
+| `npm run prisma:migrate:prod` | aplica migrations em produção |
+| `npm run prisma:studio` | abre o Prisma Studio |
+| `npm run prisma:seed` | popula dados de exemplo |
 
-## 📡 Endpoints
-
-### Auth `POST /api/v1/auth/...`
-| Método | Rota                | Descrição                    | Auth |
-|--------|---------------------|------------------------------|------|
-| POST   | /register           | Criar conta                  | ❌   |
-| POST   | /login              | Login                        | ❌   |
-| POST   | /refresh            | Renovar access token         | ❌   |
-| POST   | /logout             | Encerrar sessão              | ✅   |
-| GET    | /me                 | Dados do usuário atual       | ✅   |
-| PATCH  | /change-password    | Alterar senha                | ✅   |
-| POST   | /forgot-password    | Solicitar reset de senha     | ❌   |
-| POST   | /reset-password     | Redefinir senha com token    | ❌   |
-| POST   | /2fa/setup          | Configurar 2FA               | ✅   |
-| POST   | /2fa/enable         | Ativar 2FA                   | ✅   |
-| POST   | /2fa/disable        | Desativar 2FA                | ✅   |
-
-### Users `GET /api/v1/users/...`
-| Método | Rota             | Permissão       |
-|--------|------------------|-----------------|
-| GET    | /               | any             |
-| GET    | /pending        | manage:roles    |
-| GET    | /:id            | any             |
-| PATCH  | /:id            | any (próprio)   |
-| PATCH  | /:id/role       | manage:roles    |
-| PATCH  | /:id/suspend    | manage:users    |
-| DELETE | /:id            | delete:any      |
-
-### Módulos disponíveis
-- `/team` — Equipe + status
-- `/tasks` — Tarefas (CRUD + filtros)
-- `/projects` — Projetos
-- `/messages` — Inbox
-- `/notifications` — Notificações
-- `/okr` — OKRs & Metas
-- `/reports` — Relatórios
-- `/announcements` — Comunicados
-- `/activity` — Feed de atividades
-- `/stats` — Dashboard stats
-- `/roles` — Cargos e permissões
-
-### Módulos restritos
-| Rota        | Permissão necessária    |
-|-------------|------------------------|
-| /finance    | view:finance_reports   |
-| /hr/*       | view:hr_notes          |
-| /audit      | view:audit_logs        |
-
----
-
-## 🔒 RBAC — Cargos e Permissões
-
-| Cargo           | Permissões principais                              |
-|-----------------|---------------------------------------------------|
-| owner           | Tudo (*wildcard*)                                 |
-| admin           | Todas exceto wildcard                             |
-| manager         | Projetos, time, comunicados                       |
-| tech_lead       | Deploy, PR, projetos                              |
-| hr              | Notas RH, usuários, org chart                     |
-| finance         | Folha, relatórios financeiros                     |
-| legal           | Notas RH, auditoria                               |
-| senior_dev      | Aprovar PR + deploy                               |
-| devops          | Deploy + integrações                              |
-| pending         | Nenhuma — aguarda atribuição                      |
-
----
-
-## 🛡️ Segurança implementada
-
-- ✅ Helmet (headers HTTP seguros)
-- ✅ Rate limiting por IP (global + auth stricter)
-- ✅ JWT Access (15min) + Refresh (7 dias)
-- ✅ Refresh tokens hasheados no banco
-- ✅ bcrypt com salt rounds configurável (default: 12)
-- ✅ Validação de força de senha
-- ✅ 2FA via TOTP (Google Authenticator)
-- ✅ RBAC com guards e decorators
-- ✅ Soft delete (usuários nunca apagados fisicamente)
-- ✅ Audit log de todas as ações sensíveis
-- ✅ Zod schemas para validação de input
-- ✅ CORS configurado por allowlist
-- ✅ Variáveis de ambiente validadas no boot
-- ✅ Stack trace nunca exposto em produção
-- ✅ Usuários pending bloqueados pelo guard
-
----
-
-## 🧪 Testes
+### Docker
 
 ```bash
-# Unit tests
-npm test
-
-# Coverage
-npm run test:cov
-
-# RBAC unit test
-npx jest tests/rbac.spec.ts
+docker compose up --build      # api + postgres + redis
 ```
 
----
+O `Dockerfile` é multi-stage (build com `npm ci`, runtime enxuto, usuário sem privilégio) e roda como
+`node dist/main`.
 
-## 📦 Docker completo
+## Reset de senha (administrativo)
 
 ```bash
-# Sobe tudo (API + Postgres + Redis)
-docker-compose up --build
-
-# Só o banco e redis
-docker-compose up postgres redis -d
+node node-reset.password.js pessoa@empresa.com "nova-senha"
 ```
 
----
+## Autor
 
-## 🔗 Conectar ao frontend
-
-No `api.ts` do frontend, substitua as funções mock por chamadas reais:
-
-```typescript
-const API = 'http://localhost:3000/api/v1';
-const token = localStorage.getItem('access_token');
-
-export async function fetchStats(): Promise<Stats> {
-  const res = await fetch(`${API}/stats`, {
-    headers: { Authorization: `Bearer ${token}` }
-  });
-  const { data } = await res.json();
-  return data;
-}
-```
-
----
-
-## 📝 Credenciais de seed
-
-| Email                  | Senha          | Cargo          |
-|------------------------|----------------|----------------|
-| rafael@inserth.com     | troque-esta-senha   | Admin          |
-| ana@inserth.com        | troque-esta-senha   | Senior Designer|
-| pedro@inserth.com      | troque-esta-senha   | Senior Dev     |
-| mariana@inserth.com    | troque-esta-senha   | Senior PM      |
+**Carlos Abucci** · [GitHub](https://github.com/carlosabucci) · [Portfólio](https://carlos-abucci.vercel.app)
