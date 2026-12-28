@@ -58,6 +58,7 @@ import { Tarefas } from "./Tarefas";
 import { Projetos } from "./Projetos";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
+import { Calendario } from "./Calendario";
 
 /**
  * Interruptor da troca de telas.
@@ -5052,7 +5053,8 @@ export default function App() {
               )}
             </div>
             <div className={`page${page === "notifications" ? " active" : ""}`}><PageNotification notifications={notifications} readIds={readNotifIds} onRead={handleNotifRead} /></div>
-            <div className={`page${page === "calendar"      ? " active" : ""}`}><PageCalendar
+            <div className={`page${page === "calendar"      ? " active" : ""}`}>
+              {TELAS_NOVAS ? <Calendario /> : <PageCalendar
               tasks={tasks}
               projects={projects}
               calendarEvents={calendarEvents}
@@ -5077,7 +5079,8 @@ export default function App() {
                   return true;
                 } catch { return false; }
               }}
-            /></div>
+            />}
+            </div>
             <div className={`page${page === "team"          ? " active" : ""}`}><PageTeam team={team} currentUserId={user.id} currentUserRoleName={safeRoleName} /></div>
             <div className={`page${page === "projects"      ? " active" : ""}`}>
               {TELAS_NOVAS ? <Projetos /> : <PageProjects canManage={hasPermission(safeRoleName, "create:okr")} />}
