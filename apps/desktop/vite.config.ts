@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -6,6 +7,14 @@ export default defineConfig(async () => {
 
   return {
     plugins: [react()],
+
+    resolve: {
+      alias: {
+        // O ui-kit é consumido direto da fonte: sem build intermediário, sem
+        // pacote publicado. Quem edita o kit vê a mudança no app na hora.
+        "@monitorboard/ui-kit": path.resolve(__dirname, "../../packages/ui-kit/src/index.ts"),
+      },
+    },
 
     define: {
       // Em dev  → usa o proxy do Vite (/api → onrender.com)
@@ -21,6 +30,12 @@ export default defineConfig(async () => {
       port: process.env.PORT ? parseInt(process.env.PORT) : 1573,
       strictPort: false,
       host: "0.0.0.0",
+
+      fs: {
+        // O app mora em apps/desktop e o kit em packages/: o servidor de dev
+        // precisa alcançar a raiz do repositório.
+        allow: ["../.."],
+      },
 
       proxy: {
         "/api": {
