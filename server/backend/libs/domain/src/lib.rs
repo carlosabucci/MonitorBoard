@@ -7,13 +7,16 @@ pub mod actor;
 pub mod build;
 pub mod health;
 pub mod ports;
+pub mod role;
 pub mod task;
 pub mod task_input;
+pub mod user;
 
 pub use actor::{Actor, TaskScope};
 pub use build::BuildInfo;
 pub use health::{DatabaseProbe, Health, HealthStatus, NoDatabase, ProbeState};
 pub use ports::{MailError, MailTransport, TaskRepository, TaskStoreError};
+pub use role::{AccountStatus, Permission, RoleName};
 pub use task::{
     Task, TaskActivity, TaskFilter, TaskPage, TaskPriority, TaskProject, TaskQuery, TaskStats,
     TaskStatus, TaskUser,
@@ -22,3 +25,4 @@ pub use task_input::{
     CompletedAtChange, DEFAULT_TAG, DEFAULT_TAG_CLASS, TaskChanges, TaskDraft, TaskInputError,
     TaskUpdate, sanitize, uuid_like,
 };
+pub use user::{Account, User, UserRepository, UserStoreError};

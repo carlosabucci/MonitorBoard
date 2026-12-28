@@ -61,8 +61,11 @@ impl Fixture {
     }
 
     async fn seed(&self) {
+        // A conta tem credencial desde a 0002_auth: o fixture preenche o que o schema exige.
         sqlx::query(
-            r#"INSERT INTO "User" ("id", "name", "initials") VALUES ($1, 'Ana Teste', 'AT'), ($2, 'Bruno Teste', 'BT')"#,
+            r#"INSERT INTO "User" ("id", "name", "initials", "email", "passwordHash")
+               VALUES ($1, 'Ana Teste', 'AT', $1 || '@teste.local', 'hash-de-teste'),
+                      ($2, 'Bruno Teste', 'BT', $2 || '@teste.local', 'hash-de-teste')"#,
         )
         .bind(self.id("ana"))
         .bind(self.id("bruno"))
