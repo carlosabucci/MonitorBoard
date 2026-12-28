@@ -2369,8 +2369,9 @@ export default function App() {
    * fixture. Só busca para quem tem `view:finance_reports`.
    */
   useEffect(() => {
-    if (!authed) return;
-    if (!hasPermission(safeRoleName, "view:finance_reports")) return;
+    const papel = user?.roleName;
+    if (!authed || !papel) return;
+    if (!hasPermission(papel, "view:finance_reports")) return;
     let vivo = true;
     Promise.all([
       financeApi.getOverview().catch(() => null),
@@ -2386,7 +2387,7 @@ export default function App() {
     return () => {
       vivo = false;
     };
-  }, [authed, safeRoleName]);
+  }, [authed, user?.roleName]);
 
   /** Marcar todas as notificações como lidas: `PATCH /notifications/read-all`. */
   const handleMarcarTodasNotificacoes = () => {
