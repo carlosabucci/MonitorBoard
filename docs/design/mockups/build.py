@@ -8,11 +8,12 @@ CSS = (OUT / "app.css").read_text()
 S = 'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"'
 S2 = 'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"'
 
-from phos import PHOS
+from icons_round import ROUND
 
 def ic(name, size=16):
-    if name in PHOS:
-        return f'<svg width="{size}" height="{size}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">{PHOS[name]}</svg>'
+    if name in ROUND:
+        return (f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                f'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ROUND[name]}</svg>')
     p = ICONS[name]
     return f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" {S}>{p}</svg>'
 
@@ -49,6 +50,17 @@ ICONS = {
  "check-sm": '<path d="m5 12 4 4L19 6"/>',
 }
 
+LANG = "pt"
+EN = {"Visão geral": "Overview", "Caixa de entrada": "Inbox", "Tarefas": "Tasks", "Projetos": "Projects",
+      "Calendário": "Calendar", "Equipe": "Team", "Contratação": "Hiring", "Relatórios": "Reports",
+      "Financeiro": "Finance", "OKR": "OKRs", "Pulse": "Pulse", "Gestão": "Operations",
+      "Notificações": "Notifications", "Comunicados": "Announcements", "Feedback": "Feedback",
+      "Configurações": "Settings", "Idioma": "Language", "Administrador": "Administrator",
+      "Buscar": "Search"}
+
+def tr(s):
+    return EN.get(s, s) if LANG == "en" else s
+
 NAV_FLAT = [("grid", "Visão geral", None), ("inbox", "Caixa de entrada", "12"), ("check", "Tarefas", None),
             ("folder", "Projetos", None), ("calendar", "Calendário", None), ("users", "Equipe", None),
             ("userplus", "Contratação", None), ("chart", "Relatórios", None), ("wallet", "Financeiro", None),
@@ -62,25 +74,25 @@ def sidebar(active):
       <div class="brand-mark"><img src="logo.png" alt="MonitorBoard"></div>
     </div>
     <button class="icon-btn toggle-icon" id="sbToggle" aria-label="Recolher menu" aria-expanded="true">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-        <rect x="3" y="4.5" width="18" height="15" rx="4.2"/>
-        <rect class="panel" x="7.4" y="8" width="3.4" height="8" rx="1.4" fill="currentColor" stroke="none"/>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4.4" width="18" height="15.2" rx="4.6"/>
+        <rect class="panel" x="7.2" y="7.8" width="3.6" height="8.4" rx="1.8" fill="currentColor" stroke="none"/>
       </svg>
     </button>
   </div>
-  <div class="searchbox">{ic("search", 16)}<span>Buscar</span><span class="kbd">⌘K</span></div>
+  <div class="searchbox">{ic("search", 16)}<span>{tr("Buscar")}</span><span class="kbd">⌘K</span></div>
   <nav class="nav">''']
     for icon, name, count in NAV_FLAT:
         cls = "nav-item active" if name == active else "nav-item"
         cnt = f'<span class="count">{count}</span>' if count else ""
-        out.append(f'<a class="{cls}">{ic(icon)}<span class="lbl">{name}</span>{cnt}</a>')
+        out.append(f'<a class="{cls}">{ic(icon)}<span class="lbl">{tr(name)}</span>{cnt}</a>')
     out.append(f'''  </nav>
   <div class="sb-foot">
-    <a class="nav-item">{ic("settings")}Configurações</a>
-    <div class="langrow">{ic("globe")}<span class="lbl">Idioma</span><span class="locale"><span class="on">PT</span><span>EN</span><span>ES</span></span></div>
+    <a class="nav-item">{ic("settings")}{tr("Configurações")}</a>
+    <div class="langrow">{ic("globe")}<span class="lbl">{tr("Idioma")}</span><span class="locale"><span class="on">PT</span><span>EN</span><span>ES</span></span></div>
     <div class="org">
       <div class="ava">MC</div>
-      <div class="otext"><div class="oname">Inserth</div><div class="orole">Administrador</div></div>
+      <div class="otext"><div class="oname">Inserth</div><div class="orole">{tr("Administrador")}</div></div>
       <div class="bell">{ic("bell", 16)}</div>
     </div>
   </div>
@@ -155,7 +167,7 @@ def linechart(series, labels, w=700, h=196, ymax=None, yticks=None, yfmt=lambda 
         paths.append(f'<path d="{smooth(pts)}" stroke="{s["color"]}" stroke-width="{s.get("w",2)}" fill="none" stroke-linecap="round"{dash}/>')
         if s.get("dots"):
             for x, y in pts:
-                paths.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" fill="var(--surface)" stroke="{s["color"]}" stroke-width="1.8"/>')
+                paths.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" fill="var(--surface)" stroke="{s["color"]}" stroke-width="1.9"/>')
     return f'<svg width="100%" height="{h}" viewBox="0 0 {w} {h}" preserveAspectRatio="none" style="color:var(--text)">{"".join(g)}{"".join(paths)}</svg>'
 
 def donut(parts, total, label):
@@ -500,3 +512,11 @@ page("dark.html", "Visão geral", "Visão geral",
      "Atualizado hoje às 07:55 · tema escuro",
      f'<button class="btn ghost">{ic("clock")}Histórico</button><button class="btn">{ic("download")}Exportar</button>',
      body1, theme="dark")
+
+
+# ══ 6. PRÉVIA DO MENU EM INGLÊS ═════════════════════════════════════════════
+LANG = "en"
+page("overview-en.html", "Overview", "Visão geral",
+     "Updated today at 07:55 · sample data",
+     f'<button class="btn ghost">{ic("clock")}History</button><button class="btn">{ic("download")}Export</button>',
+     body1)

@@ -1,0 +1,21 @@
+# Ícones desenhados aqui: traço 1.8, pontas e cantos redondos (nada de Polaris/Unlumen).
+ROUND = {
+ "grid": '<rect x="3.7" y="3.7" width="6.9" height="6.9" rx="2.6"/><rect x="13.4" y="3.7" width="6.9" height="6.9" rx="2.6"/><rect x="3.7" y="13.4" width="6.9" height="6.9" rx="2.6"/><rect x="13.4" y="13.4" width="6.9" height="6.9" rx="2.6"/>',
+ "inbox": '<rect x="3.7" y="4.7" width="16.6" height="14.6" rx="4.4"/><path d="M3.7 13.1h3.9c.6 0 1.1.3 1.4.8l.4.7c.3.5.8.8 1.4.8h2.4c.6 0 1.1-.3 1.4-.8l.4-.7c.3-.5.8-.8 1.4-.8h3.9"/>',
+ "check": '<rect x="3.7" y="3.7" width="16.6" height="16.6" rx="5.2"/><path d="m8.5 12.1 2.4 2.4 4.6-5"/>',
+ "folder": '<path d="M3.7 8.3c0-1.5 1.2-2.6 2.6-2.6h2.5c.7 0 1.4.3 1.8.9l.6.7h6.5c1.5 0 2.6 1.2 2.6 2.6v6.4c0 1.5-1.2 2.6-2.6 2.6H6.3c-1.5 0-2.6-1.2-2.6-2.6Z"/>',
+ "calendar": '<rect x="3.7" y="5.5" width="16.6" height="14.8" rx="4.4"/><path d="M8.3 3.5v3.2M15.7 3.5v3.2M3.7 10.6h16.6"/><circle cx="8.6" cy="14.7" r=".95" fill="currentColor" stroke="none"/><circle cx="12" cy="14.7" r=".95" fill="currentColor" stroke="none"/><circle cx="15.4" cy="14.7" r=".95" fill="currentColor" stroke="none"/>',
+ "users": '<circle cx="9.7" cy="8.5" r="3.5"/><path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7"/><path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5"/><path d="M17.6 15.1c1.7.6 2.8 1.9 2.8 3.9"/>',
+ "userplus": '<circle cx="10" cy="8.5" r="3.6"/><path d="M3.9 19.6c0-2.9 2.7-4.8 6.1-4.8 1 0 2 .2 2.9.5"/><path d="M18 13.6v5M15.5 16.1h5"/>',
+ "chart": '<rect x="4.1" y="12.3" width="3.4" height="7.6" rx="1.7"/><rect x="10.3" y="7.3" width="3.4" height="12.6" rx="1.7"/><rect x="16.5" y="9.9" width="3.4" height="10" rx="1.7"/>',
+ "wallet": '<rect x="3.6" y="6.2" width="16.8" height="13" rx="4.6"/><path d="M3.6 10.5h9.6c1.1 0 2 .9 2 2s-.9 2-2 2H3.6"/><circle cx="16.2" cy="12.5" r="1.05" fill="currentColor" stroke="none"/>',
+ "target": '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/>',
+ "activity": '<path d="M3.4 12.4h3.3l2.2-5.3 3.4 10.5 2.3-6.1h3.9"/>',
+ "briefcase": '<rect x="3.5" y="7.6" width="17" height="12.4" rx="4"/><path d="M9.1 7.6V6.5c0-1.2 1-2.1 2.1-2.1h1.6c1.2 0 2.1.9 2.1 2.1v1.1"/><path d="M3.5 12.9h17"/>',
+ "bell": '<path d="M12 3.6a5.6 5.6 0 0 1 5.6 5.6c0 4.1 1.3 5.7 1.3 5.7H5.1s1.3-1.6 1.3-5.7A5.6 5.6 0 0 1 12 3.6Z"/><path d="M10.5 19.1a2 2 0 0 0 3 0"/>',
+ "megaphone": '<path d="M3.7 11.2v1.6c0 .9.7 1.6 1.6 1.6h2l7.5 3.4c.8.4 1.8-.2 1.8-1.1V7.3c0-.9-1-1.5-1.8-1.1L7.3 9.6h-2c-.9 0-1.6.7-1.6 1.6Z"/><path d="M7.7 14.5v2.9c0 1.1.9 2 2 2h.5"/>',
+ "message": '<rect x="3.7" y="5.5" width="16.6" height="12.2" rx="4.4"/><path d="M8.8 17.7v2.7l3.5-2.7"/>',
+ "settings": '<circle cx="12" cy="12" r="3.5"/><path d="M12 3.4v2.3M12 18.3v2.3M20.6 12h-2.3M5.7 12H3.4M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6M18.1 18.1l-1.6-1.6M7.5 7.5 5.9 5.9"/>',
+ "globe": '<circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8"/><path d="M12 3.6a12.8 12.8 0 0 1 3.5 8.4A12.8 12.8 0 0 1 12 20.4a12.8 12.8 0 0 1-3.5-8.4A12.8 12.8 0 0 1 12 3.6Z"/>',
+ "search": '<circle cx="11" cy="11" r="6.6"/><path d="m19.8 19.8-3.5-3.5"/>',
+}

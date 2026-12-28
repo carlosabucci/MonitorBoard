@@ -57,13 +57,13 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
 | Token | Valor |
 | --- | --- |
 | sidebar | 240px, padding 12px, fundo `#0a0a0a` |
-| cabeçalho | 32px, só o símbolo da marca (sem o texto "MonitorBoard") |
+| cabeçalho | 32px, só o símbolo da marca (sem o texto "MonitorBoard"); botão de recolher de 34px com ícone de 22px, deslocado 9px para baixo |
 | altura do item de menu | 31px, igual à busca, com gap 3px (passo de 34px entre linhas) |
 | raio | 11px no campo de busca e no item — mesma altura e mesmo raio nos dois |
-| ícone do menu | 17px, Phosphor regular (traço redondo, MIT), cinza `#8a8a8a` (branco só no ativo) |
+| ícone do menu | 18px, SVG desenhado no projeto (traço 1.9, pontas e cantos redondos), cinza `#8a8a8a` (branco só no ativo) |
 | rótulo do menu | 16px/500 `#e3e3e3`, `letter-spacing: -.01em`; branco no ativo |
 | respiro busca → itens | 10px acima da busca, 15px entre a busca e a lista |
-| campo de busca | 31px, raio 11px, fundo `#383838`, texto 16px `#bdbdbd` (altura idêntica à do item ativo) |
+| campo de busca | 31px, raio 11px, mesma textura do item ativo (degradê `#2d2d2d → #252525` + filete de 1px no topo), texto 16px `#bdbdbd` |
 | item ativo | degradê `#2d2d2d → #252525`, filete interno de 1px `rgba(255,255,255,.08)` no topo |
 | moldura | 8px em cima, à direita e embaixo, `#0a0a0a` |
 | painel de conteúdo | raio 20px, fundo `--bg` |
@@ -81,7 +81,9 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
   seletor de idioma PT/EN/ES e cartão da empresa. Ícones Phosphor (MIT, traços redondos),
   inativos em cinza `#8a8a8a`, e o item ativo com o mesmo raio da busca, filete no topo e tom próprio.
   Medido contra o print: passo de 34px, busca de 31px, raio 11px, rótulo 16/500 — sobreposição
-  a 50% em `screenshots/07-comparacao-sidebar.jpg`.
+  a 50% em `screenshots/07-comparacao-sidebar.jpg`. Os ícones são SVGs próprios (traço 1.9, cantos
+  redondos) — nada de Polaris nem de biblioteca paga. `mockups/overview-en.html` é a prévia do menu
+  em inglês, só para conferência; a interface segue com i18n PT/EN/ES.
 - **Topbar** — título (14/600) + meta (11.5 cinza) à esquerda; ação secundária fantasma e ação primária preta à direita.
 - **Filtros** — pílulas com ícone e chevron, altura 32, fundo `#f1f1f1` sem borda.
 - **Cartão de KPI** — rótulo, valor, delta e sparkline de 64×24 no canto inferior direito.
