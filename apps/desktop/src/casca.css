@@ -344,6 +344,8 @@ html, body { box-shadow: none; }
   --p-chip-fundo: #f7f7f7;
   --p-cabecalho-texto: #4a4a52;
   --p-pill-texto: #3f3f46;
+  --p-dono-texto: #333338;
+  --p-carga-nome: #0d0d10;
 }
 [data-theme="dark"],
 [data-theme="midnight"],
