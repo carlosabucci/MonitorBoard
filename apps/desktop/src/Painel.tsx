@@ -343,14 +343,14 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* recentes + carga */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13, minHeight: 336 }}>
-        <div style={{ ...cartao, paddingTop: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13, minHeight: 340 }}>
+        <div style={{ ...cartao, paddingTop: 10, paddingBottom: 23 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={{ ...rotulo, fontSize: 14 }}>Tarefas recentes</span>
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
           </div>
           <div style={{ marginTop: 16 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1.95fr 1.14fr 1.18fr 0.52fr 1.18fr 18px", gap: 8, fontSize: 13, color: "var(--p-cabecalho-texto, #4a4a52)", fontWeight: 500, padding: "8px 14px 11px", margin: "0 -18px 0", borderBottom: "1px solid var(--p-linha, #ececef)", borderRadius: 0, background: "var(--p-inset, #f7f7f7)" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1.95fr 1.14fr 1.18fr 0.52fr 1.18fr 18px", gap: 8, fontSize: 13, color: "var(--p-cabecalho-texto, #4a4a52)", fontWeight: 450, padding: "8px 14px 11px", margin: "0 -18px 0", borderBottom: "1px solid var(--p-linha, #ececef)", borderRadius: 0, background: "var(--p-inset, #f7f7f7)" }}>
               <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
             {recentes.map((t, i) => (
@@ -377,13 +377,13 @@ export function Painel(_props: Record<string, unknown>) {
                 </span>
                 <span style={{ justifySelf: "start", color: "var(--p-chip-texto, #4b4b53)", fontSize: 11.5, padding: "2px 7px", borderRadius: 6, border: "1px solid var(--p-chip-borda, #e2e2e6)", background: "var(--p-chip-fundo, #f7f7f7)" }}>{t.projeto}</span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--p-dono-texto, #3a3a41)", fontSize: 12.5 }}>
-                  <i style={{ width: 22, height: 22, borderRadius: 999, background: "var(--p-avatar, #f4f4f5)", color: "var(--p-avatar-texto, #55555b)", fontSize: 10, fontStyle: "normal", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>{t.ini}</i>
+                  <i style={{ width: 22, height: 22, borderRadius: 999, background: "var(--p-avatar, #f4f4f5)", color: "var(--p-avatar-texto, #55555b)", fontSize: 10, fontStyle: "normal", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600 }}>{t.ini}</i>
                   {t.dono}
                 </span>
                 <span style={{ color: T.suave, fontSize: 12.5 }}>{t.prazo}</span>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 5,
-                  fontSize: 12.5, fontWeight: 500, padding: "3px 9px", borderRadius: 999, justifySelf: "start",
+                  fontSize: 12.5, fontWeight: 450, padding: "3px 9px", borderRadius: 999, justifySelf: "start",
                   background: "var(--p-pill, #f2f2f4)", color: "var(--p-pill-texto, #3f3f46)",
                 }}>
                   <i style={{
@@ -398,7 +398,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={{ ...cartao, paddingTop: 18 }}>
+        <div style={{ ...cartao, paddingTop: 18, paddingBottom: 23 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={rotulo}>Carga da equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
@@ -406,7 +406,7 @@ export function Painel(_props: Record<string, unknown>) {
           <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 22 }}>
             {carga.map(c => (
               <div key={c.nome}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--p-carga-nome, #141418)", fontWeight: 500 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--p-carga-nome, #141418)", fontWeight: 450 }}>
                   <span>{c.nome}</span><span style={{ color: T.suave }}>{c.pct}%</span>
                 </div>
                 <Barra pct={c.pct} mt={9} cor={c.cor} />
