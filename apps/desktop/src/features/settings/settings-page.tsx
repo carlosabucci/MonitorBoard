@@ -38,6 +38,17 @@ export type PreferenciasSalvas = {
   analytics: boolean;
 };
 
+/** O que a tela precisa saber do verificador de atualização (o `useUpdater`). */
+export type EstadoAtualizacao = {
+  verificando?: boolean;
+  instalando?: boolean;
+  disponivel?: boolean;
+  /** Já verificou ao menos uma vez: é o que permite dizer "está na versão mais recente". */
+  verificado?: boolean;
+  novaVersao?: string | null;
+  erro?: string | null;
+};
+
 export type PreferenciasProps = {
   nome?: string;
   email?: string;
@@ -61,6 +72,12 @@ export type PreferenciasProps = {
   foto?: string | null;
   /** Recebe a nova foto como data URL, ou `null` ao remover. */
   aoTrocarFoto?: (url: string | null) => void;
+  /** Versão instalada do app. */
+  versao?: string | null;
+  atualizacao?: EstadoAtualizacao;
+  /** Sem os dois handlers, o cartão "Sobre o app" não aparece. */
+  aoVerificarAtualizacao?: () => void;
+  aoInstalarAtualizacao?: () => void;
 };
 
 const INTEGRACOES_DEMO: Integracao[] = [
@@ -205,6 +222,10 @@ export function SettingsPage({
   aoSair,
   foto = null,
   aoTrocarFoto,
+  versao = null,
+  atualizacao,
+  aoVerificarAtualizacao,
+  aoInstalarAtualizacao,
 }: PreferenciasProps) {
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
@@ -537,6 +558,36 @@ export function SettingsPage({
             ))}
           </Card>
         )}
+
+        {aoVerificarAtualizacao || aoInstalarAtualizacao ? (
+          <Card titulo="Sobre o app" subtitulo="Versão instalada e atualização">
+            <Linha
+              titulo="MonitorBoard"
+              descricao={versao ? `Versão ${versao}` : "Versão não informada"}
+              direita={
+                atualizacao?.disponivel ? (
+                  <Button tamanho="sm" variante="primaria" carregando={atualizacao.instalando} onClick={() => aoInstalarAtualizacao?.()}>
+                    {atualizacao.instalando ? "Instalando" : `Instalar ${atualizacao.novaVersao ?? "atualização"}`}
+                  </Button>
+                ) : (
+                  <Button tamanho="sm" variante="secundaria" carregando={atualizacao?.verificando} onClick={() => aoVerificarAtualizacao?.()}>
+                    {atualizacao?.verificando ? "Verificando" : "Verificar atualizações"}
+                  </Button>
+                )
+              }
+            />
+            {atualizacao?.erro ? (
+              <p role="alert" style={{ margin: "0 0 10px", fontSize: 12.5, color: "var(--mb-danger)" }}>
+                {atualizacao.erro}
+              </p>
+            ) : null}
+            {atualizacao?.verificado && !atualizacao.disponivel && !atualizacao.verificando && !atualizacao.erro ? (
+              <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--mb-text-2)" }}>
+                Você está usando a versão mais recente.
+              </p>
+            ) : null}
+          </Card>
+        ) : null}
       </div>
     </div>
   );
