@@ -1,0 +1,87 @@
+/**
+ * O botão "Escrever" da caixa de entrada estava ligado a um callback que o app
+ * não passava (#381). Este teste cobre o compositor que passou a ser o destino.
+ */
+import "@testing-library/jest-dom/vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { messagesApi } from "../../api";
+import { ComposeModal } from "./compose-modal";
+
+vi.mock("../../api", () => ({
+  messagesApi: { send: vi.fn(), broadcast: vi.fn() },
+}));
+
+const enviar = messagesApi.send as unknown as ReturnType<typeof vi.fn>;
+const transmitir = messagesApi.broadcast as unknown as ReturnType<typeof vi.fn>;
+const pessoas = [
+  { id: "u-002", name: "Bruno Salles" },
+  { id: "u-003", name: "Carla Nunes" },
+];
+
+beforeEach(() => {
+  enviar.mockReset();
+  transmitir.mockReset();
+});
+
+describe("ComposeModal", () => {
+  it("manda mensagem direta para a pessoa escolhida", async () => {
+    enviar.mockResolvedValue({ id: "m-010" });
+    const aoEnviar = vi.fn();
+    render(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} aoEnviar={aoEnviar} />);
+
+    await userEvent.selectOptions(screen.getByLabelText(/Para/), "u-002");
+    await userEvent.type(screen.getByLabelText(/Assunto/), "Revisão do contrato");
+    await userEvent.type(screen.getByLabelText(/Mensagem/), "Consegue olhar hoje?");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    await waitFor(() => expect(enviar).toHaveBeenCalledWith({
+      recipientId: "u-002",
+      subject: "Revisão do contrato",
+      body: "Consegue olhar hoje?",
+    }));
+    expect(transmitir).not.toHaveBeenCalled();
+    expect(aoEnviar).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Mensagem enviada.")).toBeInTheDocument();
+  });
+
+  it("comunicado vai para todos quando o cargo permite", async () => {
+    transmitir.mockResolvedValue({ id: "m-011" });
+    render(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} podeTransmitir />);
+
+    await userEvent.click(screen.getByLabelText(/comunicado para toda a empresa/));
+    await userEvent.type(screen.getByLabelText(/Assunto/), "Fechamento do trimestre");
+    await userEvent.type(screen.getByLabelText(/Mensagem/), "Notas até sexta.");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar comunicado" }));
+
+    await waitFor(() => expect(transmitir).toHaveBeenCalledWith({
+      subject: "Fechamento do trimestre",
+      body: "Notas até sexta.",
+    }));
+    expect(enviar).not.toHaveBeenCalled();
+  });
+
+  it("sem destinatário não envia e avisa", async () => {
+    render(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} />);
+
+    await userEvent.type(screen.getByLabelText(/Assunto/), "Oi");
+    await userEvent.type(screen.getByLabelText(/Mensagem/), "Tudo bem?");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    expect(enviar).not.toHaveBeenCalled();
+    expect(await screen.findByText("Escolha quem recebe.")).toBeInTheDocument();
+  });
+
+  it("erro da API aparece no campo", async () => {
+    enviar.mockRejectedValue(new Error("Destinatário não encontrado"));
+    render(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} />);
+
+    await userEvent.selectOptions(screen.getByLabelText(/Para/), "u-003");
+    await userEvent.type(screen.getByLabelText(/Assunto/), "Oi");
+    await userEvent.type(screen.getByLabelText(/Mensagem/), "Teste");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    expect(await screen.findByText("Destinatário não encontrado")).toBeInTheDocument();
+  });
+});
