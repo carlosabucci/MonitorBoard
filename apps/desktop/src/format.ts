@@ -1,0 +1,145 @@
+/**
+ * Formatação de data, número e moeda — a única fonte do app.
+ *
+ * Regra do projeto: nada de `toLocaleDateString` espalhado por tela. Duas
+ * formatações na mesma tela é o que aparece quando cada arquivo resolve do seu
+ * jeito, e nenhuma delas sabe que existe inglês e espanhol.
+ *
+ * Os formatters do `Intl` são caros de criar (a primeira chamada compila dados
+ * de locale), então ficam em cache por combinação de idioma e opções: criar um
+ * `Intl.DateTimeFormat` por render de tabela com 300 linhas é trabalho perdido.
+ *
+ * Fuso: `America/Sao_Paulo` é o padrão do app (o calendário declara o fuso na
+ * topbar). Quem quiser o fuso do sistema passa `fuso` explicitamente.
+ */
+import type { Idioma } from "./i18n";
+
+const LOCALES: Record<Idioma, string> = { pt: "pt-BR", en: "en-US", es: "es-ES" };
+
+export const FUSO_PADRAO = "America/Sao_Paulo";
+
+/** Moeda dos dados. O app formata; não converte valor. */
+export const MOEDA_PADRAO = "BRL";
+
+type OpcoesData = Intl.DateTimeFormatOptions;
+
+const cacheData = new Map<string, Intl.DateTimeFormat>();
+const cacheNumero = new Map<string, Intl.NumberFormat>();
+
+function localeDe(idioma: Idioma): string {
+  return LOCALES[idioma] ?? LOCALES.pt;
+}
+
+function chave(idioma: Idioma, opcoes: unknown): string {
+  return `${idioma}|${JSON.stringify(opcoes)}`;
+}
+
+function dataFormatter(idioma: Idioma, opcoes: OpcoesData): Intl.DateTimeFormat {
+  const k = chave(idioma, opcoes);
+  let f = cacheData.get(k);
+  if (!f) {
+    f = new Intl.DateTimeFormat(localeDe(idioma), opcoes);
+    cacheData.set(k, f);
+  }
+  return f;
+}
+
+function numeroFormatter(idioma: Idioma, opcoes: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const k = chave(idioma, opcoes);
+  let f = cacheNumero.get(k);
+  if (!f) {
+    f = new Intl.NumberFormat(localeDe(idioma), opcoes);
+    cacheNumero.set(k, f);
+  }
+  return f;
+}
+
+function paraData(valor: string | number | Date): Date {
+  return valor instanceof Date ? valor : new Date(valor);
+}
+
+/** Data curta: `28/12/2026`, `12/28/2026`, `28/12/2026`. */
+export function formatarData(valor: string | number | Date, idioma: Idioma = "pt", fuso: string = FUSO_PADRAO): string {
+  const d = paraData(valor);
+  if (Number.isNaN(d.getTime())) return "—";
+  return dataFormatter(idioma, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: fuso }).format(d);
+}
+
+/** Data e hora: `28/12/2026 14:30`. */
+export function formatarDataHora(valor: string | number | Date, idioma: Idioma = "pt", fuso: string = FUSO_PADRAO): string {
+  const d = paraData(valor);
+  if (Number.isNaN(d.getTime())) return "—";
+  return dataFormatter(idioma, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: fuso,
+  }).format(d);
+}
+
+/** Só a hora: `14:30`. */
+export function formatarHora(valor: string | number | Date, idioma: Idioma = "pt", fuso: string = FUSO_PADRAO): string {
+  const d = paraData(valor);
+  if (Number.isNaN(d.getTime())) return "—";
+  return dataFormatter(idioma, { hour: "2-digit", minute: "2-digit", timeZone: fuso }).format(d);
+}
+
+/**
+ * Data relativa com corte explícito, em vez de "há 3 meses" para tudo:
+ * menos de 1 minuto é "agora", menos de 24 horas é "há N h" e, de 24 horas em
+ * diante, vira data absoluta.
+ */
+export function formatarRelativo(
+  valor: string | number | Date,
+  idioma: Idioma = "pt",
+  agora: Date = new Date(),
+): string {
+  const d = paraData(valor);
+  if (Number.isNaN(d.getTime())) return "—";
+  const segundos = Math.round((agora.getTime() - d.getTime()) / 1000);
+
+  const textos: Record<Idioma, { agora: string; hora: (n: number) => string }> = {
+    pt: { agora: "agora", hora: (n) => `há ${n} h` },
+    en: { agora: "just now", hora: (n) => `${n}h ago` },
+    es: { agora: "ahora", hora: (n) => `hace ${n} h` },
+  };
+  const t = textos[idioma] ?? textos.pt;
+
+  if (Math.abs(segundos) < 60) return t.agora;
+  const horas = Math.floor(Math.abs(segundos) / 3600);
+  if (horas < 24) return t.hora(horas);
+  return formatarData(d, idioma);
+}
+
+/** Número com separador de milhar do idioma. */
+export function formatarNumero(valor: number, idioma: Idioma = "pt", opcoes: Intl.NumberFormatOptions = {}): string {
+  if (!Number.isFinite(valor)) return "—";
+  return numeroFormatter(idioma, opcoes).format(valor);
+}
+
+/** Moeda dos dados (BRL por padrão), formatada por locale. Não converte. */
+export function formatarMoeda(
+  valor: number,
+  idioma: Idioma = "pt",
+  moeda: string = MOEDA_PADRAO,
+): string {
+  if (!Number.isFinite(valor)) return "—";
+  return numeroFormatter(idioma, { style: "currency", currency: moeda }).format(valor);
+}
+
+/** Percentual: `34,9%` (o valor entra em pontos percentuais, não em fração). */
+export function formatarPercentual(valor: number, idioma: Idioma = "pt", casas = 1): string {
+  if (!Number.isFinite(valor)) return "—";
+  return numeroFormatter(idioma, {
+    style: "percent",
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  }).format(valor / 100);
+}
+
+/** Só para teste: quantos formatters estão em cache. */
+export function _tamanhoDoCache(): number {
+  return cacheData.size + cacheNumero.size;
+}
