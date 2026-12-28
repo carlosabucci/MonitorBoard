@@ -600,7 +600,7 @@ td.nw,th.nw{white-space:nowrap}
 .metric>*:last-child{margin-left:0}
 
 /* botao de mais opcoes + menu */
-.iconbtn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface);
+.iconbtn{width:32px;height:32px;border-radius:999px;border:1px solid var(--border);background:var(--surface);
   display:inline-flex;align-items:center;justify-content:center;color:var(--text-2);padding:0}
 .iconbtn:hover{background:var(--surface-2)}
 .menuwrap{position:relative;display:inline-flex}
