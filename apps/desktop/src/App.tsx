@@ -63,6 +63,7 @@ import { Calendario, type EventoCalendario } from "./Calendario";
 import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
 import { NotificationsPage, type Notificacao, type TipoNotificacao } from "./features/notifications/notifications-page";
 import { TeamPage, type MembroEquipe, type PapelEquipe } from "./features/team/team-page";
+import { InviteModal } from "./features/team/invite-modal";
 import { Okrs, type ObjetivoOkr } from "./Okrs";
 import { Pulse } from "./Pulse";
 import { AnnouncementsPage, type Comunicado } from "./features/announcements/announcements-page";
@@ -3655,6 +3656,8 @@ export default function App() {
   const [taskChart, setTaskChart]       = useState<TaskChartDay[]>([]);
   const [messageChart, setMessageChart] = useState<MessageChartDay[]>([]);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
+  // Convite de pessoa, aberto pelo botão da tela de equipe (#382).
+  const [conviteAberto, setConviteAberto] = useState(false);
   const [roleChangeToast, setRoleChangeToast] = useState<string | null>(null);
   const [feedbackAccess, setFeedbackAccess] = useState<{ hasAccess: boolean; isOwner: boolean } | null>(null);
   const [avatarPhoto, setAvatarPhoto] = useState<string | null>(
@@ -4352,6 +4355,7 @@ export default function App() {
       <div className="bg-canvas">{[1,2,3,4,5].map(i => <div key={i} className="bg-blob" />)}</div>
 
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
+      <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} />
 
       {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
 
@@ -4471,7 +4475,7 @@ export default function App() {
             />}
             </div>
             <div className={`page${page === "team"          ? " active" : ""}`}>
-              <TeamPage membros={dadosReaisDeListas.membros} />
+              <TeamPage membros={dadosReaisDeListas.membros} aoConvidar={() => setConviteAberto(true)} />
             </div>
             <div className={`page${page === "projects"      ? " active" : ""}`}>
               <ProjectsPage projetos={dadosReaisDeListas.projetos} />
