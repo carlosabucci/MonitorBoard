@@ -260,11 +260,11 @@ export function Painel(_props: Record<string, unknown>) {
 
         <div style={cartao}>
           <div style={rotulo}>Resumo da semana</div>
-          <div style={{ marginTop: 10, display: "flex", flexDirection: "column" }}>
+          <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
             {resumo.map(([k, v], i) => (
               <div key={k} style={{
                 display: "flex", alignItems: "center", justifyContent: "space-between",
-                padding: "10px 8px", margin: "0 -8px", borderRadius: 6, fontSize: 12.5,
+                height: 34, padding: "0 8px", margin: "0 -8px 1px", borderRadius: 6, fontSize: 12.5,
                 background: i % 2 === 0 ? "#f6f6f7" : "transparent",
               }}>
                 <span style={{ color: T.suave }}>{k}</span>
