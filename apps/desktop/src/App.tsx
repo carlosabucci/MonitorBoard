@@ -22,6 +22,8 @@ import {
   deleteAccount,
 } from "./api";
 import { invoke } from "@tauri-apps/api/core";
+import { useAutoSync } from "./useAutoSync";
+import { useUpdater } from "./hooks/useUpdater";
 
 //TEMP
 import { check } from "@tauri-apps/plugin-updater";
