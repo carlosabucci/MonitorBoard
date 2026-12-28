@@ -180,9 +180,12 @@ const resumo = [
 export function Painel(_props: Record<string, unknown>) {
   const [periodo] = useState("Dez 21–27, 2026");
   return (
-    <div style={{ padding: "4px 20px 12px", display: "flex", flexDirection: "column", gap: 10 }}>
-      {/* cabeçalho */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+    <div style={{ padding: "0px 20px 12px", display: "flex", flexDirection: "column", gap: 10 }}>
+      {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
+      <div style={{
+        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
+        margin: "-4px -20px 0", padding: "0 20px 6px", borderBottom: `1px solid ${T.linha}`,
+      }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, minWidth: 0 }}>
           <span style={{ fontSize: 15, fontWeight: 600, color: T.texto }}>Visão geral</span>
           <span style={{ fontSize: 12, color: T.fraco }}>Atualizado hoje às 07:55 · dados de demonstração</span>
@@ -323,10 +326,11 @@ export function Painel(_props: Record<string, unknown>) {
             <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11, color: T.fraco, padding: "0 0 7px" }}>
               <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
-            {recentes.map(t => (
+            {recentes.map((t, i) => (
               <div key={t.titulo} style={{
                 display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8,
-                alignItems: "center", fontSize: 12, padding: "12px 0", borderTop: `1px solid ${T.linha}`,
+                alignItems: "center", fontSize: 12,
+                padding: i === 0 ? "30px 0 12px" : "12px 0", borderTop: `1px solid ${T.linha}`,
                 color: t.feito ? T.fraco : T.texto,
               }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
