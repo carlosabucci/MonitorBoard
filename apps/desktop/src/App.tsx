@@ -2132,6 +2132,7 @@ export default function App() {
   const [conviteAberto, setConviteAberto] = useState(false);
   // Compositor da caixa de entrada (#381).
   const [comporAberto, setComporAberto] = useState(false);
+  const [respondendo, setRespondendo] = useState<MensagemInbox | null>(null);
   const [roleChangeToast, setRoleChangeToast] = useState<string | null>(null);
   const [feedbackAccess, setFeedbackAccess] = useState<{ hasAccess: boolean; isOwner: boolean } | null>(null);
   const [avatarPhoto, setAvatarPhoto] = useState<string | null>(
@@ -2514,6 +2515,7 @@ export default function App() {
     return _inboxMessages.map((m) => ({
       id: m.id,
       remetente: m.sender?.name ?? "—",
+      remetenteId: m.sender?.id,
       iniciais: m.sender?.initials ?? "",
       assunto: m.subject,
       previa: m.body.slice(0, 120),
@@ -2923,10 +2925,22 @@ export default function App() {
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
       <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} />
       <ComposeModal
-        aberto={comporAberto}
-        aoFechar={() => setComporAberto(false)}
+        aberto={comporAberto || respondendo !== null}
+        aoFechar={() => {
+          setComporAberto(false);
+          setRespondendo(null);
+        }}
         pessoas={team.map((m) => ({ id: m.id, name: m.name }))}
         podeTransmitir={safeRoleName === "owner" || safeRoleName === "admin"}
+        destinatarioInicial={respondendo?.remetenteId ?? ""}
+        assuntoInicial={respondendo ? (respondendo.assunto.startsWith("Re:") ? respondendo.assunto : `Re: ${respondendo.assunto}`) : ""}
+        corpoInicial={respondendo ? `\n\n---\n${respondendo.remetente} escreveu:\n${respondendo.corpo}` : ""}
+        aoEnviar={() => {
+          messagesApi
+            .getInbox()
+            .then((lista) => setInboxMessages(Array.isArray(lista) ? lista : []))
+            .catch(() => undefined);
+        }}
       />
 
       {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
@@ -3010,7 +3024,11 @@ export default function App() {
               )}
             </div>
             <div className={`page${page === "inbox"         ? " active" : ""}`}>
-              <InboxPage mensagens={dadosReaisDoInbox} aoEscrever={() => setComporAberto(true)} />
+              <InboxPage
+                mensagens={dadosReaisDoInbox}
+                aoEscrever={() => setComporAberto(true)}
+                aoResponder={(m) => setRespondendo(m)}
+              />
             </div>
             <div className={`page${page === "todo"          ? " active" : ""}`}>
               <TodoPage
