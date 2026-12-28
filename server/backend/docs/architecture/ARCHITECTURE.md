@@ -10,7 +10,10 @@ cmd/api ──compõe──> services/system ──usa──> libs/domain (porta
    │                      │                        ▲
    │                      └──rotas (http.rs)       │
    ├──middlewares (request id, CORS, HTTPS, cabeçalhos)
+   ├──services/tasks ────usa──> libs/domain (TaskRepository)
    └──libs/http (envelope, erro, paginação)   libs/config   libs/observability
+
+libs/storage ──implementa──> TaskRepository e DatabaseProbe (adapter sqlx)
 
 lambdas/mailer ──usa──> libs/domain (MailTransport)  ← adapter na borda
 ```
@@ -24,18 +27,25 @@ Regras que valem desde o primeiro commit:
 
 ## O que existe
 
-`GET /api/v1/health` e `GET /api/v1/version` no envelope do NestJS
-(`{success, timestamp, data}`), 404 com o corpo de erro do contrato
-(`{statusCode, error, message, path, timestamp}`), request id, CORS, cabeçalhos de
-segurança, timeout, catch-panic, shutdown por SIGTERM e a regra de HTTPS do ADR 0003.
+`GET /api/v1/health`, `GET /api/v1/version`, `GET /api/v1/tasks` e
+`GET /api/v1/tasks/stats` no envelope do NestJS (`{success, timestamp, data}`), 404 com o
+corpo de erro do contrato (`{statusCode, error, message, path, timestamp}`), request id, CORS,
+cabeçalhos de segurança, timeout, catch-panic, shutdown por SIGTERM e a regra de HTTPS do
+ADR 0003.
 
-O health responde `db: "not_configured"` enquanto não há banco (fatia 2 da #19), e
-`503` quando um probe acusar `down`.
+O health responde `db: "not_configured"` enquanto não há banco, e `503` quando um probe acusar
+`down`. Sem `DATABASE_URL` as rotas que leem dados não sobem: não há o que responder.
+
+`GET /api/v1/tasks` pagina (`page`, `limit` até 100), filtra (`filter=pending|done`) e recorta
+por cargo: `owner`, `admin` e `manager` veem tudo, o resto vê só o que criou ou recebeu. A
+ordem é a do contrato (`priority desc`, `dueDate asc`, `createdAt desc`). A identidade entra
+pelo [ADR 0005](adr/0005-identidade-ate-a-20.md): cabeçalho só na feature `contract-test`, e
+`401` no binário de release até a #20.
 
 ## O que ainda não existe
 
-Banco e migrations, `tasks` e os outros domínios, auth e RBAC, SSE, TLS no próprio
-processo, métricas e OpenAPI. Cada um chega com a issue dona; nada de scaffold morto.
+A escrita de `tasks` (`POST`, `PATCH`, `DELETE`), os outros domínios, auth e RBAC, SSE, TLS no
+próprio processo, métricas e OpenAPI. Cada um chega com a issue dona; nada de scaffold morto.
 
 ## Contrato com o app
 

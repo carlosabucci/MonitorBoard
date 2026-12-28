@@ -10,7 +10,7 @@ mensagens, para as mesmas entradas — medido por teste de contrato (#19, #90, #
 | Caminho | Responsabilidade |
 | --- | --- |
 | `cmd/api` | raiz de composição: lê o ambiente, monta estado, middlewares e routers, serve e encerra |
-| `services/` | um crate por domínio, dono das próprias rotas (`system` hoje; `auth`, `tasks`… depois) |
+| `services/` | um crate por domínio, dono das próprias rotas (`system` e `tasks` hoje; `auth`… depois) |
 | `lambdas/` | um crate por worker (`mailer` hoje) |
 | `libs/` | `domain` (tipos e portas, zero I/O), `http` (envelope, erro, paginação), `config`, `observability` |
 | `migrations/` | migrations; o bootstrap (`0001_init.sql`) cobre o recorte de tarefas, e cada serviço ganha a sua quando tiver tabela própria |
@@ -22,6 +22,7 @@ mensagens, para as mesmas entradas — medido por teste de contrato (#19, #90, #
 cargo run -p monitorboard-api
 # GET http://127.0.0.1:8080/api/v1/health
 # GET http://127.0.0.1:8080/api/v1/version
+# GET http://127.0.0.1:8080/api/v1/tasks      (só com DATABASE_URL; 401 sem identidade)
 
 cargo run -p monitorboard-mailer -- lambdas/mailer/events/verify-email.json
 ```
@@ -33,6 +34,10 @@ docker compose up -d postgres                    # ou qualquer Postgres 16
 export DATABASE_URL=postgres://postgres:postgres@localhost:5432/monitorboard
 cargo run -p monitorboard-api                    # aplica as migrations e responde db: "up"
 psql "$DATABASE_URL" -f scripts/seed-demo.sql    # 3 usuários, 1 projeto, 12 tarefas
+
+# identidade por cabeçalho só existe com a feature, que é como o teste de contrato entra:
+cargo run -p monitorboard-api --features contract-test
+curl -H 'x-user-id: u-owner' -H 'x-role: owner' 'http://127.0.0.1:8080/api/v1/tasks?limit=5'
 ```
 
 Sem `DATABASE_URL` o processo sobe e o health responde `db: "not_configured"`.
@@ -61,7 +66,8 @@ Rodam no workflow `Rust` do CI.
 | envelope, erro, paginação, request id | feito |
 | HTTPS sempre (falha na subida sem TLS declarado, 308 atrás do proxy) | feito (#317 parcial) |
 | banco, migrations, `schema_parity` | feito (#19 fatia 2): pool, runner na subida, bootstrap e paridade no CI |
-| `tasks` (5 rotas) e autorização | falta (#19 fatias 3 e 4) |
+| `tasks` leitura: listagem, filtro, paginação e recorte por cargo | feito (#19 fatia 3) |
+| `tasks` escrita: `POST`, `PATCH`, `DELETE` e validação | falta (#19 fatia 4) |
 | contrato Nest ↔ Rust no CI | falta (#19 fatia 5, #90, #164) |
 | auth e RBAC | falta (#20) |
 | demais domínios | falta (#150 a #161) |
