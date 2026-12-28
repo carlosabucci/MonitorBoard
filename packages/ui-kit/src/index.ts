@@ -31,3 +31,6 @@ export type { TableProps, Coluna, Ordenacao } from "./Table";
 
 export { Card } from "./Card";
 export type { CardProps } from "./Card";
+
+export { Badge } from "./Badge";
+export type { BadgeProps, BadgeTom, BadgeTamanho } from "./Badge";
