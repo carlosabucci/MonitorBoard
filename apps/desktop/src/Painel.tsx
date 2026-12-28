@@ -262,7 +262,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={cartao}>
+        <div style={{ ...cartao, paddingTop: 11 }}>
           <div style={rotulo}>Resumo da semana</div>
           <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
             {resumo.map(([k, v], i) => (
@@ -280,13 +280,13 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* projetos + prazos + equipe */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr", gap: 10, minHeight: 326 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1.02fr 1fr 1fr", gap: 13, minHeight: 326 }}>
         <div style={cartao}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={rotulo}>Tarefas por projeto</span>
             <span style={{ fontSize: 12, color: T.verde }}>Ver todos</span>
           </div>
-          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 26 }}>
+          <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 26 }}>
             {projetos.map(p => (
               <div key={p.nome}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: T.texto }}>
@@ -301,7 +301,7 @@ export function Painel(_props: Record<string, unknown>) {
 
         <div style={cartao}>
           <div style={rotulo}>Próximos prazos</div>
-          <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 10 }}>
             {prazos.map(p => (
               <div key={p.titulo} style={{ display: "flex", gap: 10 }}>
                 <div style={{ width: 30, textAlign: "center", flex: "0 0 auto" }}>
@@ -322,7 +322,7 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={rotulo}>Equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>5 de 8 online</span>
           </div>
-          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 9 }}>
+          <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 9 }}>
             {equipe.map(p => (
               <div key={p.nome} style={{ display: "flex", alignItems: "center", gap: 9 }}>
                 <div style={{
@@ -345,7 +345,7 @@ export function Painel(_props: Record<string, unknown>) {
 
       {/* recentes + carga */}
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, minHeight: 336 }}>
-        <div style={cartao}>
+        <div style={{ ...cartao, paddingTop: 26 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={rotulo}>Tarefas recentes</span>
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
@@ -399,12 +399,12 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={cartao}>
+        <div style={{ ...cartao, paddingTop: 22 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <span style={rotulo}>Carga da equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
           </div>
-          <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
             {carga.map(c => (
               <div key={c.nome}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: T.texto }}>
