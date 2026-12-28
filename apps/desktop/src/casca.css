@@ -244,6 +244,7 @@ body { background: var(--casca-fundo); }
 .topbar { display: none; }
 
 .content {
+  padding-top: 14px;
   flex: 1;
   background: var(--casca-painel);
   border: none;

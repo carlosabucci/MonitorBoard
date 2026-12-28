@@ -201,7 +201,7 @@ export function Painel(_props: Record<string, unknown>) {
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-        margin: "0 -24px 0 -5px", padding: "6px 22px 4px", borderBottom: `1px solid ${T.linha}`,
+        margin: "0 -24px 0 -5px", padding: "4px 22px 16px 22px", borderBottom: `1px solid ${T.linha}`,
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flex: "0 0 auto", marginRight: 2 }}>
