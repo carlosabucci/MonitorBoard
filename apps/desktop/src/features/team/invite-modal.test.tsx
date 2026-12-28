@@ -20,18 +20,18 @@ beforeEach(() => {
 });
 
 describe("InviteModal", () => {
-  it("gera o convite com a expiração e a nota informadas", async () => {
+  it("gera o convite com a expiração padrão e a nota informada", async () => {
     criar.mockResolvedValue({ code: "INSERTH-2026", status: "active" });
     const aoCriar = vi.fn();
     render(<InviteModal aberto aoFechar={() => undefined} aoCriar={aoCriar} />);
 
-    const horas = screen.getByLabelText(/Expira em/);
-    await userEvent.clear(horas);
-    await userEvent.type(horas, "72");
     await userEvent.type(screen.getByLabelText(/Nota/), "Time de produto");
     await userEvent.click(screen.getByRole("button", { name: "Gerar código" }));
 
-    await waitFor(() => expect(criar).toHaveBeenCalledWith(72, "Time de produto"));
+    await waitFor(() => expect(criar).toHaveBeenCalled());
+    const [expira, nota] = criar.mock.calls[0];
+    expect(expira).toBe(48);
+    expect(nota).toBe("Time de produto");
     expect(await screen.findByText("INSERTH-2026")).toBeInTheDocument();
     expect(aoCriar).toHaveBeenCalledWith({ code: "INSERTH-2026", status: "active" });
   });
