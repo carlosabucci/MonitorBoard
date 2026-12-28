@@ -11,7 +11,7 @@ import {
   type TeamMember, type Activity, type Project, type OKR,
   type Announcement, type Stats, type CalendarEvent, type InboxMessage,
   type TaskChartDay, type MessageChartDay,
-  createTask, fetchCalendarEvents, calendarApi, messagesApi,
+  createTask, fetchCalendarEvents, calendarApi, messagesApi, toggleTask, deleteTask,
   usersApi, invitesApi, authApi, preferencesApi, TokenStore,
   fetchStats, fetchMessages, fetchTasks, fetchNotifications,
   fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
@@ -2347,6 +2347,23 @@ export default function App() {
     setAuthed(false); setUser(null); setStats(null); setPage("overview");
   };
 
+  /** Concluir e reabrir tarefa: `PATCH /tasks/:id` com `done`; a resposta manda no estado. */
+  const handleConcluirTarefa = (tarefa: TarefaItem) =>
+    toggleTask(tarefa.id, true).then((atualizada) =>
+      setTasks((lista) => lista.map((item) => (item.id === atualizada.id ? atualizada : item))),
+    );
+
+  const handleReabrirTarefa = (tarefa: TarefaItem) =>
+    toggleTask(tarefa.id, false).then((atualizada) =>
+      setTasks((lista) => lista.map((item) => (item.id === atualizada.id ? atualizada : item))),
+    );
+
+  /** Excluir tarefa: `DELETE /tasks/:id`; a linha sai da lista só depois do sucesso. */
+  const handleExcluirTarefa = async (tarefa: TarefaItem) => {
+    await deleteTask(tarefa.id);
+    setTasks((p) => p.filter((t) => t.id !== tarefa.id));
+  };
+
   /** Salvar da tela de configurações: manda o que a tela tem para a API. */
   const handleSalvarPreferencias = async (prefs: PreferenciasSalvas) => {
     await preferencesApi.update({
@@ -2990,7 +3007,13 @@ export default function App() {
               <InboxPage mensagens={dadosReaisDoInbox} aoEscrever={() => setComporAberto(true)} />
             </div>
             <div className={`page${page === "todo"          ? " active" : ""}`}>
-              <TodoPage tarefas={dadosReaisDoPainel.tarefasTela} aoCriar={() => setNewTaskOpen(true)} />
+              <TodoPage
+                tarefas={dadosReaisDoPainel.tarefasTela}
+                aoCriar={() => setNewTaskOpen(true)}
+                aoConcluir={handleConcluirTarefa}
+                aoReabrir={handleReabrirTarefa}
+                aoExcluir={handleExcluirTarefa}
+              />
             </div>
             <div className={`page${page === "notifications" ? " active" : ""}`}>
               <NotificationsPage notificacoes={dadosReaisDeListas.notificacoes} />
