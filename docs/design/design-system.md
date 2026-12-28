@@ -123,7 +123,7 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
 | subtítulo de seção | 13px/600 ("Detalhes"), 20px abaixo do título |
 | rótulo | 13px/500, 8px acima do campo |
 | campo | 32px de altura, raio 8px, borda 1px `#dbdbdb`, texto 13px, padding 12; select com chevron; área de texto com 103px |
-| foco | borda `#1a73e8` e halo em camadas (6px a 19%, 15px a 12%, 20px de projeção a 38%), sem anel duro; interior com leve tinta azul |
+| foco | borda `#1a73e8` e halo em camadas (5px a 12%, 13px a 7%, projeção de 16px a 22%), sem anel duro; interior com tinta azul de 1,5% a 3% |
 | rodapé | pílulas de 28px de altura e raio total, 8px de respiro entre elas e 17px acima |
 | "Cancelar" | fundo do cartão, borda 1px `#e6e6e6`, texto 13px/550, sombra `0 1px 2px rgba(0,0,0,.05)` |
 | "Salvar" | gradiente `#3b3b3b → #242424 (42%) → #191919`, texto branco 13px/550, realce interno `inset 0 1px 0 rgba(255,255,255,.09)` e sombra `0 1px 2px rgba(0,0,0,.18)` |
