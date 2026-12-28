@@ -4,12 +4,12 @@ on:
   push:
     branches: [main]
     paths:
-      - 'server/api/**'
+      - 'server/backend/**'
       - '.github/workflows/rust.yml'
   pull_request:
     branches: [main]
     paths:
-      - 'server/api/**'
+      - 'server/backend/**'
       - '.github/workflows/rust.yml'
   workflow_dispatch:
 
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: server/api
+        working-directory: server/backend
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -31,10 +31,12 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: server/api
+          workspaces: server/backend
       - name: Formatação
         run: cargo fmt --all --check
       - name: Lint
         run: cargo clippy --all-targets --all-features -- -D warnings -W clippy::pedantic
       - name: Testes
-        run: cargo test --all
+        run: cargo test --workspace
+      - name: Estrutura
+        run: node scripts/check-structure.mjs

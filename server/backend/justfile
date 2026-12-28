@@ -1,0 +1,17 @@
+# just — task runner do backend. `just --list` mostra tudo.
+
+# Roda o que o CI roda
+check: fmt clippy test structure
+
+fmt:
+    cargo fmt --all -- --check
+
+clippy:
+    cargo clippy --workspace --all-targets -- -D warnings
+
+test:
+    cargo test --workspace
+
+# Lint de arquitetura (não precisa de toolchain)
+structure:
+    node scripts/check-structure.mjs

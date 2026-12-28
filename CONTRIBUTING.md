@@ -20,7 +20,7 @@ Rodam no CI (`.github/workflows/ci.yml`) e valem localmente:
 cd apps/desktop && npm ci && npm run lint && npm run build
 
 # api — build (nest) e testes (jest)
-cd server/backend && npm ci && npx prisma generate && npm run build && npm test
+cd server/nest-api && npm ci && npx prisma generate && npm run build && npm test
 ```
 
 Um PR não entra com gate vermelho. Não se apaga nem se enfraquece teste para passar.

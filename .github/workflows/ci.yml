@@ -39,14 +39,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: server/backend
+        working-directory: server/nest-api
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: server/backend/package-lock.json
+          cache-dependency-path: server/nest-api/package-lock.json
       - name: Instalar dependências
         run: npm ci
       - name: Gerar client do Prisma
