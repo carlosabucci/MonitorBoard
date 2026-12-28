@@ -27,6 +27,9 @@ pub enum ConfigError {
         /// Value that was read.
         value: String,
     },
+    /// The environment would serve plaintext where it cannot.
+    #[error("configuracao insegura: {0}")]
+    Insecure(&'static str),
 }
 
 /// Environment the process is serving.
@@ -59,6 +62,34 @@ impl Environment {
     }
 }
 
+/// Where TLS is terminated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tls {
+    /// No TLS at all: only allowed on loopback in development.
+    Disabled,
+    /// TLS terminates in the proxy in front of the process, which declares it with
+    /// `X-Forwarded-Proto: https`. A plain request is redirected, never served.
+    Proxy,
+}
+
+impl Tls {
+    /// Reads `TLS`; anything unknown is a configuration error.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ConfigError::Invalid`] when the value is neither `disabled` nor `proxy`.
+    pub fn parse(raw: &str) -> Result<Self, ConfigError> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "disabled" | "off" => Ok(Self::Disabled),
+            "proxy" => Ok(Self::Proxy),
+            other => Err(ConfigError::Invalid {
+                key: "TLS",
+                value: other.to_owned(),
+            }),
+        }
+    }
+}
+
 /// Validated configuration of the process.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
@@ -72,6 +103,10 @@ pub struct Config {
     pub app_name: String,
     /// Origins from `ALLOW_SERVERS`, as written in the environment.
     pub allow_servers: Vec<String>,
+    /// Where TLS is terminated.
+    pub tls: Tls,
+    /// Whether the operator explicitly allowed plain HTTP on a non-loopback address.
+    pub allow_plaintext: bool,
 }
 
 impl Config {
@@ -118,13 +153,63 @@ impl Config {
             })
             .unwrap_or_default();
 
-        Ok(Self {
+        let tls = match read("TLS") {
+            Some(raw) => Tls::parse(&raw)?,
+            None => Tls::Disabled,
+        };
+
+        let allow_plaintext = matches!(
+            read("ALLOW_PLAINTEXT").as_deref().map(str::trim),
+            Some("1" | "true")
+        );
+
+        let config = Self {
             environment,
             host,
             port,
             app_name,
             allow_servers,
-        })
+            tls,
+            allow_plaintext,
+        };
+
+        config.validate()?;
+        Ok(config)
+    }
+
+    /// Refuses a configuration that would serve plaintext where it cannot.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ConfigError::Insecure`] in production without a declared TLS proxy, and in
+    /// development on a non-loopback address without `ALLOW_PLAINTEXT=1`.
+    pub fn validate(&self) -> Result<(), ConfigError> {
+        match self.environment {
+            Environment::Production => {
+                if self.tls == Tls::Proxy {
+                    Ok(())
+                } else {
+                    Err(ConfigError::Insecure(
+                        "producao exige TLS=proxy: termine o TLS no proxy e declare",
+                    ))
+                }
+            }
+            Environment::Development | Environment::Test => {
+                if self.tls == Tls::Proxy || self.allow_plaintext || is_loopback(&self.host) {
+                    Ok(())
+                } else {
+                    Err(ConfigError::Insecure(
+                        "HTTP so em loopback: use HOST=127.0.0.1 ou ALLOW_PLAINTEXT=1",
+                    ))
+                }
+            }
+        }
+    }
+
+    /// Whether a plain request must be redirected to https.
+    #[must_use]
+    pub const fn redirects_plaintext(&self) -> bool {
+        matches!(self.tls, Tls::Proxy)
     }
 
     /// Origins the browser client may come from, in the same rule the `NestJS` API uses:
@@ -156,11 +241,16 @@ impl Config {
     }
 }
 
+/// Whether the address is one only this machine can reach.
+fn is_loopback(host: &str) -> bool {
+    matches!(host.trim(), "127.0.0.1" | "::1" | "localhost")
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-    use super::{Config, ConfigError, Environment};
+    use super::{Config, ConfigError, Environment, Tls};
 
     fn read(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
         move |key| {
@@ -185,6 +275,7 @@ mod tests {
     fn production_adds_https_to_origins_without_a_scheme() {
         let config = Config::from_map(read(&[
             ("APP_ENV", "production"),
+            ("TLS", "proxy"),
             ("ALLOW_SERVERS", "monitorboard.app, https://outro.example,,"),
         ]))
         .unwrap();
@@ -202,6 +293,57 @@ mod tests {
         assert_eq!(
             config.allowed_origins().first().map(String::as_str),
             Some("http://localhost:1573")
+        );
+    }
+
+    #[test]
+    fn production_refuses_to_boot_without_a_declared_tls_proxy() {
+        let error = Config::from_map(read(&[("APP_ENV", "production")])).unwrap_err();
+
+        assert_eq!(
+            error,
+            ConfigError::Insecure("producao exige TLS=proxy: termine o TLS no proxy e declare")
+        );
+    }
+
+    #[test]
+    fn production_with_a_declared_proxy_redirects_plaintext() {
+        let config =
+            Config::from_map(read(&[("APP_ENV", "production"), ("TLS", "proxy")])).unwrap();
+
+        assert!(config.redirects_plaintext());
+        assert_eq!(config.tls, Tls::Proxy);
+    }
+
+    #[test]
+    fn development_refuses_plaintext_outside_loopback() {
+        let error = Config::from_map(read(&[("HOST", "0.0.0.0")])).unwrap_err();
+
+        assert_eq!(
+            error,
+            ConfigError::Insecure("HTTP so em loopback: use HOST=127.0.0.1 ou ALLOW_PLAINTEXT=1")
+        );
+    }
+
+    #[test]
+    fn development_accepts_plaintext_when_the_operator_says_so() {
+        let config =
+            Config::from_map(read(&[("HOST", "0.0.0.0"), ("ALLOW_PLAINTEXT", "1")])).unwrap();
+
+        assert!(config.allow_plaintext);
+        assert!(!config.redirects_plaintext());
+    }
+
+    #[test]
+    fn an_unknown_tls_mode_is_an_error() {
+        let error = Config::from_map(read(&[("TLS", "native")])).unwrap_err();
+
+        assert_eq!(
+            error,
+            ConfigError::Invalid {
+                key: "TLS",
+                value: "native".to_owned()
+            }
         );
     }
 

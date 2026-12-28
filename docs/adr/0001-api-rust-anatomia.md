@@ -57,6 +57,14 @@ seria mentira e `down` derrubaria o health de um esqueleto que só existe para
 provar que sobe. O estado é explícito (`not_configured`), o `Health` já reage a
 `Down` com 503, e a fatia 2 troca o probe `NoDatabase` pelo do `sqlx`.
 
+### 6. HTTPS sempre, e falha na subida em vez de servir claro
+
+Produção só sobe com `TLS=proxy` declarado; request claro atrás do proxy volta 308 e HSTS
+vai em toda resposta. Desenvolvimento aceita HTTP apenas em loopback, e fora dele exige
+`ALLOW_PLAINTEXT=1` explícito. A terminação TLS dentro do processo (certificado no binário)
+fica com a #317, que também desenha SSE e métricas. O processo não conhece provedor: não
+assume proxy, plataforma nem certificado, e é por isso que a regra é declarativa.
+
 ## Consequências
 
 - O app continua no NestJS; nada em `server/backend/` foi alterado.
