@@ -1,0 +1,96 @@
+/* Avatar — círculo com iniciais ou foto. Só token, nenhuma cor solta. */
+
+.mb-avatar {
+  --_d: 32px;
+  --_fonte: 12px;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--_d);
+  height: var(--_d);
+  flex: none;
+  border-radius: var(--mb-radius-pill);
+  background: var(--mb-surface-3);
+  color: var(--mb-text-2);
+  overflow: visible;
+}
+
+.mb-avatar--xs {
+  --_d: 20px;
+  --_fonte: 9px;
+}
+
+.mb-avatar--sm {
+  --_d: 24px;
+  --_fonte: 10px;
+}
+
+.mb-avatar--lg {
+  --_d: 40px;
+  --_fonte: 14px;
+}
+
+.mb-avatar__iniciais {
+  font-size: var(--_fonte);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--mb-text);
+}
+
+.mb-avatar__foto {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--mb-radius-pill);
+  object-fit: cover;
+  display: block;
+}
+
+/* Bolinha de presença com anel da superfície: sem o anel ela encosta na borda. */
+.mb-avatar__status {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--mb-radius-pill);
+  box-shadow: 0 0 0 2px var(--mb-surface);
+  background: var(--mb-text-3);
+}
+
+.mb-avatar__status--online {
+  background: var(--mb-accent);
+}
+
+.mb-avatar__status--away {
+  background: var(--mb-warn);
+}
+
+.mb-avatar__status--offline {
+  background: var(--mb-text-3);
+}
+
+/* Grupo: sobreposição de 8px e "+N" no fim. */
+.mb-avatar-grupo {
+  display: inline-flex;
+  align-items: center;
+}
+
+.mb-avatar-grupo__item + .mb-avatar-grupo__item,
+.mb-avatar-grupo__item + .mb-avatar-grupo__resto {
+  margin-left: -8px;
+}
+
+.mb-avatar-grupo__item,
+.mb-avatar-grupo__resto {
+  box-shadow: 0 0 0 2px var(--mb-surface);
+}
+
+.mb-avatar-grupo__resto {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mb-text-2);
+  background: var(--mb-surface-3);
+}
