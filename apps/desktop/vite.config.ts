@@ -19,6 +19,7 @@ export default defineConfig(async () => {
         "@testing-library/react": path.resolve(__dirname, "node_modules/@testing-library/react"),
         "@testing-library/user-event": path.resolve(__dirname, "node_modules/@testing-library/user-event"),
         "@testing-library/jest-dom": path.resolve(__dirname, "node_modules/@testing-library/jest-dom"),
+        "axe-core": path.resolve(__dirname, "node_modules/axe-core"),
         // O pacote de mocks também não tem node_modules próprio; o msw é
         // instalado aqui. As entradas mais específicas vêm antes.
         "@monitorboard/mocks/browser": path.resolve(__dirname, "../../packages/mocks/src/browser.ts"),
