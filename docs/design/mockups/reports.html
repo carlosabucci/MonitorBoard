@@ -190,12 +190,13 @@ a{color:inherit}
 .card-link{margin-left:auto;font-size:12px;color:var(--accent);text-decoration:none;font-weight:500}
 
 /* KPI */
-.kpi{position:relative;padding:13px 14px 12px}
-.kpi .label{font-size:11.5px;line-height:1.35;color:var(--text-2)}
-.kpi .value{font-size:21px;line-height:1.25;font-weight:600;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
-.kpi .delta{font-size:11px;line-height:1.35;color:var(--text-3);margin-top:1px}
+.kpi{position:relative;padding:24px 22px 26px;border-radius:12px}
+.kpi .label{font-size:15px;line-height:1.3;font-weight:600;color:var(--text)}
+.kpi .value{display:inline-block;font-size:15px;line-height:1.35;font-weight:400;color:var(--text);margin-top:12px;max-width:calc(100% - 44px);vertical-align:bottom}
+.kpi .delta{display:inline-block;font-size:11.5px;line-height:1.35;color:var(--text-3);margin-left:8px;vertical-align:bottom;max-width:calc(100% - 44px)}
 .kpi .delta b{color:var(--accent-ink);font-weight:500}
-.kpi .spark{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--accent)}
+.kpi .spark{position:absolute;right:22px;bottom:22px;width:32px;height:12px;color:var(--text-3);opacity:.8}
+.kpi .spark path{stroke-width:3.2}
 .kpi .spark.mute{color:var(--text-3);opacity:.55}
 
 /* chart */
@@ -590,6 +591,21 @@ td.nw,th.nw{white-space:nowrap}
 .metric svg{width:46px!important;height:14px;flex:none}
 .metric .dash{margin-left:2px}
 .metric>*:last-child{margin-left:0}
+
+/* botao de mais opcoes + menu */
+.iconbtn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface);
+  display:inline-flex;align-items:center;justify-content:center;color:var(--text-2);padding:0}
+.iconbtn:hover{background:var(--surface-2)}
+.menuwrap{position:relative;display:inline-flex}
+.menu{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:252px;padding:8px;
+  background:var(--surface);border:1px solid #e9e9e9;border-radius:12px;
+  box-shadow:0 12px 30px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.05)}
+[data-theme="dark"] .menu{border-color:#2a2a2e;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.menu.open{display:block}
+.menu button{display:flex;align-items:center;gap:12px;white-space:nowrap;width:100%;padding:14px 12px;border:0;background:none;
+  border-radius:8px;font:inherit;font-size:14px;line-height:1.2;color:var(--text);text-align:left;cursor:pointer}
+.menu button:hover{background:var(--surface-2)}
+.menu button svg{flex:none;color:var(--text-2);width:18px;height:18px;stroke-width:1.8}
 </style></head>
 <body>
 <div class="app">
@@ -644,9 +660,18 @@ td.nw,th.nw{white-space:nowrap}
   <button class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.7" cy="8.5" r="3.5"/><path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7"/><path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5"/><path d="M17.6 15.1c1.7.6 2.8 1.9 2.8 3.9"/></svg>Toda a empresa<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m6 9 6 6 6-6"/></svg></button>
   <button class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.7 8.3c0-1.5 1.2-2.6 2.6-2.6h2.5c.7 0 1.4.3 1.8.9l.6.7h6.5c1.5 0 2.6 1.2 2.6 2.6v6.4c0 1.5-1.2 2.6-2.6 2.6H6.3c-1.5 0-2.6-1.2-2.6-2.6Z"/></svg>Todos os projetos<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m6 9 6 6 6-6"/></svg></button>
   <div class="spacer"></div>
+  <div class="menuwrap">
+    <button class="iconbtn" id="mb-more" aria-haspopup="true" aria-label="Mais opções"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+    <div class="menu open" id="mb-menu">
+      <button><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v5h-5"/></svg>Ativar atualização automática</button>
+      <button><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9 3H3v6"/><path d="M15 3h6v6"/><path d="M15 21h6v-6"/><path d="M9 21H3v-6"/></svg>Expandir em tela cheia</button>
+      <button><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>Personalizar</button>
+    </div>
+  </div>
   <button class="btn"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v5h-5"/></svg>Atualizar</button>
   <button class="btn primary"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>Exportar CSV</button>
 </div>
+
 <div class="row k4"><div class="card kpi"><div class="label">Concluídas no mês</div><div class="value">214</div><div class="delta">▲ 18% vs. novembro</div>
 <svg class="spark" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 22.0 L9.9 17.2 L18.7 18.8 L27.6 12.5 L36.4 14.1 L45.3 7.8 L54.1 10.9 L63.0 3.0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="card kpi"><div class="label">Tempo médio de ciclo</div><div class="value">2,4 d</div><div class="delta">▼ 0,6 d vs. novembro</div>
 <svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 3.0 L9.9 7.8 L18.7 7.8 L27.6 12.5 L36.4 12.5 L45.3 17.2 L54.1 17.2 L63.0 22.0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="card kpi"><div class="label">Projetos no prazo</div><div class="value">9 de 12</div><div class="delta">3 com risco</div>
@@ -691,4 +716,9 @@ td.nw,th.nw{white-space:nowrap}
 
 </div></div>
 </div>
+<script>
+(function(){var b=document.getElementById('mb-more'),m=document.getElementById('mb-menu');if(!b||!m)return;
+b.addEventListener('click',function(e){e.stopPropagation();m.classList.toggle('open')});
+document.addEventListener('click',function(){m.classList.remove('open')});})();
+</script>
 </body></html>

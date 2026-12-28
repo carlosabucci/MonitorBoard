@@ -144,20 +144,28 @@ Mockup: `mockups/detalhe.html` (detalhe de pessoa em Equipe).
 
 ## Cartão de KPI (todas as telas)
 
-Medido no pixel contra o print do Shopify Admin, a 1600 px de largura.
+Medido no pixel contra o print do Shopify Admin.
 
 | item | valor |
 | --- | --- |
-| altura do cartão | 86 px (referência: 86) |
-| padding | 13 px 14 px 12 px |
-| raio | 14 px |
+| altura do cartão | 104 px (print: 104) |
+| padding | 24 px em cima, 22 px nas laterais, 26 px embaixo |
+| raio | 12 px |
 | borda | 1 px `--border` |
-| rótulo | 11,5 px / 1.35, `--text-2` |
-| valor | 21 px / 1.25, peso 600, tabular, `-0.02em` |
-| variação | 11 px / 1.35, `--text-3`; positivo em `--accent-ink` |
-| sparkline | 64 × 24, absoluta à direita (13 px), centrada na vertical |
+| rótulo | 15 px / 1.3, peso 600, `--text` |
+| valor | 15 px / 1.35, peso 400, `--text`, 12 px abaixo do rótulo |
+| variação | 11,5 px / 1.35, `--text-3`, na mesma linha do valor |
+| sparkline | 32 x 12, absoluta, `right: 22px`, `bottom: 22px` |
 
-Antes o cartão tinha 104 px. Rótulo, valor e variação ficam empilhados à esquerda; a sparkline é absoluta e nunca empurra a altura. Vale para toda tela que usa `.kpi`.
+A hierarquia é a do Shopify: o **nome** da métrica é o que tem peso, o número vem abaixo em peso normal. Antes estava invertido (rótulo cinza pequeno, número grande em negrito).
+
+## Menu de seleção (clique)
+
+Botão `.iconbtn` (34 x 34, raio 8, borda 1 px) com o ícone `…`; o menu abre logo abaixo, alinhado à direita.
+
+- Largura mínima 252 px, raio 12, borda 1 px `#e9e9e9`, sombra `0 12px 30px rgba(0,0,0,.12)`.
+- Itens de 46 px de altura, ícone de 18 px em `--text-2`, texto de 14 px, 12 px entre ícone e texto.
+- Item em hover ganha `--surface-2`; clique fora fecha.
 
 ## Popover de detalhe (clique)
 
@@ -167,6 +175,6 @@ Usado em Configurações → Integrações; serve para qualquer lista em que o d
 - Popover: 448 px de largura, raio 16, `left: -14px`, `top: calc(100% + 6px)`, sombra `0 14px 34px rgba(0,0,0,.14)`.
 - Cabeçalho: ícone 42 px em tile de raio 12, nome 15 px/600, estado 12,5 px.
 - Descrição: 12,5 px em `--text-2`, até duas linhas.
-- Métricas: duas colunas; rótulo 12 px `--text-3`, valor 13,5 px/600, sparkline 46 × 14, `--` quando ainda não há série.
+- Métricas: duas colunas; rótulo 12 px `--text-3`, valor 13,5 px/600, sparkline 46 x 14, `--` quando ainda não há série.
 - Divisor de 1 px e linha de toggle com rótulo de 13 px.
 - Rodapé em `--surface-2`: ícone, duas linhas (nome e "Conectado como …") e botão `Gerenciar`.

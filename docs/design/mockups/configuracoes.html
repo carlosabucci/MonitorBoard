@@ -190,12 +190,13 @@ a{color:inherit}
 .card-link{margin-left:auto;font-size:12px;color:var(--accent);text-decoration:none;font-weight:500}
 
 /* KPI */
-.kpi{position:relative;padding:13px 14px 12px}
-.kpi .label{font-size:11.5px;line-height:1.35;color:var(--text-2)}
-.kpi .value{font-size:21px;line-height:1.25;font-weight:600;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
-.kpi .delta{font-size:11px;line-height:1.35;color:var(--text-3);margin-top:1px}
+.kpi{position:relative;padding:24px 22px 26px;border-radius:12px}
+.kpi .label{font-size:15px;line-height:1.3;font-weight:600;color:var(--text)}
+.kpi .value{display:inline-block;font-size:15px;line-height:1.35;font-weight:400;color:var(--text);margin-top:12px;max-width:calc(100% - 44px);vertical-align:bottom}
+.kpi .delta{display:inline-block;font-size:11.5px;line-height:1.35;color:var(--text-3);margin-left:8px;vertical-align:bottom;max-width:calc(100% - 44px)}
 .kpi .delta b{color:var(--accent-ink);font-weight:500}
-.kpi .spark{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--accent)}
+.kpi .spark{position:absolute;right:22px;bottom:22px;width:32px;height:12px;color:var(--text-3);opacity:.8}
+.kpi .spark path{stroke-width:3.2}
 .kpi .spark.mute{color:var(--text-3);opacity:.55}
 
 /* chart */
@@ -590,6 +591,21 @@ td.nw,th.nw{white-space:nowrap}
 .metric svg{width:46px!important;height:14px;flex:none}
 .metric .dash{margin-left:2px}
 .metric>*:last-child{margin-left:0}
+
+/* botao de mais opcoes + menu */
+.iconbtn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface);
+  display:inline-flex;align-items:center;justify-content:center;color:var(--text-2);padding:0}
+.iconbtn:hover{background:var(--surface-2)}
+.menuwrap{position:relative;display:inline-flex}
+.menu{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:252px;padding:8px;
+  background:var(--surface);border:1px solid #e9e9e9;border-radius:12px;
+  box-shadow:0 12px 30px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.05)}
+[data-theme="dark"] .menu{border-color:#2a2a2e;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.menu.open{display:block}
+.menu button{display:flex;align-items:center;gap:12px;white-space:nowrap;width:100%;padding:14px 12px;border:0;background:none;
+  border-radius:8px;font:inherit;font-size:14px;line-height:1.2;color:var(--text);text-align:left;cursor:pointer}
+.menu button:hover{background:var(--surface-2)}
+.menu button svg{flex:none;color:var(--text-2);width:18px;height:18px;stroke-width:1.8}
 </style></head>
 <body>
 <div class="app">
@@ -667,4 +683,9 @@ td.nw,th.nw{white-space:nowrap}
 
 </div></div>
 </div>
+<script>
+(function(){var b=document.getElementById('mb-more'),m=document.getElementById('mb-menu');if(!b||!m)return;
+b.addEventListener('click',function(e){e.stopPropagation();m.classList.toggle('open')});
+document.addEventListener('click',function(){m.classList.remove('open')});})();
+</script>
 </body></html>

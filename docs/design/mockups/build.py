@@ -104,6 +104,12 @@ def sidebar(active):
 </aside>''')
     return "\n".join(out).replace("{glow}", '<div class="sb-glow"></div>' if SIDEBAR_GLOW else "")
 
+MENU_JS = """<script>
+(function(){var b=document.getElementById('mb-more'),m=document.getElementById('mb-menu');if(!b||!m)return;
+b.addEventListener('click',function(e){e.stopPropagation();m.classList.toggle('open')});
+document.addEventListener('click',function(){m.classList.remove('open')});})();
+</script>"""
+
 def topbar(title, meta, right=""):
     return f'''<header class="topbar">
   <div class="tb-line"><span class="tb-icon">{ic("grid", 18)}</span><span class="tb-title">{title}</span><span class="tb-meta">{meta}</span></div>
@@ -127,6 +133,7 @@ def page(fname, title, active, meta, right, body, theme="", overlay="", topbar_o
 {overlay}
 </div></div>
 </div>
+{MENU_JS}
 </body></html>'''
     (OUT / fname).write_text(html)
     print("wrote", fname, len(html))
@@ -339,9 +346,18 @@ body2 = f'''<div class="filters">
   <button class="chip">{ic("users")}Toda a empresa{ic("chevron-down",14)}</button>
   <button class="chip">{ic("folder")}Todos os projetos{ic("chevron-down",14)}</button>
   <div class="spacer"></div>
+  <div class="menuwrap">
+    <button class="iconbtn" id="mb-more" aria-haspopup="true" aria-label="Mais opções"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+    <div class="menu open" id="mb-menu">
+      <button><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v5h-5"/></svg>Ativar atualização automática</button>
+      <button><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9 3H3v6"/><path d="M15 3h6v6"/><path d="M15 21h6v-6"/><path d="M9 21H3v-6"/></svg>Expandir em tela cheia</button>
+      <button><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>Personalizar</button>
+    </div>
+  </div>
   <button class="btn">{ic("refresh")}Atualizar</button>
   <button class="btn primary">{ic("download")}Exportar CSV</button>
 </div>
+
 <div class="row k4">{kpi2_html}</div>
 <div class="row split">
   <div class="card">
