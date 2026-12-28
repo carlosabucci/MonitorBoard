@@ -44,6 +44,8 @@ export type PreferenciasProps = {
   integracoes?: Integracao[];
   aoSalvar?: () => void;
   aoExportar?: () => void;
+  /** Sair da conta: quem usa passa o logout de verdade. Sem isso o item não faz nada. */
+  aoSair?: () => void;
 };
 
 const INTEGRACOES_DEMO: Integracao[] = [
@@ -174,6 +176,7 @@ export function SettingsPage({
   integracoes = INTEGRACOES_DEMO,
   aoSalvar,
   aoExportar,
+  aoSair,
 }: PreferenciasProps) {
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
@@ -199,7 +202,7 @@ export function SettingsPage({
             rotulo={texto("preferencias.acoes")}
             itens={[
               { rotulo: texto("preferencias.exportar"), onSelect: aoExportar ?? (() => undefined) },
-              { rotulo: texto("preferencias.sair"), onSelect: () => undefined },
+              { rotulo: texto("preferencias.sair"), onSelect: aoSair ?? (() => undefined) },
             ]}
             gatilho={(props) => <IconButton {...props} rotulo={texto("preferencias.acoes")} icone={<IconeTresPontos />} />}
           />
