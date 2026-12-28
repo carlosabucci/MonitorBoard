@@ -60,6 +60,16 @@ cd server/backend && cargo fmt --check && cargo clippy -- -D warnings && cargo t
 
 Enquanto o job de Rust não existe no CI, o resultado do comando acima vai no corpo do PR. Não é gate automático ainda — e por isso não está na lista de "só entra verde".
 
+**Licença — job `Licença`**
+
+```bash
+node scripts/check-license.mjs
+```
+
+O `LICENSE` da raiz é a fonte única. O script reprova pacote que declara outra licença (MIT inclusive) ou
+que aponta para um arquivo que não é ele: vale para `Cargo.toml` (`license-file`, próprio ou herdado do
+workspace) e para `package.json` (`"license": "SEE LICENSE IN LICENSE"`).
+
 **Análise — jobs `CodeQL`, `Análise (javascript-typescript)`, `Análise do backend`, `Vulnerabilidade em dependência nova`, `SonarCloud`**
 
 Rodam sozinhos no PR. Alerta novo de segurança ou de dependência é conversa antes do merge, não depois.
