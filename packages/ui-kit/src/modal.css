@@ -1,0 +1,83 @@
+/* Modal */
+
+.mb-modal__fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(12, 12, 14, 0.42);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  animation: mb-modal-fundo var(--mb-t-base) var(--mb-ease-out) both;
+}
+
+.mb-modal {
+  /* Cartão sólido: o vidro fica no fundo. Modal translúcido deixa o conteúdo
+     de trás competindo com o texto, e é o texto que a pessoa precisa ler. */
+  background: var(--mb-surface);
+  border: 1px solid var(--mb-border);
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.22),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+  animation: mb-modal-cartao var(--mb-t-base) var(--mb-ease-spring) both;
+}
+
+.mb-modal--sm { max-width: 400px; }
+.mb-modal--lg { max-width: 760px; }
+
+.mb-modal__cabecalho {
+  padding: 22px 24px 0;
+}
+
+.mb-modal__titulo {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--mb-text);
+}
+
+.mb-modal__descricao {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mb-text-2);
+}
+
+.mb-modal__corpo {
+  padding: 18px 24px;
+  overflow-y: auto;
+  font-size: 14px;
+  color: var(--mb-text);
+}
+
+.mb-modal__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 24px 22px;
+}
+
+@keyframes mb-modal-fundo {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mb-modal-cartao {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Sem backdrop-filter: fundo mais opaco para o texto continuar legível */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mb-modal__fundo { background: rgba(12, 12, 14, 0.62); }
+}

@@ -16,7 +16,13 @@
 
     /* ui-kit consumido da fonte */
     "paths": {
-      "@monitorboard/ui-kit": ["../../packages/ui-kit/src/index.ts"]
+      "@monitorboard/ui-kit": ["../../packages/ui-kit/src/index.ts"],
+      // Uma única cópia dos types do React: sem isso, o `@types/react` do kit e
+      // o do app são instâncias diferentes e o TypeScript recusa um `Ref` que é
+      // estruturalmente igual (o erro clássico de types duplicados).
+      "react": ["./node_modules/@types/react"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
+      "react-dom": ["./node_modules/@types/react-dom"]
     },
 
     /* Linting */

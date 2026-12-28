@@ -27,9 +27,6 @@ jobs:
           cache-dependency-path: apps/desktop/package-lock.json
       - name: Instalar dependências
         run: npm ci
-      - name: Dependências do ui-kit
-        working-directory: packages/ui-kit
-        run: npm ci
       - name: Lint
         run: npm run lint
       - name: Tipos e build
