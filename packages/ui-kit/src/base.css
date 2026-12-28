@@ -20,6 +20,11 @@
   --mb-radius-pill: 999px;
   --mb-radius-card: 12px;
 
+  /* Anel de foco: um valor, usado por todo primitivo. Componente que precisa de
+     outro deslocamento troca só o offset, nunca o anel. */
+  --mb-focus-ring: 2px solid var(--mb-accent);
+  --mb-focus-offset: 2px;
+
   --mb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --mb-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --mb-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -35,6 +40,14 @@
 .mb-ui {
   color: var(--mb-text);
   font-family: ui-sans-serif, -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+}
+
+/* Foco de teclado visível em qualquer elemento interativo do kit, inclusive nos
+   que ainda não declaram regra própria. Os primitivos que precisam de outro
+   deslocamento (aba, toast) sobrescrevem só o `outline-offset`. */
+.mb-ui :focus-visible {
+  outline: var(--mb-focus-ring);
+  outline-offset: var(--mb-focus-offset);
 }
 
 /* Tema escuro: os mesmos nomes de token, valores trocados. Componente nenhum
