@@ -4555,6 +4555,8 @@ export default function App() {
               {telaNova("settings") ? (
                 <SettingsPage
                   aoSair={handleLogout}
+                  foto={avatarPhoto}
+                  aoTrocarFoto={handleAvatarPhoto}
                   aoSalvar={handleSalvarPreferencias}
                   aoExportar={handleExportarDados}
                   nome={user.name}
