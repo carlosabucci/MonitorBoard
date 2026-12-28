@@ -3841,6 +3841,17 @@ export default function App() {
     setUser((p) => (p ? { ...p, name: atualizado.name ?? perfil.nome, dept: atualizado.dept ?? perfil.departamento } : p));
   };
 
+  /** 2FA pela tela nova: mesmas três rotas da tela antiga. */
+  const handleIniciar2FA = () => authApi.setup2FA();
+  const handleAtivar2FA = async (codigo: string) => {
+    await authApi.enable2FA(codigo);
+    setUser((p) => (p ? { ...p, twoFactorEnabled: true } : p));
+  };
+  const handleDesativar2FA = async (codigo: string) => {
+    await authApi.disable2FA(codigo);
+    setUser((p) => (p ? { ...p, twoFactorEnabled: false } : p));
+  };
+
   /** Trocar a senha pela tela nova: mesma rota da tela antiga (`PATCH /auth/change-password`). */
   const handleAlterarSenha = async (dados: { senhaAtual: string; novaSenha: string }) => {
     await authApi.changePassword({ currentPassword: dados.senhaAtual, newPassword: dados.novaSenha });
@@ -4587,6 +4598,10 @@ export default function App() {
                   aoInstalarAtualizacao={() => void downloadAndInstall()}
                   aoSalvarPerfil={handleSalvarPerfil}
                   aoAlterarSenha={handleAlterarSenha}
+                  doisFatores={user.twoFactorEnabled}
+                  aoIniciar2FA={handleIniciar2FA}
+                  aoAtivar2FA={handleAtivar2FA}
+                  aoDesativar2FA={handleDesativar2FA}
                   aoSalvar={handleSalvarPreferencias}
                   aoExportar={handleExportarDados}
                   nome={user.name}

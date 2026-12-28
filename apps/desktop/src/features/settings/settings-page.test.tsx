@@ -164,4 +164,24 @@ describe("SettingsPage", () => {
     render(<SettingsPage />);
     expect(screen.getByRole("button", { name: "Alterar senha" })).toBeDisabled();
   });
+
+  it("Gerenciar abre o 2FA e ativar avisa a tela", async () => {
+    const iniciar = vi.fn().mockResolvedValue({ qrCode: "data:image/png;base64,AAA" });
+    const ativar = vi.fn().mockResolvedValue(undefined);
+    render(<SettingsPage doisFatores={false} aoIniciar2FA={iniciar} aoAtivar2FA={ativar} aoDesativar2FA={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Gerenciar" }));
+    const modal = within(await screen.findByRole("dialog"));
+    await userEvent.click(modal.getByRole("button", { name: "Começar" }));
+    await userEvent.type(await modal.findByLabelText(/Código de 6 dígitos/), "123456");
+    await userEvent.click(modal.getByRole("button", { name: "Ativar" }));
+
+    await waitFor(() => expect(ativar).toHaveBeenCalledWith("123456"));
+    expect(iniciar).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem os handlers de 2FA, Gerenciar fica desligado", () => {
+    render(<SettingsPage />);
+    expect(screen.getByRole("button", { name: "Gerenciar" })).toBeDisabled();
+  });
 });
