@@ -9,6 +9,8 @@
 import "./base.css";
 
 export { duration, easing, motion, spring, transition } from "./tokens";
+
+export { useReducedMotion } from "./useReducedMotion";
 export type { DurationToken, EasingToken } from "./tokens";
 
 export { Button } from "./Button";
