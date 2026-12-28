@@ -105,7 +105,7 @@ impl From<monitorboard_domain::UserStoreError> for RefreshError {
 
 /// Regras de sessão, sobre as portas do domínio.
 pub struct SessionService {
-    users: Arc<dyn UserRepository>,
+    pub(crate) users: Arc<dyn UserRepository>,
     tokens: Arc<AccessTokens>,
     refresh: Arc<RefreshTokens>,
 }
@@ -199,7 +199,7 @@ impl SessionService {
             .sign(&account.user.id, &Uuid::now_v7().to_string(), now)
             .map_err(|error| LoginError::Store(error.to_string()))?;
 
-        let refresh_hash = password::hash(refresh_token.clone())
+        let refresh_hash = password::hash(refresh_token.clone(), password::REFRESH_COST)
             .await
             .map_err(|error| LoginError::Store(error.to_string()))?;
 

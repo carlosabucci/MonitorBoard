@@ -33,3 +33,14 @@ pub struct MessageResponse {
     /// Mensagem para o cliente.
     pub message: String,
 }
+
+/// Corpo do `PATCH /auth/change-password`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ChangePasswordRequest {
+    /// Senha atual, conferida contra o hash.
+    #[serde(rename = "currentPassword")]
+    pub current_password: String,
+    /// Senha nova, na regra do `strongPassword`.
+    #[serde(rename = "newPassword")]
+    pub new_password: String,
+}

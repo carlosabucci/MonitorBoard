@@ -39,7 +39,7 @@ fn servico(contas: &Contas) -> SessionService {
 
 /// Hash de `SENHA`, como o banco guardaria.
 async fn hash_da_senha() -> String {
-    monitorboard_auth::password::hash(SENHA.to_owned())
+    monitorboard_auth::password::hash(SENHA.to_owned(), monitorboard_auth::password::PASSWORD_COST)
         .await
         .unwrap()
 }
