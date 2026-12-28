@@ -238,10 +238,65 @@ function IconeAlternarSidebar({ aberto, size = 16 }: { aberto: boolean; size?: n
 // quatro barras dos relatórios, o cartão do financeiro e a maleta da gestão.
 // Entram antes dos ícones de biblioteca, só na navegação (filled).
 const ICONES_MENU: Record<string, React.ReactElement> = {
-  "mail": <><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></>,
-  "bar-chart-2": <><path d="M4.6 20v-5.6" strokeWidth={2.4}/><path d="M9.5 20V9" strokeWidth={2.4}/><path d="M14.5 20v-7.6" strokeWidth={2.4}/><path d="M19.4 20V6.4" strokeWidth={2.4}/></>,
-  "briefcase": <><rect x="3" y="6.4" width="18" height="12.6" rx="3.2"/><path d="M7.2 12.6h3.2"/></>,
-  "ticket": <><rect x="2.8" y="8.8" width="18.4" height="10.4" rx="3"/><path d="M8.4 8.8V7.6a2.6 2.6 0 0 1 2.6-2.6h2a2.6 2.6 0 0 1 2.6 2.6v1.2"/></>,
+  "layout-grid": <>
+    <rect x="2.8" y="2.8" width="8.2" height="8.2" rx="3" />
+    <rect x="13" y="2.8" width="8.2" height="8.2" rx="3" />
+    <rect x="2.8" y="13" width="8.2" height="8.2" rx="3" />
+    <rect x="13" y="13" width="8.2" height="8.2" rx="3" />
+  </>,
+  "mail": <>
+    <rect x="2.6" y="5" width="18.8" height="14" rx="4.2" />
+    <path d="M2.6 11.4h4.4c.8 2.2 2.5 3.4 5 3.4s4.2-1.2 5-3.4h4.4" />
+  </>,
+  "check-square": <>
+    <rect x="2.8" y="2.8" width="18.4" height="18.4" rx="5.6" />
+    <path d="m7.8 12.3 3 3.1 5.4-6" strokeWidth={1.7} />
+  </>,
+  "folder": <>
+    <path d="M2.8 19.8V7.2a2.2 2.2 0 0 1 2.2-2.2h2.6l2.2 2.8h9.2a2.2 2.2 0 0 1 2.2 2.2v9.8a2.2 2.2 0 0 1-2.2 2.2H5a2.2 2.2 0 0 1-2.2-2.2z" />
+  </>,
+  "calendar": <>
+    <path d="M8.2 2.4v2.8M15.8 2.4v2.8" />
+    <rect x="2.9" y="4.6" width="18.2" height="16.2" rx="4" />
+    <path d="M2.9 9.5h18.2" strokeWidth={1.75} />
+    <circle cx="7.4" cy="16.1" r="1" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="16.1" r="1" fill="currentColor" stroke="none" />
+    <circle cx="16.6" cy="16.1" r="1" fill="currentColor" stroke="none" />
+  </>,
+  "users": <>
+    <circle cx="9" cy="7.6" r="4" />
+    <path d="M2.4 20.4v-1.5a4.5 4.5 0 0 1 4.5-4.5h4.2a4.5 4.5 0 0 1 4.5 4.5v1.5" />
+    <path d="M16.6 4.2a4 4 0 0 1 0 7.6" />
+    <path d="M18.4 14.6a4.4 4.4 0 0 1 3.2 4.3v1.5" />
+  </>,
+  "user-plus": <>
+    <circle cx="9" cy="7.4" r="3.9" />
+    <path d="M2.6 20.4v-1.4a4.6 4.6 0 0 1 4.6-4.6h2.6" />
+    <path d="M18.8 13.9v6.4M15.6 17.1h6.4" strokeWidth={1.3} />
+  </>,
+  "bar-chart-2": <>
+    <path d="M5.8 20.4v-7.2" strokeWidth={2.4} />
+    <path d="M12 20.4V7" strokeWidth={2.4} />
+    <path d="M18.2 20.4v-9.8" strokeWidth={2.4} />
+  </>,
+  "briefcase": <>
+    <rect x="2.6" y="6.2" width="18.8" height="12.4" rx="3.8" />
+    <path d="M6 12.1h4.8" />
+    <path d="M10.2 9.1 15.2 12.1 10.2 15.1" strokeWidth={1.6} />
+  </>,
+  "target": <>
+    <circle cx="12" cy="12" r="8.8" strokeWidth={1.5} />
+    <circle cx="12" cy="12" r="4.9" strokeWidth={1.45} />
+    <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
+  </>,
+  "zap": <>
+    <path d="M2.6 13.6h3.2l2.1-5.8 3.4 11.4 2.3-5.6h6.4" strokeWidth={1.6} />
+  </>,
+  "ticket": <>
+    <rect x="2.8" y="9.2" width="18.4" height="11.4" rx="3.2" />
+    <path d="M9.8 9.4V8.1a2.3 2.3 0 0 1 2.3-2.3h-.2a2.3 2.3 0 0 1 2.3 2.3v1.3" />
+    <path d="M2.8 13.4h18.4" />
+  </>,
 };
 
 // Conjunto da navegação: glifos preenchidos e arredondados, no estilo do mockup.
@@ -5428,7 +5483,7 @@ export default function App() {
             <div className="nav-group">
               {navLinks.map(l => (
                 <div key={l.page} className={`nav-link${page === l.page ? " active" : ""}`} onClick={() => nav(l.page)}>
-                  <div className="nav-icon"><Icon name={l.icon} size={18} sw={1.6} filled /></div>
+                  <div className="nav-icon"><Icon name={l.icon} size={21} sw={1.7} filled /></div>
                   <span className="nav-link-label">{l.label}</span>
                   {l.count != null && l.count > 0 && <span className={`nav-count${l.countClass ? " " + l.countClass : ""}`}>{l.count}</span>}
                 </div>
