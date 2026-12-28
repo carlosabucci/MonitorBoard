@@ -49,7 +49,6 @@ import { useUpdater, type UpdaterState } from "./hooks/useUpdater";
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { AuthScreen } from "./AuthScreen";
 import { PageTodo } from "./PageTodo";
-import { PageInbox } from "./PageInbox";
 import { PageNotification } from "./PageNotification";
 import { PageCalendar } from "./PageCalendar";
 import { PageFinances } from "./PageFinances";
@@ -64,7 +63,7 @@ import { Projetos, type ProjetoItem } from "./Projetos";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario, type EventoCalendario } from "./Calendario";
-import { Inbox, type MensagemInbox } from "./Inbox";
+import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
 import { Notificacoes, type Notificacao, type TipoNotificacao } from "./Notificacoes";
 import { Equipe, type MembroEquipe, type PapelEquipe } from "./Equipe";
 import { Okrs, type ObjetivoOkr } from "./Okrs";
@@ -1509,7 +1508,7 @@ export function FilterBar({ tabs, active, onTab, sortOptions, sort, onSort }: {
   );
 }
 
-// ─── PAGE: INBOX — ver PageInbox.tsx ─────────────────────────────────────────
+// ─── PAGE: INBOX — ver features/inbox/inbox-page.tsx ────────────────────────
 
 
 // ─── PAGE: CALENDÁRIO — ver PageCalendar.tsx ─────────────────────────────────
@@ -5541,11 +5540,7 @@ export default function App() {
               )}
             </div>
             <div className={`page${page === "inbox"         ? " active" : ""}`}>
-              {telaNova("inbox") ? (
-                <Inbox mensagens={dadosReaisDoInbox} />
-              ) : (
-                <PageInbox messages={messages} team={team} currentUserRoleName={safeRoleName} currentUserId={user.id} />
-              )}
+              <InboxPage mensagens={dadosReaisDoInbox} />
             </div>
             <div className={`page${page === "todo"          ? " active" : ""}`}>
               {telaNova("todo") ? (
