@@ -343,8 +343,8 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* recentes + carga */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13 }}>
-        <div style={{ ...cartao, paddingTop: 10, paddingBottom: 34 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13, alignItems: "start" }}>
+        <div style={{ ...cartao, paddingTop: 10, paddingBottom: 27 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={{ ...rotulo, fontSize: 14 }}>Tarefas recentes</span>
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
@@ -398,7 +398,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={{ ...cartao, paddingTop: 18, paddingBottom: 34 }}>
+        <div style={{ ...cartao, paddingTop: 18, paddingBottom: 27 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={rotulo}>Carga da equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
@@ -406,7 +406,7 @@ export function Painel(_props: Record<string, unknown>) {
           <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 16 }}>
             {carga.map(c => (
               <div key={c.nome}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--p-carga-nome, #141418)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--p-carga-nome, #141418)", fontWeight: 500 }}>
                   <span>{c.nome}</span><span style={{ color: T.suave }}>{c.pct}%</span>
                 </div>
                 <Barra pct={c.pct} mt={9} cor={c.cor} />
