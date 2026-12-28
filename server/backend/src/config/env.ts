@@ -38,7 +38,7 @@ const envSchema = z.object({
   // Código mestre do cadastro. Sem default de propósito: um valor escrito no
   // repositório deixa o cadastro aberto em qualquer ambiente que não o defina.
   COMPANY_INVITE_CODE: z
-    .string({ required_error: 'COMPANY_INVITE_CODE is required (no default on purpose)' })
+    .string({ error: () => 'COMPANY_INVITE_CODE is required (no default on purpose)' })
     .min(12, 'COMPANY_INVITE_CODE must be at least 12 chars')
     .refine(v => v.trim().toUpperCase() !== 'INST-2025', {
       message: 'COMPANY_INVITE_CODE is the old value published in this repo; set a new unique one',
@@ -54,7 +54,7 @@ export function envValidation(config: Record<string, unknown>) {
   const result = envSchema.safeParse(config);
   if (!result.success) {
     console.error('❌ Invalid environment variables:');
-    result.error.errors.forEach(e => console.error(`  ${e.path.join('.')}: ${e.message}`));
+    result.error.issues.forEach(e => console.error(`  ${e.path.join('.')}: ${e.message}`));
     throw new Error('Environment validation failed');
   }
   return result.data;
