@@ -356,7 +356,13 @@ export function Financeiro({
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoNovoLancamento}>
+          <Button
+            variante="primaria"
+            icone={<IconeMais />}
+            onClick={aoNovoLancamento}
+            disabled={!aoNovoLancamento}
+            title={aoNovoLancamento ? undefined : "O formulário de lançamento ainda não existe nesta tela."}
+          >
             {texto("financeiro.novoLancamento")}
           </Button>
           <Menu
