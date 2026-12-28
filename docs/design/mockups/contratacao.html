@@ -138,6 +138,13 @@ a{color:inherit}
 .tb-title{font-size:16px;font-weight:600;letter-spacing:-.01em}
 .tb-meta{font-size:14px;color:var(--text-2);margin:0}
 .tb-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.winctl{display:inline-flex;align-items:center;gap:2px;margin-left:8px;padding-left:10px;border-left:1px solid var(--border)}
+.winctl button{width:32px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--text-3);
+  display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.winctl button:hover{background:var(--surface-2);color:var(--text)}
+.winctl button.close:hover{background:#e81123;color:#fff}
+[data-theme="dark"] .winctl{border-left-color:#2a2a2e}
+[data-theme="dark"] .winctl button:hover{background:#26262a;color:#f4f4f5}
 .btn{
   height:32px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;
   border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);
@@ -661,7 +668,7 @@ td.nw,th.nw{white-space:nowrap}
 <div class="frame"><div class="panel">
 <header class="topbar">
   <div class="tb-line"><span class="tb-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.7" y="3.7" width="6.9" height="6.9" rx="2.6"/><rect x="13.4" y="3.7" width="6.9" height="6.9" rx="2.6"/><rect x="3.7" y="13.4" width="6.9" height="6.9" rx="2.6"/><rect x="13.4" y="13.4" width="6.9" height="6.9" rx="2.6"/></svg></span><span class="tb-title">Contratação</span><span class="tb-meta">6 em processo · 3 vagas abertas</span></div>
-  <div class="tb-right"><div class="menuwrap"><button class="iconbtn" id="mb-more" aria-haspopup="true" aria-label="Mais opções"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="menu" id="mb-menu"><button><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 5v14M5 12h14"/></svg>Convidar recrutador</button><button><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>Exportar candidatos</button></div></div></div>
+  <div class="tb-right"><div class="menuwrap"><button class="iconbtn" id="mb-more" aria-haspopup="true" aria-label="Mais opções"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="menu" id="mb-menu"><button><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 5v14M5 12h14"/></svg>Convidar recrutador</button><button><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>Exportar candidatos</button></div></div><div class="winctl"><button aria-label="Minimizar"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><button aria-label="Maximizar"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.3" y="2.3" width="7.4" height="7.4" rx="1.6" stroke="currentColor" stroke-width="1.4" fill="none"/></svg></button><button class="close" aria-label="Fechar"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.7 2.7l6.6 6.6M9.3 2.7l-6.6 6.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></div></div>
 </header>
 <div class="content">
 <div class="filters">

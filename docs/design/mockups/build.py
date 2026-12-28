@@ -109,10 +109,24 @@ b.addEventListener('click',function(e){e.stopPropagation();m.classList.toggle('o
 document.addEventListener('click',function(){m.classList.remove('open')});})();
 </script>"""
 
+WIN_SVG = {
+ "min": '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+ "max": '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.3" y="2.3" width="7.4" height="7.4" rx="1.6" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>',
+ "close": '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.7 2.7l6.6 6.6M9.3 2.7l-6.6 6.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+}
+
+def window_controls():
+    """Janela sem title bar nativa: minimizar, maximizar e fechar desenhados por nós."""
+    return ('<div class="winctl">'
+            f'<button aria-label="Minimizar">{WIN_SVG["min"]}</button>'
+            f'<button aria-label="Maximizar">{WIN_SVG["max"]}</button>'
+            f'<button class="close" aria-label="Fechar">{WIN_SVG["close"]}</button>'
+            '</div>')
+
 def topbar(title, meta, right=""):
     return f'''<header class="topbar">
   <div class="tb-line"><span class="tb-icon">{ic("grid", 18)}</span><span class="tb-title">{title}</span><span class="tb-meta">{meta}</span></div>
-  <div class="tb-right">{right}</div>
+  <div class="tb-right">{right}{window_controls()}</div>
 </header>'''
 
 MORE_SVG = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">'
