@@ -60,6 +60,7 @@ import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario } from "./Calendario";
 import { Inbox } from "./Inbox";
+import { Notificacoes } from "./Notificacoes";
 
 /**
  * Interruptor da troca de telas.
@@ -5059,7 +5060,13 @@ export default function App() {
                 <PageTodo tasks={tasks} onNewTask={() => setNewTaskOpen(true)} currentUserId={user.id} roleName={safeRoleName} allMembers={team.map(m => ({ id: m.id, name: m.name, initials: m.initials, avatarGradient: m.avatarGradient }))} />
               )}
             </div>
-            <div className={`page${page === "notifications" ? " active" : ""}`}><PageNotification notifications={notifications} readIds={readNotifIds} onRead={handleNotifRead} /></div>
+            <div className={`page${page === "notifications" ? " active" : ""}`}>
+              {TELAS_NOVAS ? (
+                <Notificacoes />
+              ) : (
+                <PageNotification notifications={notifications} readIds={readNotifIds} onRead={handleNotifRead} />
+              )}
+            </div>
             <div className={`page${page === "calendar"      ? " active" : ""}`}>
               {TELAS_NOVAS ? <Calendario /> : <PageCalendar
               tasks={tasks}
