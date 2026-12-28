@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
  * Projetos — a tela de projetos refeita com os primitivos do kit.
@@ -69,7 +69,7 @@ const IconeMais = () => (
 
 type Filtro = "todos" | StatusProjeto;
 
-export function Projetos({ projetos = PROJETOS_DEMO, aoCriar }: ProjetosProps) {
+export function ProjectsPage({ projetos = PROJETOS_DEMO, aoCriar }: ProjetosProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
 
   const visiveis = useMemo(
