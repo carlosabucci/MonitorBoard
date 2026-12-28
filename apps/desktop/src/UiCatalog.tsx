@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Modal, Table, duration, easing } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { Painel } from "./Painel";
-import { Tarefas } from "./Tarefas";
+import { TodoPage } from "./features/todo/todo-page";
 import { Projetos } from "./Projetos";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
@@ -189,7 +189,7 @@ function Previa({ children }: { children: React.ReactNode }) {
 export function UiCatalog() {
   const hash = window.location.hash;
   if (hash.includes("painel=1")) return <Previa><Painel /></Previa>;
-  if (hash.includes("tela=tarefas")) return <Previa><Tarefas /></Previa>;
+  if (hash.includes("tela=tarefas")) return <Previa><TodoPage /></Previa>;
   if (hash.includes("tela=projetos")) return <Previa><Projetos /></Previa>;
   if (hash.includes("tela=relatorios")) return <Previa><Relatorios /></Previa>;
   if (hash.includes("tela=financeiro")) return <Previa><Financeiro /></Previa>;
