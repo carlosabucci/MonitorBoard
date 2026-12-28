@@ -23,7 +23,7 @@ relatórios e comunicação interna de uma empresa pequena, do banco ao botão.
 
 </div>
 
-> As imagens são da interface real, rodando com **dados de demonstração**.
+> **As telas acima são o design alvo, não o app de hoje.** Os prints mostram como o MonitorBoard vai ficar depois da reformulação visual (PR #33 e as issues do milestone): faixa escura de title bar, menu `⋯` para as ações secundárias, tipografia e cartões medidos no print de referência. O app que roda hoje é o Tauri + React com a API NestJS, com as telas no visual anterior — o que já existe de verdade é a estrutura, a API, os testes e os dados de demonstração.
 
 ## Sobre
 
