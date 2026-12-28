@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
+import { formatarMoeda } from "./formato";
 
 /**
  * Financeiro — a tela financeira refeita com os primitivos do kit.
@@ -91,8 +92,7 @@ const PESSOAS_DEMO: PessoaCusto[] = [
 const VERDE = "var(--mb-accent)";
 const CINZA = "#8a8a8a";
 
-const brl = (valor: number) =>
-  new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(valor);
+const brl = (valor: number) => formatarMoeda(valor);
 
 const IconeTresPontos = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
