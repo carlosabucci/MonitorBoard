@@ -2347,16 +2347,16 @@ export default function App() {
     setAuthed(false); setUser(null); setStats(null); setPage("overview");
   };
 
-  /** Concluir e reabrir tarefa: `PATCH /tasks/:id` com `done`, e a resposta manda no estado. */
-  const handleConcluirTarefa = async (tarefa: TarefaItem) => {
-    const atualizada = await toggleTask(tarefa.id, true);
-    setTasks((p) => p.map((t) => (t.id === atualizado.id ? atualizado : t)));
-  };
+  /** Concluir e reabrir tarefa: `PATCH /tasks/:id` com `done`; a resposta manda no estado. */
+  const handleConcluirTarefa = (tarefa: TarefaItem) =>
+    toggleTask(tarefa.id, true).then((atualizada) =>
+      setTasks((lista) => lista.map((item) => (item.id === atualizada.id ? atualizada : item))),
+    );
 
-  const handleReabrirTarefa = async (tarefa: TarefaItem) => {
-    const atualizada = await toggleTask(tarefa.id, false);
-    setTasks((p) => p.map((t) => (t.id === atualizado.id ? atualizado : t)));
-  };
+  const handleReabrirTarefa = (tarefa: TarefaItem) =>
+    toggleTask(tarefa.id, false).then((atualizada) =>
+      setTasks((lista) => lista.map((item) => (item.id === atualizada.id ? atualizada : item))),
+    );
 
   /** Excluir tarefa: `DELETE /tasks/:id`; a linha sai da lista só depois do sucesso. */
   const handleExcluirTarefa = async (tarefa: TarefaItem) => {
