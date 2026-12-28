@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button, Field, IconButton, Menu, Modal, duration, easing } from "@monitorboard/ui-kit";
+import { Button, Field, IconButton, Menu, Modal, Table, duration, easing } from "@monitorboard/ui-kit";
+import type { Coluna } from "@monitorboard/ui-kit";
 
 /**
  * Catálogo do ui-kit.
@@ -62,6 +63,89 @@ function Secao({ titulo, nota, children }: SecaoProps) {
   );
 }
 
+type Projeto = {
+  id: string;
+  nome: string;
+  cliente: string;
+  status: "Em dia" | "Atrasado" | "Pausado";
+  orcamento: number;
+  atualizado: string;
+};
+
+const PROJETOS: Projeto[] = [
+  { id: "p-01", nome: "Redesign do painel", cliente: "Aurora Ltda.", status: "Em dia", orcamento: 48000, atualizado: "há 2 dias" },
+  { id: "p-02", nome: "Onboarding de equipe", cliente: "Vetor S.A.", status: "Atrasado", orcamento: 12500, atualizado: "há 6 dias" },
+  { id: "p-03", nome: "Migração de dados", cliente: "Cais Digital", status: "Em dia", orcamento: 73200, atualizado: "hoje" },
+  { id: "p-04", nome: "App de campo", cliente: "Norte Engenharia", status: "Pausado", orcamento: 20800, atualizado: "há 3 semanas" },
+  { id: "p-05", nome: "Portal do cliente", cliente: "Ipê Serviços", status: "Em dia", orcamento: 35600, atualizado: "ontem" },
+  { id: "p-06", nome: "Integração fiscal", cliente: "Aurora Ltda.", status: "Atrasado", orcamento: 9900, atualizado: "há 4 dias" },
+  { id: "p-07", nome: "Relatórios gerenciais", cliente: "Vetor S.A.", status: "Em dia", orcamento: 27400, atualizado: "há 5 dias" },
+  { id: "p-08", nome: "Catálogo interno", cliente: "Cais Digital", status: "Em dia", orcamento: 6800, atualizado: "hoje" },
+];
+
+const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+
+const CORES_STATUS: Record<Projeto["status"], string> = {
+  "Em dia": "#1f7a4d",
+  Atrasado: "#b54708",
+  Pausado: "#8a8a8a",
+};
+
+function StatusProjeto({ status }: { status: Projeto["status"] }) {
+  const cor = CORES_STATUS[status];
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+      <span style={{ width: 6, height: 6, borderRadius: 999, background: cor, flex: "0 0 auto" }} aria-hidden="true" />
+      {status}
+    </span>
+  );
+}
+
+const COLUNAS_PROJETO: Coluna<Projeto>[] = [
+  {
+    chave: "nome",
+    titulo: "Projeto",
+    largura: "28%",
+    comparar: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
+    render: (l) => <span style={{ fontWeight: 500 }}>{l.nome}</span>,
+  },
+  {
+    chave: "cliente",
+    titulo: "Cliente",
+    largura: "20%",
+    comparar: (a, b) => a.cliente.localeCompare(b.cliente, "pt-BR"),
+    render: (l) => <span style={{ color: "var(--mb-text-2)" }}>{l.cliente}</span>,
+  },
+  {
+    chave: "status",
+    titulo: "Status",
+    largura: 110,
+    comparar: (a, b) => a.status.localeCompare(b.status, "pt-BR"),
+    render: (l) => <StatusProjeto status={l.status} />,
+  },
+  {
+    chave: "orcamento",
+    titulo: "Orçamento",
+    largura: 120,
+    alinhar: "direita",
+    comparar: (a, b) => a.orcamento - b.orcamento,
+    render: (l) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{brl.format(l.orcamento)}</span>,
+  },
+  {
+    chave: "atualizado",
+    titulo: "Atualizado",
+    largura: 110,
+    comparar: (a, b) => a.atualizado.localeCompare(b.atualizado, "pt-BR"),
+    render: (l) => <span style={{ color: "var(--mb-text-3)" }}>{l.atualizado}</span>,
+  },
+];
+
+// 240 linhas para exercitar a virtualização (>200): só as visíveis montam.
+const MUITAS_LINHAS: Projeto[] = Array.from({ length: 240 }, (_, i) => {
+  const base = PROJETOS[i % PROJETOS.length];
+  return { ...base, id: `v-${i}`, nome: `${base.nome} · lote ${Math.floor(i / PROJETOS.length) + 1}` };
+});
+
 export function UiCatalog() {
   // Tema pela URL (`#/ui?tema=escuro`) para poder mandar o link do estado que
   // quer revisar, e para o print automático sair no tema certo.
@@ -71,6 +155,8 @@ export function UiCatalog() {
     window.location.hash.includes("tema=escuro") ? "escuro" : "claro",
   );
   const [carregando, setCarregando] = useState(false);
+  // Uma linha já marcada no catálogo: é assim que o estado selecionado aparece no print.
+  const [selecionadosProjeto, setSelecionadosProjeto] = useState<string[]>(["p-03"]);
 
   // O tema é aplicado no wrapper, não no body: assim o catálogo não depende de
   // um efeito ter rodado para o texto ficar legível.
@@ -163,6 +249,39 @@ export function UiCatalog() {
               defaultValue="Acompanha as metas do trimestre e o andamento de cada frente."
             />
           </div>
+        </div>
+      </Secao>
+
+      <Secao titulo="Table" nota="linha 40px · cabeçalho 13/600 · hover, seleção de 16px e ordenação por coluna">
+        <div style={{ width: "100%" }}>
+          <Table
+            rotulo="Projetos em andamento"
+            colunas={COLUNAS_PROJETO}
+            linhas={PROJETOS}
+            chave={(l) => l.id}
+            selecionavel
+            selecionadas={selecionadosProjeto}
+            aoSelecionar={setSelecionadosProjeto}
+          />
+        </div>
+      </Secao>
+
+      <Secao titulo="Table · estados" nota="carregando com barras do tamanho do texto · vazio com uma linha só">
+        <div style={{ display: "grid", gap: 16, width: "100%" }}>
+          <Table rotulo="Projetos carregando" colunas={COLUNAS_PROJETO} linhas={[]} chave={(l) => l.id} carregando />
+          <Table
+            rotulo="Projetos vazios"
+            colunas={COLUNAS_PROJETO}
+            linhas={[]}
+            chave={(l) => l.id}
+            vazio="Nenhum projeto neste filtro. Limpe a busca para ver todos."
+          />
+        </div>
+      </Secao>
+
+      <Secao titulo="Table · virtualização" nota="240 linhas: só as visíveis existem no DOM, com espaçadores em cima e embaixo">
+        <div style={{ width: "100%" }}>
+          <Table rotulo="240 projetos" colunas={COLUNAS_PROJETO} linhas={MUITAS_LINHAS} chave={(l) => l.id} selecionavel />
         </div>
       </Secao>
 

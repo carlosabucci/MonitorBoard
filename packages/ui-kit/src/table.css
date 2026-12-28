@@ -1,0 +1,227 @@
+/* Tabela — linha de 40px, cabeçalho 13/600 em cinza */
+
+.mb-table {
+  width: 100%;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--mb-text);
+  border: 1px solid var(--mb-border);
+  border-radius: var(--mb-radius-card);
+  background: var(--mb-surface);
+  overflow: hidden;
+}
+
+.mb-table__scroller {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.mb-table__tabela {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.mb-table__th {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mb-text-2);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--mb-border);
+  background: var(--mb-surface-2);
+}
+
+.mb-table__th--check,
+.mb-table__td--check {
+  width: 40px;
+  min-width: 40px;
+  padding: 0 0 0 14px;
+}
+
+.mb-table__ordenar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.mb-table__ordenar:hover {
+  color: var(--mb-text);
+}
+
+.mb-table__ordenar:focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
+/* A seta só aparece quando a coluna está ativa; nas outras fica um alvo
+   invisível para o cabeçalho não pular de largura ao ordenar. */
+.mb-table__seta {
+  font-size: 9px;
+  line-height: 1;
+  color: var(--mb-text-3);
+  opacity: 0;
+  transition: opacity var(--mb-t-instant) var(--mb-ease-out);
+}
+
+.mb-table__ordenar:hover .mb-table__seta {
+  opacity: 0.45;
+}
+
+.mb-table__seta--ativa {
+  opacity: 1;
+  color: var(--mb-accent);
+}
+
+.mb-table__tr {
+  height: 40px;
+  transition: background-color var(--mb-t-instant) var(--mb-ease-out);
+}
+
+.mb-table__td {
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--mb-border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mb-table__tr:last-child .mb-table__td {
+  border-bottom: 0;
+}
+
+.mb-table__tr:hover .mb-table__td {
+  background: var(--mb-surface-2);
+}
+
+.mb-table__tr--marcada .mb-table__td,
+.mb-table__tr--marcada:hover .mb-table__td {
+  background: color-mix(in srgb, var(--mb-accent) 8%, var(--mb-surface));
+}
+
+/* checkbox de 16px: a moldura é um span, não o input.
+   O input nativo pinta o próprio fundo e ignora o token de tema no escuro, então
+   ele fica invisível por cima e quem desenha a caixa é o span. */
+.mb-table__check {
+  position: relative;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.mb-table__check-input {
+  position: absolute;
+  inset: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mb-table__check-marca {
+  display: grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #d4d4d4;
+  border-radius: 4px;
+  /* sem preenchimento: a linha aparece por trás da caixa, então o checkbox
+     fica certo nos dois temas sem depender de token aqui dentro */
+  background: transparent;
+  pointer-events: none;
+  transition:
+    background-color var(--mb-t-instant) var(--mb-ease-out),
+    border-color var(--mb-t-instant) var(--mb-ease-out);
+}
+
+.mb-table__check-marca::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: #fff;
+  clip-path: polygon(14% 46%, 0 60%, 40% 100%, 100% 22%, 86% 8%, 38% 71%);
+  transform: scale(0);
+  opacity: 0;
+  transition:
+    transform var(--mb-t-instant) var(--mb-ease-spring),
+    opacity var(--mb-t-instant) linear;
+}
+
+[data-mb-tema="escuro"] .mb-table__check-marca {
+  border-color: #4a4a52;
+}
+
+.mb-table__check-input:checked + .mb-table__check-marca,
+.mb-table__check-input:indeterminate + .mb-table__check-marca {
+  background: var(--mb-accent);
+  border-color: var(--mb-accent);
+}
+
+.mb-table__check-input:checked + .mb-table__check-marca::after,
+.mb-table__check-input:indeterminate + .mb-table__check-marca::after {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.mb-table__check-input:indeterminate + .mb-table__check-marca::after {
+  clip-path: none;
+  width: 8px;
+  height: 2px;
+}
+
+.mb-table__check-input:focus-visible + .mb-table__check-marca {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
+/* estado vazio */
+.mb-table__vazio {
+  height: 96px;
+  text-align: center;
+  color: var(--mb-text-3);
+  font-size: 13.5px;
+  white-space: normal;
+}
+
+/* carregando: barras do tamanho de texto, sem spinner */
+.mb-table__skeleton {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--mb-surface-3) 0%,
+    var(--mb-surface-2) 40%,
+    var(--mb-surface-3) 80%
+  );
+  background-size: 240% 100%;
+  animation: mb-table-brilho 1.4s var(--mb-ease-in-out) infinite;
+}
+
+@keyframes mb-table-brilho {
+  0% { background-position: 120% 0; }
+  100% { background-position: -60% 0; }
+}
+
+.mb-table--carregando .mb-table__tr:hover .mb-table__td {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-table__skeleton {
+    animation: none;
+  }
+}
