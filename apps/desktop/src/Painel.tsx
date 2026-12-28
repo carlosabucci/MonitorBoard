@@ -216,7 +216,7 @@ export function Painel(_props: Record<string, unknown>) {
         <span style={{ color: T.fraco, fontSize: 16, letterSpacing: 2 }}>···</span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 18 }}>
         <Etiqueta icone={<Icon nome="calendario" />} seta>{periodo}</Etiqueta>
         <Etiqueta icone={<Icon nome="pessoas" />} seta>Toda a empresa</Etiqueta>
         <Etiqueta icone={<Icon nome="filtro" />}>Filtros</Etiqueta>
