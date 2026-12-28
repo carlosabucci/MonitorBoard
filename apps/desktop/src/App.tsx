@@ -69,6 +69,16 @@ import { Financeiro } from "./Financeiro";
  */
 const TELAS_NOVAS = true;
 
+/**
+ * Temas escuros do app. O ui-kit usa `data-mb-tema="escuro"` para trocar os
+ * próprios tokens, então a lista mora aqui, num lugar só: quem pintar o app
+ * de escuro também pinta o kit.
+ */
+const TEMAS_ESCUROS: string[] = [
+  "dark", "midnight", "nord", "ocean", "forest",
+  "rose", "glass", "aurora", "carbon", "crimson",
+];
+
 type Page = "overview" | "inbox" | "todo" | "notifications" | "calendar" | "team" | "projects" | "okr" | "reports" | "announcements" | "settings" | "finances" | "hiring" | "pulse" | "management" | "feedback";
 type Role = "admin" | "employee";
 type SettingsTab = "conta" | "seguranca" | "notificacoes" | "aparencia" | "privacidade" | "integracoes";
@@ -3772,8 +3782,12 @@ function PageSettings({ user, dark, onToggleDark, onLogout, onDeleteAccount, onU
     if (t === "system") {
       const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       html.setAttribute("data-theme", prefersDark ? "dark" : "");
+      html.setAttribute("data-mb-tema", prefersDark ? "escuro" : "");
     } else {
       html.setAttribute("data-theme", t === "light" ? "" : t);
+      // O ui-kit tem o próprio par de tokens: sem esta linha, as telas refeitas
+      // ficam com cartão claro dentro de um tema escuro.
+      html.setAttribute("data-mb-tema", TEMAS_ESCUROS.includes(t) ? "escuro" : "");
     }
   }, []);
 
