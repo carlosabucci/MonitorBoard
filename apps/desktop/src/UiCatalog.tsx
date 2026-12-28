@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Field, IconButton, Menu, Modal, Table, duration, easing } from "@monitorboard/ui-kit";
+import { Button, Card, Field, IconButton, Menu, Modal, Table, duration, easing } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 
 /**
@@ -282,6 +282,47 @@ export function UiCatalog() {
       <Secao titulo="Table · virtualização" nota="240 linhas: só as visíveis existem no DOM, com espaçadores em cima e embaixo">
         <div style={{ width: "100%" }}>
           <Table rotulo="240 projetos" colunas={COLUNAS_PROJETO} linhas={MUITAS_LINHAS} chave={(l) => l.id} selecionavel />
+        </div>
+      </Secao>
+
+      <Secao titulo="Card" nota="borda 1px e raio 12 sem sombra em repouso · hover levanta 1px · KPI de 86px">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, width: "100%" }}>
+          <Card variante="kpi" titulo="Receita do mês" subtitulo="fechado até ontem">
+            R$ 128.400
+          </Card>
+          <Card variante="kpi" titulo="Projetos ativos" subtitulo="8 em andamento">
+            8
+          </Card>
+          <Card variante="kpi" titulo="Atrasados" subtitulo="2 pedem atenção">
+            2
+          </Card>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, width: "100%" }}>
+          <Card
+            titulo="Redesign do painel"
+            subtitulo="Aurora Ltda. · entrega em 12 dias"
+            acoes={<IconButton rotulo="Ações do cartão" icone={<IconeMais />} />}
+          >
+            62% concluído, com a fase de revisão começando na segunda.
+          </Card>
+
+          <Card
+            titulo="Onboarding de equipe"
+            subtitulo="Vetor S.A. · 3 dias de atraso"
+            interativo
+            onClick={() => undefined}
+          >
+            Abrir o projeto para ver as tarefas paradas.
+          </Card>
+
+          <Card titulo="Migração de dados" subtitulo="Cais Digital" carregando>
+            Conteúdo que aparece quando terminar de carregar.
+          </Card>
+
+          <Card titulo="App de campo" subtitulo="pausado desde março" desabilitado>
+            Este projeto está pausado e não aceita edição.
+          </Card>
         </div>
       </Secao>
 

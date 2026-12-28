@@ -8,8 +8,10 @@
   justify-content: center;
   padding: 0;
   border-radius: var(--mb-radius-pill);
-  border: 1px solid var(--mb-border);
-  background: var(--mb-surface);
+  /* Borda e fundo neutros: o mesmo valor lê certo sobre branco e sobre o
+     fundo escuro, sem regra por tema. */
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: transparent;
   color: var(--mb-text-2);
   cursor: pointer;
   transition:
@@ -22,8 +24,7 @@
 .mb-iconbtn svg { width: 16px; height: 16px; }
 
 .mb-iconbtn:hover {
-  background: var(--mb-surface-2);
-  color: var(--mb-text);
+  background: rgba(128, 128, 128, 0.12);
 }
 
 .mb-iconbtn:active:not(:disabled) { transform: scale(0.94); }
