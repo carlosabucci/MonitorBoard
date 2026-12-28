@@ -54,11 +54,12 @@ MonitorBoard/
 │       ├── src-tauri/       # core em Rust: bandeja, autostart, store, updater
 │       └── docs/screenshots/  # prints usados nos READMEs
 ├── server/
-│   └── backend/             # API (NestJS + Prisma + PostgreSQL + Redis)
-│       ├── src/modules/     # 21 domínios: auth, tasks, projects, finance, hr…
-│       ├── src/shared/      # guards, interceptors, filters, mail
-│       ├── prisma/          # schema, migrations e seed
-│       └── docker-compose.yml  # api + postgres + redis
+│   ├── backend/             # API de produção (NestJS + Prisma + PostgreSQL + Redis)
+│   │   ├── src/modules/     # 21 domínios: auth, tasks, projects, finance, hr…
+│   │   ├── src/shared/      # guards, interceptors, filters, mail
+│   │   ├── prisma/          # schema, migrations e seed
+│   │   └── docker-compose.yml  # api + postgres + redis
+│   └── api/                 # API em Rust + axum, em migração: cmd/, services/, lambdas/, libs/
 ├── packages/
 │   ├── config/              # tsconfig base compartilhado
 │   ├── contracts/           # tipos de contrato da API, um só lugar
@@ -82,11 +83,13 @@ Cada pasta tem o seu próprio README com o detalhe de arquitetura, scripts e dec
 
 - [`apps/desktop/README.md`](apps/desktop/README.md)
 - [`server/backend/README.md`](server/backend/README.md)
+- [`server/api/README.md`](server/api/README.md)
 
 Cada pasta tem o seu próprio README com o detalhe de arquitetura, scripts e decisões:
 
 - [`apps/desktop/README.md`](apps/desktop/README.md)
 - [`server/backend/README.md`](server/backend/README.md)
+- [`server/api/README.md`](server/api/README.md)
 
 ## Como rodar
 

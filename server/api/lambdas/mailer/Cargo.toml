@@ -1,0 +1,18 @@
+[package]
+name = "lambda-mailer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Worker de e-mail: um job da fila vira a mensagem que a API manda hoje"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true
