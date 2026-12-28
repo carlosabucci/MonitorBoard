@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, IconButton, duration, easing } from "@monitorboard/ui-kit";
+import { Button, IconButton, Menu, Modal, duration, easing } from "@monitorboard/ui-kit";
 
 /**
  * Catálogo do ui-kit.
@@ -65,6 +65,8 @@ function Secao({ titulo, nota, children }: SecaoProps) {
 export function UiCatalog() {
   // Tema pela URL (`#/ui?tema=escuro`) para poder mandar o link do estado que
   // quer revisar, e para o print automático sair no tema certo.
+  // Estado inicial por URL, só para print e revisão: `#/ui?modal=1`.
+  const [modalAberto, setModalAberto] = useState(() => window.location.hash.includes("modal=1"));
   const [tema, setTema] = useState<"claro" | "escuro">(() =>
     window.location.hash.includes("tema=escuro") ? "escuro" : "claro",
   );
@@ -140,6 +142,62 @@ export function UiCatalog() {
         <IconButton rotulo="Adicionar" icone={<IconeMais2 />} />
         <IconButton rotulo="Fechar" icone={<IconeFechar />} tom="perigo" />
         <IconButton rotulo="Desabilitado" icone={<IconeMais />} disabled />
+      </Secao>
+
+      <Secao titulo="Menu" nota="⋯ com mola, vidro, foco preso e setas do teclado">
+        <Menu
+          rotulo="Ações da visão geral"
+          abertoInicial={window.location.hash.includes("menu=1")}
+          itens={[
+            { rotulo: "Exportar CSV", icone: <IconeSeta />, onSelect: () => undefined },
+            { rotulo: "Histórico", icone: <IconeMais />, onSelect: () => undefined },
+            { rotulo: "Atualizar automaticamente", icone: <IconeMais2 />, onSelect: () => undefined },
+            { rotulo: "Excluir painel", icone: <IconeFechar />, perigo: true, onSelect: () => undefined },
+          ]}
+          gatilho={(props) => (
+            <IconButton
+              ref={props.ref}
+              rotulo="Mais opções"
+              icone={<IconeMais />}
+              onClick={props.onClick}
+              aria-haspopup="menu"
+              aria-expanded={props["aria-expanded"]}
+              aria-controls={props["aria-controls"]}
+            />
+          )}
+        />
+        <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>
+          clique para abrir · Esc fecha · setas navegam
+        </span>
+      </Secao>
+
+      <Secao titulo="Modal" nota="mola na entrada, blur no fundo, foco preso, Esc e clique fora fecham">
+        <Button variante="primaria" onClick={() => setModalAberto(true)}>
+          Abrir modal
+        </Button>
+        <Modal
+          aberto={modalAberto}
+          onFechar={() => setModalAberto(false)}
+          titulo="Nova tarefa"
+          descricao="O que precisa ser feito, para quem e até quando."
+          acoes={
+            <>
+              <Button variante="fantasma" onClick={() => setModalAberto(false)}>
+                Cancelar
+              </Button>
+              <Button variante="primaria" onClick={() => setModalAberto(false)}>
+                Criar tarefa
+              </Button>
+            </>
+          }
+        >
+          <div style={{ display: "grid", gap: 10 }}>
+            <div style={{ fontSize: 13, color: "var(--mb-text-2)" }}>Título</div>
+            <div style={{ height: 32, borderRadius: 8, border: "1px solid var(--mb-border)", background: "var(--mb-surface-2)" }} />
+            <div style={{ fontSize: 13, color: "var(--mb-text-2)" }}>Responsável</div>
+            <div style={{ height: 32, borderRadius: 8, border: "1px solid var(--mb-border)", background: "var(--mb-surface-2)" }} />
+          </div>
+        </Modal>
       </Secao>
 
       <Secao titulo="Vidro" nota="três níveis de blur sobre um fundo colorido, com fallback sem backdrop-filter">
