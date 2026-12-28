@@ -153,11 +153,11 @@ body { background: var(--casca-fundo); }
   outline: none;
   background: transparent;
   color: #e8e8ea;
-  font-size: 13.5px;
-  letter-spacing: 0.02em;
+  font-size: 14px;
+  letter-spacing: 0.06em;
   font-family: inherit;
 }
-.casca-busca input::placeholder { color: #8b8b90; }
+.casca-busca input::placeholder { color: #9c9ca2; }
 .casca-busca .casca-atalho {
   font-size: 13.5px;
   color: #8b8b90;
