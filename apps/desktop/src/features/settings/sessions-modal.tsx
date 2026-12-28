@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, Modal } from "@monitorboard/ui-kit";
+import { desdeQuando } from "./desde-quando";
 
 /**
  * Sessões ativas, na tela nova de Preferências.
@@ -26,15 +27,6 @@ export type SessionsModalProps = {
   aoEncerrar: (id: string) => Promise<void>;
   aoEncerrarTodas: () => Promise<void>;
 };
-
-/** "há 5min", "há 3h", "há 2 dias" — o mesmo texto da tela antiga. */
-export function desdeQuando(iso: string, agora = Date.now()): string {
-  const segundos = (agora - new Date(iso).getTime()) / 1000;
-  if (!Number.isFinite(segundos) || segundos < 90) return "agora";
-  if (segundos < 3600) return `há ${Math.round(segundos / 60)}min`;
-  if (segundos < 86400) return `há ${Math.round(segundos / 3600)}h`;
-  return `há ${Math.round(segundos / 86400)} dias`;
-}
 
 export function SessionsModal({ aberto, aoFechar, aoCarregar, aoEncerrar, aoEncerrarTodas }: SessionsModalProps) {
   const [sessoes, setSessoes] = useState<SessaoAtiva[]>([]);

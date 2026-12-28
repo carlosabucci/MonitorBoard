@@ -8,7 +8,8 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
-import { SessionsModal, desdeQuando, type SessaoAtiva } from "./sessions-modal";
+import { SessionsModal, type SessaoAtiva } from "./sessions-modal";
+import { desdeQuando } from "./desde-quando";
 
 async function abrir(ui: ReactElement) {
   const r = render(ui);
