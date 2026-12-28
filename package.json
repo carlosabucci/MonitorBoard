@@ -1,5 +1,6 @@
 {
   "name": "monitorboard",
+  "license": "SEE LICENSE IN LICENSE",
   "version": "3.1.0",
   "private": true,
   "description": "App desktop e API de gestão de uma empresa pequena: Tauri + React no cliente, NestJS + Prisma na API",

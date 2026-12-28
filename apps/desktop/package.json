@@ -1,5 +1,6 @@
 {
   "name": "monitorboard",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "version": "3.1.0",
   "type": "module",

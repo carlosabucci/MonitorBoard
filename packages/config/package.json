@@ -1,7 +1,10 @@
 {
   "name": "@monitorboard/config",
+  "license": "SEE LICENSE IN LICENSE",
   "version": "0.1.0",
   "private": true,
   "description": "Configurações compartilhadas: tsconfig base, eslint e prettier",
-  "files": ["tsconfig.base.json"]
+  "files": [
+    "tsconfig.base.json"
+  ]
 }
