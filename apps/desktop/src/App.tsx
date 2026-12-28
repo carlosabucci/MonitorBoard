@@ -53,8 +53,8 @@ import { PageProjects } from "./PageProjects";
 import { PageOKR } from "./PageOkr";
 import { PageHiring } from "./PageHiring";
 import { PagePulse }  from "./Pagepulse";
-import { Painel } from "./Painel";
-import { Tarefas } from "./Tarefas";
+import { Painel, type PainelTarefa } from "./Painel";
+import { Tarefas, type TarefaItem } from "./Tarefas";
 import { Projetos } from "./Projetos";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
@@ -4751,6 +4751,97 @@ export default function App() {
   if (!sessionChecked) return <SplashLoader />;
   if (!authed || !user || !stats) return <AuthScreen onLogin={handleLogin} dark={dark} onToggleDark={() => setDark(v => !v)} />;
 
+  // ── Dados reais do Painel e de Tarefas (#286) ──────────────────────────────
+  // A tela nova recebe o que a API já entrega; nada de dado inventado quando há
+  // resposta do servidor. O que a API ainda não manda fica no valor de exemplo
+  // da própria tela.
+  const dadosReaisDoPainel = (() => {
+    const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    const hoje = new Date();
+    const chaveDia = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const hojeChave = chaveDia(hoje);
+    const amanha = new Date(hoje); amanha.setDate(hoje.getDate() + 1);
+    const ontem = new Date(hoje); ontem.setDate(hoje.getDate() - 1);
+
+    const prazo = (t: Task): string => {
+      const iso = t.dueDate ?? null;
+      if (!iso) return t.date || "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return t.date || "—";
+      const k = chaveDia(d);
+      if (k === hojeChave) return "hoje";
+      if (k === chaveDia(amanha)) return "amanhã";
+      if (k === chaveDia(ontem)) return "ontem";
+      return `${d.getDate()} ${MESES[d.getMonth()]}`;
+    };
+
+    const statusPainel = (t: Task): PainelTarefa["status"] => {
+      if (t.done || t.status === "done") return "Concluída";
+      if (t.status === "in_progress") return "Em andamento";
+      if (t.status === "review") return "Em análise";
+      return "A fazer";
+    };
+
+    const statusTarefas = (t: Task): TarefaItem["status"] => {
+      if (t.done || t.status === "done") return "concluida";
+      if (t.status === "in_progress") return "emAndamento";
+      if (t.status === "review") return "emAnalise";
+      return "todo";
+    };
+
+    const prioridade = (t: Task): TarefaItem["prioridade"] => {
+      if (t.priority === "urgent") return "critica";
+      if (t.priority === "high") return "alta";
+      if (t.priority === "low") return "baixa";
+      return "normal";
+    };
+
+    const responsavel = (t: Task): string => t.assigneeName ?? (t.assignees?.[0]?.name ?? "—");
+
+    const ordenadas = [...tasks].sort((a, b) => {
+      const da = a.dueDate ? new Date(a.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+      const db = b.dueDate ? new Date(b.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+      return da - db;
+    });
+
+    const abertas = ordenadas.filter((t) => !t.done && t.status !== "done");
+
+    const nomesDoTime = team.map((m) => m.name).sort((a, b) => b.length - a.length);
+    const separarAutor = (texto: string): { quem: string; oQue: string } => {
+      const achado = nomesDoTime.find((n) => texto.startsWith(n));
+      if (achado) return { quem: achado, oQue: texto.slice(achado.length).trim() };
+      return { quem: "", oQue: texto };
+    };
+
+    return {
+      nome: user.name.split(" ")[0],
+      pendentes: stats.todoPending,
+      naoLidas: stats.inboxUnread,
+      reunioes: stats.meetings,
+      projetos: stats.openProjects,
+      tarefasPainel: abertas.slice(0, 5).map((t) => ({
+        id: t.id,
+        titulo: t.title,
+        responsavel: responsavel(t),
+        prazo: prazo(t),
+        status: statusPainel(t),
+      })) as PainelTarefa[],
+      atividade: activity.slice(0, 4).map((a) => {
+        const { quem, oQue } = separarAutor(a.text);
+        return { id: a.id, quem, o_que: oQue, quando: a.time };
+      }),
+      tarefasTela: ordenadas.map((t) => ({
+        id: t.id,
+        titulo: t.title,
+        projeto: t.projectName ?? t.tag ?? "—",
+        responsavel: responsavel(t),
+        prazo: prazo(t),
+        prioridade: prioridade(t),
+        status: statusTarefas(t),
+      })) as TarefaItem[],
+    };
+  })();
+
   if (roleName === "pending") {
     return (
       <>
@@ -5049,7 +5140,15 @@ export default function App() {
           <div className="content">
             <div className={`page${page === "overview"      ? " active" : ""}`}>
               {TELAS_NOVAS ? (
-                <Painel nome={user.name.split(" ")[0]} />
+                <Painel
+                  nome={dadosReaisDoPainel.nome}
+                  pendentes={dadosReaisDoPainel.pendentes}
+                  naoLidas={dadosReaisDoPainel.naoLidas}
+                  reunioes={dadosReaisDoPainel.reunioes}
+                  projetos={dadosReaisDoPainel.projetos}
+                  tarefas={dadosReaisDoPainel.tarefasPainel}
+                  atividade={dadosReaisDoPainel.atividade}
+                />
               ) : (
                 <PageOverview user={user} stats={stats} messages={messages} tasks={tasks} activity={activity} taskChart={taskChart} messageChart={messageChart} onNav={nav} onNewTask={() => setNewTaskOpen(true)} avatarPhoto={avatarPhoto} />
               )}
@@ -5063,7 +5162,7 @@ export default function App() {
             </div>
             <div className={`page${page === "todo"          ? " active" : ""}`}>
               {TELAS_NOVAS ? (
-                <Tarefas aoCriar={() => setNewTaskOpen(true)} />
+                <Tarefas tarefas={dadosReaisDoPainel.tarefasTela} aoCriar={() => setNewTaskOpen(true)} />
               ) : (
                 <PageTodo tasks={tasks} onNewTask={() => setNewTaskOpen(true)} currentUserId={user.id} roleName={safeRoleName} allMembers={team.map(m => ({ id: m.id, name: m.name, initials: m.initials, avatarGradient: m.avatarGradient }))} />
               )}
