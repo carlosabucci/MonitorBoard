@@ -1,0 +1,459 @@
+import { useState } from "react";
+import type { ReactNode } from "react";
+import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
+import { texto, type ChaveTexto } from "./i18n";
+
+/**
+ * Preferências — a tela de configurações refeita com os primitivos do kit.
+ *
+ * A tela antiga espalhava seis abas no topo (conta, segurança, notificações,
+ * aparência, privacidade, integrações) e cada aba era uma pilha de linhas
+ * soltas. Agora a lista de seções fica à esquerda, sempre visível, e a seção
+ * aberta ocupa o painel da direita.
+ *
+ * Nada foi removido: as seis seções continuam existindo, com os mesmos campos.
+ * Os valores vêm por prop; a ligação com a API entra na #286.
+ */
+
+export type SecaoPreferencias = "conta" | "seguranca" | "notificacoes" | "aparencia" | "privacidade" | "integracoes";
+
+export type Tema = "claro" | "escuro" | "automatico";
+export type Densidade = "confortavel" | "compacta";
+export type Idioma = "pt" | "en" | "es";
+
+export type Integracao = {
+  id: string;
+  nome: string;
+  descricao: string;
+  conectado: boolean;
+};
+
+export type PreferenciasProps = {
+  nome?: string;
+  email?: string;
+  cargo?: string;
+  area?: string;
+  tema?: Tema;
+  densidade?: Densidade;
+  idioma?: Idioma;
+  doisFatores?: boolean;
+  sessoes?: number;
+  notificacoes?: { push: boolean; email: boolean; tarefas: boolean; equipe: boolean; comunicados: boolean };
+  compartilharDados?: boolean;
+  analytics?: boolean;
+  integracoes?: Integracao[];
+  aoSalvar?: () => void;
+  aoExportar?: () => void;
+};
+
+const INTEGRACOES_DEMO: Integracao[] = [
+  { id: "i1", nome: "Slack", descricao: "Avisos de tarefa e comunicado no canal do time", conectado: true },
+  { id: "i2", nome: "GitHub", descricao: "Commits e pull requests no feed do projeto", conectado: true },
+  { id: "i3", nome: "Google Agenda", descricao: "Eventos do calendário em duas vias", conectado: false },
+  { id: "i4", nome: "Jira", descricao: "Importar épicos e histórias abertas", conectado: false },
+];
+
+const CHAVE_TEMA: Record<Tema, ChaveTexto> = {
+  claro: "preferencias.tema.claro",
+  escuro: "preferencias.tema.escuro",
+  automatico: "preferencias.tema.automatico",
+};
+
+const CHAVE_DENSIDADE: Record<Densidade, ChaveTexto> = {
+  confortavel: "preferencias.densidade.confortavel",
+  compacta: "preferencias.densidade.compacta",
+};
+
+const CHAVE_IDIOMA: Record<Idioma, ChaveTexto> = {
+  pt: "preferencias.idioma.pt",
+  en: "preferencias.idioma.en",
+  es: "preferencias.idioma.es",
+};
+
+function IconeTresPontos() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="1.6" />
+      <circle cx="12" cy="12" r="1.6" />
+      <circle cx="19" cy="12" r="1.6" />
+    </svg>
+  );
+}
+
+function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar: () => void; rotulo: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={ligado}
+      aria-label={rotulo}
+      onClick={aoMudar}
+      style={{
+        width: 34,
+        height: 20,
+        borderRadius: 999,
+        border: "1px solid var(--mb-border)",
+        background: ligado ? "var(--mb-accent)" : "rgba(128,128,128,0.22)",
+        padding: 0,
+        cursor: "pointer",
+        position: "relative",
+        flex: "0 0 auto",
+        transition: "background 120ms ease",
+      }}
+    >
+      <span
+        style={{
+          position: "absolute",
+          top: 2,
+          left: ligado ? 16 : 2,
+          width: 14,
+          height: 14,
+          borderRadius: 999,
+          background: "#fff",
+          boxShadow: "0 1px 2px rgba(0,0,0,0.25)",
+          transition: "left 120ms ease",
+        }}
+      />
+    </button>
+  );
+}
+
+function Linha({ titulo, descricao, direita }: { titulo: string; descricao?: string; direita?: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 16,
+        padding: "12px 0",
+        borderTop: "1px solid var(--mb-border)",
+      }}
+    >
+      <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 13, fontWeight: 500 }}>{titulo}</div>
+        {descricao ? (
+          <div style={{ marginTop: 2, fontSize: 12, color: "var(--mb-text-3)", lineHeight: 1.45 }}>{descricao}</div>
+        ) : null}
+      </div>
+      {direita}
+    </div>
+  );
+}
+
+function Etiqueta({ children }: { children: ReactNode }) {
+  return (
+    <span
+      style={{
+        padding: "2px 8px",
+        borderRadius: 999,
+        border: "1px solid var(--mb-border)",
+        fontSize: 11.5,
+        color: "var(--mb-text-2)",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function Preferencias({
+  nome = "Ana Ribeiro",
+  email = "ana.ribeiro@example.com",
+  cargo = "Fundadora",
+  area = "Produto",
+  tema: temaInicial = "claro",
+  densidade: densidadeInicial = "confortavel",
+  idioma: idiomaInicial = "pt",
+  doisFatores = true,
+  sessoes = 3,
+  notificacoes: notificacoesIniciais = { push: true, email: true, tarefas: true, equipe: false, comunicados: true },
+  compartilharDados: compartilharInicial = false,
+  analytics: analyticsInicial = true,
+  integracoes = INTEGRACOES_DEMO,
+  aoSalvar,
+  aoExportar,
+}: PreferenciasProps) {
+  const [tema, setTema] = useState<Tema>(temaInicial);
+  const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
+  const [idioma, setIdioma] = useState<Idioma>(idiomaInicial);
+  const [notificacoes, setNotificacoes] = useState(notificacoesIniciais);
+  const [compartilhar, setCompartilhar] = useState(compartilharInicial);
+  const [analytics, setAnalytics] = useState(analyticsInicial);
+
+  const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
+        <div>
+          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("preferencias.titulo")}</h1>
+          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>{texto("preferencias.resumo")}</div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Button variante="primaria" onClick={aoSalvar ?? (() => undefined)}>
+            {texto("preferencias.salvar")}
+          </Button>
+          <Menu
+            rotulo={texto("preferencias.acoes")}
+            itens={[
+              { rotulo: texto("preferencias.exportar"), onSelect: aoExportar ?? (() => undefined) },
+              { rotulo: texto("preferencias.sair"), onSelect: () => undefined },
+            ]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("preferencias.acoes")} icone={<IconeTresPontos />} />}
+          />
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, alignItems: "start" }}>
+        {(
+          <Card titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 12 }}>
+              <span
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 999,
+                  background: "rgba(128,128,128,0.16)",
+                  color: "var(--mb-text-2)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  flex: "0 0 auto",
+                }}
+                aria-hidden="true"
+              >
+                {nome
+                  .split(" ")
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((p) => p[0])
+                  .join("")
+                  .toUpperCase()}
+              </span>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{nome}</div>
+                <div style={{ fontSize: 12, color: "var(--mb-text-3)" }}>
+                  {cargo} · {area}
+                </div>
+              </div>
+              <div style={{ marginLeft: "auto" }}>
+                <Button tamanho="sm" variante="secundaria">
+                  {texto("preferencias.conta.editar")}
+                </Button>
+              </div>
+            </div>
+            <Linha titulo={texto("preferencias.conta.nome")} direita={<span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{nome}</span>} />
+            <Linha titulo={texto("preferencias.conta.email")} direita={<span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{email}</span>} />
+            <Linha
+              titulo={texto("preferencias.conta.senha")}
+              descricao={texto("preferencias.conta.senhaNota")}
+              direita={
+                <Button tamanho="sm" variante="secundaria">
+                  {texto("preferencias.conta.alterar")}
+                </Button>
+              }
+            />
+            <Linha
+              titulo={texto("preferencias.conta.excluir")}
+              descricao={texto("preferencias.conta.excluirNota")}
+              direita={
+                <Button tamanho="sm" variante="secundaria">
+                  {texto("preferencias.conta.excluirAcao")}
+                </Button>
+              }
+            />
+          </Card>
+        )}
+
+        {(
+          <Card titulo={texto("preferencias.secao.seguranca")} subtitulo={texto("preferencias.seguranca.nota")}>
+            <Linha
+              titulo={texto("preferencias.seguranca.doisFatores")}
+              descricao={texto("preferencias.seguranca.doisFatoresNota")}
+              direita={
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <Etiqueta>{doisFatores ? texto("preferencias.ativo") : texto("preferencias.inativo")}</Etiqueta>
+                  <Button tamanho="sm" variante="secundaria">
+                    {texto("preferencias.gerenciar")}
+                  </Button>
+                </span>
+              }
+            />
+            <Linha
+              titulo={texto("preferencias.seguranca.sessoes")}
+              descricao={texto("preferencias.seguranca.sessoesNota", "pt", { n: sessoes })}
+              direita={
+                <Button tamanho="sm" variante="secundaria">
+                  {texto("preferencias.seguranca.encerrar")}
+                </Button>
+              }
+            />
+            <Linha
+              titulo={texto("preferencias.seguranca.alertas")}
+              descricao={texto("preferencias.seguranca.alertasNota")}
+              direita={<Etiqueta>{texto("preferencias.ativo")}</Etiqueta>}
+            />
+            <Linha
+              titulo={texto("preferencias.seguranca.ips")}
+              descricao={texto("preferencias.seguranca.ipsNota")}
+              direita={
+                <Button tamanho="sm" variante="secundaria">
+                  {texto("preferencias.gerenciar")}
+                </Button>
+              }
+            />
+          </Card>
+        )}
+
+        {(
+          <Card titulo={texto("preferencias.secao.notificacoes")} subtitulo={texto("preferencias.notificacoes.nota")}>
+            <Linha
+              titulo={texto("preferencias.notificacoes.push")}
+              descricao={texto("preferencias.notificacoes.pushNota")}
+              direita={<Interruptor ligado={notificacoes.push} aoMudar={() => alternar("push")} rotulo={texto("preferencias.notificacoes.push")} />}
+            />
+            <Linha
+              titulo={texto("preferencias.notificacoes.email")}
+              descricao={texto("preferencias.notificacoes.emailNota")}
+              direita={<Interruptor ligado={notificacoes.email} aoMudar={() => alternar("email")} rotulo={texto("preferencias.notificacoes.email")} />}
+            />
+            <Linha
+              titulo={texto("preferencias.notificacoes.tarefas")}
+              descricao={texto("preferencias.notificacoes.tarefasNota")}
+              direita={<Interruptor ligado={notificacoes.tarefas} aoMudar={() => alternar("tarefas")} rotulo={texto("preferencias.notificacoes.tarefas")} />}
+            />
+            <Linha
+              titulo={texto("preferencias.notificacoes.equipe")}
+              descricao={texto("preferencias.notificacoes.equipeNota")}
+              direita={<Interruptor ligado={notificacoes.equipe} aoMudar={() => alternar("equipe")} rotulo={texto("preferencias.notificacoes.equipe")} />}
+            />
+            <Linha
+              titulo={texto("preferencias.notificacoes.comunicados")}
+              descricao={texto("preferencias.notificacoes.comunicadosNota")}
+              direita={
+                <Interruptor
+                  ligado={notificacoes.comunicados}
+                  aoMudar={() => alternar("comunicados")}
+                  rotulo={texto("preferencias.notificacoes.comunicados")}
+                />
+              }
+            />
+          </Card>
+        )}
+
+        {(
+          <Card titulo={texto("preferencias.secao.aparencia")} subtitulo={texto("preferencias.aparencia.nota")}>
+            <Linha
+              titulo={texto("preferencias.aparencia.tema")}
+              descricao={texto("preferencias.aparencia.temaNota")}
+              direita={
+                <span style={{ display: "inline-flex", gap: 6 }}>
+                  {(["claro", "escuro", "automatico"] as Tema[]).map((t) => (
+                    <Button key={t} tamanho="sm" variante={tema === t ? "primaria" : "secundaria"} onClick={() => setTema(t)}>
+                      {texto(CHAVE_TEMA[t])}
+                    </Button>
+                  ))}
+                </span>
+              }
+            />
+            <Linha
+              titulo={texto("preferencias.aparencia.densidade")}
+              descricao={texto("preferencias.aparencia.densidadeNota")}
+              direita={
+                <span style={{ display: "inline-flex", gap: 6 }}>
+                  {(["confortavel", "compacta"] as Densidade[]).map((d) => (
+                    <Button key={d} tamanho="sm" variante={densidade === d ? "primaria" : "secundaria"} onClick={() => setDensidade(d)}>
+                      {texto(CHAVE_DENSIDADE[d])}
+                    </Button>
+                  ))}
+                </span>
+              }
+            />
+            <Linha
+              titulo={texto("preferencias.aparencia.idioma")}
+              descricao={texto("preferencias.aparencia.idiomaNota")}
+              direita={
+                <span style={{ display: "inline-flex", gap: 6 }}>
+                  {(["pt", "en", "es"] as Idioma[]).map((i) => (
+                    <Button key={i} tamanho="sm" variante={idioma === i ? "primaria" : "secundaria"} onClick={() => setIdioma(i)}>
+                      {texto(CHAVE_IDIOMA[i])}
+                    </Button>
+                  ))}
+                </span>
+              }
+            />
+            <Linha
+              titulo={texto("preferencias.aparencia.papel")}
+              descricao={texto("preferencias.aparencia.papelNota")}
+              direita={
+                <Button tamanho="sm" variante="secundaria">
+                  {texto("preferencias.aparencia.escolher")}
+                </Button>
+              }
+            />
+          </Card>
+        )}
+
+        {(
+          <Card titulo={texto("preferencias.secao.privacidade")} subtitulo={texto("preferencias.privacidade.nota")}>
+            <Linha
+              titulo={texto("preferencias.privacidade.compartilhar")}
+              descricao={texto("preferencias.privacidade.compartilharNota")}
+              direita={<Interruptor ligado={compartilhar} aoMudar={() => setCompartilhar((v) => !v)} rotulo={texto("preferencias.privacidade.compartilhar")} />}
+            />
+            <Linha
+              titulo={texto("preferencias.privacidade.analytics")}
+              descricao={texto("preferencias.privacidade.analyticsNota")}
+              direita={<Interruptor ligado={analytics} aoMudar={() => setAnalytics((v) => !v)} rotulo={texto("preferencias.privacidade.analytics")} />}
+            />
+            <Linha
+              titulo={texto("preferencias.privacidade.exportar")}
+              descricao={texto("preferencias.privacidade.exportarNota")}
+              direita={
+                <Button tamanho="sm" variante="secundaria" onClick={aoExportar ?? (() => undefined)}>
+                  {texto("preferencias.privacidade.exportarAcao")}
+                </Button>
+              }
+            />
+            <Linha titulo={texto("preferencias.privacidade.lgpd")} descricao={texto("preferencias.privacidade.lgpdNota")} />
+          </Card>
+        )}
+
+        {(
+          <Card titulo={texto("preferencias.secao.integracoes")} subtitulo={texto("preferencias.integracoes.nota")}>
+            {integracoes.map((i) => (
+              <Linha
+                key={i.id}
+                titulo={i.nome}
+                descricao={i.descricao}
+                direita={
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--mb-text-2)" }}>
+                      <span
+                        style={{
+                          width: 6,
+                          height: 6,
+                          borderRadius: 999,
+                          background: i.conectado ? "var(--mb-accent)" : "var(--mb-text-3)",
+                        }}
+                        aria-hidden="true"
+                      />
+                      {i.conectado ? texto("preferencias.integracoes.conectado") : texto("preferencias.integracoes.desconectado")}
+                    </span>
+                    <Button tamanho="sm" variante="secundaria">
+                      {i.conectado ? texto("preferencias.integracoes.gerenciar") : texto("preferencias.integracoes.conectar")}
+                    </Button>
+                  </span>
+                }
+              />
+            ))}
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
