@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
-  House, Tray, CheckSquare, FolderSimple, CalendarDots, UsersThree, UserPlus,
-  ChartBar, Briefcase, Target, Lightning, Ticket, Bell, Megaphone, ChatCircle,
-  GearSix, type Icon as PhosphorIcon,
-} from "@phosphor-icons/react";
+  LayoutGrid, Inbox as IcoInbox, SquareCheck, Folder, CalendarDays, Users, UserPlus,
+  ChartColumn, Briefcase, Target, Activity as IcoActivity, Package, Bell, Megaphone,
+  MessageSquare, Settings, type LucideIcon,
+} from "lucide-react";
 import "./App.css";
 import "./casca.css";
 import {
@@ -235,23 +235,23 @@ function IconeAlternarSidebar({ aberto, size = 16 }: { aberto: boolean; size?: n
 
 
 // Conjunto da navegação: glifos preenchidos e arredondados, no estilo do mockup.
-const ICONES_NAV: Record<string, PhosphorIcon> = {
-  "layout-grid": House,
-  "mail": Tray,
-  "check-square": CheckSquare,
-  "folder": FolderSimple,
-  "calendar": CalendarDots,
-  "users": UsersThree,
+const ICONES_NAV: Record<string, LucideIcon> = {
+  "layout-grid": LayoutGrid,
+  "mail": IcoInbox,
+  "check-square": SquareCheck,
+  "folder": Folder,
+  "calendar": CalendarDays,
+  "users": Users,
   "user-plus": UserPlus,
-  "bar-chart-2": ChartBar,
+  "bar-chart-2": ChartColumn,
   "briefcase": Briefcase,
   "target": Target,
-  "zap": Lightning,
-  "ticket": Ticket,
+  "zap": IcoActivity,
+  "ticket": Package,
   "bell": Bell,
   "megaphone": Megaphone,
-  "message-square": ChatCircle,
-  "settings": GearSix,
+  "message-square": MessageSquare,
+  "settings": Settings,
 };
 
 function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; size?: number; sw?: number; filled?: boolean }) {
@@ -335,8 +335,8 @@ function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; siz
     "webhook":          <><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></>,
     "image":            <><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></>,
   };
-  const Phosphor = filled ? ICONES_NAV[name] : undefined;
-  if (Phosphor) return <Phosphor size={size} weight="fill" />;
+  const NavIcon = filled ? ICONES_NAV[name] : undefined;
+  if (NavIcon) return <NavIcon size={size} strokeWidth={1.6} />;
   const cheio = filled ? ICONES_CHEIOS[name] : undefined;
   const d = icons[name];
   if (cheio) {

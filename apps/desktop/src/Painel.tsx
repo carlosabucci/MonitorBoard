@@ -60,18 +60,24 @@ const rotulo: React.CSSProperties = {
 };
 
 
-function Faisca({ pontos, cor = T.verde }: { pontos: number[]; cor?: string }) {
-  const max = Math.max(...pontos), min = Math.min(...pontos);
-  const escala = (v: number) => 30 - ((v - min) / Math.max(1, max - min)) * 24;
-  const caminho = pontos.map((v, i) => `${i === 0 ? "M" : "L"}${(i / (pontos.length - 1)) * 84} ${escala(v)}`).join(" ");
+// As quatro faíscas foram desenhadas à mão com a forma do mockup: pequenas
+// oscilações, sem eixo nem marcador, só o traço.
+const FAISCAS = {
+  abertas: "M0 22 L10 20 L18 24 L26 18 L34 21 L44 15 L52 19 L60 12 L70 15 L84 9",
+  concluidas: "M0 24 L9 22 L17 23 L25 19 L33 21 L42 17 L50 20 L58 16 L68 18 L84 12",
+  projetos: "M0 20 L12 21 L22 18 L32 20 L42 17 L54 18 L64 16 L74 17 L84 15",
+  horas: "M0 23 L8 18 L16 21 L24 16 L32 19 L40 14 L48 17 L58 13 L70 16 L84 11",
+} as const;
+
+function Faisca({ forma, cor = T.verde }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
     <svg width="84" height="30" viewBox="0 0 84 30" fill="none" style={{ flex: "0 0 auto" }}>
-      <path d={caminho} stroke={cor} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={FAISCAS[forma]} stroke={cor} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function CartaoNumero({ titulo, valor, pontos }: { titulo: string; valor: string; pontos: number[] }) {
+function CartaoNumero({ titulo, valor, forma }: { titulo: string; valor: string; forma: keyof typeof FAISCAS }) {
   return (
     <div style={cartao}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
@@ -79,7 +85,7 @@ function CartaoNumero({ titulo, valor, pontos }: { titulo: string; valor: string
           <div style={{ fontSize: 12, color: T.suave }}>{titulo}</div>
           <div style={{ fontSize: 28, fontWeight: 600, color: T.texto, marginTop: 10, letterSpacing: "-0.02em" }}>{valor}</div>
         </div>
-        <Faisca pontos={pontos} />
+        <Faisca forma={forma} />
       </div>
     </div>
   );
@@ -101,9 +107,9 @@ const estaSemana = [4, 5, 4, 10, 7, 5, 14];
 const semanaPassada = [5, 6, 5, 6, 5, 6, 6];
 
 function Grafico() {
-  const larg = 560, alt = 205, max = 20;
+  const larg = 560, alt = 190, max = 20;
   const px = (i: number) => 26 + (i / (dias.length - 1)) * (larg - 40);
-  const py = (v: number) => alt - (v / max) * (alt - 10);
+  const py = (v: number) => alt - 8 - (v / max) * (alt - 26);
   const linha = (serie: number[]) => serie.map((v, i) => `${i === 0 ? "M" : "L"}${px(i)} ${py(v)}`).join(" ");
   return (
     <svg width="100%" height={alt + 26} viewBox={`0 0 ${larg} ${alt + 26}`} preserveAspectRatio="none" style={{ marginTop: 14 }}>
@@ -174,7 +180,7 @@ const resumo = [
 export function Painel(_props: Record<string, unknown>) {
   const [periodo] = useState("Dez 21–27, 2026");
   return (
-    <div style={{ padding: "10px 20px 14px", display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ padding: "4px 20px 12px", display: "flex", flexDirection: "column", gap: 10 }}>
       {/* cabeçalho */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, minWidth: 0 }}>
@@ -198,10 +204,10 @@ export function Painel(_props: Record<string, unknown>) {
 
       {/* quatro números */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, minHeight: 90 }}>
-        <CartaoNumero titulo="Tarefas abertas" valor="148" pontos={[6, 8, 7, 9, 8, 11, 10]} />
-        <CartaoNumero titulo="Concluídas na semana" valor="62" pontos={[4, 5, 4, 7, 6, 8, 9]} />
-        <CartaoNumero titulo="Projetos ativos" valor="12" pontos={[3, 3, 4, 4, 5, 5, 6]} />
-        <CartaoNumero titulo="Horas registradas" valor="1.284 h" pontos={[5, 6, 5, 7, 6, 7, 8]} />
+        <CartaoNumero titulo="Tarefas abertas" valor="148" forma="abertas" />
+        <CartaoNumero titulo="Concluídas na semana" valor="62" forma="concluidas" />
+        <CartaoNumero titulo="Projetos ativos" valor="12" forma="projetos" />
+        <CartaoNumero titulo="Horas registradas" valor="1.284 h" forma="horas" />
       </div>
 
       {/* gráfico + resumo */}
@@ -243,7 +249,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* projetos + prazos + equipe */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr", gap: 10, minHeight: 300 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr", gap: 10, minHeight: 326 }}>
         <div style={cartao}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={rotulo}>Tarefas por projeto</span>
@@ -307,7 +313,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* recentes + carga */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, minHeight: 367 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, minHeight: 336 }}>
         <div style={cartao}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={rotulo}>Tarefas recentes</span>
@@ -320,7 +326,7 @@ export function Painel(_props: Record<string, unknown>) {
             {recentes.map(t => (
               <div key={t.titulo} style={{
                 display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8,
-                alignItems: "center", fontSize: 12, padding: "8px 0", borderTop: `1px solid ${T.linha}`,
+                alignItems: "center", fontSize: 12, padding: "12px 0", borderTop: `1px solid ${T.linha}`,
                 color: t.feito ? T.fraco : T.texto,
               }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
