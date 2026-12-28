@@ -89,10 +89,10 @@ impl ApiError {
     pub const fn status(&self) -> StatusCode {
         self.status
     }
+}
 
-    /// Renders the body with the status the error carries.
-    #[must_use]
-    pub fn into_response(self) -> Response {
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
         let body = ErrorBody {
             status_code: self.status.as_u16(),
             error: self.error.to_owned(),

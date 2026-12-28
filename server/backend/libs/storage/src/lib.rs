@@ -4,5 +4,7 @@
 //! migration runner the process calls once on boot.
 
 pub mod postgres;
+pub mod tasks;
 
 pub use postgres::{Database, MigrateError};
+pub use tasks::TaskStore;

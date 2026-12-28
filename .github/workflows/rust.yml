@@ -54,5 +54,7 @@ jobs:
         run: cargo clippy --all-targets --all-features -- -D warnings -W clippy::pedantic
       - name: Testes
         run: cargo test --workspace
+      - name: Testes do contrato (identidade por cabeçalho)
+        run: cargo test -p monitorboard-tasks --features contract-test
       - name: Estrutura
         run: node scripts/check-structure.mjs
