@@ -192,11 +192,11 @@ const resumo = [
 export function Painel(_props: Record<string, unknown>) {
   const [periodo] = useState("Dez 21–27, 2026");
   return (
-    <div style={{ margin: "0 -24px", padding: "0 5px 12px", display: "flex", flexDirection: "column", gap: 14 }}>
+    <div style={{ margin: "0 -24px", padding: "0 24px 12px 5px", display: "flex", flexDirection: "column", gap: 14 }}>
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-        margin: "0 -5px 0", padding: "6px 22px 6px", borderBottom: `1px solid ${T.linha}`,
+        margin: "0 -24px 0 -5px", padding: "6px 22px 6px", borderBottom: `1px solid ${T.linha}`,
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flex: "0 0 auto", marginRight: 2 }}>
