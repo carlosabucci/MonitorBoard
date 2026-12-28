@@ -375,7 +375,7 @@ export function Painel(_props: Record<string, unknown>) {
                   </i>
                   {t.titulo}
                 </span>
-                <span style={{ justifySelf: "start", color: T.suave, fontSize: 11.5, padding: "3px 9px", borderRadius: 999, border: "1px solid var(--p-chip-borda, #e2e2e6)" }}>{t.projeto}</span>
+                <span style={{ justifySelf: "start", color: "var(--p-chip-texto, #4b4b53)", fontSize: 11.5, padding: "2px 7px", borderRadius: 6, border: "1px solid var(--p-chip-borda, #e2e2e6)" }}>{t.projeto}</span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.suave, fontSize: 12.5 }}>
                   <i style={{ width: 22, height: 22, borderRadius: 999, background: "var(--p-avatar, #f4f4f5)", color: "var(--p-avatar-texto, #55555b)", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600 }}>{t.ini}</i>
                   {t.dono}
