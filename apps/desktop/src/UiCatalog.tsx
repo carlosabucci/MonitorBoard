@@ -3,7 +3,7 @@ import { Button, Card, Field, IconButton, Menu, Modal, Table, duration, easing }
 import type { Coluna } from "@monitorboard/ui-kit";
 import { Painel } from "./Painel";
 import { TodoPage } from "./features/todo/todo-page";
-import { Projetos } from "./Projetos";
+import { ProjectsPage } from "./features/projects/projects-page";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario } from "./Calendario";
@@ -190,7 +190,7 @@ export function UiCatalog() {
   const hash = window.location.hash;
   if (hash.includes("painel=1")) return <Previa><Painel /></Previa>;
   if (hash.includes("tela=tarefas")) return <Previa><TodoPage /></Previa>;
-  if (hash.includes("tela=projetos")) return <Previa><Projetos /></Previa>;
+  if (hash.includes("tela=projetos")) return <Previa><ProjectsPage /></Previa>;
   if (hash.includes("tela=relatorios")) return <Previa><Relatorios /></Previa>;
   if (hash.includes("tela=financeiro")) return <Previa><Financeiro /></Previa>;
   if (hash.includes("tela=calendario")) return <Previa><Calendario /></Previa>;
