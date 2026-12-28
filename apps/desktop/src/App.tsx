@@ -17,7 +17,7 @@ import {
   fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
   type InviteCode, type InviteStats,
   type ApiSession,
-  feedbackApi, projectsApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
+  feedbackApi, projectsApi, markAllNotificationsRead, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
   deleteAccount,
 } from "./api";
@@ -2361,6 +2361,17 @@ export default function App() {
       setTasks((lista) => lista.map((item) => (item.id === atualizada.id ? atualizada : item))),
     );
 
+  /** Marcar todas as notificações como lidas: `PATCH /notifications/read-all`. */
+  const handleMarcarTodasNotificacoes = () => {
+    setNotifications((p) => p.map((n) => ({ ...n, read: true })));
+    markAllNotificationsRead().catch(() => {
+      // Se a API recusar, o próximo carregamento devolve o estado real.
+      fetchNotifications()
+        .then((lista) => setNotifications(Array.isArray(lista) ? lista : []))
+        .catch(() => undefined);
+    });
+  };
+
   /** Excluir projeto: `DELETE /projects/:id`; o cartão só sai depois da resposta. */
   const handleExcluirProjeto = async (projeto: { id: string }) => {
     await projectsApi.remove(projeto.id);
@@ -3054,7 +3065,10 @@ export default function App() {
               />
             </div>
             <div className={`page${page === "notifications" ? " active" : ""}`}>
-              <NotificationsPage notificacoes={dadosReaisDeListas.notificacoes} />
+              <NotificationsPage
+                notificacoes={dadosReaisDeListas.notificacoes}
+                aoMarcarTodas={handleMarcarTodasNotificacoes}
+              />
             </div>
             <div className={`page${page === "calendar"      ? " active" : ""}`}>
               {telaNova("calendar") ? <Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} /> : <PageCalendar
