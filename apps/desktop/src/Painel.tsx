@@ -164,11 +164,16 @@ export function Painel({
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
         <Card titulo="Minhas tarefas" subtitulo="ordenadas pelo prazo mais próximo">
-          <Table rotulo="Minhas tarefas" colunas={colunas} linhas={tarefas} chave={(l) => l.id} />
+          <Table rotulo="Minhas tarefas" colunas={colunas} linhas={tarefas} chave={(l) => l.id} vazio="Nenhuma tarefa aberta. Tudo em dia." />
         </Card>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <Card titulo="Atividade recente" subtitulo="últimas 24 horas">
+            {atividade.length === 0 ? (
+              <div style={{ padding: "12px 0", fontSize: 13, color: "var(--mb-text-3)" }}>
+                Nada aconteceu nas últimas 24 horas.
+              </div>
+            ) : null}
             <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
               {atividade.map((a) => (
                 <li key={a.id} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
