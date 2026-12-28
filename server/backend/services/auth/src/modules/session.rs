@@ -15,6 +15,12 @@ pub struct CorpoInvalido {
 }
 
 impl CorpoInvalido {
+    /// Um corpo recusado com o motivo que o cliente lê.
+    #[must_use]
+    pub fn novo(motivo: &'static str) -> Self {
+        Self { motivo }
+    }
+
     /// Texto que o cliente lê.
     #[must_use]
     pub fn message(&self) -> &'static str {

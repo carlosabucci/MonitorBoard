@@ -1,3 +1,4 @@
-//! Uma pasta por feature; hoje só a sessão.
+//! Uma pasta por feature: a sessão e o registro.
 
+pub mod registration;
 pub mod session;

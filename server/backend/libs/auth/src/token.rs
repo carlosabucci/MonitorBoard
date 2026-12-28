@@ -18,6 +18,36 @@ pub const DEFAULT_ISSUER: &str = "Inserth";
 /// Validade padrão do token de acesso, a mesma de `JWT_EXPIRES_IN`.
 pub const DEFAULT_TTL: Duration = Duration::minutes(15);
 
+/// O `sub` que o `pendingToken` do registro carrega.
+pub const PENDING_SUBJECT: &str = "pending_registration";
+
+/// Dados que o `pendingToken` leva da primeira para a segunda etapa do registro.
+///
+/// O Nest assina o mesmo conjunto: nada é gravado no banco antes do código conferir.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct PendingClaims {
+    /// Sempre [`PENDING_SUBJECT`].
+    pub sub: String,
+    /// E-mail pedido.
+    pub email: String,
+    /// Nome exibido, já sem espaços nas pontas.
+    pub name: String,
+    /// Hash da senha, para não viajar em claro.
+    #[serde(rename = "passwordHash")]
+    pub password_hash: String,
+    /// Convite que o pedido usou, para revalidar na etapa 2.
+    #[serde(rename = "inviteCode")]
+    pub invite_code: String,
+    /// Hash do código de seis dígitos.
+    pub code: String,
+    /// Emissor.
+    pub iss: String,
+    /// Público.
+    pub aud: String,
+    /// Vencimento.
+    pub exp: i64,
+}
+
 /// Falha ao assinar ou conferir um token.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum TokenError {
@@ -178,6 +208,62 @@ impl AccessTokens {
 
         jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &self.encoding)
             .map_err(|error| TokenError::Invalid(error.to_string()))
+    }
+
+    /// Assina o `pendingToken` do registro, válido pelo tempo pedido.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Invalid`] when the claims cannot be serialized.
+    pub fn sign_pending(
+        &self,
+        claims: PendingClaims,
+        ttl: Duration,
+        now: OffsetDateTime,
+    ) -> Result<String, TokenError> {
+        let claims = PendingClaims {
+            iss: self.settings.issuer.clone(),
+            aud: self.settings.audience.clone(),
+            exp: (now + ttl).unix_timestamp(),
+            ..claims
+        };
+
+        jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &self.encoding)
+            .map_err(|error| TokenError::Invalid(error.to_string()))
+    }
+
+    /// Confere o `pendingToken` do registro: assinatura, emissor, público e validade.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Expired`] past `exp` and [`TokenError::Invalid`] for anything
+    /// else, including a token signed for another subject.
+    pub fn verify_pending(
+        &self,
+        token: &str,
+        now: OffsetDateTime,
+    ) -> Result<PendingClaims, TokenError> {
+        let mut validation = Validation::new(Algorithm::HS256);
+        validation.set_audience(&[self.settings.audience.as_str()]);
+        validation.set_issuer(&[self.settings.issuer.as_str()]);
+        validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
+        validation.leeway = 0;
+
+        let decoded = jsonwebtoken::decode::<PendingClaims>(token, &self.decoding, &validation)
+            .map_err(|error| match error.kind() {
+                jsonwebtoken::errors::ErrorKind::ExpiredSignature => TokenError::Expired,
+                other => TokenError::Invalid(format!("{other:?}")),
+            })?;
+
+        if decoded.claims.sub != PENDING_SUBJECT {
+            return Err(TokenError::Invalid("nao e token de registro".to_owned()));
+        }
+
+        if decoded.claims.exp <= now.unix_timestamp() {
+            return Err(TokenError::Expired);
+        }
+
+        Ok(decoded.claims)
     }
 
     /// Confere um token temporário de 2FA: só ele serve, e só na etapa de verificação.
