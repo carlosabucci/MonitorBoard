@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { CalendarDots, UsersThree, Funnel, ArrowsClockwise } from "@phosphor-icons/react";
+import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
+import { Button, IconeMais, IconeAtualizar } from "./ui/Button";
 
 // glifos miúdos do cabeçalho
-function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" | "atualizar" }) {
+function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" }) {
   const props = { size: 13, weight: "regular" as const, color: "var(--p-suave, #6e6e73)" };
   if (nome === "calendario") return <CalendarDots {...props} />;
   if (nome === "pessoas") return <UsersThree {...props} />;
   if (nome === "filtro") return <Funnel {...props} />;
-  return <ArrowsClockwise {...props} />;
+  return <Funnel {...props} />;
 }
 
 /**
@@ -221,17 +222,13 @@ export function Painel(_props: Record<string, unknown>) {
         <span style={{ color: T.fraco, fontSize: 16, letterSpacing: 2 }}>···</span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 18 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 18, paddingRight: 0 }}>
         <Etiqueta icone={<Icon nome="calendario" />} seta>{periodo}</Etiqueta>
         <Etiqueta icone={<Icon nome="pessoas" />} seta>Toda a empresa</Etiqueta>
         <Etiqueta icone={<Icon nome="filtro" />}>Filtros</Etiqueta>
         <div style={{ flex: 1 }} />
-        <Etiqueta icone={<Icon nome="atualizar" />} contorno>Atualizar</Etiqueta>
-        <button style={{
-          height: 30, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer",
-          background: "var(--p-primario, #1d1d1f)", color: "var(--p-primario-texto, #fff)", fontSize: 12.5, fontWeight: 500,
-          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(0,0,0,0.28)",
-        }}>+ Nova tarefa</button>
+        <Button variante="secundario" icone={<IconeAtualizar cor="var(--p-suave, #6e6e73)" />}>Atualizar</Button>
+        <Button variante="primario" icone={<IconeMais />}>Nova tarefa</Button>
       </div>
 
       {/* quatro números */}

@@ -69,6 +69,9 @@ body { background: var(--casca-fundo); }
   z-index: 30;
 }
 
+/* controles herdam a fonte do documento: sem isso o <button> cai no Arial do sistema */
+button, input, select, textarea { font-family: inherit; }
+
 .casca-faixa button {
   width: 13px;
   height: 13px;
