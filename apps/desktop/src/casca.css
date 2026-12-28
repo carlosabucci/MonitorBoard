@@ -341,6 +341,9 @@ html, body { box-shadow: none; }
   --p-check-borda: #d6d6da;
   --p-chip-borda: #e0e0e4;
   --p-chip-texto: #4b4b53;
+  --p-chip-fundo: #f7f7f7;
+  --p-cabecalho-texto: #4a4a52;
+  --p-pill-texto: #3f3f46;
 }
 [data-theme="dark"],
 [data-theme="midnight"],

@@ -350,14 +350,14 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
           </div>
           <div style={{ marginTop: 16 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11.5, color: T.suave, fontWeight: 500, padding: "8px 14px", margin: "0 -18px 4px", borderRadius: 0, background: "var(--p-inset, #f7f7f7)" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1.95fr 1.14fr 1.18fr 0.7fr 1fr 18px", gap: 8, fontSize: 13, color: "var(--p-cabecalho-texto, #4a4a52)", fontWeight: 500, padding: "8px 14px 11px", margin: "0 -18px 0", borderBottom: "1px solid var(--p-linha, #ececef)", borderRadius: 0, background: "var(--p-inset, #f7f7f7)" }}>
               <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
-            {recentes.map((t) => (
+            {recentes.map((t, i) => (
               <div key={t.titulo} style={{
-                display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8,
-                alignItems: "center", fontSize: 13.4,
-                padding: "10px 0", borderTop: `1px solid ${T.linha}`,
+                display: "grid", gridTemplateColumns: "1.95fr 1.14fr 1.18fr 0.7fr 1fr 18px", gap: 8,
+                alignItems: "center", fontSize: 13.4, marginLeft: -3,
+                padding: "10px 0", borderTop: i === 0 ? "none" : `1px solid ${T.linha}`,
                 color: t.feito ? T.fraco : T.texto,
               }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
@@ -375,7 +375,7 @@ export function Painel(_props: Record<string, unknown>) {
                   </i>
                   {t.titulo}
                 </span>
-                <span style={{ justifySelf: "start", color: "var(--p-chip-texto, #4b4b53)", fontSize: 11.5, padding: "2px 7px", borderRadius: 6, border: "1px solid var(--p-chip-borda, #e2e2e6)" }}>{t.projeto}</span>
+                <span style={{ justifySelf: "start", color: "var(--p-chip-texto, #4b4b53)", fontSize: 11.5, padding: "2px 7px", borderRadius: 6, border: "1px solid var(--p-chip-borda, #e2e2e6)", background: "var(--p-chip-fundo, #f7f7f7)" }}>{t.projeto}</span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.suave, fontSize: 12.5 }}>
                   <i style={{ width: 22, height: 22, borderRadius: 999, background: "var(--p-avatar, #f4f4f5)", color: "var(--p-avatar-texto, #55555b)", fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600 }}>{t.ini}</i>
                   {t.dono}
@@ -383,8 +383,8 @@ export function Painel(_props: Record<string, unknown>) {
                 <span style={{ color: T.suave, fontSize: 12.5 }}>{t.prazo}</span>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 5,
-                  fontSize: 12, padding: "3px 9px", borderRadius: 999, justifySelf: "start",
-                  background: "var(--p-pill, #f2f2f4)", color: T.texto,
+                  fontSize: 12.5, padding: "3px 9px", borderRadius: 999, justifySelf: "start",
+                  background: "var(--p-pill, #f2f2f4)", color: "var(--p-pill-texto, #3f3f46)",
                 }}>
                   <i style={{
                     width: 5, height: 5, borderRadius: 999,
