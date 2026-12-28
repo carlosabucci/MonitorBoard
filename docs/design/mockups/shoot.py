@@ -4,7 +4,7 @@ import subprocess, pathlib
 from PIL import Image
 
 OUT = pathlib.Path("/workspace/work/shots")
-PAGES = ["overview", "reports", "calendar", "tasks", "dark"]
+PAGES = ["overview", "reports", "calendar", "tasks", "dark", "modal"]
 FRAME = (10, 10, 10)  # moldura clara
 FRAME_DARK = (5, 5, 6)
 

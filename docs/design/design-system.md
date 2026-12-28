@@ -112,3 +112,29 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
 - Componente novo entra no ui-kit com story e print dos dois temas.
 - Toda tela é conferida em claro e escuro, em 1280 e 1600 de largura.
 - Texto de interface vem do pacote de i18n, nunca literal no JSX.
+
+### Modal (padrão único para todo formulário)
+
+| Token | Valor |
+| --- | --- |
+| fundo | véu preto a 50% sobre a tela |
+| caixa | 620px, raio 22px, borda 1px `--border`, sombra `0 24px 64px rgba(0,0,0,.26)`, padding 26/28/22 |
+| título | 19px/600 à esquerda; X circular de 42px (`--surface-2`) no canto direito |
+| subtítulo de seção | 14px/600 ("Detalhes") |
+| rótulo | 13.5px/500 acima do campo |
+| campo | 42px de altura, raio 11px, borda 1px `#dcdcdc`, texto 14px; select com chevron à direita |
+| foco | borda `#1a73e8` + anel `0 0 0 3px rgba(26,115,232,.18)` |
+| rodapé | à direita: "Cancelar" branco com borda e "Salvar" escuro, pílulas de 42px |
+| tema escuro | caixa `#191a1d`, campos `#212226` com borda `#35363c`, "Salvar" branco com texto escuro |
+
+Mockups: `mockups/modal.html` e `mockups/modal-dark.html` (formulário "Nova tarefa").
+
+### Página de detalhe (pessoa ou projeto)
+
+- Cabeçalho: botão redondo de voltar (34px), migalha com ícone, ações à direita ("Mais ações" + pager de setas em pílula).
+- Título grande (26px/600) e, na coluna da esquerda, uma faixa de números (rótulo 12.5px cinza, valor 14.5px/600).
+- Coluna principal: cartões de borda 1px e raio 14px, com ilustração própria no vazio; linha do tempo com caixa de comentário (avatar, placeholder, ferramentas, "Comentar" desabilitado), aviso de privacidade e entradas com ponto e linha vertical.
+- Coluna direita (296px): blocos com título 13px/600, lápis de edição, texto 13px cinza, tags em pílula, um tooltip escuro sobre a ação e "Notas".
+- Sidebar: sub-itens indentados sob o item ativo e brilho verde suave acima do bloco da empresa.
+
+Mockup: `mockups/detalhe.html` (detalhe de pessoa em Equipe).
