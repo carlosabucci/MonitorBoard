@@ -101,8 +101,8 @@ body { background: var(--casca-fundo); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 10px 25px 6px;
-  margin-top: -7px;
+  padding: 0 10px 27px 6px;
+  margin-top: -9px;
   gap: 8px;
 }
 .sidebar .logo-mark { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
@@ -128,7 +128,7 @@ body { background: var(--casca-fundo); }
   gap: 8px;
   height: 29px;
   margin: -5px 0 20px;
-  padding: 0 8px;
+  padding: 0 11px 0 8px;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.135);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -142,11 +142,12 @@ body { background: var(--casca-fundo); }
   background: transparent;
   color: #e8e8ea;
   font-size: 14px;
+  letter-spacing: 0.09em;
   font-family: inherit;
 }
 .casca-busca input::placeholder { color: #8b8b90; }
 .casca-busca .casca-atalho {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: #8b8b90;
   letter-spacing: 0.02em;
   flex: 0 0 auto;
