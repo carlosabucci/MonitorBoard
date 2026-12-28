@@ -8,7 +8,8 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, RoleName, User, UserProfile, UserRepository, UserStoreError,
+    Account, AccountStatus, AuditEntry, CurrentSession, LoginHistoryEntry, RoleName,
+    SessionsFuture, User, UserProfile, UserRepository, UserStoreError,
 };
 use sqlx::{FromRow, PgPool};
 use time::{OffsetDateTime, PrimitiveDateTime};
@@ -155,6 +156,43 @@ impl ProfileRow {
     }
 }
 
+/// Sessão aberta: o que `GET /auth/sessions` lê da conta.
+const SELECT_SESSION: &str = r#"SELECT
+        u."lastLoginIp"      AS last_login_ip,
+        u."lastLoginAt"      AS last_login_at,
+        u."refreshTokenExp"  AS refresh_token_exp
+    FROM "User" u WHERE u."id" = $1"#;
+
+/// Histórico de logins: as 20 últimas linhas de auditoria da conta.
+const SELECT_LOGIN_HISTORY: &str = r#"SELECT
+        a."id"         AS id,
+        a."ipAddress"  AS ip_address,
+        a."userAgent"  AS user_agent,
+        a."createdAt"  AS created_at,
+        a."metadata"   AS metadata
+    FROM "AuditLog" a
+    WHERE a."userId" = $1 AND a."action" = 'login'
+    ORDER BY a."createdAt" DESC
+    LIMIT 20"#;
+
+/// Linha da sessão aberta.
+#[derive(Debug, FromRow)]
+struct SessionRow {
+    last_login_ip: Option<String>,
+    last_login_at: Option<PrimitiveDateTime>,
+    refresh_token_exp: Option<PrimitiveDateTime>,
+}
+
+/// Linha do histórico de logins.
+#[derive(Debug, FromRow)]
+struct LoginRow {
+    id: String,
+    ip_address: Option<String>,
+    user_agent: Option<String>,
+    created_at: Option<PrimitiveDateTime>,
+    metadata: Option<serde_json::Value>,
+}
+
 /// Adapter das contas.
 #[derive(Clone)]
 pub struct UserStore {
@@ -270,6 +308,56 @@ impl UserRepository for UserStore {
             .map_err(|error| unavailable(&error))?;
 
             Ok(total)
+        })
+    }
+
+    fn find_sessions(&self, user_id: &str) -> SessionsFuture<'_> {
+        let user_id = user_id.to_owned();
+
+        Box::pin(async move {
+            let sessao = sqlx::query_as::<_, SessionRow>(sqlx::AssertSqlSafe(SELECT_SESSION))
+                .bind(&user_id)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            let Some(sessao) = sessao else {
+                return Ok(None);
+            };
+
+            let agora = OffsetDateTime::now_utc();
+            let expires_at = sessao.refresh_token_exp.map(primitive_to_offset);
+
+            let historico =
+                sqlx::query_as::<_, LoginRow>(sqlx::AssertSqlSafe(SELECT_LOGIN_HISTORY))
+                    .bind(&user_id)
+                    .fetch_all(&self.pool)
+                    .await
+                    .map_err(|error| unavailable(&error))?
+                    .into_iter()
+                    .map(|linha| LoginHistoryEntry {
+                        id: linha.id,
+                        ip_address: linha.ip_address,
+                        user_agent: linha.user_agent,
+                        created_at: linha.created_at.map(primitive_to_offset),
+                        failed: linha
+                            .metadata
+                            .as_ref()
+                            .and_then(|metadata| metadata.get("failed"))
+                            .and_then(serde_json::Value::as_bool)
+                            .unwrap_or(false),
+                    })
+                    .collect();
+
+            Ok(Some((
+                CurrentSession {
+                    ip_address: sessao.last_login_ip,
+                    last_seen_at: sessao.last_login_at.map(primitive_to_offset),
+                    expires_at,
+                    is_active: expires_at.is_some_and(|expira| agora < expira),
+                },
+                historico,
+            )))
         })
     }
 

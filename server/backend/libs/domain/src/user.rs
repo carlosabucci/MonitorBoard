@@ -94,6 +94,34 @@ pub struct UserProfile {
     pub created_at: Option<OffsetDateTime>,
 }
 
+/// A sessão aberta, como `GET /auth/sessions` a mostra.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CurrentSession {
+    /// IP do último login; `None` quando o banco nunca viu.
+    pub ip_address: Option<String>,
+    /// Quando o último login aconteceu.
+    pub last_seen_at: Option<OffsetDateTime>,
+    /// Quando o refresh gravado vence.
+    pub expires_at: Option<OffsetDateTime>,
+    /// Se a sessão ainda vale.
+    pub is_active: bool,
+}
+
+/// Uma linha do histórico de logins.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoginHistoryEntry {
+    /// Id da linha de auditoria.
+    pub id: String,
+    /// IP de quem tentou.
+    pub ip_address: Option<String>,
+    /// Agente do cliente.
+    pub user_agent: Option<String>,
+    /// Quando aconteceu.
+    pub created_at: Option<OffsetDateTime>,
+    /// Se a tentativa falhou.
+    pub failed: bool,
+}
+
 /// Uma linha de auditoria que a sessão grava.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuditEntry {
@@ -127,6 +155,13 @@ pub enum UserStoreError {
     },
 }
 
+/// O que a leitura de sessões devolve: a sessão aberta e o histórico de logins.
+pub type Sessions = (CurrentSession, Vec<LoginHistoryEntry>);
+
+/// Futuro da leitura de sessões.
+pub type SessionsFuture<'a> =
+    Pin<Box<dyn Future<Output = Result<Option<Sessions>, UserStoreError>> + Send + 'a>>;
+
 /// Porta: leitura e escrita das contas, do jeito que a sessão precisa.
 pub trait UserRepository: Send + Sync {
     /// Conta pelo e-mail, removida ou não: o login precisa achar a removida para recusar.
@@ -159,6 +194,9 @@ pub trait UserRepository: Send + Sync {
     fn count_active_owners(
         &self,
     ) -> Pin<Box<dyn Future<Output = Result<i64, UserStoreError>> + Send + '_>>;
+
+    /// Sessão aberta e os últimos 20 logins, ou `None` quando a conta não existe.
+    fn find_sessions(&self, user_id: &str) -> SessionsFuture<'_>;
 
     /// O perfil que `GET /auth/me` devolve, ou `None` quando a conta não existe.
     fn find_profile(

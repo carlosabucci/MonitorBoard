@@ -144,6 +144,53 @@ impl UserRepository for Contas {
         Box::pin(async { Ok(1) })
     }
 
+    fn find_sessions(
+        &self,
+        user_id: &str,
+    ) -> Pin<
+        Box<
+            dyn Future<
+                    Output = Result<
+                        Option<(
+                            monitorboard_domain::CurrentSession,
+                            Vec<monitorboard_domain::LoginHistoryEntry>,
+                        )>,
+                        UserStoreError,
+                    >,
+                > + Send
+                + '_,
+        >,
+    > {
+        let user_id = user_id.to_owned();
+        let estado = Arc::clone(&self.estado);
+
+        Box::pin(async move {
+            let guarda = estado.lock().unwrap();
+            let Some(conta) = guarda.contas.iter().find(|c| c.user.id == user_id) else {
+                return Ok(None);
+            };
+
+            let expira = conta.refresh_token_exp;
+            let agora = OffsetDateTime::now_utc();
+
+            Ok(Some((
+                monitorboard_domain::CurrentSession {
+                    ip_address: Some("203.0.113.9".to_owned()),
+                    last_seen_at: Some(agora),
+                    expires_at: expira,
+                    is_active: expira.is_some_and(|quando| agora < quando),
+                },
+                vec![monitorboard_domain::LoginHistoryEntry {
+                    id: "audit-1".to_owned(),
+                    ip_address: Some("203.0.113.9".to_owned()),
+                    user_agent: None,
+                    created_at: Some(agora),
+                    failed: false,
+                }],
+            )))
+        })
+    }
+
     fn find_profile(&self, user_id: &str) -> Resposta<Option<UserProfile>> {
         let user_id = user_id.to_owned();
         let estado = Arc::clone(&self.estado);
