@@ -12,12 +12,13 @@ use axum::http::{Request, StatusCode};
 #[cfg(feature = "contract-test")]
 use http_body_util::BodyExt;
 use monitorboard_domain::{
-    Task, TaskPage, TaskPriority, TaskQuery, TaskRepository, TaskScope, TaskStats, TaskStatus,
-    TaskStoreError, TaskUser,
+    Task, TaskActivity, TaskDraft, TaskPage, TaskPriority, TaskQuery, TaskRepository, TaskScope,
+    TaskStats, TaskStatus, TaskStoreError, TaskUpdate, TaskUser,
 };
 use monitorboard_tasks::TasksService;
 #[cfg(feature = "contract-test")]
 use serde_json::Value;
+use time::OffsetDateTime;
 use time::macros::datetime;
 use tower::ServiceExt;
 
@@ -87,6 +88,50 @@ impl TaskRepository for FakeStore {
                 urgent: 0,
             })
         })
+    }
+
+    fn find(
+        &self,
+        _id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Task>, TaskStoreError>> + Send + '_>> {
+        let found = Some(Self::task());
+        Box::pin(async move { Ok(found) })
+    }
+
+    fn create(
+        &self,
+        _id: String,
+        _draft: TaskDraft,
+        _creator_id: String,
+        _now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Task, TaskStoreError>> + Send + '_>> {
+        let task = Self::task();
+        Box::pin(async move { Ok(task) })
+    }
+
+    fn update(
+        &self,
+        _id: String,
+        _update: TaskUpdate,
+        _now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Task>, TaskStoreError>> + Send + '_>> {
+        let task = Self::task();
+        Box::pin(async move { Ok(Some(task)) })
+    }
+
+    fn soft_delete(
+        &self,
+        _id: String,
+        _now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, TaskStoreError>> + Send + '_>> {
+        Box::pin(async move { Ok(true) })
+    }
+
+    fn log_activity(
+        &self,
+        _activity: TaskActivity,
+    ) -> Pin<Box<dyn Future<Output = Result<(), TaskStoreError>> + Send + '_>> {
+        Box::pin(async move { Ok(()) })
     }
 }
 
@@ -236,4 +281,92 @@ async fn without_the_contract_test_feature_the_route_answers_401() {
         store.seen.lock().unwrap().is_empty(),
         "sem identidade a rota nem consulta o repositorio"
     );
+}
+
+#[cfg(feature = "contract-test")]
+fn sending(method: &str, uri: &str, body: &str) -> Request<Body> {
+    Request::builder()
+        .method(method)
+        .uri(uri)
+        .header("x-user-id", "u-1")
+        .header("x-role", "owner")
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_owned()))
+        .unwrap()
+}
+
+#[cfg(feature = "contract-test")]
+#[tokio::test]
+async fn post_creates_the_task_in_the_envelope() {
+    let (app, _store) = app();
+
+    let response = app
+        .oneshot(sending("POST", "/tasks", r#"{"title":"Revisar contrato"}"#))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = body(response).await;
+
+    assert_eq!(body["success"], Value::Bool(true));
+    assert_eq!(body["data"]["title"], Value::from("Tarefa 1"));
+}
+
+#[cfg(feature = "contract-test")]
+#[tokio::test]
+async fn post_with_a_body_the_schema_refuses_is_a_500_like_the_nest_api() {
+    let (app, _store) = app();
+
+    let response = app
+        .oneshot(sending(
+            "POST",
+            "/tasks",
+            r#"{"title":"x","assigneeIds":[]}"#,
+        ))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    let body = body(response).await;
+
+    assert_eq!(body["message"], Value::from("Erro interno do servidor"));
+}
+
+#[cfg(feature = "contract-test")]
+#[tokio::test]
+async fn patch_with_an_id_that_is_not_a_uuid_is_a_400() {
+    let (app, _store) = app();
+
+    let response = app
+        .oneshot(sending("PATCH", "/tasks/t-1", r#"{"title":"x"}"#))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let body = body(response).await;
+
+    assert_eq!(
+        body["message"],
+        Value::from("Validation failed (uuid is expected)")
+    );
+}
+
+#[cfg(feature = "contract-test")]
+#[tokio::test]
+async fn delete_answers_the_message_of_the_contract() {
+    let (app, _store) = app();
+
+    let response = app
+        .oneshot(sending(
+            "DELETE",
+            "/tasks/3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+            "",
+        ))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = body(response).await;
+
+    assert_eq!(body["data"]["message"], Value::from("Tarefa removida"));
 }

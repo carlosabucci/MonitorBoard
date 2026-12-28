@@ -9,11 +9,12 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    Task, TaskFilter, TaskPage, TaskPriority, TaskProject, TaskQuery, TaskRepository, TaskScope,
-    TaskStats, TaskStatus, TaskStoreError, TaskUser,
+    CompletedAtChange, Task, TaskActivity, TaskDraft, TaskFilter, TaskPage, TaskPriority,
+    TaskProject, TaskQuery, TaskRepository, TaskScope, TaskStats, TaskStatus, TaskStoreError,
+    TaskUpdate, TaskUser,
 };
 use sqlx::{FromRow, PgPool};
-use time::PrimitiveDateTime;
+use time::{OffsetDateTime, PrimitiveDateTime};
 
 /// Colunas da listagem, com os nomes que o `FromRow` espera.
 const SELECT_TASK: &str = r#"SELECT
@@ -41,6 +42,9 @@ const SELECT_TASK: &str = r#"SELECT
     JOIN "User" c ON c."id" = t."creatorId"
     LEFT JOIN "User" a ON a."id" = t."assigneeId"
     LEFT JOIN "Project" p ON p."id" = t."projectId""#;
+
+/// Uma tarefa pelo id, sem filtrar removida: o Nest também acha a removida no `findUnique`.
+const SELECT_ONE: &str = r#" WHERE t."id" = $1"#;
 
 /// Ordem da listagem: a mesma do `TasksService`, que depende da ordem do enum.
 const ORDER_TASKS: &str = r#" ORDER BY t."priority" DESC, t."dueDate" ASC, t."createdAt" DESC"#;
@@ -198,6 +202,175 @@ impl TaskRepository for TaskStore {
             })
         })
     }
+
+    fn find(
+        &self,
+        id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Task>, TaskStoreError>> + Send + '_>> {
+        let id = id.to_owned();
+        Box::pin(async move { fetch(&self.pool, &id).await })
+    }
+
+    fn create(
+        &self,
+        id: String,
+        draft: TaskDraft,
+        creator_id: String,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Task, TaskStoreError>> + Send + '_>> {
+        Box::pin(async move {
+            let instant = naive(now);
+
+            sqlx::query(
+                r#"INSERT INTO "Task"
+                    ("id", "title", "description", "tag", "tagClass", "priority", "dueDate",
+                     "assigneeId", "creatorId", "projectId", "createdAt", "updatedAt")
+                   VALUES ($1, $2, $3, $4, $5, $6::text::"TaskPriority", $7, $8, $9, $10, $11, $11)"#,
+            )
+            .bind(&id)
+            .bind(&draft.title)
+            .bind(&draft.description)
+            .bind(&draft.tag)
+            .bind(&draft.tag_class)
+            .bind(draft.priority.as_str())
+            .bind(draft.due_date.map(naive))
+            .bind(&draft.assignee_id)
+            .bind(&creator_id)
+            .bind(&draft.project_id)
+            .bind(instant)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            fetch(&self.pool, &id).await?.ok_or_else(|| {
+                TaskStoreError::Unavailable("a tarefa criada nao foi encontrada".to_owned())
+            })
+        })
+    }
+
+    fn update(
+        &self,
+        id: String,
+        update: TaskUpdate,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Task>, TaskStoreError>> + Send + '_>> {
+        Box::pin(async move {
+            let instant = naive(now);
+            let changes = update.changes;
+            // O carimbo é o instante da chamada: o fluxo resolve `Stamp(now)` com o mesmo `now`.
+            let mode = match update.completed_at {
+                CompletedAtChange::Keep => "keep",
+                CompletedAtChange::Stamp(_) => "stamp",
+                CompletedAtChange::Clear => "clear",
+            };
+
+            // Campo ausente vai como nulo e o `COALESCE` mantém a coluna: só o que veio muda.
+            let affected = sqlx::query(
+                r#"UPDATE "Task" SET
+                    "title"       = COALESCE($2, "title"),
+                    "description" = COALESCE($3, "description"),
+                    "tag"         = COALESCE($4, "tag"),
+                    "tagClass"    = COALESCE($5, "tagClass"),
+                    "priority"    = COALESCE($6::text::"TaskPriority", "priority"),
+                    "dueDate"     = COALESCE($7, "dueDate"),
+                    "assigneeId"  = COALESCE($8, "assigneeId"),
+                    "projectId"   = COALESCE($9, "projectId"),
+                    "status"      = COALESCE($10::text::"TaskStatus", "status"),
+                    "completedAt" = CASE $11::text
+                        WHEN 'stamp' THEN $1::timestamp
+                        WHEN 'clear' THEN NULL
+                        ELSE "completedAt"
+                    END,
+                    "updatedAt"   = $1
+                   WHERE "id" = $12"#,
+            )
+            .bind(instant)
+            .bind(&changes.title)
+            .bind(&changes.description)
+            .bind(&changes.tag)
+            .bind(&changes.tag_class)
+            .bind(changes.priority.map(TaskPriority::as_str))
+            .bind(changes.due_date.map(naive))
+            .bind(&changes.assignee_id)
+            .bind(&changes.project_id)
+            .bind(update.status.map(TaskStatus::as_str))
+            .bind(mode)
+            .bind(&id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?
+            .rows_affected();
+
+            if affected == 0 {
+                return Ok(None);
+            }
+
+            fetch(&self.pool, &id).await
+        })
+    }
+
+    fn soft_delete(
+        &self,
+        id: String,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, TaskStoreError>> + Send + '_>> {
+        Box::pin(async move {
+            let instant = naive(now);
+
+            let affected = sqlx::query(
+                r#"UPDATE "Task" SET "deletedAt" = $2, "updatedAt" = $2 WHERE "id" = $1"#,
+            )
+            .bind(&id)
+            .bind(instant)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?
+            .rows_affected();
+
+            Ok(affected > 0)
+        })
+    }
+
+    fn log_activity(
+        &self,
+        activity: TaskActivity,
+    ) -> Pin<Box<dyn Future<Output = Result<(), TaskStoreError>> + Send + '_>> {
+        Box::pin(async move {
+            sqlx::query(
+                r#"INSERT INTO "Activity" ("id", "userId", "text", "boldParts", "dotColor")
+                   VALUES ($1, $2, $3, $4, $5)"#,
+            )
+            .bind(&activity.id)
+            .bind(&activity.user_id)
+            .bind(&activity.text)
+            .bind(&activity.bold_parts)
+            .bind(&activity.dot_color)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
+        })
+    }
+}
+
+/// Uma tarefa pelo id, com os joins da listagem.
+async fn fetch(pool: &PgPool, id: &str) -> Result<Option<Task>, TaskStoreError> {
+    let sql = format!("{SELECT_TASK}{SELECT_ONE}");
+
+    let row = sqlx::query_as::<_, TaskRow>(sqlx::AssertSqlSafe(sql))
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+        .map_err(|error| unavailable(&error))?;
+
+    row.map(TaskRow::into_task).transpose()
+}
+
+/// Instante do domínio no tipo que a coluna `TIMESTAMP(3)` guarda.
+fn naive(instant: OffsetDateTime) -> PrimitiveDateTime {
+    let utc = instant.to_offset(time::UtcOffset::UTC);
+    utc.date().with_time(utc.time())
 }
 
 /// Erro de banco vira erro de porta, sem vazar o SQL para a resposta.
