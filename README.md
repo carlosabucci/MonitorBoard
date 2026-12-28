@@ -120,3 +120,8 @@ O desenho das telas está em [`docs/design/screenshots/`](docs/design/screenshot
 ## Autor
 
 **Carlos Abucci** · [GitHub](https://github.com/carlosabucci) · [Portfólio](https://carlos-abucci.vercel.app)
+
+## Licença
+
+MIT. Use, modifique e distribua, mantendo o aviso de copyright. Veja [LICENSE](LICENSE).
+
