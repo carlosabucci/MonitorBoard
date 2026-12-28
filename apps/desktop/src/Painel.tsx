@@ -237,7 +237,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* gráfico + resumo */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, minHeight: 325 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1.79fr 1fr", gap: 10, minHeight: 325 }}>
         <div style={cartao}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
