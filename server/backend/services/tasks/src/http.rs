@@ -51,11 +51,15 @@ async fn create_task(
     State(service): State<TasksService>,
     headers: HeaderMap,
     body: Result<Json<Value>, JsonRejection>,
-) -> Result<ApiResponse<TaskResponse>, ApiError> {
+) -> Result<(StatusCode, ApiResponse<TaskResponse>), ApiError> {
     let actor = identity::actor(&headers)?;
     let Json(body) = body.map_err(|_| invalid_json())?;
 
-    Ok(ApiResponse::new(service.create(&actor, &body).await?))
+    // `201`, como o POST do Nest.
+    Ok((
+        StatusCode::CREATED,
+        ApiResponse::new(service.create(&actor, &body).await?),
+    ))
 }
 
 async fn update_task(
