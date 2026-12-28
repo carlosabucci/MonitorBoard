@@ -54,4 +54,30 @@ describe("SettingsPage", () => {
 
     expect(screen.getByText("Preferências")).toBeInTheDocument();
   });
+
+  it("trocar a foto entrega a imagem lida para quem chamou", async () => {
+    const trocar = vi.fn();
+    render(<SettingsPage aoTrocarFoto={trocar} />);
+
+    const arquivo = new File(["conteudo"], "eu.png", { type: "image/png" });
+    await userEvent.upload(screen.getByLabelText("Escolher foto do perfil"), arquivo);
+
+    await waitFor(() => expect(trocar).toHaveBeenCalledTimes(1));
+    expect(String(trocar.mock.calls[0][0])).toMatch(/^data:image\/png/);
+  });
+
+  it("remover a foto manda null, e o botão só existe quando há foto", async () => {
+    const trocar = vi.fn();
+    render(<SettingsPage foto="data:image/png;base64,AAA" aoTrocarFoto={trocar} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Remover foto" }));
+
+    expect(trocar).toHaveBeenCalledWith(null);
+    expect(screen.queryByRole("button", { name: "Adicionar foto" })).not.toBeInTheDocument();
+  });
+
+  it("sem a troca de foto ligada, a tela não oferece o botão", () => {
+    render(<SettingsPage />);
+    expect(screen.queryByRole("button", { name: "Adicionar foto" })).not.toBeInTheDocument();
+  });
 });

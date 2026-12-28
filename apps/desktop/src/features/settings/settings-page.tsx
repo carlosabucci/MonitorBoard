@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { ReactNode } from "react";
+import { useRef, useState } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
@@ -57,6 +57,10 @@ export type PreferenciasProps = {
   aoExportar?: () => void;
   /** Sair da conta: quem usa passa o logout de verdade. Sem isso o item não faz nada. */
   aoSair?: () => void;
+  /** Foto do perfil já salva (data URL). Sem `aoTrocarFoto`, os botões de foto não aparecem. */
+  foto?: string | null;
+  /** Recebe a nova foto como data URL, ou `null` ao remover. */
+  aoTrocarFoto?: (url: string | null) => void;
 };
 
 const INTEGRACOES_DEMO: Integracao[] = [
@@ -171,6 +175,17 @@ function Etiqueta({ children }: { children: ReactNode }) {
   );
 }
 
+/** Iniciais de quem ainda não tem foto: duas letras, no máximo. */
+function iniciais(nome: string) {
+  return nome
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+}
+
 export function SettingsPage({
   nome = "Ana Ribeiro",
   email = "ana.ribeiro@example.com",
@@ -188,6 +203,8 @@ export function SettingsPage({
   aoSalvar,
   aoExportar,
   aoSair,
+  foto = null,
+  aoTrocarFoto,
 }: PreferenciasProps) {
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
@@ -199,7 +216,18 @@ export function SettingsPage({
   const [erroSalvar, setErroSalvar] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState(analyticsInicial);
 
+  const arquivoRef = useRef<HTMLInputElement>(null);
+
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
+
+  function escolherFoto(e: ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    if (!arquivo || !aoTrocarFoto) return;
+    const leitor = new FileReader();
+    leitor.onload = (ev) => aoTrocarFoto(typeof ev.target?.result === "string" ? ev.target.result : null);
+    leitor.readAsDataURL(arquivo);
+    e.target.value = "";
+  }
 
   async function salvar() {
     if (!aoSalvar) return;
@@ -260,16 +288,15 @@ export function SettingsPage({
                   fontSize: 14,
                   fontWeight: 600,
                   flex: "0 0 auto",
+                  overflow: "hidden",
                 }}
                 aria-hidden="true"
               >
-                {nome
-                  .split(" ")
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((p) => p[0])
-                  .join("")
-                  .toUpperCase()}
+                {foto ? (
+                  <img src={foto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                ) : (
+                  iniciais(nome)
+                )}
               </span>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{nome}</div>
@@ -277,7 +304,27 @@ export function SettingsPage({
                   {cargo} · {area}
                 </div>
               </div>
-              <div style={{ marginLeft: "auto" }}>
+              <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+                {aoTrocarFoto ? (
+                  <>
+                    <input
+                      ref={arquivoRef}
+                      type="file"
+                      accept="image/*"
+                      aria-label="Escolher foto do perfil"
+                      style={{ display: "none" }}
+                      onChange={escolherFoto}
+                    />
+                    <Button tamanho="sm" variante="secundaria" onClick={() => arquivoRef.current?.click()}>
+                      {foto ? "Trocar foto" : "Adicionar foto"}
+                    </Button>
+                    {foto ? (
+                      <Button tamanho="sm" variante="fantasma" onClick={() => aoTrocarFoto(null)}>
+                        Remover foto
+                      </Button>
+                    ) : null}
+                  </>
+                ) : null}
                 <Button tamanho="sm" variante="secundaria">
                   {texto("preferencias.conta.editar")}
                 </Button>
