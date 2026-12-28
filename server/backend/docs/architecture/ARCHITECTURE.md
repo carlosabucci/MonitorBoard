@@ -48,10 +48,13 @@ pelo [ADR 0005](adr/0005-identidade-ate-a-20.md): cabeçalho só na feature `con
 
 ## O que ainda não existe
 
-Os outros domínios, auth e RBAC, o teste de contrato no CI, SSE, TLS no próprio processo,
-métricas e OpenAPI. Cada um chega com a issue dona; nada de scaffold morto.
+Os outros domínios, auth e RBAC, SSE, TLS no próprio processo, métricas e OpenAPI. Cada um chega com a issue dona; nada de scaffold morto.
 
 ## Contrato com o app
+
+O teste de contrato (`tests/contract/`) sobe as duas APIs no mesmo Postgres e compara status, corpo
+e `meta` campo a campo; o que diverge de propósito está em
+[`docs/contract-divergences.md`](../contract-divergences.md).
 
 O app consome `/api/v1` do NestJS hoje. A migração é incremental: o Rust só entra na
 frente quando o teste de contrato comparar as duas APIs campo a campo, no CI (#90, #164).
