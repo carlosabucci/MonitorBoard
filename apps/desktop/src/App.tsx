@@ -5484,7 +5484,7 @@ export default function App() {
             </div>
 
             <label className="casca-busca">
-              <Icon name="search" size={16} sw={1.7} />
+              <Icon name="search" size={14} sw={1.6} />
               <input type="text" placeholder="Buscar" />
               <span className="casca-atalho">⌘K</span>
             </label>
