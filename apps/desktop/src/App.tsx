@@ -63,6 +63,7 @@ import { Calendario, type EventoCalendario } from "./Calendario";
 import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
 import { NotificationsPage, type Notificacao, type TipoNotificacao } from "./features/notifications/notifications-page";
 import { TeamPage, type MembroEquipe, type PapelEquipe } from "./features/team/team-page";
+import { InviteModal } from "./features/team/invite-modal";
 import { Okrs, type ObjetivoOkr } from "./Okrs";
 import { Pulse } from "./Pulse";
 import { AnnouncementsPage, type Comunicado } from "./features/announcements/announcements-page";
@@ -1537,6 +1538,7 @@ function IconBtn({ icon, title, color, bg, border, onClick, disabled = false }: 
 // ─── PAGE: EQUIPE ─────────────────────────────────────────────────────────────
 function PageManagement({ currentUserRoleName: _currentUserRoleName }: { currentUserRoleName: RoleName }) {
   const [invites, setInvites]       = useState<InviteCode[]>([]);
+  const [conviteAberto, setConviteAberto] = useState(false);
   const [stats, setStats]           = useState<InviteStats>({ total: 0, active: 0, used: 0, revoked: 0, expired: 0 });
   const [filterStatus, setFilter]   = useState("all");
   const [loading, setLoading]       = useState(true);
@@ -4352,6 +4354,7 @@ export default function App() {
       <div className="bg-canvas">{[1,2,3,4,5].map(i => <div key={i} className="bg-blob" />)}</div>
 
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
+      <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} aoCriar={(c) => setInvites(prev => [c, ...prev])} />
 
       {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
 
@@ -4471,7 +4474,7 @@ export default function App() {
             />}
             </div>
             <div className={`page${page === "team"          ? " active" : ""}`}>
-              <TeamPage membros={dadosReaisDeListas.membros} />
+              <TeamPage membros={dadosReaisDeListas.membros} aoConvidar={() => setConviteAberto(true)} />
             </div>
             <div className={`page${page === "projects"      ? " active" : ""}`}>
               <ProjectsPage projetos={dadosReaisDeListas.projetos} />
