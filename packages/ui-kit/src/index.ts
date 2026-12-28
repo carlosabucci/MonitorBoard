@@ -26,6 +26,9 @@ export type { ModalProps } from "./Modal";
 export { Field } from "./Field";
 export type { FieldProps } from "./Field";
 
+export { Skeleton } from "./Skeleton";
+export type { SkeletonProps } from "./Skeleton";
+
 export { Table } from "./Table";
 export type { TableProps, Coluna, Ordenacao } from "./Table";
 
