@@ -47,6 +47,17 @@ export type { TableProps, Coluna, Ordenacao } from "./Table";
 export { Card } from "./Card";
 export type { CardProps } from "./Card";
 
+export { CardTitulo } from "./CardTitulo";
+export type { CardTituloProps } from "./CardTitulo";
+
+export { BarraProgresso } from "./BarraProgresso";
+export type { BarraProgressoProps } from "./BarraProgresso";
+
+export { ListaComBarra } from "./ListaComBarra";
+export type { ListaComBarraProps, ItemComBarra } from "./ListaComBarra";
+
+export { TabelaGrade } from "./TabelaGrade";
+export type { TabelaGradeProps } from "./TabelaGrade";
 export { Avatar, AvatarGroup, iniciaisDe } from "./Avatar";
 export type { AvatarProps, AvatarGroupProps, AvatarTamanho, AvatarStatus } from "./Avatar";
 

@@ -1,23 +1,33 @@
+/* Inter empacotada: o app nao depende de a fonte estar instalada na maquina.
+   Variavel (100-900), OFL, do repositorio oficial do Inter. */
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/Inter.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /**
- * casca.css — a moldura do app: sidebar escura e conteúdo num painel arredondado.
+ * casca.css — a moldura do app, fiel ao mockup aprovado.
  *
- * O App.css carrega o desenho antigo: sidebar de vidro, fundo em gradiente com
- * bolhas coloridas e uma barra do topo separada por linha. Este arquivo entra
- * depois dele e troca só a moldura. As telas não sabem que ele existe.
+ * O desenho: um frame escuro ocupando a janela inteira, a navegação escura
+ * encostada na esquerda (sem cartão, sem borda) e o conteúdo num painel claro
+ * arredondado que flutua dentro do frame, com margem fina em volta.
  *
- * A referência é a linguagem visual do painel que o Carlos usa no trabalho:
- * navegação escura de um lado, conteúdo num painel claro com canto arredondado.
- * Nada de código de biblioteca de terceiro: as medidas são nossas.
+ * Medidas tiradas do mockup (1600x1094): sidebar 232, vão até o painel 8,
+ * faixa da janela 42, raio do painel 20, margem direita e inferior 8.
  */
 
 :root {
-  --casca-fundo: #f3f3f4;
+  --casca-fundo: #0a0a0a;
   --casca-painel: #ffffff;
+  --casca-conteudo: #f9f9f9;
+  --casca-linha: #ececef;
+  --casca-lateral: 232px;
+  --casca-faixa: 42px;
 }
 
-/* O app tem mais de um tema escuro (escuro, midnight, nord, ocean, forest,
-   rose, glass, aurora, carbon, crimson). O painel e o fundo acompanham todos,
-   senão o conteúdo fica branco dentro de um tema escuro. */
 [data-theme="dark"],
 [data-theme="midnight"],
 [data-theme="nord"],
@@ -28,95 +38,356 @@
 [data-theme="aurora"],
 [data-theme="carbon"],
 [data-theme="crimson"] {
-  --casca-fundo: #0b0b0c;
+  --casca-fundo: #0a0a0a;
   --casca-painel: #151517;
+  --casca-conteudo: #141416;
+  --casca-linha: #26262a;
 }
 
-/* Fundo liso. O gradiente com bolhas era metade da cara antiga. */
 .bg-blob { display: none; }
 body { background: var(--casca-fundo); }
 [data-theme="dark"] body { background: var(--casca-fundo); }
 
-/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.app {
+  display: flex;
+  height: 100vh;
+  background: var(--casca-fundo);
+}
+
+/* ── Faixa da janela: os controles ficam aqui, no canto direito ───────────── */
+
+.casca-faixa {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--casca-faixa);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 22px;
+  padding: 0 22px;
+  background: var(--casca-fundo);
+  z-index: 30;
+}
+
+/* controles herdam a fonte do documento: sem isso o <button> cai no Arial do sistema */
+button, input, select, textarea { font-family: inherit; }
+
+.casca-faixa button {
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #7d7d82;
+  cursor: default;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.casca-faixa button:hover { color: #d4d4d8; }
+.casca-faixa svg { width: 12px; height: 12px; }
+
+/* ── Sidebar: encostada, sem cartão ───────────────────────────────────────── */
 
 .sidebar {
-  width: 240px;
-  background: #1f1f1f;
-  border-right: none;
+  width: var(--casca-lateral);
+  flex: 0 0 var(--casca-lateral);
+  background: var(--casca-fundo);
+  border: none;
+  border-radius: 0;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin-top: var(--casca-faixa);
+  height: calc(100vh - var(--casca-faixa));
 }
 
-.sidebar .logo-name { color: #f4f4f5; }
-.sidebar .logo-version { color: #8a8a8a; }
-.sidebar .nav-group-label { color: #8a8a8a; letter-spacing: 0.08em; }
-.sidebar .user-name { color: #f4f4f5; }
-.sidebar .user-dept { color: #8a8a8a; }
+.sidebar-top {
+  padding: 18px 8px 0 15px;
+  overflow-y: auto;
+  flex: 1;
+}
+.sidebar-top::-webkit-scrollbar { width: 0; }
+
+.sidebar .logo-area {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 27px 6px;
+  margin-top: -9px;
+  gap: 8px;
+}
+.sidebar .logo-mark { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
+.sidebar .logo-mark img { width: 22px; height: 22px; object-fit: contain; }
+.sidebar .logo-name, .sidebar .logo-version { display: none; }
+
+.casca-icone-topo {
+  width: 26px; height: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px;
+  color: #8b8b90;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.casca-icone-topo:hover { color: #ffffff; background: rgba(255,255,255,0.07); }
+
+/* Busca na sidebar, em pílula */
+.casca-busca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 29px;
+  margin: -5px 0 20px;
+  padding: 0 11px 0 13px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.105));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  color: #b6b6bb;
+}
+.casca-busca input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #e8e8ea;
+  font-size: 15.5px;
+  letter-spacing: 0;
+  font-family: inherit;
+}
+.casca-busca input::placeholder { color: #c2c2c4; }
+.casca-busca .casca-atalho {
+  font-size: 13.5px;
+  color: #a6a6aa;
+  letter-spacing: 0.02em;
+  flex: 0 0 auto;
+}
+
+/* Itens de navegação: uma lista só, sem rótulo de grupo */
+.sidebar .nav-group { margin: 0; padding: 0; }
+.sidebar .nav-group-label { display: none; }
 
 .sidebar .nav-link {
-  color: #b9b9bd;
-  border-radius: 8px;
-  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 29px;
+  padding: 0 7px 0 8px;
+  margin: 0 0 4px;
+  border-radius: 10px;
+  color: #f9f9fb;
+  font-size: 16px;
   font-weight: 450;
+  letter-spacing: -0.01em;
+  cursor: pointer;
 }
-
-.sidebar .nav-link:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  transform: none;
-}
-
-.sidebar .nav-link.active {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  box-shadow: none;
-  font-weight: 500;
-}
-
-.sidebar .nav-icon { color: #9a9a9e; }
-.sidebar .nav-link:hover .nav-icon { color: #ffffff; }
+.sidebar .nav-link:hover { background: rgba(255,255,255,0.06); color: #ffffff; transform: none; }
+.sidebar .nav-link.active { background: linear-gradient(180deg, rgba(255,255,255,0.155), rgba(255,255,255,0.11)); color: #ffffff; font-weight: 500; letter-spacing: -0.01em; box-shadow: none; }
+.sidebar .nav-link-label { position: relative; top: -1px; }
+.sidebar .nav-icon svg { width: 18px; height: 18px; }
+.sidebar .nav-icon { color: #9a9aa0; width: 18px; display: flex; align-items: center; justify-content: center; }
+.sidebar .nav-link:hover .nav-icon,
 .sidebar .nav-link.active .nav-icon { color: #ffffff; }
-
-.sidebar .nav-count { background: rgba(255, 255, 255, 0.10); color: #dcdcdf; }
-.sidebar .nav-link.active .nav-count { background: rgba(255, 255, 255, 0.20); color: #ffffff; }
-
-.sidebar .sidebar-bottom { border-top-color: rgba(255, 255, 255, 0.09); }
-
-/* A etiqueta de papel vem pintada inline pela tela; no fundo escuro ela
-   precisa de contraste, não da cor de destaque do tema claro. */
-.sidebar .role-chip {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #e6e6e9 !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
-}
-
-/* O logo preto desaparece no fundo escuro: mostra a versão branca. */
-.sidebar .splash-logo-light { display: none; }
-.sidebar .splash-logo-dark { display: block; }
-
-/* ── Barra do topo ───────────────────────────────────────────────────────── */
-
-.topbar {
-  height: 56px;
+.sidebar .nav-link.active .nav-icon svg { stroke-width: 2.1; }
+.sidebar .nav-count {
+  margin-left: auto;
   background: transparent;
-  border-bottom: none;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  padding: 0 18px;
+  color: #c2c2c6;
+  font-size: 16px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+  position: relative;
+  top: -1px;
+}
+.sidebar .nav-link.active .nav-count { color: #e8e8ea; }
+
+.sidebar .sidebar-bottom {
+  padding: 0 14px 6px;
+  border-top: none;
 }
 
-/* Cada tela já traz o próprio título; repetir aqui dá dois iguais na mesma
-   dobra. A barra fica só com busca, tema, notificações e conta. */
-.topbar-title { display: none; }
+/* Cartão do usuário */
+.sidebar .user-pill {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.sidebar .user-av {
+  width: 24px; height: 24px;
+  border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 600; color: #ffffff;
+  flex: 0 0 auto;
+}
+.sidebar .user-info { min-width: 0; flex: 1; }
+.sidebar .user-name {
+  color: #f2f2f4;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar .user-dept {
+  color: #8b8b90;
+  font-size: 11px;
+  line-height: 1.3;
+  margin-top: 1px;
+}
+.sidebar .role-chip { display: none; }
 
 /* ── Painel de conteúdo ──────────────────────────────────────────────────── */
 
-.content {
-  background: var(--casca-painel);
-  border: 1px solid var(--divider);
-  border-radius: 12px;
-  margin: 0 10px 10px;
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+  padding: var(--casca-faixa) 6px 2px 6px;
+  background: var(--casca-fundo);
+  min-width: 0;
+}
+
+.topbar { display: none; }
+
+.content {
+  padding-top: 14px;
+  padding-left: 21px;
+  padding-right: 22px;
+  padding-bottom: 26px;
+  padding-bottom: 0;
+  flex: 1;
+  background: var(--casca-conteudo, var(--casca-painel));
+  border: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 22px;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* botao fechar da faixa: vermelho no hover, como o padrao do sistema */
+.casca-faixa button.casca-fechar:hover { background: #e81123; color: #fff; }
+/* com decorations: false a janela perde a sombra do sistema; a sombra vem daqui */
+html, body { box-shadow: none; }
+
+/* ── Profundidade: sombra e hairline ──────────────────────────────────────── */
+
+/* o painel flutua sobre o frame escuro: sombra curta para assentar e longa para separar */
+.content {
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 0, 0, 0.075),
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.30),
+    0 18px 40px rgba(0, 0, 0, 0.28);
+}
+
+/* faixa da janela com hairline embaixo, senão ela some no fundo */
+.casca-faixa { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.045); }
+
+/* busca: hairline por fora, além do brilho interno */
+.casca-busca { border: 1px solid rgba(255, 255, 255, 0.045); }
+
+/* item selecionado: brilho de 1px em cima e sombra curta embaixo */
+.sidebar .nav-link.active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.085),
+    0 1px 2px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* cartão do usuário: hairline e sombra, como peça apoiada */
+.sidebar .user-pill {
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+}
+
+/* no escuro a sombra quase não aparece: o hairline é que dá a borda dos cards */
+[data-mb-tema="escuro"] .content { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 18px 40px rgba(0, 0, 0, 0.5); }
+[data-mb-tema="escuro"] .sidebar .user-pill { border-color: rgba(255, 255, 255, 0.07); }
+[data-mb-tema="escuro"] .casca-busca { border-color: rgba(255, 255, 255, 0.06); }
+
+/* a sidebar é escura nos dois temas, então a marca é sempre a clara */
+.sidebar .logo-mark .splash-logo-light { display: none !important; }
+.sidebar .logo-mark .splash-logo-dark  { display: block !important; opacity: 1 !important; }
+
+/* Tokens do painel: claros no tema claro (iguais ao mockup) e escuros nos temas escuros */
+:root {
+  --p-painel: #ffffff;
+  --p-texto: #1d1d1f;
+  --p-suave: #6e6e73;
+  --p-fraco: #9a9aa0;
+  --p-linha: #ececef;
+  --p-inset: #f6f6f7;
+  --p-chip: #e8e8ec;
+  --p-pill: #f2f2f4;
+  --p-avatar: #f4f4f5;
+  --p-avatar-texto: #55555b;
+  --p-verde: #0f7a4f;
+  --p-verde-claro: #e8f3ee;
+  --p-btn: #ffffff;
+  --p-primario: #1d1d1f;
+  --p-primario-texto: #ffffff;
+  --p-trilho: #eceef0;
+  --p-passada: #c4c4c9;
+  --p-faisca: #a9a9ae;
+  --p-pontilhado: #cfcfd4;
+  --p-seta: #8b8b90;
+  --p-ponto: #ffffff;
+  --p-check-borda: #d6d6da;
+  --p-chip-borda: #e0e0e4;
+  --p-chip-texto: #4b4b53;
+  --p-chip-fundo: #f7f7f7;
+  --p-cabecalho-texto: #4a4a52;
+  --p-pill-texto: #3f3f46;
+  --p-dono-texto: #333338;
+  --p-carga-nome: #1f1f23;
+  --p-carga-sub: #6e6e75;
+  /* tabela de tarefas: medidas do mockup aprovado */
+  --p-tabela-linha: 13.4px;
+  --p-tabela-cabecalho: 13px;
+  --p-chip-raio: 6px;
+  --p-bolinha-atrasada: #a8524a;
+  --p-bolinha-neutra: #9a9aa0;
+}
+[data-theme="dark"],
+[data-theme="midnight"],
+[data-theme="nord"],
+[data-theme="ocean"],
+[data-theme="forest"],
+[data-theme="rose"],
+[data-theme="glass"],
+[data-theme="aurora"],
+[data-theme="carbon"],
+[data-theme="crimson"] {
+  --p-painel: #1c1c1e;
+  --p-texto: #f5f5f7;
+  --p-suave: #a1a1a6;
+  --p-fraco: #8e8e93;
+  --p-linha: rgba(255, 255, 255, 0.10);
+  --p-inset: rgba(255, 255, 255, 0.06);
+  --p-chip: rgba(255, 255, 255, 0.14);
+  --p-pill: rgba(255, 255, 255, 0.08);
+  --p-avatar: rgba(255, 255, 255, 0.10);
+  --p-verde: #34c98a;
+  --p-verde-claro: rgba(52, 201, 138, 0.16);
+  --p-btn: rgba(255, 255, 255, 0.08);
+  --p-primario: #f5f5f7;
+  --p-primario-texto: #1c1c1e;
+  --p-trilho: rgba(255, 255, 255, 0.12);
+  --p-passada: rgba(255, 255, 255, 0.38);
+  --p-faisca: rgba(255, 255, 255, 0.45);
+  --p-pontilhado: rgba(255, 255, 255, 0.18);
+  --p-seta: rgba(255, 255, 255, 0.55);
+  --p-ponto: #1c1c1e;
+  --p-check-borda: rgba(255, 255, 255, 0.22);
+  --p-chip-borda: rgba(255, 255, 255, 0.16);
 }
