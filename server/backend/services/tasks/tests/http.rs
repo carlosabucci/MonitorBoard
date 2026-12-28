@@ -305,7 +305,7 @@ async fn post_creates_the_task_in_the_envelope() {
         .await
         .unwrap();
 
-    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.status(), StatusCode::CREATED);
     let body = body(response).await;
 
     assert_eq!(body["success"], Value::Bool(true));

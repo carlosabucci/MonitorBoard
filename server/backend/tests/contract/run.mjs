@@ -1,0 +1,326 @@
+#!/usr/bin/env node
+/**
+ * Teste de contrato: NestJS × Rust, no mesmo Postgres, campo a campo.
+ *
+ * As duas APIs sobem fora deste script (é o job `Contrato` do CI que sobe as duas) e
+ * este arquivo só compara. O banco é o mesmo, então as duas leem as mesmas linhas: o
+ * que divergir é resposta, não dado.
+ *
+ * Uso:
+ *   NEST_URL=http://127.0.0.1:3000/api/v1 \
+ *   RUST_URL=http://127.0.0.1:8080/api/v1 \
+ *   JWT_SECRET=<o mesmo do Nest> node tests/contract/run.mjs
+ */
+import { createHmac } from 'node:crypto';
+
+const NEST = process.env.NEST_URL ?? 'http://127.0.0.1:3000/api/v1';
+const RUST = process.env.RUST_URL ?? 'http://127.0.0.1:8080/api/v1';
+const SECRET = process.env.JWT_SECRET ?? '';
+const ISSUER = process.env.APP_NAME ?? 'Inserth';
+const AUDIENCE = 'inserth-client';
+
+const failures = [];
+let checks = 0;
+
+/** Cargo de cada usuário do seed: o Rust recebe o cargo por cabeçalho, o Nest lê do banco. */
+const PAPEIS = {
+  '11111111-1111-4111-8111-111111111111': 'owner',
+  '22222222-2222-4222-8222-222222222222': 'admin',
+  '33333333-3333-4333-8333-333333333333': 'manager',
+  '44444444-4444-4444-8444-444444444444': 'employee',
+  '55555555-5555-4555-8555-555555555555': 'pending',
+};
+const DONO = '11111111-1111-4111-8111-111111111111';
+const FUNCIONARIA = '44444444-4444-4444-8444-444444444444';
+const PENDENTE = '55555555-5555-4555-8555-555555555555';
+const PROJETO = '66666666-6666-4666-8666-666666666666';
+
+/** Token que o `JwtStrategy` do Nest aceita: HS256, emissor e audiência do app. */
+function token(sub) {
+  const agora = Math.floor(Date.now() / 1000);
+  const cabecalho = parte({ alg: 'HS256', typ: 'JWT' });
+  const corpo = parte({
+    sub,
+    iss: ISSUER,
+    aud: AUDIENCE,
+    iat: agora,
+    exp: agora + 900,
+  });
+  const assinatura = createHmac('sha256', SECRET)
+    .update(`${cabecalho}.${corpo}`)
+    .digest('base64url');
+
+  return `${cabecalho}.${corpo}.${assinatura}`;
+}
+
+const parte = (valor) => Buffer.from(JSON.stringify(valor)).toString('base64url');
+
+/** Chama uma das duas APIs. */
+async function chamar(base, metodo, caminho, { sub = DONO, corpo } = {}) {
+  const resposta = await fetch(`${base}${caminho}`, {
+    method: metodo,
+    headers: {
+      // O Nest usa o JWT; o Rust usa os cabeçalhos da feature `contract-test`.
+      authorization: `Bearer ${token(sub)}`,
+      'x-user-id': sub,
+      'x-role': PAPEIS[sub] ?? 'employee',
+      ...(corpo === undefined ? {} : { 'content-type': 'application/json' }),
+    },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  });
+  const texto = await resposta.text();
+
+  let json;
+  try {
+    json = JSON.parse(texto);
+  } catch {
+    json = texto;
+  }
+
+  return { status: resposta.status, json };
+}
+
+/** Envelope sem o `timestamp`, que é o instante de cada processo. */
+function semTimestamp(corpo) {
+  if (corpo === null || typeof corpo !== 'object') return corpo;
+
+  const { timestamp, ...resto } = corpo;
+
+  return resto;
+}
+
+/** Campos que mudam entre duas linhas diferentes, para comparar a forma. */
+function semInstaveis(corpo) {
+  if (corpo === null || typeof corpo !== 'object') return corpo;
+  if (Array.isArray(corpo)) return corpo.map(semInstaveis);
+
+  const copia = {};
+  for (const [chave, valor] of Object.entries(corpo)) {
+    // `completedAt` é o instante de cada chamada: cada API carimba o seu.
+    if (['id', 'createdAt', 'updatedAt', 'completedAt', 'timestamp'].includes(chave)) continue;
+    copia[chave] = semInstaveis(valor);
+  }
+
+  return copia;
+}
+
+function iguais(esquerda, direita) {
+  return JSON.stringify(esquerda) === JSON.stringify(direita);
+}
+
+/** Compara duas respostas e anota a diferença. */
+function comparar(nome, esperado, obtido) {
+  checks += 1;
+  if (iguais(esperado, obtido)) {
+    console.log(`  ok   ${nome}`);
+    return;
+  }
+
+  failures.push({ nome, esperado, obtido });
+  console.error(`  FALHA ${nome}`);
+  console.error(`    NestJS: ${JSON.stringify(esperado)}`);
+  console.error(`    Rust:   ${JSON.stringify(obtido)}`);
+}
+
+/** Compara status e corpo, ignorando o `timestamp` do envelope. */
+function compararResposta(nome, nest, rust) {
+  comparar(`${nome} (status)`, nest.status, rust.status);
+  comparar(`${nome} (corpo)`, semTimestamp(nest.json), semTimestamp(rust.json));
+}
+
+/**
+ * Mensagem de erro, que é o que o app lê. O corpo inteiro ainda diverge (o Nest
+ * responde só `{ message }`), e isso está no item 8 de `docs/contract-divergences.md`.
+ */
+function mensagem(corpo) {
+  if (corpo === null || typeof corpo !== 'object') return corpo;
+
+  return corpo.message ?? corpo;
+}
+
+/** Espera a API responder, para o job não depender de `sleep` cego. */
+async function esperar(base, nome, caminho = '/health') {
+  const limite = Date.now() + 60_000;
+
+  while (Date.now() < limite) {
+    try {
+      const resposta = await fetch(`${base}${caminho}`);
+      if (resposta.status < 500) {
+        console.log(`${nome} respondeu ${resposta.status}`);
+
+        return;
+      }
+    } catch {
+      // ainda subindo
+    }
+    await new Promise((resolver) => setTimeout(resolver, 500));
+  }
+
+  throw new Error(`${nome} não respondeu em 60s`);
+}
+
+async function main() {
+  if (SECRET.length < 32) {
+    throw new Error('JWT_SECRET ausente ou curto: o Nest não sobe sem ele');
+  }
+
+  // O Nest responde o health na raiz do prefixo versionado; o Rust, em `/health`.
+  await esperar(NEST, 'NestJS', '');
+  await esperar(RUST, 'Rust');
+
+  console.log('\nLeitura');
+  compararResposta(
+    'GET /tasks como owner',
+    await chamar(NEST, 'GET', '/tasks?limit=100'),
+    await chamar(RUST, 'GET', '/tasks?limit=100'),
+  );
+  compararResposta(
+    'GET /tasks página 2 com filtro',
+    await chamar(NEST, 'GET', '/tasks?page=2&limit=5&filter=pending'),
+    await chamar(RUST, 'GET', '/tasks?page=2&limit=5&filter=pending'),
+  );
+  compararResposta(
+    'GET /tasks como employee',
+    await chamar(NEST, 'GET', '/tasks?limit=100', { sub: FUNCIONARIA }),
+    await chamar(RUST, 'GET', '/tasks?limit=100', { sub: FUNCIONARIA }),
+  );
+  compararResposta(
+    'GET /tasks como pending',
+    await chamar(NEST, 'GET', '/tasks?limit=100', { sub: PENDENTE }),
+    await chamar(RUST, 'GET', '/tasks?limit=100', { sub: PENDENTE }),
+  );
+  compararResposta(
+    'GET /tasks/stats como owner',
+    await chamar(NEST, 'GET', '/tasks/stats'),
+    await chamar(RUST, 'GET', '/tasks/stats'),
+  );
+  compararResposta(
+    'GET /tasks/stats como employee',
+    await chamar(NEST, 'GET', '/tasks/stats', { sub: FUNCIONARIA }),
+    await chamar(RUST, 'GET', '/tasks/stats', { sub: FUNCIONARIA }),
+  );
+
+  console.log('\nEscrita');
+  const corpo = {
+    title: 'Tarefa do contrato <com html>',
+    description: 'Descrição & detalhe',
+    tag: 'Contrato',
+    tagClass: 'tag-blue',
+    priority: 'high',
+    assigneeId: FUNCIONARIA,
+    projectId: PROJETO,
+    dueDate: '2026-02-03T12:00:00.000Z',
+  };
+  const criadaNoNest = await chamar(NEST, 'POST', '/tasks', { corpo });
+  const criadaNoRust = await chamar(RUST, 'POST', '/tasks', { corpo });
+
+  comparar('POST /tasks (status)', criadaNoNest.status, criadaNoRust.status);
+  comparar(
+    'POST /tasks (forma da resposta)',
+    semInstaveis(semTimestamp(criadaNoNest.json)),
+    semInstaveis(semTimestamp(criadaNoRust.json)),
+  );
+
+  // Cada API lê a linha que a outra criou: é aqui que o mapper aparece.
+  const idDoNest = criadaNoNest.json?.data?.id;
+  const idDoRust = criadaNoRust.json?.data?.id;
+  if (!idDoNest || !idDoRust) {
+    throw new Error(
+      `POST não devolveu id: nest=${criadaNoNest.status} rust=${criadaNoRust.status} ` +
+        `nest=${JSON.stringify(criadaNoNest.json)} rust=${JSON.stringify(criadaNoRust.json)}`,
+    );
+  }
+  for (const [nome, id] of [
+    ['linha criada pelo NestJS', idDoNest],
+    ['linha criada pelo Rust', idDoRust],
+  ]) {
+    const noNest = await chamar(NEST, 'GET', '/tasks?limit=100');
+    const noRust = await chamar(RUST, 'GET', '/tasks?limit=100');
+    const doNest = (noNest.json?.data?.data ?? []).find((tarefa) => tarefa.id === id);
+    const doRust = (noRust.json?.data?.data ?? []).find((tarefa) => tarefa.id === id);
+
+    comparar(`${nome}: as duas APIs leem igual`, doNest, doRust);
+  }
+
+  console.log('\nAtualização');
+  const edicao = { title: 'Tarefa editada', done: true };
+  const editadaNoNest = await chamar(NEST, 'PATCH', `/tasks/${idDoNest}`, { corpo: edicao });
+  const editadaNoRust = await chamar(RUST, 'PATCH', `/tasks/${idDoNest}`, { corpo: edicao });
+
+  comparar('PATCH /tasks/:id (status)', editadaNoNest.status, editadaNoRust.status);
+  comparar(
+    'PATCH /tasks/:id (forma da resposta)',
+    semInstaveis(semTimestamp(editadaNoNest.json)),
+    semInstaveis(semTimestamp(editadaNoRust.json)),
+  );
+
+  const depois = await chamar(NEST, 'GET', '/tasks?limit=100');
+  const depoisRust = await chamar(RUST, 'GET', '/tasks?limit=100');
+  const linhaNest = (depois.json?.data?.data ?? []).find((tarefa) => tarefa.id === idDoNest);
+  const linhaRust = (depoisRust.json?.data?.data ?? []).find((tarefa) => tarefa.id === idDoNest);
+  comparar('linha editada: as duas APIs leem igual', linhaNest, linhaRust);
+
+  console.log('\nAutorização');
+  const alheiaNoNest = await chamar(NEST, 'PATCH', '/tasks/00000000-0000-4000-8000-000000000001', {
+    sub: FUNCIONARIA,
+    corpo: { title: 'nao pode' },
+  });
+  const alheiaNoRust = await chamar(RUST, 'PATCH', '/tasks/00000000-0000-4000-8000-000000000001', {
+    sub: FUNCIONARIA,
+    corpo: { title: 'nao pode' },
+  });
+  comparar('PATCH de tarefa alheia (status)', alheiaNoNest.status, alheiaNoRust.status);
+  comparar(
+    'PATCH de tarefa alheia (mensagem)',
+    mensagem(alheiaNoNest.json),
+    mensagem(alheiaNoRust.json),
+  );
+  const ausenteNoNest = await chamar(NEST, 'PATCH', '/tasks/00000000-0000-4000-8000-000000009999', {
+    corpo: { title: 'x' },
+  });
+  const ausenteNoRust = await chamar(RUST, 'PATCH', '/tasks/00000000-0000-4000-8000-000000009999', {
+    corpo: { title: 'x' },
+  });
+  comparar('PATCH de id que não existe (status)', ausenteNoNest.status, ausenteNoRust.status);
+  comparar(
+    'PATCH de id que não existe (mensagem)',
+    mensagem(ausenteNoNest.json),
+    mensagem(ausenteNoRust.json),
+  );
+
+  console.log('\nRemoção');
+  const removidaNoNest = await chamar(NEST, 'DELETE', `/tasks/${idDoNest}`);
+  const removidaNoRust = await chamar(RUST, 'DELETE', `/tasks/${idDoNest}`);
+
+  comparar('DELETE /tasks/:id (status)', removidaNoNest.status, removidaNoRust.status);
+  comparar(
+    'DELETE /tasks/:id (corpo)',
+    semTimestamp(removidaNoNest.json),
+    semTimestamp(removidaNoRust.json),
+  );
+  compararResposta(
+    'GET /tasks depois da remoção',
+    await chamar(NEST, 'GET', '/tasks?limit=100'),
+    await chamar(RUST, 'GET', '/tasks?limit=100'),
+  );
+
+  console.log('\nDivergências registradas (o doc diz que são de propósito)');
+  // No Nest, `+page` com texto vira NaN, e NaN é falsy: o `|| 1` devolve a página 1.
+  const paginaInvalidaNest = await chamar(NEST, 'GET', '/tasks?page=abc');
+  const paginaInvalidaRust = await chamar(RUST, 'GET', '/tasks?page=abc');
+  comparar('?page=abc no NestJS vira página 1', paginaInvalidaNest.status, 200);
+  comparar('?page=abc no Rust é 400', paginaInvalidaRust.status, 400);
+
+  const corpoInvalidoNest = await chamar(NEST, 'POST', '/tasks', {
+    corpo: { title: 'x', assigneeIds: [] },
+  });
+  const corpoInvalidoRust = await chamar(RUST, 'POST', '/tasks', {
+    corpo: { title: 'x', assigneeIds: [] },
+  });
+  comparar('corpo inválido: mesmo status nas duas', corpoInvalidoNest.status, corpoInvalidoRust.status);
+
+  console.log(`\ncontrato: ${checks} comparações, ${failures.length} falha(s)`);
+  if (failures.length > 0) process.exit(1);
+}
+
+await main();

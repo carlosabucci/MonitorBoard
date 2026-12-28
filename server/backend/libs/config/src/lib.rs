@@ -107,6 +107,8 @@ pub struct Config {
     pub tls: Tls,
     /// Whether the operator explicitly allowed plain HTTP on a non-loopback address.
     pub allow_plaintext: bool,
+    /// Whether the process applies the migrations on boot.
+    pub migrate: bool,
 }
 
 impl Config {
@@ -163,6 +165,12 @@ impl Config {
             Some("1" | "true")
         );
 
+        // O esquema já pode estar aplicado por outro dono (o Prisma, no teste de contrato).
+        let migrate = !matches!(
+            read("MIGRATE").as_deref().map(str::trim),
+            Some("0" | "off" | "false")
+        );
+
         let config = Self {
             environment,
             host,
@@ -171,6 +179,7 @@ impl Config {
             allow_servers,
             tls,
             allow_plaintext,
+            migrate,
         };
 
         config.validate()?;
