@@ -10,6 +10,7 @@ description = "Token de acesso e RBAC: assinatura HS256, claims e a decisão de 
 [dependencies]
 monitorboard-domain.workspace = true
 bcrypt.workspace = true
+totp-rs.workspace = true
 jsonwebtoken.workspace = true
 serde.workspace = true
 serde_json.workspace = true

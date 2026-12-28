@@ -44,3 +44,10 @@ pub struct ChangePasswordRequest {
     #[serde(rename = "newPassword")]
     pub new_password: String,
 }
+
+/// Corpo das rotas de 2FA: só o código de seis dígitos.
+#[derive(Debug, Clone, Deserialize)]
+pub struct VerifyCodeRequest {
+    /// Código do autenticador.
+    pub token: String,
+}

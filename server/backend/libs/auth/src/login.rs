@@ -106,8 +106,8 @@ impl From<monitorboard_domain::UserStoreError> for RefreshError {
 /// Regras de sessão, sobre as portas do domínio.
 pub struct SessionService {
     pub(crate) users: Arc<dyn UserRepository>,
-    tokens: Arc<AccessTokens>,
-    refresh: Arc<RefreshTokens>,
+    pub(crate) tokens: Arc<AccessTokens>,
+    pub(crate) refresh: Arc<RefreshTokens>,
 }
 
 impl SessionService {

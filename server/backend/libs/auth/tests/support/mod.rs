@@ -191,6 +191,21 @@ impl UserRepository for Contas {
         })
     }
 
+    fn set_two_factor(&self, user_id: &str, secret: Option<&str>, enabled: bool) -> Resposta<()> {
+        let user_id = user_id.to_owned();
+        let secret = secret.map(str::to_owned);
+        let estado = Arc::clone(&self.estado);
+
+        Box::pin(async move {
+            let mut guarda = estado.lock().unwrap();
+            if let Some(conta) = guarda.contas.iter_mut().find(|c| c.user.id == user_id) {
+                conta.two_factor_secret = secret;
+                conta.two_factor_enabled = enabled;
+            }
+            Ok(())
+        })
+    }
+
     fn find_profile(&self, user_id: &str) -> Resposta<Option<UserProfile>> {
         let user_id = user_id.to_owned();
         let estado = Arc::clone(&self.estado);
@@ -356,5 +371,6 @@ pub fn conta(id: &str, role: RoleName, status: AccountStatus, senha_hash: &str) 
         failed_login_count: 0,
         failed_login_reset_at: None,
         two_factor_enabled: false,
+        two_factor_secret: None,
     }
 }
