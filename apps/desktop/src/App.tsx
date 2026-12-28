@@ -67,7 +67,7 @@ import { InviteModal } from "./features/team/invite-modal";
 import { Okrs, type ObjetivoOkr } from "./Okrs";
 import { Pulse } from "./Pulse";
 import { AnnouncementsPage, type Comunicado } from "./features/announcements/announcements-page";
-import { SettingsPage } from "./features/settings/settings-page";
+import { SettingsPage, type PreferenciasSalvas } from "./features/settings/settings-page";
 import { Gestao, type Convite } from "./Gestao";
 import { Feedback as TelaFeedback, type Relato, type AcessoFeedback } from "./Feedback";
 import { Recrutamento } from "./Recrutamento";
@@ -3835,6 +3835,44 @@ export default function App() {
     TokenStore.setRememberMe(false);
     setAuthed(false); setUser(null); setStats(null); setPage("overview");
   };
+
+  /** Salvar da tela de configurações: manda o que a tela tem para a API. */
+  const handleSalvarPreferencias = async (prefs: PreferenciasSalvas) => {
+    await preferencesApi.update({
+      dark: prefs.tema === "escuro",
+      lang: prefs.idioma,
+      compact: prefs.densidade === "compacta",
+      notifPush: prefs.notificacoes.push,
+      notifEmail: prefs.notificacoes.email,
+      notifTasks: prefs.notificacoes.tarefas,
+      notifTeam: prefs.notificacoes.equipe,
+      dataShare: prefs.compartilharDados,
+      analytics: prefs.analytics,
+    });
+  };
+
+  /** Exportar meus dados: mesmo JSON que a tela antiga baixava. */
+  const handleExportarDados = async () => {
+    const me = await authApi.me().catch(() => null);
+    const sessoes = await authApi.getSessions().catch(() => []);
+    const dados = {
+      exportedAt: new Date().toISOString(),
+      profile: {
+        id: user?.id, name: me?.name ?? user?.name, email: me?.email ?? user?.email ?? "",
+        dept: me?.dept ?? user?.dept, roleName: safeRoleName,
+        createdAt: me?.createdAt ?? null, lastLoginAt: me?.lastLoginAt ?? null,
+        twoFactorEnabled: me?.twoFactorEnabled ?? user?.twoFactorEnabled,
+      },
+      sessions: (sessoes as ApiSession[]).map((s) => ({ id: s.id, browser: s.browser, os: s.os, ip: s.ip, location: s.location, lastUsed: s.lastUsed, current: s.current })),
+    };
+    const blob = new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `monitorboard-dados-${(user?.name ?? "conta").replace(/\s+/g, "-").toLowerCase()}-${new Date().toISOString().split("T")[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   const handleDeleteAccount = () => {
     TokenStore.clearTokens();
     TokenStore.setRememberMe(false);
@@ -4508,6 +4546,8 @@ export default function App() {
               {telaNova("settings") ? (
                 <SettingsPage
                   aoSair={handleLogout}
+                  aoSalvar={handleSalvarPreferencias}
+                  aoExportar={handleExportarDados}
                   nome={user.name}
                   email={user.email}
                   cargo={user.roleName === "admin" ? "Administrador" : user.roleName === "manager" ? "Gestor" : "Colaborador"}
