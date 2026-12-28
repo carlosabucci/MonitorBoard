@@ -68,6 +68,27 @@ const TEXTOS = {
   "status.emAndamento": { pt: "Em andamento", en: "In progress", es: "En curso" },
   "status.emAnalise": { pt: "Em análise", en: "In review", es: "En revisión" },
   "status.concluida": { pt: "Concluída", en: "Completed", es: "Completada" },
+  // Projetos
+  "projetos.titulo": { pt: "Projetos", en: "Projects", es: "Proyectos" },
+  "projetos.resumo": { pt: "{ativos} ativos · {risco} em risco", en: "{ativos} active · {risco} at risk", es: "{ativos} activos · {risco} en riesgo" },
+  "projetos.novo": { pt: "Novo projeto", en: "New project", es: "Nuevo proyecto" },
+  "projetos.acoes": { pt: "Ações dos projetos", en: "Project actions", es: "Acciones de proyectos" },
+  "projetos.exportarCsv": { pt: "Exportar CSV", en: "Export CSV", es: "Exportar CSV" },
+  "projetos.arquivar": { pt: "Arquivar concluídos", en: "Archive completed", es: "Archivar completados" },
+  "projetos.filtro.todos": { pt: "Todos", en: "All", es: "Todos" },
+  "projetos.filtro.emDia": { pt: "Em dia", en: "On track", es: "Al día" },
+  "projetos.filtro.emRisco": { pt: "Em risco", en: "At risk", es: "En riesgo" },
+  "projetos.filtro.pausado": { pt: "Pausados", en: "Paused", es: "Pausados" },
+  "projetos.filtro.concluido": { pt: "Concluídos", en: "Completed", es: "Completados" },
+  "projetos.progresso": { pt: "{n}% concluído", en: "{n}% complete", es: "{n}% completado" },
+  "projetos.prazo": { pt: "Entrega {data}", en: "Due {data}", es: "Entrega {data}" },
+  "projetos.equipe": { pt: "{n} pessoas", en: "{n} people", es: "{n} personas" },
+  "projetos.vazio": { pt: "Nenhum projeto neste filtro.", en: "No project in this filter.", es: "Ningún proyecto en este filtro." },
+  "projetos.total": { pt: "{visiveis} de {total} projetos", en: "{visiveis} of {total} projects", es: "{visiveis} de {total} proyectos" },
+  "statusProjeto.emDia": { pt: "Em dia", en: "On track", es: "Al día" },
+  "statusProjeto.emRisco": { pt: "Em risco", en: "At risk", es: "En riesgo" },
+  "statusProjeto.pausado": { pt: "Pausado", en: "Paused", es: "Pausado" },
+  "statusProjeto.concluido": { pt: "Concluído", en: "Completed", es: "Completado" },
 } as const;
 
 export type ChaveTexto = keyof typeof TEXTOS;
