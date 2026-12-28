@@ -117,8 +117,8 @@ const estaSemana = [5, 8, 7, 11, 9, 6, 16];
 const semanaPassada = [4, 6, 6, 8, 7, 5, 11];
 
 function Grafico() {
-  const larg = 560, alt = 190, max = 20;
-  const px = (i: number) => 52 + (i / (dias.length - 1)) * (larg - 68);
+  const larg = 825, alt = 178, max = 20;
+  const px = (i: number) => 26 + (i / (dias.length - 1)) * (larg - 40);
   const py = (v: number) => alt - 8 - (v / max) * (alt - 26);
   // curva suave (Catmull-Rom -> Bézier): o mockup não tem quinas
   const linha = (serie: number[]) => {
@@ -136,14 +136,14 @@ function Grafico() {
     <svg width="100%" height={alt + 26} viewBox={`0 0 ${larg} ${alt + 26}`} preserveAspectRatio="none" style={{ marginTop: 6 }}>
       {[0, 5, 10, 15, 20].map(v => (
         <g key={v}>
-          <line x1="52" y1={py(v)} x2={larg - 14} y2={py(v)} stroke={T.linha} strokeDasharray={v === 0 ? "0" : "1.5 3.5"} />
-          <text x="42" y={py(v) + 3} fontSize="9.5" fill={T.fraco} textAnchor="end">{v}</text>
+          <line x1="26" y1={py(v)} x2={larg - 12} y2={py(v)} stroke={T.linha} strokeDasharray={v === 0 ? "0" : "1.5 3.5"} />
+          <text x="16" y={py(v) + 3} fontSize="10.5" fill={T.fraco} textAnchor="end">{v}</text>
         </g>
       ))}
       <path d={linha(semanaPassada)} fill="none" stroke="var(--p-passada, #c4c4c9)" strokeWidth="1.6" strokeDasharray="4 4" />
       <path d={linha(estaSemana)} fill="none" stroke={T.verde} strokeWidth="2" />
       {estaSemana.map((v, i) => <circle key={i} cx={px(i)} cy={py(v)} r="2.6" fill="var(--p-ponto, #fff)" stroke={T.verde} strokeWidth="1.6" />)}
-      {dias.map((d, i) => <text key={d} x={px(i)} y={alt + 12} fontSize="9.5" fill={T.fraco} textAnchor="middle">{d}</text>)}
+      {dias.map((d, i) => <text key={d} x={px(i)} y={alt + 14} fontSize="10.5" fill={T.fraco} textAnchor="middle">{d}</text>)}
     </svg>
   );
 }
@@ -241,7 +241,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* gráfico + resumo */}
-      <div style={{ display: "grid", gridTemplateColumns: "2.09fr 1fr", gap: 13, minHeight: 325 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "2.09fr 1fr", gap: 13, minHeight: 312 }}>
         <div style={cartao}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
@@ -358,7 +358,7 @@ export function Painel(_props: Record<string, unknown>) {
               <div key={t.titulo} style={{
                 display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8,
                 alignItems: "center", fontSize: 14,
-                padding: "9px 0", borderTop: `1px solid ${T.linha}`,
+                padding: "10px 0", borderTop: `1px solid ${T.linha}`,
                 color: t.feito ? T.fraco : T.texto,
               }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
