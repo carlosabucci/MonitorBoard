@@ -67,7 +67,7 @@ import { TeamPage, type MembroEquipe, type PapelEquipe } from "./features/team/t
 import { Okrs, type ObjetivoOkr } from "./Okrs";
 import { Pulse } from "./Pulse";
 import { AnnouncementsPage, type Comunicado } from "./features/announcements/announcements-page";
-import { Preferencias } from "./Preferencias";
+import { SettingsPage } from "./features/settings/settings-page";
 import { Gestao, type Convite } from "./Gestao";
 import { Feedback as TelaFeedback, type Relato, type AcessoFeedback } from "./Feedback";
 import { Recrutamento } from "./Recrutamento";
@@ -4516,7 +4516,7 @@ export default function App() {
             </div>
             <div className={`page${page === "settings"      ? " active" : ""}`}>
               {telaNova("settings") ? (
-                <Preferencias
+                <SettingsPage
                   nome={user.name}
                   email={user.email}
                   cargo={user.roleName === "admin" ? "Administrador" : user.roleName === "manager" ? "Gestor" : "Colaborador"}
