@@ -1,0 +1,115 @@
+//! Conta e o que a autenticação precisa ler e gravar dela.
+//!
+//! Sem I/O: a porta [`UserRepository`] é declarada aqui e o adapter Postgres
+//! mora no crate `monitorboard-storage`. Os campos são os que as rotas de sessão
+//! e de conta própria usam hoje no Nest.
+
+use std::future::Future;
+use std::pin::Pin;
+
+use time::OffsetDateTime;
+
+use crate::role::{AccountStatus, RoleName};
+
+/// A conta como as rotas a devolvem.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct User {
+    /// Identificador.
+    pub id: String,
+    /// E-mail, único no banco.
+    pub email: String,
+    /// Nome exibido.
+    pub name: String,
+    /// Iniciais do avatar.
+    pub initials: String,
+    /// Cargo.
+    pub role: RoleName,
+    /// Estado da conta.
+    pub account_status: AccountStatus,
+    /// Quando foi removida; `None` enquanto está de pé.
+    pub deleted_at: Option<OffsetDateTime>,
+}
+
+impl User {
+    /// Conta removida não entra mais no sistema.
+    #[must_use]
+    pub fn is_deleted(&self) -> bool {
+        self.deleted_at.is_some()
+    }
+}
+
+/// A conta com o que só a autenticação lê: hash da senha e o refresh atual.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Account {
+    /// Os dados públicos.
+    pub user: User,
+    /// Hash da senha, como está no banco.
+    pub password_hash: String,
+    /// Refresh token corrente, se houver sessão aberta.
+    pub refresh_token: Option<String>,
+    /// Validade do refresh corrente.
+    pub refresh_token_exp: Option<OffsetDateTime>,
+    /// Tentativas de login seguidas que falharam.
+    pub failed_login_count: i32,
+}
+
+/// Falha ao ler ou gravar contas.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum UserStoreError {
+    /// O banco não respondeu ou recusou a consulta.
+    #[error("banco indisponivel: {0}")]
+    Unavailable(String),
+    /// Uma coluna voltou com valor que o domínio não conhece: o schema divergiu.
+    #[error("valor inesperado em {column}: {value}")]
+    Corrupt {
+        /// Coluna que voltou com o valor desconhecido.
+        column: &'static str,
+        /// Valor lido.
+        value: String,
+    },
+}
+
+/// Porta: leitura e escrita das contas, do jeito que a sessão precisa.
+pub trait UserRepository: Send + Sync {
+    /// Conta pelo e-mail, removida ou não: o login precisa achar a removida para recusar.
+    fn find_by_email(
+        &self,
+        email: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Account>, UserStoreError>> + Send + '_>>;
+
+    /// Conta pelo id, removida ou não: o token traz o id e a rota revalida o resto.
+    fn find_by_id(
+        &self,
+        id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Account>, UserStoreError>> + Send + '_>>;
+
+    /// Grava o refresh corrente e a validade dele.
+    fn store_refresh_token(
+        &self,
+        user_id: &str,
+        token: &str,
+        expires_at: Option<OffsetDateTime>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
+
+    /// Zera o refresh: é o logout e o efeito de qualquer troca de credencial.
+    fn clear_refresh_token(
+        &self,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
+
+    /// Quantos `owner` ativos e de pé existem hoje.
+    fn count_active_owners(
+        &self,
+    ) -> Pin<Box<dyn Future<Output = Result<i64, UserStoreError>> + Send + '_>>;
+
+    /// Autoexclusão: soft delete da própria conta, zera o refresh e registra o audit.
+    ///
+    /// Uma transação só: conta marcada e registro de auditoria entram juntos, como
+    /// o `softDelete` do Nest faz em duas escritas seguidas.
+    fn delete_own_account(
+        &self,
+        user_id: &str,
+        now: OffsetDateTime,
+        ip: Option<&str>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
+}
