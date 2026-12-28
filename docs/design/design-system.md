@@ -48,9 +48,9 @@ Ação primária é preto (claro) ou branco (escuro), como no print: `#18181b` /
 
 ### Tipografia
 
-`Inter` (400, 500, 600, 700). Escala: 10.5 · 11.5 · 12 · 12.5 · 13 · 14 · 24 · 26.
+`Inter` (400, 500, 600, 700). Escala: 12 · 13 · 14 · 15 · 22 · 26.
 Título de cartão 13/600. Rótulo 12/400 `--text-2`. Valor 24/600 com `letter-spacing: -.025em`.
-Rótulo de seção da sidebar 10/500 caixa alta com `letter-spacing: .08em`.
+Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `letter-spacing: -.02em`.
 
 ### Espaço e forma (medido no print de referência)
 
@@ -77,12 +77,12 @@ Rótulo de seção da sidebar 10/500 caixa alta com `letter-spacing: .08em`.
   350ms `cubic-bezier(.4,0,.2,1)`), busca (⌘K), lista corrida com as 16 telas, rodapé com configurações,
   seletor de idioma PT/EN/ES e cartão da empresa.
 - **Topbar** — título (14/600) + meta (11.5 cinza) à esquerda; ação secundária fantasma e ação primária preta à direita.
-- **Filtros** — pílulas com ícone e chevron, altura 30.
+- **Filtros** — pílulas com ícone e chevron, altura 32, fundo `#f1f1f1` sem borda.
 - **Cartão de KPI** — rótulo, valor, delta e sparkline de 64×24 no canto inferior direito.
-- **Cartão de gráfico** — título, valor grande, subtítulo, linha de 2px com grid pontilhado e eixo em 10.5px.
+- **Cartão de gráfico** — título, valor grande, subtítulo, linha de 2px com grid pontilhado e eixo em 11px.
 - **Cartão de resumo** — linhas alternadas de 12.5px com valor à direita, última linha em negrito.
 - **Lista de progresso** — nome + percentual, barra de 6px, meta abaixo.
-- **Tabela** — cabeçalho 10.5/500 caixa alta em `--surface-2`, linha de 40px, hover `--surface-2`.
+- **Tabela** — cabeçalho 12/500 em caixa normal, fundo `--surface-2`, linha de 40px, hover `--surface-2`.
 - **Pílula de status** — fundo neutro, bolinha de 6px: destaque = concluída, âmbar = risco, vermelho = atrasada, cinza = aberta.
 - **Calendário** — célula de 100px, evento de 16px de altura com borda esquerda de 2px, no máximo 2 por célula e `+N mais`.
 - **Rosca** — 132px, uma fatia no destaque e o resto em cinzas, total no centro.
