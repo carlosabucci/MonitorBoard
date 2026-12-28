@@ -23,6 +23,9 @@ export type { MenuProps, MenuItem } from "./Menu";
 export { Modal } from "./Modal";
 export type { ModalProps } from "./Modal";
 
+export { EmptyState } from "./EmptyState";
+export type { EmptyStateProps } from "./EmptyState";
+
 export { Field } from "./Field";
 export type { FieldProps } from "./Field";
 
