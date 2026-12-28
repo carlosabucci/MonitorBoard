@@ -4,7 +4,7 @@
   "private": true,
   "description": "App desktop e API de gestão de uma empresa pequena: Tauri + React no cliente, NestJS + Prisma na API",
   "scripts": {
-    "install:all": "npm --prefix packages/ui-kit ci && npm --prefix apps/desktop ci && npm --prefix server/backend ci",
+    "install:all": "npm --prefix apps/desktop ci && npm --prefix server/backend ci",
     "lint": "npm --prefix apps/desktop run lint && npm --prefix server/backend run lint",
     "build": "npm --prefix apps/desktop run build && npm --prefix server/backend run build",
     "test": "npm --prefix server/backend test",

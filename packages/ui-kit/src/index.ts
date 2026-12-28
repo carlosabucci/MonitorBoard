@@ -16,3 +16,9 @@ export type { ButtonProps } from "./Button";
 
 export { IconButton } from "./IconButton";
 export type { IconButtonProps } from "./IconButton";
+
+export { Menu } from "./Menu";
+export type { MenuProps, MenuItem } from "./Menu";
+
+export { Modal } from "./Modal";
+export type { ModalProps } from "./Modal";
