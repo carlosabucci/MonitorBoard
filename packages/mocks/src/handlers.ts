@@ -33,8 +33,46 @@ export const API = "http://localhost:3000/api/v1";
 
 const responder = ({ status, body }: Resposta) => HttpResponse.json(body, { status });
 
-const usuario = { ...usuarioDemo };
-let listaTarefas = [...tarefas];
+/**
+ * Cópia profunda do fixture. Sem ela, uma ação de escrita no mock (apagar uma
+ * mensagem, mudar um projeto) altera o próprio fixture, e o estado "inicial"
+ * deixa de existir para o teste seguinte.
+ */
+const clonar = <T,>(valor: T): T => JSON.parse(JSON.stringify(valor)) as T;
+
+const notificacoesOriginais = clonar(notificacoes);
+
+let usuario = { ...usuarioDemo };
+let listaTarefas = clonar(tarefas);
+let listaMensagens = clonar(mensagens);
+let listaProjetos = clonar(projetos);
+let listaOkrs = clonar(okrs);
+let listaEventos = clonar(eventos);
+
+const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+/** Quantos dias o gráfico pediu (`?days=`), com teto para não gerar série infinita. */
+function lerDias(request: Request): number {
+  const pedido = Number(new URL(request.url).searchParams.get("days") ?? 7);
+  return Number.isFinite(pedido) ? Math.min(30, Math.max(1, pedido)) : 7;
+}
+
+/**
+ * Série determinística: os mesmos números a cada execução. Print e teste que
+ * mudam de valor sozinhos não servem para comparar nada.
+ */
+function serie(dias: number, base: number) {
+  return Array.from({ length: dias }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (dias - 1 - i));
+    return {
+      dia: d.toISOString().slice(0, 10),
+      rotulo: DIAS_CURTOS[d.getDay()],
+      principal: base + ((i * 7) % 11),
+      secundario: Math.max(0, base - 2 + ((i * 5) % 7)),
+    };
+  });
+}
 
 export const handlers = [
   // ─── Auth ────────────────────────────────────────────────────────────────────
@@ -103,23 +141,217 @@ export const handlers = [
   }),
 
   // ─── Projetos, OKR, equipe ───────────────────────────────────────────────────
-  http.get(`${API}/projects`, () => responder(ok(projetos))),
-  http.get(`${API}/okr`, () => responder(ok(okrs))),
+  http.get(`${API}/projects`, () => responder(ok(listaProjetos))),
+  http.get(`${API}/okr`, () => responder(ok(listaOkrs))),
   http.get(`${API}/team`, () => responder(ok(membros))),
 
   // ─── Caixa de entrada e notificações ─────────────────────────────────────────
-  http.get(`${API}/messages/inbox`, () => responder(ok(mensagens))),
+  http.get(`${API}/messages/inbox`, () => responder(ok(listaMensagens.filter((m) => !m.deleted && !m.archived)))),
   http.get(`${API}/messages/sent`, () => responder(ok([]))),
-  http.get(`${API}/messages/unread-count`, () => responder(ok({ count: mensagens.filter((m) => m.unread).length }))),
+  http.get(`${API}/messages/unread-count`, () => responder(ok({ count: listaMensagens.filter((m) => m.unread && !m.deleted && !m.archived).length }))),
   http.post(`${API}/messages/read-all`, () => responder(ok({ message: "Marcadas como lidas" }))),
   http.get(`${API}/notifications`, () => responder(ok(notificacoes))),
   http.post(`${API}/notifications/read-all`, () => responder(ok({ message: "Notificações lidas" }))),
 
   // ─── Agenda, financeiro, pessoas ─────────────────────────────────────────────
-  http.get(`${API}/calendar/events`, () => responder(ok(eventos))),
+  http.get(`${API}/calendar/events`, () => responder(ok(listaEventos))),
   http.get(`${API}/finances/overview`, () => responder(ok(financeiro))),
   http.get(`${API}/invites/stats`, () => responder(ok(convites))),
   http.get(`${API}/hr/pulse`, () => responder(ok(pulse))),
+
+  // ─── Mensagens: ações, envio e gráfico ───────────────────────────────────────
+  http.get(`${API}/messages/chart`, ({ request }) =>
+    responder(ok(serie(lerDias(request), 5).map((d) => ({ day: d.rotulo, date: d.dia, received: d.principal, sent: d.secundario })))),
+  ),
+  http.post(`${API}/messages/broadcast`, async ({ request }) => {
+    const corpo = (await request.json()) as { subject?: string; body?: string };
+    if (!corpo?.subject) return responder(falha("Assunto é obrigatório", 400));
+    return responder(ok({ message: "Comunicado enviado", destinatarios: membros.length }, 201));
+  }),
+  http.post(`${API}/messages/:id/forward`, ({ params }) => {
+    const original = listaMensagens.find((m) => m.id === params.id);
+    if (!original) return responder(falha("Mensagem não encontrada", 404));
+    return responder(ok({ message: "Mensagem encaminhada", subject: `Fwd: ${original.subject}` }, 201));
+  }),
+  http.post(`${API}/messages`, async ({ request }) => {
+    const corpo = (await request.json()) as { recipientId?: string; subject?: string; body?: string };
+    if (!corpo?.recipientId || !corpo?.subject) return responder(falha("Destinatário e assunto são obrigatórios", 400));
+    const destino = membros.find((m) => m.id === corpo.recipientId);
+    if (!destino) return responder(falha("Destinatário não encontrado", 404));
+    return responder(
+      ok(
+        {
+          id: `m-${Date.now()}`,
+          subject: corpo.subject,
+          body: corpo.body ?? "",
+          isBroadcast: false,
+          time: "agora",
+          createdAt: new Date().toISOString(),
+          folder: "sent",
+          recipient: { id: destino.id, name: destino.name, initials: destino.initials, avatarGradient: destino.avatarGradient },
+        },
+        201,
+      ),
+    );
+  }),
+  http.delete(`${API}/messages/trash`, () => {
+    const antes = listaMensagens.length;
+    listaMensagens = listaMensagens.filter((m) => !m.deleted);
+    return responder(ok({ message: "Lixeira esvaziada", removidas: antes - listaMensagens.length }));
+  }),
+  http.delete(`${API}/messages/:id/permanent`, ({ params }) => {
+    const antes = listaMensagens.length;
+    listaMensagens = listaMensagens.filter((m) => m.id !== params.id);
+    if (listaMensagens.length === antes) return responder(falha("Mensagem não encontrada", 404));
+    return responder(ok({ message: "Mensagem apagada" }));
+  }),
+  http.delete(`${API}/messages/:id`, ({ params }) => mudarMensagem(String(params.id), { deleted: true })),
+  http.patch(`${API}/messages/:id/read`, ({ params }) => mudarMensagem(String(params.id), { unread: false })),
+  http.patch(`${API}/messages/:id/unread`, ({ params }) => mudarMensagem(String(params.id), { unread: true })),
+  http.patch(`${API}/messages/:id/star`, ({ params }) => {
+    const atual = listaMensagens.find((m) => m.id === params.id);
+    if (!atual) return responder(falha("Mensagem não encontrada", 404));
+    return mudarMensagem(String(params.id), { starred: !atual.starred });
+  }),
+  http.patch(`${API}/messages/:id/archive`, ({ params }) => mudarMensagem(String(params.id), { archived: true })),
+  http.patch(`${API}/messages/:id/restore`, ({ params }) => mudarMensagem(String(params.id), { archived: false, deleted: false })),
+
+  // ─── Tarefas: uma tarefa e o gráfico ─────────────────────────────────────────
+  // `/tasks/chart` antes de `/tasks/:id`: o segundo casaria com o primeiro.
+  http.get(`${API}/tasks/chart`, ({ request }) =>
+    responder(ok(serie(lerDias(request), 3).map((d) => ({ day: d.rotulo, date: d.dia, created: d.principal, completed: d.secundario })))),
+  ),
+  http.get(`${API}/tasks/:id`, ({ params }) => {
+    const alvo = listaTarefas.find((t) => t.id === params.id);
+    return alvo ? responder(ok(alvo)) : responder(falha("Tarefa não encontrada", 404));
+  }),
+
+  // ─── Projetos, OKR e agenda: criar, editar, apagar ───────────────────────────
+  http.post(`${API}/projects`, async ({ request }) => {
+    const corpo = (await request.json()) as Record<string, unknown>;
+    if (!corpo?.name) return responder(falha("Nome do projeto é obrigatório", 400));
+    const novo = { id: `p-${Date.now()}`, progress: 0, status: "planejado", ...corpo } as (typeof listaProjetos)[number];
+    listaProjetos = [novo, ...listaProjetos];
+    return responder(ok(novo, 201));
+  }),
+  http.patch(`${API}/projects/:id`, async ({ params, request }) => {
+    const alvo = listaProjetos.find((p) => p.id === params.id);
+    if (!alvo) return responder(falha("Projeto não encontrado", 404));
+    Object.assign(alvo, (await request.json()) as Record<string, unknown>);
+    return responder(ok(alvo));
+  }),
+  http.delete(`${API}/projects/:id`, ({ params }) => {
+    const antes = listaProjetos.length;
+    listaProjetos = listaProjetos.filter((p) => p.id !== params.id);
+    if (listaProjetos.length === antes) return responder(falha("Projeto não encontrado", 404));
+    return responder(ok({ message: "Projeto removido" }));
+  }),
+
+  http.post(`${API}/okr`, async ({ request }) => {
+    const corpo = (await request.json()) as Record<string, unknown>;
+    if (!corpo?.title) return responder(falha("Título do OKR é obrigatório", 400));
+    const novo = { id: `o-${Date.now()}`, progress: 0, quarter: "Q4", year: 2026, ...corpo } as (typeof listaOkrs)[number];
+    listaOkrs = [novo, ...listaOkrs];
+    return responder(ok(novo, 201));
+  }),
+  http.patch(`${API}/okr/:id`, async ({ params, request }) => {
+    const alvo = listaOkrs.find((o) => o.id === params.id);
+    if (!alvo) return responder(falha("OKR não encontrado", 404));
+    Object.assign(alvo, (await request.json()) as Record<string, unknown>);
+    return responder(ok(alvo));
+  }),
+  http.delete(`${API}/okr/:id`, ({ params }) => {
+    const antes = listaOkrs.length;
+    listaOkrs = listaOkrs.filter((o) => o.id !== params.id);
+    if (listaOkrs.length === antes) return responder(falha("OKR não encontrado", 404));
+    return responder(ok({ message: "OKR removido" }));
+  }),
+
+  http.post(`${API}/calendar/events`, async ({ request }) => {
+    const corpo = (await request.json()) as Record<string, unknown>;
+    if (!corpo?.title || !corpo?.date) return responder(falha("Título e data são obrigatórios", 400));
+    const agora = new Date().toISOString();
+    const novo = { id: `e-${Date.now()}`, color: "#6d5efc", type: "event", createdAt: agora, updatedAt: agora, attendees: [], ...corpo } as (typeof listaEventos)[number];
+    listaEventos = [novo, ...listaEventos];
+    return responder(ok(novo, 201));
+  }),
+  http.patch(`${API}/calendar/events/:id`, async ({ params, request }) => {
+    const alvo = listaEventos.find((e) => e.id === params.id);
+    if (!alvo) return responder(falha("Evento não encontrado", 404));
+    Object.assign(alvo, (await request.json()) as Record<string, unknown>, { updatedAt: new Date().toISOString() });
+    return responder(ok(alvo));
+  }),
+  http.delete(`${API}/calendar/events/:id`, ({ params }) => {
+    const antes = listaEventos.length;
+    listaEventos = listaEventos.filter((e) => e.id !== params.id);
+    if (listaEventos.length === antes) return responder(falha("Evento não encontrado", 404));
+    return responder(ok({ message: "Evento removido" }));
+  }),
+
+  // ─── Notificações: a API usa PATCH ───────────────────────────────────────────
+  // `/notifications/read-all` antes de `/:id/read`, pelo mesmo motivo de /tasks.
+  http.patch(`${API}/notifications/read-all`, () => {
+    for (const n of notificacoes) n.isNew = false;
+    return responder(ok({ message: "Notificações lidas" }));
+  }),
+  http.patch(`${API}/notifications/:id/read`, ({ params }) => {
+    const alvo = notificacoes.find((n) => n.id === params.id);
+    if (!alvo) return responder(falha("Notificação não encontrada", 404));
+    alvo.isNew = false;
+    return responder(ok({ message: "Notificação lida" }));
+  }),
+
+  // ─── Pessoas e perfil ────────────────────────────────────────────────────────
+  http.get(`${API}/users`, ({ request }) => {
+    const url = new URL(request.url);
+    const busca = (url.searchParams.get("search") ?? "").toLowerCase();
+    const limite = Number(url.searchParams.get("limit") ?? 10);
+    const achados = membros
+      .filter((m) => {
+        if (!busca) return true;
+        const nome = m.name?.toLowerCase() ?? "";
+        const email = (m as { email?: string }).email?.toLowerCase() ?? "";
+        return nome.includes(busca) || email.includes(busca);
+      })
+      .slice(0, Number.isFinite(limite) ? limite : 10);
+    return responder(ok(achados));
+  }),
+  http.patch(`${API}/users/me`, async ({ request }) => {
+    Object.assign(usuario, (await request.json()) as Record<string, unknown>);
+    return responder(ok(usuario));
+  }),
+  http.delete(`${API}/users/me`, () => responder(ok({ message: "Conta encerrada" }))),
+
+  // ─── Comunicados ─────────────────────────────────────────────────────────────
+  http.get(`${API}/announcements`, () =>
+    responder(
+      ok([
+        { id: "a-001", title: "Fechamento do trimestre", body: "Notas até sexta.", author: "Ana Ribeiro", date: "2026-12-28" },
+        { id: "a-002", title: "Novo horário do daily", body: "Passa a ser 9h30.", author: "Bruno Salles", date: "2026-12-27" },
+      ]),
+    ),
+  ),
+
+  // ─── Auth: cadastro, senha e 2FA ─────────────────────────────────────────────
+  http.post(`${API}/auth/register`, async ({ request }) => {
+    const corpo = (await request.json()) as { email?: string; inviteCode?: string };
+    if (!corpo?.email) return responder(falha("E-mail é obrigatório", 400));
+    if (!corpo.inviteCode) return responder(falha("Código de convite inválido", 400));
+    return responder(ok({ message: "Código enviado para o e-mail", pendingToken: "pending-token-demo" }, 201));
+  }),
+  http.post(`${API}/auth/register/verify`, () => responder(ok({ message: "Cadastro confirmado" }, 201))),
+  http.post(`${API}/auth/forgot-password`, () => responder(ok({ message: "Se o e-mail existir, o link foi enviado" }))),
+  http.post(`${API}/auth/reset-password`, () => responder(ok({ message: "Senha redefinida" }))),
+  http.post(`${API}/auth/2fa/setup`, () =>
+    responder(ok({ secret: "JBSWY3DPEHPK3PXP", qrCode: "otpauth://totp/MonitorBoard:ana@inserth.com?secret=JBSWY3DPEHPK3PXP" })),
+  ),
+  http.post(`${API}/auth/2fa/enable`, () => responder(ok({ message: "2FA ativado" }))),
+  http.post(`${API}/auth/2fa/disable`, () => responder(ok({ message: "2FA desativado" }))),
+  http.post(`${API}/auth/2fa/verify`, () =>
+    responder(ok({ accessToken: "access-token-demo", refreshToken: "refresh-token-demo", user: usuario })),
+  ),
+  // `/auth/sessions/all` já está registrado acima: aqui só a sessão específica.
+  http.delete(`${API}/auth/sessions/:id`, () => responder(ok({ message: "Sessão encerrada" }))),
 
   // ─── Rota não mapeada ────────────────────────────────────────────────────────
   http.all(`${API}/*`, ({ request }) => {
@@ -128,7 +360,21 @@ export const handlers = [
   }),
 ];
 
+/** Aplica um campo numa mensagem; 404 quando o id não existe. */
+function mudarMensagem(id: string, campos: Record<string, unknown>) {
+  const alvo = listaMensagens.find((m) => m.id === id);
+  if (!alvo) return responder(falha("Mensagem não encontrada", 404));
+  Object.assign(alvo, campos);
+  return responder(ok(alvo));
+}
+
 /** Só para os testes: devolve as listas ao estado inicial entre um caso e outro. */
 export function resetarMocks() {
-  listaTarefas = [...tarefas];
+  usuario = { ...usuarioDemo };
+  listaTarefas = clonar(tarefas);
+  listaMensagens = clonar(mensagens);
+  listaProjetos = clonar(projetos);
+  listaOkrs = clonar(okrs);
+  listaEventos = clonar(eventos);
+  notificacoes.splice(0, notificacoes.length, ...clonar(notificacoesOriginais));
 }

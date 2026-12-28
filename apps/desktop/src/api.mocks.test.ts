@@ -84,7 +84,7 @@ describe("api.ts sobre os mocks", () => {
     await expect(invitesApi.stats()).resolves.toMatchObject({ total: 12, usados: 7 });
   });
 
-  it("rota fora do mock vira ApiError 404 com a mensagem do envelope", async () => {
-    await expect(authApi.revokeSession("s-inexistente")).rejects.toMatchObject({ status: 404 });
+  it("revogar sessão específica é rota coberta (o pacote cobre os 59 endpoints do api.ts)", async () => {
+    await expect(authApi.revokeSession("s-001")).resolves.toMatchObject({ message: "Sessão encerrada" });
   });
 });
