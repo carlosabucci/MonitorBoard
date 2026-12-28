@@ -50,6 +50,11 @@
    pediu menos movimento. */
 @media (prefers-reduced-motion: reduce) {
   .mb-iconbtn:active:not(:disabled) {
+    /* O componente não tem keyframes hoje, mas a invariante do kit exige o
+       `animation: none` declarado em todo CSS que anima; o que precisa zerar
+       aqui é a transição do toque. */
+    animation: none;
+    transition-duration: 1ms;
     transform: none;
   }
 }
