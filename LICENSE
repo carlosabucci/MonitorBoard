@@ -1,21 +1,111 @@
-MIT License
+Licença MonitorBoard — código disponível com uso restrito
+Versão 1.0 · 28 de dezembro de 2026
 
-Copyright (c) 2026 Carlos Abucci
+Copyright (c) 2026 Carlos Abucci. Todos os direitos reservados, exceto os
+expressamente concedidos abaixo.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Este arquivo é a licença de todo o conteúdo deste repositório: o código-fonte,
+os arquivos de configuração, a documentação e os assets. O texto canônico é
+este, em português.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+---
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. DEFINIÇÕES
+
+"Software": o conteúdo deste repositório, no todo ou em parte, em qualquer
+versão, incluindo cópias modificadas.
+
+"Titular": Carlos Abucci.
+
+"Você": a pessoa física ou jurídica que usa o Software.
+
+2. O QUE VOCÊ PODE FAZER
+
+Gratuitamente e sem pedir autorização, você pode:
+
+a) USAR o Software para qualquer finalidade, inclusive comercial e dentro de
+   uma empresa, nas suas próprias operações;
+
+b) COPIAR o Software para esse uso;
+
+c) MODIFICAR o Software e usar as suas modificações, nos mesmos limites desta
+   licença;
+
+d) INSTALAR e EXECUTAR o Software na sua própria infraestrutura, para uso
+   próprio.
+
+3. O QUE VOCÊ NÃO PODE FAZER
+
+Você não pode:
+
+a) DISTRIBUIR. Publicar, compartilhar, enviar, disponibilizar ou tornar
+   acessível o Software, no todo ou em parte, original ou modificado, inclusive
+   como parte de outro produto, repositório, pacote, imagem ou instalador;
+
+b) SUBLICENCIAR, VENDER, ALUGAR, CEDER ou TRANSFERIR o Software, ou qualquer
+   direito sobre ele, a terceiros;
+
+c) OFERECER COMO SERVIÇO. Disponibilizar o Software, ou funcionalidade dele,
+   para que outras pessoas o usem remotamente — hospedado, em nuvem, como SaaS,
+   como API para terceiros ou sob qualquer outro modelo, com ou sem pagamento.
+   O Titular considera que "vender" inclui esta oferta: cobrar pelo acesso é
+   vender o acesso;
+
+d) REMOVER OU ESCONDER OS AVISOS. Apagar, alterar ou tornar ilegível este
+   arquivo, o aviso de copyright ou qualquer aviso de autoria presente no
+   Software.
+
+4. USO DENTRO DE EMPRESA
+
+Empregados, prestadores e colaboradores podem usar o Software dentro da empresa
+que o obteve licitamente, desde que o uso seja interno, para as operações dessa
+empresa, e não configure distribuição a terceiros nem oferta como serviço na
+forma do item 3(c).
+
+5. CONTRIBUIÇÕES
+
+Ao enviar uma contribuição (código, documentação ou qualquer outro conteúdo)
+para este repositório, você declara ter o direito de fazê-lo e concede ao
+Titular uma licença perpétua, mundial, irrevogável, gratuita e não exclusiva
+para usar, reproduzir, modificar, distribuir e licenciar essa contribuição sob
+os termos que o Titular escolher, inclusive de forma diferente desta licença.
+Enviar contribuição não concede a você nenhum direito de distribuir o Software
+além do que esta licença já permite.
+
+6. VERSÕES ANTERIORES
+
+Versões deste repositório publicadas antes de 28 de dezembro de 2026 estavam sob
+a licença MIT. Esta licença vale a partir desta data e não retira direitos já
+concedidos: quem obteve uma cópia sob a MIT mantém, para aquela cópia, os
+direitos da MIT.
+
+7. SEM GARANTIA
+
+O SOFTWARE É FORNECIDO "NO ESTADO EM QUE SE ENCONTRA", SEM GARANTIA DE QUALQUER
+ESPÉCIE, EXPRESSA OU IMPLÍCITA, INCLUINDO, SEM LIMITAÇÃO, AS GARANTIAS DE
+COMERCIALIZAÇÃO, ADEQUAÇÃO A UM PROPÓSITO ESPECÍFICO E NÃO VIOLAÇÃO. O USO É
+POR SUA CONTA E RISCO.
+
+8. LIMITAÇÃO DE RESPONSABILIDADE
+
+EM NENHUMA HIPÓTESE O TITULAR SERÁ RESPONSÁVEL POR QUALQUER DANO DECORRENTE DO
+USO OU DA IMPOSSIBILIDADE DE USO DO SOFTWARE, INCLUINDO DANOS DIRETOS,
+INDIRETOS, INCIDENTAIS, ESPECIAIS, EXEMPLARES OU CONSEQUENCIAIS, PERDA DE DADOS,
+LUCROS CESSANTES OU INTERRUPÇÃO DE ATIVIDADE, MESMO QUE AVISADO DA
+POSSIBILIDADE.
+
+9. FIM DA LICENÇA
+
+Qualquer violação destes termos encerra automaticamente, e sem aviso, os
+direitos concedidos no item 2. Ao encerrar, você deve parar de usar o Software e
+apagar as cópias e modificações que tiver. Os itens 3 a 9 continuam valendo.
+
+10. LEI APLICÁVEL
+
+Esta licença é regida pelas leis do Brasil.
+
+---
+
+Para pedir autorização para algo que esta licença não permite (distribuir,
+oferecer como serviço, uso comercial fora do previsto acima), fale com o
+Titular pelo perfil https://github.com/carlosabucci.

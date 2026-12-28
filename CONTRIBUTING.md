@@ -13,6 +13,16 @@
 | `packages/a11y` | movimento reduzido, teclado e anúncio para leitor de tela | consumido da fonte |
 | `docs` | arquitetura, design (`docs/design`) e ADRs (`docs/adr`) | — |
 
+## Licença das contribuições
+
+O projeto **não é open source**: é código disponível com uso restrito (veja [LICENSE](LICENSE)). Uso e
+modificação são permitidos, inclusive dentro de empresa; **distribuir, vender ou oferecer como serviço não
+são**.
+
+Ao abrir um PR você concorda que a sua contribuição entra sob os termos do `LICENSE` e concede ao titular
+licença para usá-la e licenciá-la sob os termos que ele escolher (item 5 da licença). Se isso não servir
+para você, não envie a contribuição.
+
 ## Fluxo
 
 1. Abra uma issue com o template certo (`.github/ISSUE_TEMPLATE/`: bug, feature, refactor, design, i18n).
