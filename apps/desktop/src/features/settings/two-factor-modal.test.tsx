@@ -17,57 +17,60 @@ async function abrir(ui: ReactElement) {
   return r;
 }
 
-const base = {
-  aberto: true,
-  aoFechar: () => undefined,
-  aoIniciar: vi.fn().mockResolvedValue({ qrCode: "data:image/png;base64,AAA" }),
-  aoAtivar: vi.fn().mockResolvedValue(undefined),
-  aoDesativar: vi.fn().mockResolvedValue(undefined),
-};
+function mocks() {
+  return {
+    aoIniciar: vi.fn(async () => ({ qrCode: "data:image/png;base64,AAA" })),
+    aoAtivar: vi.fn(async () => undefined),
+    aoDesativar: vi.fn(async () => undefined),
+  };
+}
 
 describe("TwoFactorModal", () => {
   it("pede o QR, mostra a imagem e ativa com o código", async () => {
+    const m = mocks();
     const aoMudar = vi.fn();
-    await abrir(<TwoFactorModal {...base} ativo={false} aoMudar={aoMudar} />);
+    await abrir(<TwoFactorModal aberto aoFechar={() => undefined} ativo={false} aoMudar={aoMudar} {...m} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Começar" }));
     expect(await screen.findByAltText(/QR code/)).toBeInTheDocument();
+    expect(m.aoIniciar).toHaveBeenCalledTimes(1);
 
     await userEvent.type(screen.getByLabelText(/Código de 6 dígitos/), "123456");
     await userEvent.click(screen.getByRole("button", { name: "Ativar" }));
 
-    await waitFor(() => expect(base.aoAtivar).toHaveBeenCalledWith("123456"));
+    await waitFor(() => expect(m.aoAtivar).toHaveBeenCalledWith("123456"));
     expect(aoMudar).toHaveBeenCalledWith(true);
     expect(await screen.findByText("Verificação em duas etapas ativada.")).toBeInTheDocument();
   });
 
   it("código curto não chama a API", async () => {
-    const ativar = vi.fn();
-    await abrir(<TwoFactorModal {...base} ativo={false} aoAtivar={ativar} />);
+    const m = mocks();
+    await abrir(<TwoFactorModal aberto aoFechar={() => undefined} ativo={false} {...m} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Começar" }));
     await userEvent.type(await screen.findByLabelText(/Código de 6 dígitos/), "123");
     await userEvent.click(screen.getByRole("button", { name: "Ativar" }));
 
-    expect(ativar).not.toHaveBeenCalled();
+    expect(m.aoAtivar).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("6 dígitos");
   });
 
   it("desativar pede o código atual e avisa a tela", async () => {
-    const desativar = vi.fn().mockResolvedValue(undefined);
+    const m = mocks();
     const aoMudar = vi.fn();
-    await abrir(<TwoFactorModal {...base} ativo aoDesativar={desativar} aoMudar={aoMudar} />);
+    await abrir(<TwoFactorModal aberto aoFechar={() => undefined} ativo aoMudar={aoMudar} {...m} />);
 
     await userEvent.type(screen.getByLabelText(/Código de 6 dígitos/), "654321");
     await userEvent.click(screen.getByRole("button", { name: "Desativar" }));
 
-    await waitFor(() => expect(desativar).toHaveBeenCalledWith("654321"));
+    await waitFor(() => expect(m.aoDesativar).toHaveBeenCalledWith("654321"));
     expect(aoMudar).toHaveBeenCalledWith(false);
   });
 
   it("erro de quem chama aparece no campo", async () => {
-    const ativar = vi.fn().mockRejectedValue(new Error("Código expirado"));
-    await abrir(<TwoFactorModal {...base} ativo={false} aoAtivar={ativar} />);
+    const m = mocks();
+    m.aoAtivar.mockRejectedValueOnce(new Error("Código expirado"));
+    await abrir(<TwoFactorModal aberto aoFechar={() => undefined} ativo={false} {...m} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Começar" }));
     await userEvent.type(await screen.findByLabelText(/Código de 6 dígitos/), "000000");

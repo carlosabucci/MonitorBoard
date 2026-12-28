@@ -170,7 +170,9 @@ describe("SettingsPage", () => {
     const ativar = vi.fn().mockResolvedValue(undefined);
     render(<SettingsPage doisFatores={false} aoIniciar2FA={iniciar} aoAtivar2FA={ativar} aoDesativar2FA={vi.fn()} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Gerenciar" }));
+    // Dois "Gerenciar" na tela (2FA e IPs confiáveis): o primeiro é o do 2FA.
+    const [gerenciar2FA] = screen.getAllByRole("button", { name: "Gerenciar" });
+    await userEvent.click(gerenciar2FA);
     const modal = within(await screen.findByRole("dialog"));
     await userEvent.click(modal.getByRole("button", { name: "Começar" }));
     await userEvent.type(await modal.findByLabelText(/Código de 6 dígitos/), "123456");
@@ -182,6 +184,8 @@ describe("SettingsPage", () => {
 
   it("sem os handlers de 2FA, Gerenciar fica desligado", () => {
     render(<SettingsPage />);
-    expect(screen.getByRole("button", { name: "Gerenciar" })).toBeDisabled();
+    for (const botao of screen.getAllByRole("button", { name: "Gerenciar" })) {
+      expect(botao).toBeDisabled();
+    }
   });
 });
