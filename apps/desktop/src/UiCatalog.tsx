@@ -6,6 +6,7 @@ import { Tarefas } from "./Tarefas";
 import { Projetos } from "./Projetos";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
+import { Calendario } from "./Calendario";
 
 /**
  * Catálogo do ui-kit.
@@ -182,6 +183,7 @@ export function UiCatalog() {
   if (hash.includes("tela=projetos")) return <Previa><Projetos /></Previa>;
   if (hash.includes("tela=relatorios")) return <Previa><Relatorios /></Previa>;
   if (hash.includes("tela=financeiro")) return <Previa><Financeiro /></Previa>;
+  if (hash.includes("tela=calendario")) return <Previa><Calendario /></Previa>;
   return <Catalogo />;
 }
 
