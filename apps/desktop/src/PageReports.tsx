@@ -456,7 +456,7 @@ function ErrorLogPanel({ errors, onClear, onDismiss }: {
 }
 
 // ─── CSV EXPORT ───────────────────────────────────────────────────────────────
-function buildCSV(report: FullReport | null, extras: any, errors: ErrorEntry[]) {
+function buildCSV(report: RelatorioLegado | null, extras: any, errors: ErrorEntry[]) {
   const kpis = report?.overview?.kpis;
   const rows: string[][] = [
     [`Relatório Completo Inserth — ${new Date().toLocaleString("pt-BR")}`], [""],
