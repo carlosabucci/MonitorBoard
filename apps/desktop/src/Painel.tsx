@@ -141,7 +141,7 @@ function Grafico() {
 
 function Barra({ pct }: { pct: number }) {
   return (
-    <div style={{ height: 4, borderRadius: 999, background: "#eceef0", overflow: "hidden", marginTop: 6 }}>
+    <div style={{ height: 6, borderRadius: 999, background: "#eceef0", overflow: "hidden", marginTop: 6 }}>
       <div style={{ width: `${pct}%`, height: "100%", background: T.verde, borderRadius: 999 }} />
     </div>
   );
@@ -342,7 +342,7 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
           </div>
           <div style={{ marginTop: 8 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11, color: T.fraco, padding: "0 0 7px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11, color: T.fraco, padding: "7px 8px", margin: "0 -8px", borderRadius: 6, background: "#f6f6f7" }}>
               <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
             {recentes.map((t, i) => (
@@ -367,10 +367,16 @@ export function Painel(_props: Record<string, unknown>) {
                 </span>
                 <span style={{ color: T.suave, fontSize: 11.5 }}>{t.prazo}</span>
                 <span style={{
-                  fontSize: 10.5, padding: "3px 8px", borderRadius: 999, justifySelf: "start",
-                  background: t.status === "Concluída" ? T.verdeClaro : t.status === "Atrasada" ? "#fdecec" : "#f2f2f4",
-                  color: t.status === "Concluída" ? T.verde : t.status === "Atrasada" ? "#b42318" : T.suave,
-                }}>{t.status}</span>
+                  display: "inline-flex", alignItems: "center", gap: 5,
+                  fontSize: 11, padding: "3px 8px", borderRadius: 999, justifySelf: "start",
+                  background: "#f2f2f4", color: T.texto,
+                }}>
+                  <i style={{
+                    width: 5, height: 5, borderRadius: 999,
+                    background: t.status === "Concluída" ? T.verde : t.status === "Atrasada" ? "#d92d20" : "#9a9a9f",
+                  }} />
+                  {t.status}
+                </span>
                 <span style={{ color: T.fraco, textAlign: "right" }}>···</span>
               </div>
             ))}
