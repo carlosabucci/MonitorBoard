@@ -17,7 +17,7 @@ import {
   fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
   type InviteCode, type InviteStats,
   type ApiSession,
-  feedbackApi, projectsApi, markAllNotificationsRead, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
+  financeApi, feedbackApi, projectsApi, markAllNotificationsRead, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
   deleteAccount,
 } from "./api";
@@ -45,6 +45,7 @@ import { TodoPage, type TarefaItem } from "./features/todo/todo-page";
 import { ProjectsPage, type ProjetoItem } from "./features/projects/projects-page";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
+import { montarFinanceiro, type DadosFinanceiro } from "./financeiro-dados";
 import { Calendario, type EventoCalendario } from "./Calendario";
 import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
 import { ComposeModal } from "./features/inbox/compose-modal";
@@ -2113,6 +2114,7 @@ export default function App() {
   const [_inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
   const [tasks, setTasks]             = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [financeiro, setFinanceiro] = useState<DadosFinanceiro | null>(null);
   // IDs marcados como lidos localmente (sincronizado entre PageNotification e badges)
   const [readNotifIds, setReadNotifIds] = useState<Set<string>>(new Set());
   const [team, setTeam]               = useState<TeamMember[]>([]);
@@ -2360,6 +2362,31 @@ export default function App() {
     toggleTask(tarefa.id, false).then((atualizada) =>
       setTasks((lista) => lista.map((item) => (item.id === atualizada.id ? atualizada : item))),
     );
+
+  /**
+   * Financeiro com dado real. As três rotas já existiam (`/finances/overview`,
+   * `/health`, `/payroll`) e alimentavam a tela antiga; a tela nova vivia de
+   * fixture. Só busca para quem tem `view:finance_reports`.
+   */
+  useEffect(() => {
+    if (!authed) return;
+    if (!hasPermission(safeRoleName, "view:finance_reports")) return;
+    let vivo = true;
+    Promise.all([
+      financeApi.getOverview().catch(() => null),
+      financeApi.getHealth().catch(() => null),
+      financeApi.getTeamPayroll().catch(() => null),
+    ]).then(([overview, saude, folha]) => {
+      if (!vivo) return;
+      // Só considera carregado se ao menos uma rota respondeu: três falhas é
+      // servidor fora do ar, e aí a tela não deve mostrar zeros como verdade.
+      if (!overview && !saude && !folha) return;
+      setFinanceiro(montarFinanceiro(overview, saude, folha));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [authed, safeRoleName]);
 
   /** Marcar todas as notificações como lidas: `PATCH /notifications/read-all`. */
   const handleMarcarTodasNotificacoes = () => {
@@ -3114,7 +3141,17 @@ export default function App() {
               <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />
             </div>
             <div className={`page${page === "finances"      ? " active" : ""}`}>
-              {telaNova("finances") ? <Financeiro /> : <PageFinances />}
+              {telaNova("finances") ? (
+                financeiro ? (
+                  <Financeiro {...financeiro} />
+                ) : (
+                  <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
+                    Carregando o financeiro…
+                  </div>
+                )
+              ) : (
+                <PageFinances />
+              )}
             </div>
             <div className={`page${page === "hiring" ? " active" : ""}`}>
               {telaNova("hiring") ? <Recrutamento /> : <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />}
