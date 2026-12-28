@@ -10,8 +10,6 @@ use axum::http::{HeaderMap, StatusCode};
 use monitorboard_domain::Actor;
 use monitorboard_http::error::ApiError;
 
-use crate::TASKS_PATH;
-
 /// Identity of the request.
 ///
 /// # Errors
@@ -48,10 +46,5 @@ pub fn actor(_headers: &HeaderMap) -> Result<Actor, ApiError> {
 
 /// `401` in the wording the `JwtAuthGuard` uses today.
 fn unauthorized() -> ApiError {
-    ApiError::new(
-        StatusCode::UNAUTHORIZED,
-        "Unauthorized",
-        "Não autorizado",
-        TASKS_PATH,
-    )
+    ApiError::new(StatusCode::UNAUTHORIZED, "Não autorizado")
 }
