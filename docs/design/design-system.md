@@ -58,12 +58,12 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
 | --- | --- |
 | sidebar | 240px, padding 12px, fundo `#0a0a0a` |
 | cabeçalho | 32px, só o símbolo da marca (sem o texto "MonitorBoard") |
-| altura do item de menu | 28px, gap 6px (passo de 34px entre linhas) |
-| raio | 11px no campo de busca e no item — o mesmo nos dois |
+| altura do item de menu | 31px, igual à busca, com gap 3px (passo de 34px entre linhas) |
+| raio | 11px no campo de busca e no item — mesma altura e mesmo raio nos dois |
 | ícone do menu | 17px, Phosphor regular (traço redondo, MIT), cinza `#8a8a8a` (branco só no ativo) |
 | rótulo do menu | 16px/500 `#e3e3e3`, `letter-spacing: -.01em`; branco no ativo |
 | respiro busca → itens | 10px acima da busca, 15px entre a busca e a lista |
-| campo de busca | 31px, raio 11px, fundo `#383838`, texto 16px `#bdbdbd` |
+| campo de busca | 31px, raio 11px, fundo `#383838`, texto 16px `#bdbdbd` (altura idêntica à do item ativo) |
 | item ativo | degradê `#2d2d2d → #252525`, filete interno de 1px `rgba(255,255,255,.08)` no topo |
 | moldura | 8px em cima, à direita e embaixo, `#0a0a0a` |
 | painel de conteúdo | raio 20px, fundo `--bg` |
