@@ -4,7 +4,7 @@
  * prende o fio: o item chama o logout que a tela recebeu.
  */
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsPage } from "./settings-page";
@@ -129,10 +129,12 @@ describe("SettingsPage", () => {
     render(<SettingsPage nome="Ana Ribeiro" area="Produto" email="ana@inserth.com" aoSalvarPerfil={salvarPerfil} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Editar" }));
-    const nome = await screen.findByLabelText(/Nome completo/);
+    // O "Salvar" do modal, não o da página: os dois existem ao mesmo tempo.
+    const modal = within(await screen.findByRole("dialog"));
+    const nome = modal.getByLabelText(/Nome completo/);
     await userEvent.clear(nome);
     await userEvent.type(nome, "Ana Souza");
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(modal.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(salvarPerfil).toHaveBeenCalledTimes(1));
     expect(salvarPerfil.mock.calls[0][0]).toEqual({ nome: "Ana Souza", departamento: "Produto" });
