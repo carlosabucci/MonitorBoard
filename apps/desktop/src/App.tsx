@@ -208,6 +208,7 @@ const ICONES_CHEIOS: Record<string, React.ReactElement> = {
   "bell": <path d="M12 2a6.5 6.5 0 0 0-6.5 6.5c0 6.2-2.4 7.9-2.4 7.9a1 1 0 0 0 .6 1.8h16.6a1 1 0 0 0 .6-1.8s-2.4-1.7-2.4-7.9A6.5 6.5 0 0 0 12 2zm0 19.6a2.6 2.6 0 0 1-2.5-2h5a2.6 2.6 0 0 1-2.5 2z"/>,
   "megaphone": <path d="M20.5 2.3 8.6 8H5a3 3 0 0 0-3 3v1a3 3 0 0 0 3 3h1.2l1.6 5.2a1.4 1.4 0 0 0 2.7-.8l-1.3-4.3 11.3 5.4a1 1 0 0 0 1.4-.9V3.2a1 1 0 0 0-1.4-.9z"/>,
   "alert-circle": <path fillRule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 4.6a1.2 1.2 0 0 0-1.2 1.3l.4 5.4a.8.8 0 0 0 1.6 0l.4-5.4A1.2 1.2 0 0 0 12 6.6zm0 9.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/>,
+  "message-square": <path d="M4 3h16a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 20 17h-6.6l-4.1 3.6a1 1 0 0 1-1.6-.8V17H4a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 4 3z"/>,
 };
 
 function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; size?: number; sw?: number; filled?: boolean }) {
@@ -235,6 +236,7 @@ function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; siz
     "chevron-left":     <><path d="m15 18-6-6 6-6"/></>,
     "check-circle":     <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></>,
     "alert-circle":     <><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></>,
+    "message-square":   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>,
     "file-text":        <><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/><path d="M10 13H8M16 17H8M16 13h-2"/></>,
     "user":             <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>,
     "lock":             <><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
@@ -4351,6 +4353,7 @@ function PageSettings({ user, dark, onToggleDark, onLogout, onDeleteAccount, onU
             <div className="settings-section">
               <div className="settings-section-label">Layout</div>
               <SRow icon="layout-grid" iconBg="var(--green-tint)" iconColor="var(--green)" title="Modo compacto" sub="Reduzir espaçamento da interface" right={<Toggle on={compact} onToggle={() => { const v = !compact; setCompact(v); savePrefs({ compact: v }); }} />} />
+              <SRow icon="moon" iconBg="var(--indigo-tint)" iconColor="var(--indigo)" title="Tema escuro" sub="Usar a interface escura" right={<Toggle on={dark} onToggle={onToggleDark} />} />
               <SRow icon="sunrise" iconBg="var(--orange-tint)" iconColor="var(--orange)"
                 title="Iniciar com o sistema"
                 sub="Abrir MonitorBoard automaticamente ao ligar o computador"
@@ -5181,7 +5184,7 @@ export default function App() {
     { page: "management" as Page,     icon: "ticket",       label: "Gestão" },
     { page: "notifications" as Page,  icon: "bell",         label: "Notificações",  count: notifCount,        countClass: "red-badge" },
     { page: "announcements" as Page,  icon: "megaphone",    label: "Comunicados" },
-    { page: "feedback" as Page,       icon: "alert-circle", label: "Feedback" },
+    { page: "feedback" as Page,       icon: "message-square", label: "Feedback" },
   ];
   const navLinks   = filterNavLinks(navLinksAll, safeRoleName);
 
@@ -5386,9 +5389,6 @@ export default function App() {
                 <div className="user-name">{user.name}</div>
                 <div className="user-dept">{ROLE_META[safeRoleName].label}</div>
               </div>
-              <button className="casca-icone-topo" aria-label="Trocar tema" onClick={() => setDark(v => !v)}>
-                <Icon name={dark ? "sun" : "moon"} size={14} sw={1.6} />
-              </button>
               <button className="casca-icone-topo" aria-label="Notificações" onClick={() => nav("notifications")} style={{ position: "relative" }}>
                 <Icon name="bell" size={14} sw={1.6} filled />
               </button>
