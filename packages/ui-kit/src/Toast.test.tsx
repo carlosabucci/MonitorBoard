@@ -52,6 +52,21 @@ describe("Toast", () => {
     await waitFor(() => expect(screen.queryByText("Tarefa criada")).not.toBeInTheDocument(), { timeout: 2000 });
   });
 
+  it("sai por cima antes de deixar a fila, em vez de sumir no corte", async () => {
+    montar();
+    await userEvent.click(screen.getByRole("button", { name: "Disparar" }));
+    await screen.findByText("Tarefa criada");
+    await userEvent.click(screen.getByRole("button", { name: "Fechar aviso" }));
+
+    // Ainda está no DOM, marcado como saindo: é a animação de saída.
+    const saindo = await screen.findByText("Tarefa criada");
+    expect(saindo.closest(".mb-toast")).toHaveAttribute("data-saindo", "true");
+    expect(saindo.closest(".mb-toast")).toHaveAttribute("aria-hidden", "true");
+
+    // E depois da animação sai de verdade.
+    await waitFor(() => expect(screen.queryByText("Tarefa criada")).not.toBeInTheDocument(), { timeout: 2000 });
+  });
+
   it("o botão de fechar tira o aviso", async () => {
     montar();
     await userEvent.click(screen.getByRole("button", { name: "Disparar" }));
