@@ -192,3 +192,10 @@ Usado em Configurações → Integrações; serve para qualquer lista em que o d
 ## Tooltip de definição do KPI
 
 Abre 7 px abaixo do cartão (não sobre o valor), alinhado a 16 px da borda esquerda, 272 px de largura, raio 12, borda 1 px `--border`, sombra `0 10px 26px rgba(0,0,0,.13)`. Título 13,5/600, corpo 12,5 em `--text-2`, rodapé 12 px `--text-3` com divisor. O sublinhado pontilhado do rótulo fica a 4 px da tinta do texto (`padding-bottom: 1px`).
+
+## Rodapé da barra lateral
+
+- Sem separador acima de Configurações: a linha de 1 px saiu e o bloco começa direto.
+- Ícone de Configurações é uma engrenagem: anel de 6 px de raio com traço de 2,2 e oito dentes radiais até 8,5, no mesmo traço arredondado dos outros ícones.
+- Idioma (`.locale`): pílula de raio 999, fundo `#383838`, padding 2, item ativo em pílula com `#4a4a4a`.
+- Bloco do perfil (`.org`): 35 px de altura, padding 5/8, avatar de 22 px, nome 12,5 px e papel 11 px. Antes tinha 46 px com avatar de 26.
