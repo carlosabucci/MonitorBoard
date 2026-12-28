@@ -18,6 +18,8 @@ export type PastaInbox = "entrada" | "favoritas" | "enviadas" | "arquivadas" | "
 export type MensagemInbox = {
   id: string;
   remetente: string;
+  /** Id de quem mandou: é o que o "Responder" usa para escolher o destinatário. */
+  remetenteId?: string;
   iniciais: string;
   assunto: string;
   previa: string;
@@ -32,6 +34,10 @@ export type InboxProps = {
   mensagens?: MensagemInbox[];
   pastaInicial?: PastaInbox;
   aoEscrever?: () => void;
+  /** Responder abre o compositor já endereçado a quem mandou. */
+  aoResponder?: (mensagem: MensagemInbox) => void;
+  /** Encaminhar ainda não existe: o botão fica desligado e diz por quê. */
+  aoEncaminhar?: (mensagem: MensagemInbox) => void;
 };
 
 const MENSAGENS_DEMO: MensagemInbox[] = [
@@ -157,7 +163,7 @@ const IconeEscrever = () => (
   </svg>
 );
 
-export function InboxPage({ mensagens = MENSAGENS_DEMO, pastaInicial = "entrada", aoEscrever }: InboxProps) {
+export function InboxPage({ mensagens = MENSAGENS_DEMO, pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar }: InboxProps) {
   const [pasta, setPasta] = useState<PastaInbox>(pastaInicial);
 
   const daPasta = useMemo(
@@ -334,10 +340,22 @@ export function InboxPage({ mensagens = MENSAGENS_DEMO, pastaInicial = "entrada"
                 </div>
               </div>
               <div style={{ display: "flex", gap: 6 }}>
-                <Button tamanho="sm" variante="secundaria">
+                <Button
+                  tamanho="sm"
+                  variante="secundaria"
+                  disabled={!aoResponder || !selecionada.remetenteId}
+                  onClick={aoResponder ? () => aoResponder(selecionada) : undefined}
+                  title={aoResponder && selecionada.remetenteId ? undefined : "Sem o id de quem mandou não dá para responder."}
+                >
                   {texto("inbox.responder")}
                 </Button>
-                <Button tamanho="sm" variante="secundaria">
+                <Button
+                  tamanho="sm"
+                  variante="secundaria"
+                  disabled={!aoEncaminhar}
+                  onClick={aoEncaminhar ? () => aoEncaminhar(selecionada) : undefined}
+                  title={aoEncaminhar ? undefined : "Encaminhar chega no próximo PR: falta escolher destinatário."}
+                >
                   {texto("inbox.encaminhar")}
                 </Button>
               </div>
