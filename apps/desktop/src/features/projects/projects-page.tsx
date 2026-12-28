@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
+import { Button, Card, IconButton, Menu, Modal } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -28,6 +28,8 @@ export type ProjetoItem = {
 export type ProjetosProps = {
   projetos?: ProjetoItem[];
   aoCriar?: () => void;
+  /** Excluir projeto. Sem isso, o menu do cartão não oferece a ação. */
+  aoExcluir?: (projeto: ProjetoItem) => void | Promise<void>;
 };
 
 const PROJETOS_DEMO: ProjetoItem[] = [
@@ -69,8 +71,26 @@ const IconeMais = () => (
 
 type Filtro = "todos" | StatusProjeto;
 
-export function ProjectsPage({ projetos = PROJETOS_DEMO, aoCriar }: ProjetosProps) {
+export function ProjectsPage({ projetos = PROJETOS_DEMO, aoCriar, aoExcluir }: ProjetosProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [confirmando, setConfirmando] = useState<ProjetoItem | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function excluirConfirmado() {
+    if (!confirmando || !aoExcluir) return;
+    const alvo = confirmando;
+    setExcluindo(true);
+    setErro(null);
+    try {
+      await aoExcluir(alvo);
+      setConfirmando(null);
+    } catch (e) {
+      setErro(e instanceof Error && e.message ? e.message : "Não foi possível excluir o projeto.");
+    } finally {
+      setExcluindo(false);
+    }
+  }
 
   const visiveis = useMemo(
     () => (filtro === "todos" ? projetos : projetos.filter((p) => p.status === filtro)),
@@ -149,6 +169,15 @@ export function ProjectsPage({ projetos = PROJETOS_DEMO, aoCriar }: ProjetosProp
                     aria-hidden="true"
                   />
                   {texto(CHAVE_STATUS[p.status])}
+                  {aoExcluir ? (
+                    <Menu
+                      rotulo={`Ações do projeto ${p.nome}`}
+                      itens={[{ rotulo: "Excluir projeto", onSelect: () => setConfirmando(p) }]}
+                      gatilho={(props) => (
+                        <IconButton {...props} rotulo={`Ações do projeto ${p.nome}`} icone={<IconeTresPontos />} />
+                      )}
+                    />
+                  ) : null}
                 </span>
               }
             >
@@ -228,6 +257,32 @@ export function ProjectsPage({ projetos = PROJETOS_DEMO, aoCriar }: ProjetosProp
       <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>
         {texto("projetos.total", "pt", { visiveis: visiveis.length, total: projetos.length })}
       </div>
+
+      {erro ? (
+        <p role="alert" style={{ margin: 0, fontSize: 12.5, color: "var(--mb-danger)" }}>
+          {erro}
+        </p>
+      ) : null}
+
+      <Modal
+        aberto={confirmando !== null}
+        onFechar={() => setConfirmando(null)}
+        titulo="Excluir projeto"
+        descricao={confirmando ? `"${confirmando.nome}" sai da lista para todo mundo.` : undefined}
+        tamanho="sm"
+        acoes={
+          <>
+            <Button variante="fantasma" onClick={() => setConfirmando(null)}>
+              Cancelar
+            </Button>
+            <Button variante="primaria" carregando={excluindo} onClick={() => void excluirConfirmado()}>
+              Excluir
+            </Button>
+          </>
+        }
+      >
+        <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>As tarefas do projeto ficam sem projeto.</p>
+      </Modal>
     </div>
   );
 }
