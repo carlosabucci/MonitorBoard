@@ -128,16 +128,6 @@ function compararResposta(nome, nest, rust) {
   comparar(`${nome} (corpo)`, semTimestamp(nest.json), semTimestamp(rust.json));
 }
 
-/**
- * Mensagem de erro, que é o que o app lê. O corpo inteiro ainda diverge (o Nest
- * responde só `{ message }`), e isso está no item 8 de `docs/contract-divergences.md`.
- */
-function mensagem(corpo) {
-  if (corpo === null || typeof corpo !== 'object') return corpo;
-
-  return corpo.message ?? corpo;
-}
-
 /** Espera a API responder, para o job não depender de `sleep` cego. */
 async function esperar(base, nome, caminho = '/health') {
   const limite = Date.now() + 60_000;
@@ -271,9 +261,9 @@ async function main() {
   });
   comparar('PATCH de tarefa alheia (status)', alheiaNoNest.status, alheiaNoRust.status);
   comparar(
-    'PATCH de tarefa alheia (mensagem)',
-    mensagem(alheiaNoNest.json),
-    mensagem(alheiaNoRust.json),
+    'PATCH de tarefa alheia (corpo do erro)',
+    alheiaNoNest.json,
+    alheiaNoRust.json,
   );
   const ausenteNoNest = await chamar(NEST, 'PATCH', '/tasks/00000000-0000-4000-8000-000000009999', {
     corpo: { title: 'x' },
@@ -283,9 +273,9 @@ async function main() {
   });
   comparar('PATCH de id que não existe (status)', ausenteNoNest.status, ausenteNoRust.status);
   comparar(
-    'PATCH de id que não existe (mensagem)',
-    mensagem(ausenteNoNest.json),
-    mensagem(ausenteNoRust.json),
+    'PATCH de id que não existe (corpo do erro)',
+    ausenteNoNest.json,
+    ausenteNoRust.json,
   );
 
   console.log('\nRemoção');

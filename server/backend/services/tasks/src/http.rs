@@ -11,7 +11,6 @@ use monitorboard_http::pagination::Paginated;
 
 use serde_json::Value;
 
-use crate::TASKS_PATH;
 use crate::dto::{RemovedResponse, TaskResponse, TaskStatsResponse};
 use crate::identity;
 use crate::modules::tasks::dto::ListRequest;
@@ -86,20 +85,10 @@ async fn remove_task(
 
 /// `400` for a body that is not JSON, the status the body parser answers today.
 fn invalid_json() -> ApiError {
-    ApiError::new(
-        StatusCode::BAD_REQUEST,
-        "Bad Request",
-        "JSON inválido",
-        TASKS_PATH,
-    )
+    ApiError::new(StatusCode::BAD_REQUEST, "JSON inválido")
 }
 
 /// `400` for a query string the route cannot read, such as a repeated parameter.
 fn invalid_query() -> ApiError {
-    ApiError::new(
-        StatusCode::BAD_REQUEST,
-        "Bad Request",
-        "Parâmetro de consulta inválido",
-        TASKS_PATH,
-    )
+    ApiError::new(StatusCode::BAD_REQUEST, "Parâmetro de consulta inválido")
 }

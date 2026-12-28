@@ -12,7 +12,6 @@ use time::OffsetDateTime;
 
 use super::dto::{RemovedResponse, TaskResponse};
 use super::validation;
-use crate::TASKS_PATH;
 
 /// Answers `GET /api/v1/tasks` with the page the actor can see.
 ///
@@ -53,9 +52,7 @@ fn integer(raw: Option<&str>, name: &str) -> Result<Option<i64>, ApiError> {
         Some(value) => value.parse::<i64>().map(Some).map_err(|_| {
             ApiError::new(
                 StatusCode::BAD_REQUEST,
-                "Bad Request",
                 format!("{name} precisa ser um número inteiro"),
-                TASKS_PATH,
             )
         }),
     }
@@ -65,7 +62,7 @@ fn integer(raw: Option<&str>, name: &str) -> Result<Option<i64>, ApiError> {
 fn store_failure(error: &TaskStoreError) -> ApiError {
     tracing::error!(%error, "leitura de tarefas falhou");
 
-    ApiError::internal(TASKS_PATH)
+    ApiError::internal()
 }
 
 /// Answers `POST /api/v1/tasks`.
@@ -121,9 +118,7 @@ pub async fn update(
     if !current.can_edit(actor) {
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
-            "Forbidden",
             "Sem permissão para editar esta tarefa",
-            TASKS_PATH,
         ));
     }
 
@@ -155,12 +150,7 @@ pub async fn remove(
     let current = find(repository, &id).await?;
 
     if !current.can_delete(actor) {
-        return Err(ApiError::new(
-            StatusCode::FORBIDDEN,
-            "Forbidden",
-            "Sem permissão",
-            TASKS_PATH,
-        ));
+        return Err(ApiError::new(StatusCode::FORBIDDEN, "Sem permissão"));
     }
 
     let removed = repository
@@ -181,9 +171,7 @@ fn identifier(raw: &str) -> Result<String, ApiError> {
     } else {
         Err(ApiError::new(
             StatusCode::BAD_REQUEST,
-            "Bad Request",
             "Validation failed (uuid is expected)",
-            TASKS_PATH,
         ))
     }
 }
@@ -202,17 +190,12 @@ async fn find(
 
 /// `404` da tarefa que não existe.
 fn not_found() -> ApiError {
-    ApiError::new(
-        StatusCode::NOT_FOUND,
-        "Not Found",
-        "Tarefa não encontrada",
-        TASKS_PATH,
-    )
+    ApiError::new(StatusCode::NOT_FOUND, "Tarefa não encontrada")
 }
 
 /// Corpo que o schema recusa: hoje `500`, como o `ZodError` do Nest.
 fn input_failure(error: &TaskInputError) -> ApiError {
     tracing::error!(%error, "corpo de tarefa recusado");
 
-    ApiError::internal(TASKS_PATH)
+    ApiError::internal()
 }
