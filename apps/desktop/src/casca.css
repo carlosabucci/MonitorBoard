@@ -136,6 +136,16 @@ button, input, select, textarea { font-family: inherit; }
 }
 .casca-icone-topo:hover { color: #ffffff; background: rgba(255,255,255,0.07); }
 
+/* O anel de foco da busca contorna a pílula inteira, não o input dentro dela:
+   `:focus-within` no contêiner e o input fica sem anel próprio. */
+.casca-busca:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.casca-busca input:focus-visible {
+  outline: none;
+}
+
 /* Busca na sidebar, em pílula */
 .casca-busca {
   display: flex;
@@ -389,7 +399,10 @@ html, body { box-shadow: none; }
   --p-chip-borda: rgba(255, 255, 255, 0.35);
   --p-btn: rgba(255, 255, 255, 0.08);
   --p-primario: #f5f5f7;
-  --p-primario-texto: #1c1c1e;
+  /* O preenchimento do botão primário é um gradiente escuro fixo (ui/Button.tsx)
+     nos dois temas, então o texto precisa ser claro nos dois. Com #1c1c1e o
+     rótulo "Nova tarefa" ficava a 1,1:1 do próprio fundo — ilegível. */
+  --p-primario-texto: #ffffff;
   --p-trilho: rgba(255, 255, 255, 0.12);
   --p-passada: rgba(255, 255, 255, 0.38);
   --p-faisca: rgba(255, 255, 255, 0.45);
