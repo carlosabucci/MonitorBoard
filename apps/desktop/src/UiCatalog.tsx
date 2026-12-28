@@ -8,7 +8,7 @@ import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario } from "./Calendario";
 import { InboxPage } from "./features/inbox/inbox-page";
-import { Notificacoes } from "./Notificacoes";
+import { NotificationsPage } from "./features/notifications/notifications-page";
 import { Equipe } from "./Equipe";
 import { Okrs } from "./Okrs";
 import { Pulse } from "./Pulse";
@@ -195,7 +195,7 @@ export function UiCatalog() {
   if (hash.includes("tela=financeiro")) return <Previa><Financeiro /></Previa>;
   if (hash.includes("tela=calendario")) return <Previa><Calendario /></Previa>;
   if (hash.includes("tela=inbox")) return <Previa><InboxPage /></Previa>;
-  if (hash.includes("tela=notificacoes")) return <Previa><Notificacoes /></Previa>;
+  if (hash.includes("tela=notificacoes")) return <Previa><NotificationsPage /></Previa>;
   if (hash.includes("tela=equipe")) return <Previa><Equipe /></Previa>;
   if (hash.includes("tela=okrs")) return <Previa><Okrs /></Previa>;
   if (hash.includes("tela=pulse")) return <Previa><Pulse /></Previa>;

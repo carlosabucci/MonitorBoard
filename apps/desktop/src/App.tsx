@@ -48,7 +48,6 @@ import { useUpdater, type UpdaterState } from "./hooks/useUpdater";
 
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { AuthScreen } from "./AuthScreen";
-import { PageNotification } from "./PageNotification";
 import { PageCalendar } from "./PageCalendar";
 import { PageFinances } from "./PageFinances";
 import { PageReports } from "./PageReports";
@@ -62,7 +61,7 @@ import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario, type EventoCalendario } from "./Calendario";
 import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
-import { Notificacoes, type Notificacao, type TipoNotificacao } from "./Notificacoes";
+import { NotificationsPage, type Notificacao, type TipoNotificacao } from "./features/notifications/notifications-page";
 import { Equipe, type MembroEquipe, type PapelEquipe } from "./Equipe";
 import { Okrs, type ObjetivoOkr } from "./Okrs";
 import { Pulse } from "./Pulse";
@@ -4734,7 +4733,7 @@ export default function App() {
   const [_inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
   const [tasks, setTasks]             = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  // IDs marcados como lidos localmente (sincronizado entre PageNotification e badges)
+  // IDs marcados como lidos localmente: alimenta o badge de não lidas
   const [readNotifIds, setReadNotifIds] = useState<Set<string>>(new Set());
   const [team, setTeam]               = useState<TeamMember[]>([]);
   const [activity, setActivity]       = useState<Activity[]>([]);
@@ -4911,15 +4910,6 @@ export default function App() {
 
   // Badge count: isNew da API E ainda não marcado como lido localmente
   const notifCount = notifications.filter(n => n.isNew && !readNotifIds.has(n.id)).length;
-
-  // Callback que PageNotification chama ao marcar lidas (individual ou todas)
-  const handleNotifRead = useCallback((ids: string[]) => {
-    setReadNotifIds(prev => {
-      const next = new Set(prev);
-      ids.forEach(id => next.add(id));
-      return next;
-    });
-  }, []);
 
   const handleAddTask = (task: Task) => {
     // task já é a resposta real da API (UUID do banco) — sem otimista, sem duplicata
@@ -5544,11 +5534,7 @@ export default function App() {
               <TodoPage tarefas={dadosReaisDoPainel.tarefasTela} aoCriar={() => setNewTaskOpen(true)} />
             </div>
             <div className={`page${page === "notifications" ? " active" : ""}`}>
-              {telaNova("notifications") ? (
-                <Notificacoes notificacoes={dadosReaisDeListas.notificacoes} />
-              ) : (
-                <PageNotification notifications={notifications} readIds={readNotifIds} onRead={handleNotifRead} />
-              )}
+              <NotificationsPage notificacoes={dadosReaisDeListas.notificacoes} />
             </div>
             <div className={`page${page === "calendar"      ? " active" : ""}`}>
               {telaNova("calendar") ? <Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} /> : <PageCalendar
