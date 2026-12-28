@@ -5,8 +5,11 @@
 
 use std::sync::OnceLock;
 
-/// Custo do hash de senha, o mesmo `10` do `hashPassword` do Nest.
-pub const COST: u32 = 10;
+/// Custo do hash de senha: o `12`, que é o default do `hashPassword` no Nest.
+pub const PASSWORD_COST: u32 = 12;
+
+/// Custo do hash do refresh token: o Nest passa `10` de propósito nesse caso.
+pub const REFRESH_COST: u32 = 10;
 
 /// Falha ao gerar um hash.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -26,13 +29,13 @@ pub async fn verify(plain: String, hash: String) -> bool {
         .unwrap_or(false)
 }
 
-/// Gera o hash da senha ou do refresh token.
+/// Gera o hash da senha ou do refresh token, no custo pedido.
 ///
 /// # Errors
 ///
 /// Returns [`PasswordError::Hash`] when bcrypt refuses the input.
-pub async fn hash(plain: String) -> Result<String, PasswordError> {
-    tokio::task::spawn_blocking(move || bcrypt::hash(plain, COST))
+pub async fn hash(plain: String, cost: u32) -> Result<String, PasswordError> {
+    tokio::task::spawn_blocking(move || bcrypt::hash(plain, cost))
         .await
         .map_err(|error| PasswordError::Hash(error.to_string()))?
         .map_err(|error| PasswordError::Hash(error.to_string()))
@@ -47,7 +50,7 @@ pub async fn verify_dummy(plain: String) -> bool {
 
     let hash = DUMMY
         .get_or_init(|| {
-            bcrypt::hash("dummy_plaintext", 12).unwrap_or_else(|_error| {
+            bcrypt::hash("dummy_plaintext", PASSWORD_COST).unwrap_or_else(|_error| {
                 String::from("$2b$12$invalidoinvalidoinvalidoinvalidoinvalidoinvalidoinvalidoinva")
             })
         })
@@ -55,4 +58,42 @@ pub async fn verify_dummy(plain: String) -> bool {
 
     let _ = verify(plain, hash).await;
     false
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use super::{PASSWORD_COST, REFRESH_COST, hash, verify, verify_dummy};
+
+    #[tokio::test]
+    async fn a_password_hashes_and_verifies_with_the_nest_cost() {
+        let hash = hash("Senha@123".to_owned(), PASSWORD_COST).await.unwrap();
+
+        assert!(
+            hash.starts_with("$2b$12$"),
+            "custo 12, como o default do Nest"
+        );
+        assert!(verify("Senha@123".to_owned(), hash.clone()).await);
+        assert!(!verify("Outra@123".to_owned(), hash).await);
+    }
+
+    #[tokio::test]
+    async fn the_refresh_hash_uses_cost_ten() {
+        let hash = hash("refresh".to_owned(), REFRESH_COST).await.unwrap();
+
+        assert!(hash.starts_with("$2b$10$"), "custo 10, como o Nest passa");
+        assert!(verify("refresh".to_owned(), hash).await);
+    }
+
+    #[tokio::test]
+    async fn a_broken_hash_is_a_wrong_password_not_an_error() {
+        assert!(!verify("Senha@123".to_owned(), "nao-e-um-hash".to_owned()).await);
+    }
+
+    #[tokio::test]
+    async fn the_dummy_verification_never_succeeds() {
+        assert!(!verify_dummy("Senha@123".to_owned()).await);
+        assert!(!verify_dummy("dummy_plaintext".to_owned()).await);
+    }
 }

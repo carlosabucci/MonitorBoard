@@ -6,7 +6,7 @@
 use axum::extract::Json;
 use axum::extract::rejection::JsonRejection;
 
-use crate::dto::{LoginRequest, RefreshRequest};
+use crate::dto::{ChangePasswordRequest, LoginRequest, RefreshRequest};
 
 /// Corpo que não passou na validação.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,6 +79,33 @@ pub fn refresh_request(
     if pedido.refresh_token.len() > 512 {
         return Err(CorpoInvalido {
             motivo: "Token deve ter no maximo 512 caracteres",
+        });
+    }
+
+    Ok(pedido)
+}
+
+/// Valida o corpo da troca de senha.
+///
+/// # Errors
+///
+/// Returns [`CorpoInvalido`] when the body is not JSON or a field is missing.
+pub fn change_password_request(
+    corpo: Result<Json<ChangePasswordRequest>, JsonRejection>,
+) -> Result<ChangePasswordRequest, CorpoInvalido> {
+    let Json(pedido) = corpo.map_err(|_rejection| CorpoInvalido {
+        motivo: "Corpo invalido",
+    })?;
+
+    if pedido.current_password.is_empty() {
+        return Err(CorpoInvalido {
+            motivo: "Senha obrigatoria",
+        });
+    }
+
+    if pedido.current_password.len() > 128 || pedido.new_password.len() > 128 {
+        return Err(CorpoInvalido {
+            motivo: "Senha deve ter no maximo 128 caracteres",
         });
     }
 
