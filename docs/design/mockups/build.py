@@ -238,7 +238,7 @@ equipe = [("Ana Ribeiro", "Design", "ativo"), ("Bruno Salles", "Engenharia", "at
 equipe_html = "".join(f'''<div class="titem">{ava(n)}<div class="tname">{n}<div class="trole">{r}</div></div>
 <div class="st"><i class="{'away' if s=='ausente' else ''}"></i>{'ausente' if s=='ausente' else 'online'}</div></div>''' for n, r, s in equipe)
 
-tarefas = [("Revisar tokens do ui-kit", "Redesign do app", "Ana Ribeiro", "28 dez", "andamento", "Em andamento", True),
+tarefas = [("Revisar tokens do ui-kit", "Redesign do app", "Ana Ribeiro", "28 dez", "doing", "Em andamento", False),
            ("Migrar auth para Rust", "API em Rust", "Diego Prado", "30 dez", "doing", "Em andamento", False),
            ("Fechar folha de dezembro", "Financeiro 2.0", "Carla Nunes", "29 dez", "late", "Atrasada", False),
            ("Escrever ADR do monorepo", "API em Rust", "Rafael Lima", "27 dez", "done", "Concluída", True),
@@ -478,7 +478,7 @@ rows3_html = "".join(f'''<tr>
 
 body4 = f'''<div class="toolbar">
   <div class="seg"><button class="on">Todas</button><button>Minhas</button><button>Atrasadas</button><button>Sem prazo</button></div>
-  <div class="mfield">{ic("search")}Buscar tarefa, projeto ou pessoa</div>
+  <div class="field">{ic("search")}<span>Buscar tarefa, projeto ou pessoa</span></div>
   <div class="spacer"></div>
   <button class="btn">{ic("filter")}Filtros</button>
   <button class="btn">{ic("download")}Exportar</button>
@@ -527,6 +527,9 @@ page("overview-en.html", "Overview", "Visão geral",
      "Updated today at 07:55 · sample data",
      f'<button class="btn ghost">{ic("clock")}History</button><button class="btn">{ic("download")}Export</button>',
      body1)
+
+
+LANG = "pt"
 
 
 # ══ 7. MODAL — NOVA TAREFA ═══════════════════════════════════════════════════
@@ -640,7 +643,7 @@ body_det = '''<div class="det-head">
       <span class="tags">%s Adicionar tags</span>
     </div>
     <div class="blk">
-      <div class="blk-head"><div class="blk-title">Carga de trabalho</div><span class="tip">Editar carga</span><button class="pencil">%s</button></div>
+      <div class="blk-head"><div class="blk-title">Carga de trabalho</div><button class="pencil">%s</button></div>
       <div class="blk-body">88%% · 9 tarefas abertas</div>
     </div>
     <div class="blk">

@@ -141,3 +141,32 @@ Mockups: `mockups/modal.html` e `mockups/modal-dark.html` (formulário "Nova tar
 - Sidebar: sub-itens indentados sob o item ativo e brilho verde suave acima do bloco da empresa.
 
 Mockup: `mockups/detalhe.html` (detalhe de pessoa em Equipe).
+
+## Cartão de KPI (todas as telas)
+
+Medido no pixel contra o print do Shopify Admin, a 1600 px de largura.
+
+| item | valor |
+| --- | --- |
+| altura do cartão | 86 px (referência: 86) |
+| padding | 13 px 14 px 12 px |
+| raio | 14 px |
+| borda | 1 px `--border` |
+| rótulo | 11,5 px / 1.35, `--text-2` |
+| valor | 21 px / 1.25, peso 600, tabular, `-0.02em` |
+| variação | 11 px / 1.35, `--text-3`; positivo em `--accent-ink` |
+| sparkline | 64 × 24, absoluta à direita (13 px), centrada na vertical |
+
+Antes o cartão tinha 104 px. Rótulo, valor e variação ficam empilhados à esquerda; a sparkline é absoluta e nunca empurra a altura. Vale para toda tela que usa `.kpi`.
+
+## Popover de detalhe (clique)
+
+Usado em Configurações → Integrações; serve para qualquer lista em que o detalhe só importa depois do clique.
+
+- Linha da lista (`.chan`): ponto de status, chip de ícone 28 px, nome, preço, sparkline. Clique abre o popover daquela linha e fecha o anterior.
+- Popover: 448 px de largura, raio 16, `left: -14px`, `top: calc(100% + 6px)`, sombra `0 14px 34px rgba(0,0,0,.14)`.
+- Cabeçalho: ícone 42 px em tile de raio 12, nome 15 px/600, estado 12,5 px.
+- Descrição: 12,5 px em `--text-2`, até duas linhas.
+- Métricas: duas colunas; rótulo 12 px `--text-3`, valor 13,5 px/600, sparkline 46 × 14, `--` quando ainda não há série.
+- Divisor de 1 px e linha de toggle com rótulo de 13 px.
+- Rodapé em `--surface-2`: ícone, duas linhas (nome e "Conectado como …") e botão `Gerenciar`.
