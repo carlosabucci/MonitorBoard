@@ -26,9 +26,9 @@ jobs:
       matrix:
         include:
           - language: javascript-typescript
-            working-directory: monitorboard-frontend
+            working-directory: apps/desktop
           - language: javascript-typescript
-            working-directory: monitorboard-backend
+            working-directory: server/backend
     steps:
       - uses: actions/checkout@v4
       - name: Iniciar CodeQL

@@ -17,10 +17,10 @@ Rodam no CI (`.github/workflows/ci.yml`) e valem localmente:
 
 ```bash
 # app — lint (eslint) e tipos + build (tsc + vite)
-cd monitorboard-frontend && npm ci && npm run lint && npm run build
+cd apps/desktop && npm ci && npm run lint && npm run build
 
 # api — build (nest) e testes (jest)
-cd monitorboard-backend && npm ci && npx prisma generate && npm run build && npm test
+cd server/backend && npm ci && npx prisma generate && npm run build && npm test
 ```
 
 Um PR não entra com gate vermelho. Não se apaga nem se enfraquece teste para passar.

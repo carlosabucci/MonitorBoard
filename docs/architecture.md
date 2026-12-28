@@ -4,11 +4,11 @@
 
 ```
 MonitorBoard/
-├── monitorboard-frontend/     Tauri 2 + React 19 + Vite (TypeScript)
+├── apps/desktop/     Tauri 2 + React 19 + Vite (TypeScript)
 │   ├── src/                   16 telas em arquivos únicos (App.tsx tem 5.053 linhas)
 │   ├── src/hooks/             useUpdater, usePresence
 │   └── src-tauri/             core em Rust: bandeja, autostart, store, updater
-└── monitorboard-backend/      NestJS + Prisma + PostgreSQL + Redis
+└── server/backend/      NestJS + Prisma + PostgreSQL + Redis
     ├── src/modules/           21 domínios (auth, tasks, projects, finance, hr…)
     ├── src/shared/            guards, interceptors, filters, mail
     └── prisma/                schema, migrations, seed
