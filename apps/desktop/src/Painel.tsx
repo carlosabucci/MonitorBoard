@@ -354,7 +354,7 @@ export function Painel(_props: Record<string, unknown>) {
             <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11.5, color: T.suave, fontWeight: 500, padding: "8px", margin: "0 -8px 4px", borderRadius: 6, background: "var(--p-inset, #f7f7f7)" }}>
               <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
-            {recentes.map((t, i) => (
+            {recentes.map((t) => (
               <div key={t.titulo} style={{
                 display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8,
                 alignItems: "center", fontSize: 14,
