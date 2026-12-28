@@ -351,13 +351,13 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
           </div>
           <div style={{ marginTop: 16 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11.5, color: T.suave, fontWeight: 500, padding: "8px", margin: "0 -8px 4px", borderRadius: 6, background: "var(--p-inset, #f7f7f7)" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11.5, color: T.suave, fontWeight: 500, padding: "8px 14px", margin: "0 -18px 4px", borderRadius: 0, background: "var(--p-inset, #f7f7f7)" }}>
               <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
             {recentes.map((t) => (
               <div key={t.titulo} style={{
                 display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8,
-                alignItems: "center", fontSize: 14,
+                alignItems: "center", fontSize: 13.4,
                 padding: "10px 0", borderTop: `1px solid ${T.linha}`,
                 color: t.feito ? T.fraco : T.texto,
               }}>
