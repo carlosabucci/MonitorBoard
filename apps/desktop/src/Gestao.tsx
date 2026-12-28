@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Gestão — a tela de convites refeita com os primitivos do kit.
@@ -43,7 +43,7 @@ const CONVITES_DEMO: Convite[] = [
   { id: "v6", codigo: "PD4R-7729", estado: "expirado", criadoPor: "Ana Ribeiro", nota: "Convite antigo", expiraEm: "expirou há 2 dias", usadoPor: null },
 ];
 
-const CHAVE_ESTADO: Record<EstadoConvite, ChaveTexto> = {
+const CHAVE_ESTADO: Record<EstadoConvite, ChaveSemVariaveis> = {
   ativo: "gestao.estado.ativo",
   usado: "gestao.estado.usado",
   expirado: "gestao.estado.expirado",
@@ -221,7 +221,7 @@ export function Gestao({
                   {n}
                 </span>
                 <span style={{ fontSize: 12.5, color: "var(--mb-text-2)", lineHeight: 1.5 }}>
-                  {texto(`gestao.como.passo${n}` as ChaveTexto)}
+                  {texto(`gestao.como.passo${n}` as ChaveSemVariaveis)}
                 </span>
               </div>
             ))}

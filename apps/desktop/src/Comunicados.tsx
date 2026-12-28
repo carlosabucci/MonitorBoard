@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Comunicados — a tela que antes era um cartão "em breve".
@@ -134,7 +134,7 @@ const LEITURA_DEMO: LeituraArea[] = [
   { id: "l5", area: "Financeiro", pessoas: 2, lidos: 2 },
 ];
 
-const CHAVE_ESTADO: Record<EstadoComunicado, ChaveTexto> = {
+const CHAVE_ESTADO: Record<EstadoComunicado, ChaveSemVariaveis> = {
   publicado: "comunicados.estado.publicado",
   agendado: "comunicados.estado.agendado",
   rascunho: "comunicados.estado.rascunho",

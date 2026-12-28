@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Feedback — a tela de bugs e sugestões refeita com os primitivos do kit.
@@ -59,18 +59,18 @@ const ACESSOS_DEMO: AcessoFeedback[] = [
   { id: "a4", nome: "Lucas Prado", temAcesso: false },
 ];
 
-const CHAVE_TIPO: Record<TipoRelato, ChaveTexto> = {
+const CHAVE_TIPO: Record<TipoRelato, ChaveSemVariaveis> = {
   bug: "feedback.tipo.bug",
   sugestao: "feedback.tipo.sugestao",
 };
 
-const CHAVE_ESTADO: Record<EstadoRelato, ChaveTexto> = {
+const CHAVE_ESTADO: Record<EstadoRelato, ChaveSemVariaveis> = {
   aberto: "feedback.estado.aberto",
   analise: "feedback.estado.analise",
   resolvido: "feedback.estado.resolvido",
 };
 
-const CHAVE_PRIORIDADE: Record<Prioridade, ChaveTexto> = {
+const CHAVE_PRIORIDADE: Record<Prioridade, ChaveSemVariaveis> = {
   alta: "feedback.prioridade.alta",
   media: "feedback.prioridade.media",
   baixa: "feedback.prioridade.baixa",

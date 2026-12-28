@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Relatórios — a tela de relatórios refeita com os primitivos do kit.
@@ -147,7 +147,7 @@ export function Relatorios({
 }: RelatoriosProps) {
   const [periodoAtual, setPeriodoAtual] = useState<Periodo>(periodo);
 
-  const pilulas: { valor: Periodo; chave: ChaveTexto }[] = [
+  const pilulas: { valor: Periodo; chave: ChaveSemVariaveis }[] = [
     { valor: "7", chave: "relatorios.periodo.7" },
     { valor: "30", chave: "relatorios.periodo.30" },
     { valor: "90", chave: "relatorios.periodo.90" },
@@ -207,7 +207,7 @@ export function Relatorios({
             {texto("relatorios.titulo")}
           </h1>
           <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("relatorios.resumo", "pt", { periodo: texto(`relatorios.periodo.${periodoAtual}` as ChaveTexto).toLowerCase() })}
+            {texto("relatorios.resumo", "pt", { periodo: texto(`relatorios.periodo.${periodoAtual}` as ChaveSemVariaveis).toLowerCase() })}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

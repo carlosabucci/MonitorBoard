@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Notificações — a tela refeita com os primitivos do kit.
@@ -101,7 +101,7 @@ const NOTIFICACOES_DEMO: Notificacao[] = [
   },
 ];
 
-const CHAVE_TIPO: Record<TipoNotificacao, ChaveTexto> = {
+const CHAVE_TIPO: Record<TipoNotificacao, ChaveSemVariaveis> = {
   sistema: "notificacoes.tipo.sistema",
   equipe: "notificacoes.tipo.equipe",
   tarefa: "notificacoes.tipo.tarefa",
@@ -115,7 +115,7 @@ const COR_TIPO: Record<TipoNotificacao, string> = {
 
 type Filtro = "todas" | "novas" | "sistema" | "equipe" | "tarefa" | "lidas";
 
-const CHAVE_FILTRO: Record<Filtro, ChaveTexto> = {
+const CHAVE_FILTRO: Record<Filtro, ChaveSemVariaveis> = {
   todas: "notificacoes.filtro.todas",
   novas: "notificacoes.filtro.novas",
   sistema: "notificacoes.filtro.sistema",
