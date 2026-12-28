@@ -41,6 +41,18 @@ impl ApiError {
         Self::new(StatusCode::NOT_FOUND, format!("Cannot {method} {path}"))
     }
 
+    /// 401 for a request without a usable session, with the wording passport uses.
+    #[must_use]
+    pub fn unauthorized(message: impl Into<Value>) -> Self {
+        Self::new(StatusCode::UNAUTHORIZED, message)
+    }
+
+    /// 403 for a session that exists but is not allowed here, with the guard's wording.
+    #[must_use]
+    pub fn forbidden(message: impl Into<Value>) -> Self {
+        Self::new(StatusCode::FORBIDDEN, message)
+    }
+
     /// 503 for a dependency the process needs and cannot reach.
     #[must_use]
     pub fn unavailable(message: impl Into<Value>) -> Self {

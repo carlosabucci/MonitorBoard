@@ -90,6 +90,31 @@ impl Tls {
     }
 }
 
+/// Lê uma validade no formato do `JwtService` (`15m`, `12h`, `900s`) ou em segundos.
+fn parse_ttl(raw: &str) -> Result<u64, ConfigError> {
+    let raw = raw.trim();
+    let invalido = || ConfigError::Invalid {
+        key: "JWT_EXPIRES_IN",
+        value: raw.to_owned(),
+    };
+
+    let (digits, multiplier) = match raw.chars().last() {
+        Some('s' | 'S') => (&raw[..raw.len() - 1], 1),
+        Some('m' | 'M') => (&raw[..raw.len() - 1], 60),
+        Some('h' | 'H') => (&raw[..raw.len() - 1], 3_600),
+        Some('d' | 'D') => (&raw[..raw.len() - 1], 86_400),
+        Some(_) => (raw, 1),
+        None => return Err(invalido()),
+    };
+
+    let amount: u64 = digits.trim().parse().map_err(|_error| invalido())?;
+    if amount == 0 {
+        return Err(invalido());
+    }
+
+    amount.checked_mul(multiplier).ok_or_else(invalido)
+}
+
 /// Validated configuration of the process.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Config {
@@ -109,7 +134,22 @@ pub struct Config {
     pub allow_plaintext: bool,
     /// Whether the process applies the migrations on boot.
     pub migrate: bool,
+    /// Segredo do token de acesso, quando definido.
+    pub jwt_secret: Option<String>,
+    /// Emissor gravado no token e exigido na volta.
+    pub jwt_issuer: String,
+    /// Validade do token de acesso, em segundos.
+    pub jwt_ttl_seconds: u64,
 }
+
+/// Menor segredo aceito, o mesmo mínimo da validação de ambiente do Nest.
+const MIN_JWT_SECRET_LEN: usize = 32;
+
+/// Validade padrão do token de acesso, a mesma de `JWT_EXPIRES_IN` no Nest.
+const DEFAULT_JWT_TTL_SECONDS: u64 = 15 * 60;
+
+/// Emissor padrão, o mesmo `APP_NAME` default do Nest.
+const DEFAULT_JWT_ISSUER: &str = "Inserth";
 
 impl Config {
     /// Reads the configuration from the process environment.
@@ -171,6 +211,29 @@ impl Config {
             Some("0" | "off" | "false")
         );
 
+        // O segredo é opcional enquanto as rotas de sessão não existem: o teste de
+        // contrato sobe o processo sem ele. Quando presente, vale a mesma regra do Nest.
+        let jwt_secret = read("JWT_SECRET").map(|raw| raw.trim().to_owned());
+        if let Some(secret) = &jwt_secret
+            && secret.len() < MIN_JWT_SECRET_LEN
+        {
+            return Err(ConfigError::Invalid {
+                key: "JWT_SECRET",
+                value: format!("{} caracteres (minimo {MIN_JWT_SECRET_LEN})", secret.len()),
+            });
+        }
+
+        // `JWT_ISSUER` existe para o Rust poder divergir sem mexer no `APP_NAME` que o
+        // Nest usa em log e e-mail; sem ela, o emissor é o `APP_NAME`, como no Nest.
+        let jwt_issuer = read("JWT_ISSUER")
+            .or_else(|| read("APP_NAME"))
+            .unwrap_or_else(|| DEFAULT_JWT_ISSUER.to_owned());
+
+        let jwt_ttl_seconds = match read("JWT_EXPIRES_IN") {
+            Some(raw) => parse_ttl(&raw)?,
+            None => DEFAULT_JWT_TTL_SECONDS,
+        };
+
         let config = Self {
             environment,
             host,
@@ -180,6 +243,9 @@ impl Config {
             tls,
             allow_plaintext,
             migrate,
+            jwt_secret,
+            jwt_issuer,
+            jwt_ttl_seconds,
         };
 
         config.validate()?;
@@ -267,6 +333,86 @@ mod tests {
                 .iter()
                 .find(|(name, _value)| *name == key)
                 .map(|(_name, value)| (*value).to_owned())
+        }
+    }
+
+    fn read_owned(pairs: Vec<(&'static str, String)>) -> impl Fn(&str) -> Option<String> {
+        move |key| {
+            pairs
+                .iter()
+                .find(|(name, _value)| *name == key)
+                .map(|(_name, value)| value.clone())
+        }
+    }
+
+    #[test]
+    fn the_token_defaults_are_the_nest_defaults() {
+        let config = Config::from_map(read(&[])).unwrap();
+        assert_eq!(config.jwt_secret, None);
+        assert_eq!(config.jwt_issuer, "Inserth");
+        assert_eq!(config.jwt_ttl_seconds, 900);
+    }
+
+    #[test]
+    fn the_token_issuer_falls_back_to_app_name_like_the_nest() {
+        let config = Config::from_map(read(&[("APP_NAME", "MonitorBoard")])).unwrap();
+        assert_eq!(config.jwt_issuer, "MonitorBoard");
+
+        let com_emissor_proprio = Config::from_map(read(&[
+            ("APP_NAME", "MonitorBoard"),
+            ("JWT_ISSUER", "MonitorBoard-API"),
+        ]))
+        .unwrap();
+        assert_eq!(com_emissor_proprio.jwt_issuer, "MonitorBoard-API");
+    }
+
+    #[test]
+    fn a_short_secret_stops_the_boot() {
+        let erro = Config::from_map(read(&[("JWT_SECRET", "curto")])).unwrap_err();
+        assert_eq!(
+            erro,
+            ConfigError::Invalid {
+                key: "JWT_SECRET",
+                value: "5 caracteres (minimo 32)".to_owned(),
+            }
+        );
+
+        let segredo = "x".repeat(32);
+        let ok = Config::from_map(read_owned(vec![("JWT_SECRET", segredo.clone())])).unwrap();
+        assert_eq!(ok.jwt_secret.as_deref(), Some(segredo.as_str()));
+    }
+
+    #[test]
+    fn the_ttl_accepts_the_nest_shorthand() {
+        for (raw, esperado) in [
+            ("15m", 900),
+            ("900s", 900),
+            ("900", 900),
+            ("2h", 7_200),
+            ("1d", 86_400),
+            (" 30m ", 1_800),
+        ] {
+            let config =
+                Config::from_map(read_owned(vec![("JWT_EXPIRES_IN", raw.to_owned())])).unwrap();
+            assert_eq!(config.jwt_ttl_seconds, esperado, "{raw}");
+        }
+    }
+
+    #[test]
+    fn a_bad_ttl_stops_the_boot() {
+        for raw in ["abc", "0", "", "-5m", "10x"] {
+            let erro =
+                Config::from_map(read_owned(vec![("JWT_EXPIRES_IN", raw.to_owned())])).unwrap_err();
+            assert!(
+                matches!(
+                    erro,
+                    ConfigError::Invalid {
+                        key: "JWT_EXPIRES_IN",
+                        ..
+                    }
+                ),
+                "{raw}: {erro:?}"
+            );
         }
     }
 
