@@ -17,7 +17,7 @@ import {
   fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
   type InviteCode, type InviteStats,
   type ApiSession,
-  feedbackApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
+  feedbackApi, projectsApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
   deleteAccount,
 } from "./api";
@@ -2358,6 +2358,12 @@ export default function App() {
       setTasks((lista) => lista.map((item) => (item.id === atualizada.id ? atualizada : item))),
     );
 
+  /** Excluir projeto: `DELETE /projects/:id`; o cartão só sai depois da resposta. */
+  const handleExcluirProjeto = async (projeto: { id: string }) => {
+    await projectsApi.remove(projeto.id);
+    setProjects((p) => p.filter((item) => item.id !== projeto.id));
+  };
+
   /** Excluir tarefa: `DELETE /tasks/:id`; a linha sai da lista só depois do sucesso. */
   const handleExcluirTarefa = async (tarefa: TarefaItem) => {
     await deleteTask(tarefa.id);
@@ -3050,7 +3056,7 @@ export default function App() {
               <TeamPage membros={dadosReaisDeListas.membros} aoConvidar={() => setConviteAberto(true)} />
             </div>
             <div className={`page${page === "projects"      ? " active" : ""}`}>
-              <ProjectsPage projetos={dadosReaisDeListas.projetos} />
+              <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
             </div>
             <div className={`page${page === "okr"           ? " active" : ""}`}>
               {telaNova("okr") ? <Okrs objetivos={dadosReaisDeAgenda.objetivos} trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre} /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
