@@ -64,6 +64,7 @@ import { Notificacoes } from "./Notificacoes";
 import { Equipe } from "./Equipe";
 import { Okrs } from "./Okrs";
 import { Pulse } from "./Pulse";
+import { Comunicados } from "./Comunicados";
 import { Recrutamento } from "./Recrutamento";
 
 /**
@@ -5115,7 +5116,9 @@ export default function App() {
             <div className={`page${page === "reports"       ? " active" : ""}`}>
               {TELAS_NOVAS ? <Relatorios /> : <PageReports />}
             </div>
-            <div className={`page${page === "announcements" ? " active" : ""}`}><PageAnnouncements announcements={announcements} /></div>
+            <div className={`page${page === "announcements" ? " active" : ""}`}>
+              {TELAS_NOVAS ? <Comunicados /> : <PageAnnouncements announcements={announcements} />}
+            </div>
             <div className={`page${page === "finances"      ? " active" : ""}`}>
               {TELAS_NOVAS ? <Financeiro /> : <PageFinances />}
             </div>

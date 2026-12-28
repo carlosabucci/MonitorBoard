@@ -12,6 +12,7 @@ import { Notificacoes } from "./Notificacoes";
 import { Equipe } from "./Equipe";
 import { Okrs } from "./Okrs";
 import { Pulse } from "./Pulse";
+import { Comunicados } from "./Comunicados";
 import { Recrutamento } from "./Recrutamento";
 
 /**
@@ -195,6 +196,7 @@ export function UiCatalog() {
   if (hash.includes("tela=equipe")) return <Previa><Equipe /></Previa>;
   if (hash.includes("tela=okrs")) return <Previa><Okrs /></Previa>;
   if (hash.includes("tela=pulse")) return <Previa><Pulse /></Previa>;
+  if (hash.includes("tela=comunicados")) return <Previa><Comunicados /></Previa>;
   if (hash.includes("tela=recrutamento")) return <Previa><Recrutamento /></Previa>;
   return <Catalogo />;
 }
