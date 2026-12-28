@@ -52,13 +52,12 @@ import { PageNotification } from "./PageNotification";
 import { PageCalendar } from "./PageCalendar";
 import { PageFinances } from "./PageFinances";
 import { PageReports } from "./PageReports";
-import { PageProjects } from "./PageProjects";
 import { PageOKR } from "./PageOkr";
 import { PageHiring } from "./PageHiring";
 import { PagePulse }  from "./Pagepulse";
 import { Painel, type PainelTarefa } from "./Painel";
 import { TodoPage, type TarefaItem } from "./features/todo/todo-page";
-import { Projetos, type ProjetoItem } from "./Projetos";
+import { ProjectsPage, type ProjetoItem } from "./features/projects/projects-page";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario, type EventoCalendario } from "./Calendario";
@@ -5587,7 +5586,7 @@ export default function App() {
               )}
             </div>
             <div className={`page${page === "projects"      ? " active" : ""}`}>
-              {telaNova("projects") ? <Projetos projetos={dadosReaisDeListas.projetos} /> : <PageProjects canManage={hasPermission(safeRoleName, "create:okr")} />}
+              <ProjectsPage projetos={dadosReaisDeListas.projetos} />
             </div>
             <div className={`page${page === "okr"           ? " active" : ""}`}>
               {telaNova("okr") ? <Okrs objetivos={dadosReaisDeAgenda.objetivos} trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre} /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
