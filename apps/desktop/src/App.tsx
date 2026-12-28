@@ -58,13 +58,13 @@ import { Tarefas, type TarefaItem } from "./Tarefas";
 import { Projetos, type ProjetoItem } from "./Projetos";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
-import { Calendario } from "./Calendario";
+import { Calendario, type EventoCalendario } from "./Calendario";
 import { Inbox } from "./Inbox";
 import { Notificacoes, type Notificacao, type TipoNotificacao } from "./Notificacoes";
 import { Equipe, type MembroEquipe, type PapelEquipe } from "./Equipe";
-import { Okrs } from "./Okrs";
+import { Okrs, type ObjetivoOkr } from "./Okrs";
 import { Pulse } from "./Pulse";
-import { Comunicados } from "./Comunicados";
+import { Comunicados, type Comunicado } from "./Comunicados";
 import { Preferencias } from "./Preferencias";
 import { Gestao } from "./Gestao";
 import { Feedback as TelaFeedback } from "./Feedback";
@@ -4756,6 +4756,45 @@ export default function App() {
   // resposta do servidor. O que a API ainda não manda fica no valor de exemplo
   // da própria tela.
   // ── Projetos, Equipe e Notificações com os dados da API (#286) ─────────────
+  // ── OKRs, Calendário e Comunicados com os dados da API (#286) ──────────────
+  const dadosReaisDeAgenda = (() => {
+    const hoje = new Date();
+    const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
+    const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+
+    return {
+      objetivos: _okrs.map((o) => ({
+        id: o.id,
+        titulo: o.title,
+        descricao: o.description ?? "",
+        trimestre: `${o.quarter ?? ""} ${o.year ?? ""}`.trim(),
+        dono: "—",
+        progresso: o.progress,
+        estado: o.progress >= 100 ? "concluido" : "andamento",
+      })) as ObjetivoOkr[],
+      mesAtual,
+      hojeIso,
+      eventos: calendarEvents.map((e) => ({
+        id: e.id,
+        titulo: e.title,
+        data: e.date,
+        hora: e.time ?? undefined,
+        tipo: e.type === "meeting" ? "reuniao" : "evento",
+      })) as EventoCalendario[],
+      comunicados: announcements.map((a) => ({
+        id: a.id,
+        titulo: a.title,
+        autor: a.author,
+        area: "—",
+        etiqueta: a.tag,
+        estado: "publicado",
+        quando: a.date,
+        leitura: -1,
+        fixado: a.pinned,
+      })) as Comunicado[],
+    };
+  })();
+
   const dadosReaisDeListas = (() => {
     const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
     const dia = (iso: string | null | undefined): string => {
@@ -5255,7 +5294,7 @@ export default function App() {
               )}
             </div>
             <div className={`page${page === "calendar"      ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Calendario /> : <PageCalendar
+              {TELAS_NOVAS ? <Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} /> : <PageCalendar
               tasks={tasks}
               projects={projects}
               calendarEvents={calendarEvents}
@@ -5293,13 +5332,13 @@ export default function App() {
               {TELAS_NOVAS ? <Projetos projetos={dadosReaisDeListas.projetos} /> : <PageProjects canManage={hasPermission(safeRoleName, "create:okr")} />}
             </div>
             <div className={`page${page === "okr"           ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Okrs /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
+              {TELAS_NOVAS ? <Okrs objetivos={dadosReaisDeAgenda.objetivos} trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre} /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
             </div>
             <div className={`page${page === "reports"       ? " active" : ""}`}>
               {TELAS_NOVAS ? <Relatorios /> : <PageReports />}
             </div>
             <div className={`page${page === "announcements" ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Comunicados /> : <PageAnnouncements announcements={announcements} />}
+              {TELAS_NOVAS ? <Comunicados comunicados={dadosReaisDeAgenda.comunicados} /> : <PageAnnouncements announcements={announcements} />}
             </div>
             <div className={`page${page === "finances"      ? " active" : ""}`}>
               {TELAS_NOVAS ? <Financeiro /> : <PageFinances />}
