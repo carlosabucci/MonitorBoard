@@ -3817,15 +3817,6 @@ export default function App() {
   // Badge count: isNew da API E ainda não marcado como lido localmente
   const notifCount = notifications.filter(n => n.isNew && !readNotifIds.has(n.id)).length;
 
-  // Callback que PageNotification chama ao marcar lidas (individual ou todas)
-  const handleNotifRead = useCallback((ids: string[]) => {
-    setReadNotifIds(prev => {
-      const next = new Set(prev);
-      ids.forEach(id => next.add(id));
-      return next;
-    });
-  }, []);
-
   const handleAddTask = (task: Task) => {
     // task já é a resposta real da API (UUID do banco) — sem otimista, sem duplicata
     setTasks(p => [task, ...p]);
