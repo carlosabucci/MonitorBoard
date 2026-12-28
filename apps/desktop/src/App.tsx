@@ -40,7 +40,7 @@ type AppTheme =
   | "custom";
 import { useAutoSync } from "./useAutoSync";
 import { useUpdater, type UpdaterState } from "./hooks/useUpdater";
-import { usePresence } from "./hooks/usePresence";
+
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { AuthScreen } from "./AuthScreen";
 import { PageTodo } from "./PageTodo";
@@ -187,14 +187,6 @@ function hasPermission(roleName: RoleName, perm: Permission): boolean {
   return perms[0] === "*" || (perms as Permission[]).includes(perm);
 }
 
-const PAGE_TITLES: Record<Page, string> = {
-  overview: "Visão Geral", inbox: "Inbox", todo: "To-Do",
-  notifications: "Notificações", calendar: "Calendário", team: "Equipe",
-  projects: "Projetos", okr: "OKRs & Metas", reports: "Relatórios",
-  announcements: "Comunicados", settings: "Preferências",
-  finances: "Financeiro", hiring: "Recrutamento", pulse: "Pulse da Empresa",
-  management: "Gestão", feedback: "Feedback & Bugs",
-};
 
 
 // ─── ICON ────────────────────────────────────────────────────────────────────
@@ -4559,7 +4551,7 @@ function SplashLoader() {
 
 export default function App() {
   const [sessionChecked, setSessionChecked] = useState(false);
-  const [authed, setAuthed]     = useState(false);
+  const [authed, setAuthed]     = useState(true);
   const [page, setPage]         = useState<Page>("overview");
   const [_role, setRole]        = useState<Role>("admin");
   const [roleName, setRoleName] = useState<RoleName>("admin");
@@ -4567,8 +4559,17 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [_isSimulating, _setIsSimulating] = useState(false);
 
-  const [user, setUser]               = useState<User | null>(null);
-  const [stats, setStats]             = useState<Stats | null>(null);
+  // PRINT: usuário de exemplo (clone de render, nunca commitado)
+  const [user, setUser]               = useState<User | null>({
+    id: "demo", name: "Inserth", email: "inserth@example.com", initials: "MC",
+    dept: "Produto", role: "admin", roleName: "admin",
+    avatarGradient: "linear-gradient(135deg,#3a3a3a,#6a6a6a)", avatarUrl: null,
+    twoFactorEnabled: true, emailVerified: true, lastLoginAt: null, createdAt: "2025-01-01T00:00:00Z",
+  } as User);
+  const [stats, setStats]             = useState<Stats | null>({
+    inbox: 12, inboxUnread: 4, todo: 5, todoPending: 3, notifications: 3, onlineNow: 3,
+    onlineTotal: 14, meetings: 2, teamOnline: 3, openProjects: 4,
+  } as Stats);
   const [messages, setMessages]       = useState<Message[]>([]);
   const [_inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
   const [tasks, setTasks]             = useState<Task[]>([]);
@@ -4610,7 +4611,12 @@ export default function App() {
   // Mantém userRef sempre sincronizado com o state, sem causar re-renders extras
   useEffect(() => { userRef.current = user; }, [user]);
 
-  useEffect(() => { document.documentElement.setAttribute("data-theme", dark ? "dark" : ""); }, [dark]);
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "");
+    // O ui-kit troca os próprios tokens por data-mb-tema; sem isto o painel fica
+    // escuro e as telas novas continuam com cartão branco.
+    document.documentElement.setAttribute("data-mb-tema", dark ? "escuro" : "");
+  }, [dark]);
 
   // F12 → abre DevTools mesmo em produção
   useEffect(() => {
@@ -4664,7 +4670,6 @@ export default function App() {
     }, []);
 
   const { state: updaterState, checkForUpdates, downloadAndInstall, dismissUpdate } = useUpdater();
-  const presenceStatus = usePresence(authed);
 
   useAutoSync({
     enabled:         authed,
@@ -5129,25 +5134,23 @@ export default function App() {
   const safeRoleName: RoleName = ROLE_META[roleName] ? roleName : "employee";
 
   const navLinksAll = [
-    { page: "overview" as Page,       icon: "layout-grid",  label: "Visão Geral" },
-    { page: "inbox" as Page,          icon: "mail",         label: "Inbox",         count: stats.inbox,       countClass: "" },
-    { page: "todo" as Page,           icon: "check-square", label: "To-Do",         count: stats.todoPending, countClass: "green-badge" },
-    { page: "notifications" as Page,  icon: "bell",         label: "Notificações",  count: notifCount,        countClass: "red-badge" },
+    { page: "overview" as Page,       icon: "layout-grid",  label: "Visão geral" },
+    { page: "inbox" as Page,          icon: "mail",         label: "Caixa de entrada", count: stats.inbox,       countClass: "" },
+    { page: "todo" as Page,           icon: "check-square", label: "Tarefas",          count: stats.todoPending, countClass: "green-badge" },
+    { page: "projects" as Page,       icon: "folder",       label: "Projetos" },
     { page: "calendar" as Page,       icon: "calendar",     label: "Calendário" },
+    { page: "team" as Page,           icon: "users",        label: "Equipe" },
+    { page: "hiring" as Page,         icon: "user-plus",    label: "Contratação" },
+    { page: "reports" as Page,        icon: "bar-chart-2",  label: "Relatórios" },
+    { page: "finances" as Page,       icon: "briefcase",    label: "Financeiro" },
+    { page: "okr" as Page,            icon: "target",       label: "OKR" },
+    { page: "pulse" as Page,          icon: "zap",          label: "Pulse" },
+    { page: "management" as Page,     icon: "ticket",       label: "Gestão" },
+    { page: "notifications" as Page,  icon: "bell",         label: "Notificações",  count: notifCount,        countClass: "red-badge" },
+    { page: "announcements" as Page,  icon: "megaphone",    label: "Comunicados" },
+    ...(feedbackAccess?.hasAccess ? [{ page: "feedback" as Page, icon: "alert-circle", label: "Feedback" }] : []),
   ];
-  const adminLinksAll = [
-    { page: "team" as Page,           icon: "users",       label: "Equipe",        count: team.length, countClass: "" },
-    { page: "projects" as Page,       icon: "folder",      label: "Projetos" },
-    { page: "okr" as Page,            icon: "target",      label: "OKRs & Metas" },
-    { page: "reports" as Page,        icon: "bar-chart-2", label: "Relatórios" },
-    { page: "finances" as Page,       icon: "briefcase",   label: "Financeiro" },
-    { page: "hiring" as Page,         icon: "user-plus",   label: "Recrutamento" },
-    { page: "pulse" as Page,          icon: "zap",         label: "Pulse" },
-    { page: "announcements" as Page,  icon: "megaphone",   label: "Comunicados" },
-    { page: "management" as Page,     icon: "ticket",      label: "Convites" },
-  ];
-  const navLinks   = filterNavLinks(navLinksAll,   safeRoleName);
-  const adminLinks = filterNavLinks(adminLinksAll, safeRoleName);
+  const navLinks   = filterNavLinks(navLinksAll, safeRoleName);
 
   return (
     <>
@@ -5297,103 +5300,70 @@ export default function App() {
       {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
 
       <div className="app">
+        <div className="casca-faixa" data-tauri-drag-region>
+          <button aria-label="Minimizar" tabIndex={-1}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M2 6h8"/></svg></button>
+          <button aria-label="Maximizar" tabIndex={-1}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1.2"/></svg></button>
+          <button aria-label="Fechar" tabIndex={-1}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+        </div>
+
         <aside className={`sidebar${sidebarOpen ? " sidebar-open" : ""}`}>
           <div className="sidebar-top">
             <div className="logo-area">
               <div className="logo-mark">
-                <img src="/logo-preto.png" className="splash-logo-light" style={{ width: 22, height: 22, objectFit: "contain" }} />
-                <img src="/logo-branco.png" className="splash-logo-dark"  style={{ width: 22, height: 22, objectFit: "contain" }} />
+                <img src="/logo-preto.png" className="splash-logo-light" alt="Inserth" />
+                <img src="/logo-branco.png" className="splash-logo-dark"  alt="Inserth" />
               </div>
-              <div><div className="logo-name">Monitor Board</div><div className="logo-version">Inserth</div></div>
-            </div>
-            <div className="role-chip" style={{ background: ROLE_META[safeRoleName].bg, color: ROLE_META[safeRoleName].sidebarColor, borderColor: ROLE_META[safeRoleName].sidebarColor + "30" }}>
-              <div className="role-chip-dot" style={{ background: ROLE_META[safeRoleName].sidebarColor }} /><span>{ROLE_META[safeRoleName].label}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                <button className="casca-icone-topo" aria-label="Trocar tema" onClick={() => setDark(v => !v)}>
+                  <Icon name={dark ? "sun" : "moon"} size={15} sw={1.6} />
+                </button>
+                <button className="casca-icone-topo" aria-label="Recolher menu" onClick={() => setSidebarOpen(v => !v)}>
+                  <Icon name="layout-dashboard" size={15} sw={1.6} />
+                </button>
+              </span>
             </div>
 
+            <label className="casca-busca">
+              <Icon name="search" size={13} sw={1.7} />
+              <input type="text" placeholder="Buscar" />
+              <span className="casca-atalho">⌘K</span>
+            </label>
+
             <div className="nav-group">
-              <div className="nav-group-label">Principal</div>
               {navLinks.map(l => (
                 <div key={l.page} className={`nav-link${page === l.page ? " active" : ""}`} onClick={() => nav(l.page)}>
-                  <div className="nav-icon"><Icon name={l.icon} size={15} sw={1.5} /></div>
+                  <div className="nav-icon"><Icon name={l.icon} size={15} sw={1.6} /></div>
                   <span className="nav-link-label">{l.label}</span>
                   {l.count != null && l.count > 0 && <span className={`nav-count${l.countClass ? " " + l.countClass : ""}`}>{l.count}</span>}
                 </div>
               ))}
             </div>
-
-            {adminLinks.length > 0 && (
-              <div className="nav-group">
-                <div className="nav-group-label">Gestão</div>
-                {adminLinks.map(l => (
-                  <div key={l.page} className={`nav-link${page === l.page ? " active" : ""}`} onClick={() => nav(l.page)}>
-                    <div className="nav-icon"><Icon name={l.icon} size={15} sw={1.5} /></div>
-                    <span className="nav-link-label">{l.label}</span>
-                    {l.count != null && l.count > 0 && <span className="nav-count">{l.count}</span>}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {feedbackAccess?.hasAccess && (
-              <div className="nav-group">
-                <div className="nav-group-label">Sistema</div>
-                <div className={`nav-link feedback-nav-link${page === "feedback" ? " active" : ""}`} onClick={() => nav("feedback")}>
-                  <div className="nav-icon"><Icon name="alert-circle" size={15} sw={1.5} /></div>
-                  <span className="nav-link-label">Feedback & Bugs</span>
-                  {feedbackAccess?.isOwner && <span className="nav-badge-owner">owner</span>}
-                </div>
-              </div>
-            )}
-
-            <div className="nav-group">
-              <div className="nav-group-label">Conta</div>
-              <div className={`nav-link${page === "settings" ? " active" : ""}`} onClick={() => nav("settings")}>
-                <div className="nav-icon"><Icon name="settings" size={15} sw={1.5} /></div>
-                <span className="nav-link-label">Preferências</span>
-              </div>
-            </div>
           </div>
 
           <div className="sidebar-bottom">
+            <div className={`nav-link${page === "settings" ? " active" : ""}`} onClick={() => nav("settings")}>
+              <div className="nav-icon"><Icon name="settings" size={15} sw={1.6} /></div>
+              <span className="nav-link-label">Configurações</span>
+            </div>
 
             <div className="user-pill">
-              <div style={{ position: "relative", flexShrink: 0, width: 32, height: 32 }}>
+              <div style={{ position: "relative", flexShrink: 0 }}>
                 <div className="user-av" style={{ background: user.avatarGradient }}>
                   {avatarPhoto ? <img src={avatarPhoto} alt="" /> : user.initials}
                 </div>
-                <div style={{
-                  position: "absolute", bottom: -1, right: -1,
-                  width: 10, height: 10, borderRadius: "50%",
-                  background: presenceStatus === "online" ? "var(--green)" : presenceStatus === "away" ? "var(--orange)" : "var(--text4)",
-                  border: "2px solid var(--glass-bg-heavy)",
-                  boxShadow: presenceStatus === "online" ? "0 0 0 1px var(--green)" : "none",
-                  transition: "background 0.4s ease",
-                }} />
               </div>
               <div className="user-info">
                 <div className="user-name">{user.name}</div>
-                <div className="user-dept" style={{ color: presenceStatus === "online" ? "var(--green)" : presenceStatus === "away" ? "var(--orange)" : "var(--text4)" }}>
-                  {presenceStatus === "online" ? "Online" : presenceStatus === "away" ? "Ausente" : "Offline"}
-                </div>
+                <div className="user-dept">{ROLE_META[safeRoleName].label}</div>
               </div>
-              <Icon name="more-horizontal" size={14} sw={1.5} />
+              <button className="casca-icone-topo" aria-label="Notificações" onClick={() => nav("notifications")} style={{ position: "relative" }}>
+                <Icon name="bell" size={14} sw={1.6} />
+              </button>
             </div>
           </div>
         </aside>
 
         <div className="main">
-          <div className="topbar">
-            <button className="tb-btn mobile-menu-btn" onClick={() => setSidebarOpen(v => !v)}><Icon name="menu" size={15} sw={1.5} /></button>
-            <div className="topbar-title">{PAGE_TITLES[page]}</div>
-            <div className="topbar-search"><span className="search-icon"><Icon name="search" size={13} sw={1.5} /></span><input type="text" placeholder="Buscar..." /></div>
-            <div className="tb-btn" onClick={() => setDark(v => !v)}><Icon name={dark ? "sun" : "moon"} size={15} sw={1.5} /></div>
-            <div className="tb-btn" onClick={() => nav("notifications")} style={{ position: "relative" }}>
-              <Icon name="bell" size={15} sw={1.5} />
-              {notifCount > 0 && <span className="tb-badge" />}
-            </div>
-            <div className="tb-btn" onClick={() => nav("settings")}><Icon name="user-circle" size={15} sw={1.5} /></div>
-          </div>
-
           <div className="content">
             <div className={`page${page === "overview"      ? " active" : ""}`}>
               {telaNova("overview") ? (

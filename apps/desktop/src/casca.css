@@ -1,23 +1,22 @@
 /**
- * casca.css — a moldura do app: sidebar escura e conteúdo num painel arredondado.
+ * casca.css — a moldura do app, fiel ao mockup aprovado.
  *
- * O App.css carrega o desenho antigo: sidebar de vidro, fundo em gradiente com
- * bolhas coloridas e uma barra do topo separada por linha. Este arquivo entra
- * depois dele e troca só a moldura. As telas não sabem que ele existe.
+ * O desenho: um frame escuro ocupando a janela inteira, a navegação escura
+ * encostada na esquerda (sem cartão, sem borda) e o conteúdo num painel claro
+ * arredondado que flutua dentro do frame, com margem fina em volta.
  *
- * A referência é a linguagem visual do painel que o Carlos usa no trabalho:
- * navegação escura de um lado, conteúdo num painel claro com canto arredondado.
- * Nada de código de biblioteca de terceiro: as medidas são nossas.
+ * Medidas tiradas do mockup (1600x1094): sidebar 232, vão até o painel 8,
+ * faixa da janela 42, raio do painel 20, margem direita e inferior 8.
  */
 
 :root {
-  --casca-fundo: #f3f3f4;
+  --casca-fundo: #0a0a0a;
   --casca-painel: #ffffff;
+  --casca-linha: #ececef;
+  --casca-lateral: 232px;
+  --casca-faixa: 42px;
 }
 
-/* O app tem mais de um tema escuro (escuro, midnight, nord, ocean, forest,
-   rose, glass, aurora, carbon, crimson). O painel e o fundo acompanham todos,
-   senão o conteúdo fica branco dentro de um tema escuro. */
 [data-theme="dark"],
 [data-theme="midnight"],
 [data-theme="nord"],
@@ -28,95 +27,220 @@
 [data-theme="aurora"],
 [data-theme="carbon"],
 [data-theme="crimson"] {
-  --casca-fundo: #0b0b0c;
+  --casca-fundo: #0a0a0a;
   --casca-painel: #151517;
+  --casca-linha: #26262a;
 }
 
-/* Fundo liso. O gradiente com bolhas era metade da cara antiga. */
 .bg-blob { display: none; }
 body { background: var(--casca-fundo); }
 [data-theme="dark"] body { background: var(--casca-fundo); }
 
-/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.app {
+  display: flex;
+  height: 100vh;
+  background: var(--casca-fundo);
+}
+
+/* ── Faixa da janela: os controles ficam aqui, no canto direito ───────────── */
+
+.casca-faixa {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--casca-faixa);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 22px;
+  padding: 0 22px;
+  background: var(--casca-fundo);
+  z-index: 30;
+}
+
+.casca-faixa button {
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #7d7d82;
+  cursor: default;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.casca-faixa button:hover { color: #d4d4d8; }
+.casca-faixa svg { width: 12px; height: 12px; }
+
+/* ── Sidebar: encostada, sem cartão ───────────────────────────────────────── */
 
 .sidebar {
-  width: 240px;
-  background: #1f1f1f;
-  border-right: none;
+  width: var(--casca-lateral);
+  flex: 0 0 var(--casca-lateral);
+  background: var(--casca-fundo);
+  border: none;
+  border-radius: 0;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin-top: var(--casca-faixa);
+  height: calc(100vh - var(--casca-faixa));
 }
 
-.sidebar .logo-name { color: #f4f4f5; }
-.sidebar .logo-version { color: #8a8a8a; }
-.sidebar .nav-group-label { color: #8a8a8a; letter-spacing: 0.08em; }
-.sidebar .user-name { color: #f4f4f5; }
-.sidebar .user-dept { color: #8a8a8a; }
+.sidebar-top {
+  padding: 12px 14px 0;
+  overflow-y: auto;
+  flex: 1;
+}
+.sidebar-top::-webkit-scrollbar { width: 0; }
+
+.sidebar .logo-area {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 16px;
+  gap: 8px;
+}
+.sidebar .logo-mark { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+.sidebar .logo-mark img { width: 28px; height: 28px; object-fit: contain; }
+.sidebar .logo-name, .sidebar .logo-version { display: none; }
+
+.casca-icone-topo {
+  width: 24px; height: 24px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px;
+  color: #8b8b90;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.casca-icone-topo:hover { color: #ffffff; background: rgba(255,255,255,0.07); }
+
+/* Busca na sidebar, em pílula */
+.casca-busca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin: 0 0 14px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #8b8b90;
+}
+.casca-busca input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #e8e8ea;
+  font-size: 13px;
+  font-family: inherit;
+}
+.casca-busca input::placeholder { color: #8b8b90; }
+.casca-busca .casca-atalho {
+  font-size: 11.5px;
+  color: #6f6f74;
+  letter-spacing: 0.02em;
+  flex: 0 0 auto;
+}
+
+/* Itens de navegação: uma lista só, sem rótulo de grupo */
+.sidebar .nav-group { margin: 0; padding: 0; }
+.sidebar .nav-group-label { display: none; }
 
 .sidebar .nav-link {
-  color: #b9b9bd;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 33px;
+  padding: 0 10px;
+  margin: 0;
   border-radius: 8px;
-  padding: 7px 10px;
+  color: #c9c9ce;
+  font-size: 14px;
   font-weight: 450;
+  letter-spacing: -0.01em;
+  cursor: pointer;
 }
-
-.sidebar .nav-link:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  transform: none;
-}
-
-.sidebar .nav-link.active {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  box-shadow: none;
-  font-weight: 500;
-}
-
-.sidebar .nav-icon { color: #9a9a9e; }
-.sidebar .nav-link:hover .nav-icon { color: #ffffff; }
+.sidebar .nav-link:hover { background: rgba(255,255,255,0.06); color: #ffffff; transform: none; }
+.sidebar .nav-link.active { background: rgba(255,255,255,0.10); color: #ffffff; font-weight: 500; box-shadow: none; }
+.sidebar .nav-icon { color: #9a9a9f; width: 16px; display: flex; align-items: center; justify-content: center; }
+.sidebar .nav-link:hover .nav-icon,
 .sidebar .nav-link.active .nav-icon { color: #ffffff; }
-
-.sidebar .nav-count { background: rgba(255, 255, 255, 0.10); color: #dcdcdf; }
-.sidebar .nav-link.active .nav-count { background: rgba(255, 255, 255, 0.20); color: #ffffff; }
-
-.sidebar .sidebar-bottom { border-top-color: rgba(255, 255, 255, 0.09); }
-
-/* A etiqueta de papel vem pintada inline pela tela; no fundo escuro ela
-   precisa de contraste, não da cor de destaque do tema claro. */
-.sidebar .role-chip {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #e6e6e9 !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
-}
-
-/* O logo preto desaparece no fundo escuro: mostra a versão branca. */
-.sidebar .splash-logo-light { display: none; }
-.sidebar .splash-logo-dark { display: block; }
-
-/* ── Barra do topo ───────────────────────────────────────────────────────── */
-
-.topbar {
-  height: 56px;
+.sidebar .nav-count {
+  margin-left: auto;
   background: transparent;
-  border-bottom: none;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  padding: 0 18px;
+  color: #8b8b90;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+}
+.sidebar .nav-link.active .nav-count { color: #d8d8dc; }
+
+.sidebar .sidebar-bottom {
+  padding: 0 14px 6px;
+  border-top: none;
 }
 
-/* Cada tela já traz o próprio título; repetir aqui dá dois iguais na mesma
-   dobra. A barra fica só com busca, tema, notificações e conta. */
-.topbar-title { display: none; }
+/* Cartão do usuário */
+.sidebar .user-pill {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.sidebar .user-av {
+  width: 26px; height: 26px;
+  border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 600; color: #ffffff;
+  flex: 0 0 auto;
+}
+.sidebar .user-info { min-width: 0; flex: 1; }
+.sidebar .user-name {
+  color: #f2f2f4;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar .user-dept {
+  color: #8b8b90;
+  font-size: 11px;
+  line-height: 1.3;
+  margin-top: 1px;
+}
+.sidebar .role-chip { display: none; }
 
 /* ── Painel de conteúdo ──────────────────────────────────────────────────── */
 
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--casca-faixa) 6px 6px 6px;
+  background: var(--casca-fundo);
+  min-width: 0;
+}
+
+.topbar { display: none; }
+
 .content {
+  flex: 1;
   background: var(--casca-painel);
-  border: 1px solid var(--divider);
-  border-radius: 12px;
-  margin: 0 10px 10px;
+  border: none;
+  border-radius: 20px;
+  margin: 0;
   overflow: hidden;
 }
