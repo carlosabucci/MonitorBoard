@@ -59,7 +59,7 @@ import { Projetos, type ProjetoItem } from "./Projetos";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario, type EventoCalendario } from "./Calendario";
-import { Inbox } from "./Inbox";
+import { Inbox, type MensagemInbox } from "./Inbox";
 import { Notificacoes, type Notificacao, type TipoNotificacao } from "./Notificacoes";
 import { Equipe, type MembroEquipe, type PapelEquipe } from "./Equipe";
 import { Okrs, type ObjetivoOkr } from "./Okrs";
@@ -4757,6 +4757,29 @@ export default function App() {
   // da própria tela.
   // ── Projetos, Equipe e Notificações com os dados da API (#286) ─────────────
   // ── OKRs, Calendário e Comunicados com os dados da API (#286) ──────────────
+  // ── Inbox com os dados da API (#286) ───────────────────────────────────────
+  const dadosReaisDoInbox = (() => {
+    const pasta = (m: InboxMessage): MensagemInbox["pasta"] => {
+      if (m.deleted) return "lixeira";
+      if (m.archived) return "arquivadas";
+      if (m.starred) return "favoritas";
+      if (m.folder === "sent") return "enviadas";
+      return "entrada";
+    };
+    return _inboxMessages.map((m) => ({
+      id: m.id,
+      remetente: m.sender?.name ?? "—",
+      iniciais: m.sender?.initials ?? "",
+      assunto: m.subject,
+      previa: m.body.slice(0, 120),
+      corpo: m.body,
+      quando: m.time,
+      pasta: pasta(m),
+      naoLida: m.unread,
+      favorita: m.starred,
+    })) as MensagemInbox[];
+  })();
+
   const dadosReaisDeAgenda = (() => {
     const hoje = new Date();
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
@@ -5274,7 +5297,7 @@ export default function App() {
             </div>
             <div className={`page${page === "inbox"         ? " active" : ""}`}>
               {TELAS_NOVAS ? (
-                <Inbox />
+                <Inbox mensagens={dadosReaisDoInbox} />
               ) : (
                 <PageInbox messages={messages} team={team} currentUserRoleName={safeRoleName} currentUserId={user.id} />
               )}
