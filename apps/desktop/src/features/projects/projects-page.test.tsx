@@ -1,0 +1,61 @@
+/**
+ * O cartão de projeto não tinha ação nenhuma (#384). Estes testes prendem a
+ * exclusão com confirmação e o caminho de erro.
+ */
+import "@testing-library/jest-dom/vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { ProjectsPage, type ProjetoItem } from "./projects-page";
+
+const projetos: ProjetoItem[] = [
+  { id: "p1", nome: "Redesign do painel", cliente: "Aurora", progresso: 62, status: "emDia", prazo: "12 jan", equipe: ["MP"] },
+  { id: "p2", nome: "App de campo", cliente: "Norte", progresso: 41, status: "pausado", prazo: "—", equipe: ["RN"] },
+];
+
+describe("ProjectsPage — excluir", () => {
+  it("excluir passa pela confirmação e chama a ação com o projeto certo", async () => {
+    const excluir = vi.fn().mockResolvedValue(undefined);
+    render(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Ações do projeto Redesign do painel" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Excluir projeto" }));
+    expect(excluir).not.toHaveBeenCalled();
+
+    const modal = within(await screen.findByRole("dialog"));
+    expect(modal.getByText(/Redesign do painel/)).toBeInTheDocument();
+    await userEvent.click(modal.getByRole("button", { name: "Excluir" }));
+
+    await waitFor(() => expect(excluir).toHaveBeenCalledTimes(1));
+    expect(excluir.mock.calls[0][0].id).toBe("p1");
+  });
+
+  it("cancelar não exclui", async () => {
+    const excluir = vi.fn();
+    render(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Ações do projeto App de campo" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Excluir projeto" }));
+    const modal = within(await screen.findByRole("dialog"));
+    await userEvent.click(modal.getByRole("button", { name: "Cancelar" }));
+
+    expect(excluir).not.toHaveBeenCalled();
+  });
+
+  it("erro ao excluir aparece e o modal continua aberto", async () => {
+    const excluir = vi.fn().mockRejectedValue(new Error("Projeto tem tarefas abertas"));
+    render(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Ações do projeto Redesign do painel" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Excluir projeto" }));
+    const modal = within(await screen.findByRole("dialog"));
+    await userEvent.click(modal.getByRole("button", { name: "Excluir" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Projeto tem tarefas abertas");
+  });
+
+  it("sem handler, o cartão não oferece excluir", () => {
+    render(<ProjectsPage projetos={projetos} />);
+    expect(screen.queryByRole("button", { name: /Ações do projeto/ })).not.toBeInTheDocument();
+  });
+});
