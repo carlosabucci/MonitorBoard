@@ -650,8 +650,12 @@ export function PageCalendar({
 
   // ── Navigation ──
 
-  function prevMonth() { month === 0 ? (setMonth(11), setYear(y => y - 1)) : setMonth(m => m - 1); }
-  function nextMonth() { month === 11 ? (setMonth(0), setYear(y => y + 1)) : setMonth(m => m + 1); }
+  function prevMonth() {
+    if (month === 0) { setMonth(11); setYear(y => y - 1); } else setMonth(m => m - 1);
+  }
+  function nextMonth() {
+    if (month === 11) { setMonth(0); setYear(y => y + 1); } else setMonth(m => m + 1);
+  }
   function prevWeek()  { const d = new Date(weekBase); d.setDate(d.getDate() - 7); setWeekBase(d); }
   function nextWeek()  { const d = new Date(weekBase); d.setDate(d.getDate() + 7); setWeekBase(d); }
   function goToday()   {

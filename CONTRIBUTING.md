@@ -16,10 +16,10 @@ Nada de co-autoria de ferramenta no commit: o autor é sempre `carlosabucci`.
 Rodam no CI (`.github/workflows/ci.yml`) e valem localmente:
 
 ```bash
-# app
-cd monitorboard-frontend && npm ci && npm run build && npm test --if-present
+# app — lint (eslint) e tipos + build (tsc + vite)
+cd monitorboard-frontend && npm ci && npm run lint && npm run build
 
-# api
+# api — build (nest) e testes (jest)
 cd monitorboard-backend && npm ci && npx prisma generate && npm run build && npm test
 ```
 

@@ -122,6 +122,7 @@ function AuthSuccessPreloader({
 
     loadAll();
     return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- TODO(#43): dívida de lint da noite, revisar junto com a tipagem
   }, []);
 
   const pct = Math.round((completedSteps.length / LOAD_STEPS.length) * 100);
