@@ -197,7 +197,7 @@ a{color:inherit}
   background-image:repeating-linear-gradient(to right,#c9c9c9 0 2px,transparent 2px 5.5px);
   background-repeat:repeat-x;background-position:0 100%;background-size:100% 2px;padding-bottom:1px}
 .kpi .value{display:inline-block;font-size:18px;line-height:1.2;font-weight:400;color:var(--text);margin-top:4px;
-  max-width:calc(100% - 48px);vertical-align:bottom}
+  max-width:calc(100% - 74px);vertical-align:bottom}
 .kpi .delta{display:none}
 .ktip{position:absolute;left:16px;top:calc(100% + 7px);z-index:6;width:272px;background:var(--surface);
   border:1px solid var(--border);border-radius:12px;padding:12px 14px 13px;
@@ -207,8 +207,8 @@ a{color:inherit}
 .ktip-t{font-size:13.5px;font-weight:600;color:var(--text)}
 .ktip-b{font-size:12.5px;line-height:1.5;color:var(--text-2);margin-top:5px}
 .ktip-f{font-size:12px;color:var(--text-3);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
-.kpi .spark{position:absolute;right:22px;bottom:14px;width:36px;height:13px;color:var(--text-3);opacity:.8}
-.kpi .spark path{stroke-width:3}
+.kpi .spark{position:absolute;right:20px;bottom:13px;width:62px;height:26px;color:var(--text-3);opacity:.85}
+.kpi .spark path{stroke-width:1.8}
 .kpi .spark.mute{color:var(--text-3);opacity:.55}
 
 /* chart */
@@ -678,10 +678,10 @@ td.nw,th.nw{white-space:nowrap}
   <button class="btn primary"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.7 11.2v1.6c0 .9.7 1.6 1.6 1.6h2l7.5 3.4c.8.4 1.8-.2 1.8-1.1V7.3c0-.9-1-1.5-1.8-1.1L7.3 9.6h-2c-.9 0-1.6.7-1.6 1.6Z"/><path d="M7.7 14.5v2.9c0 1.1.9 2 2 2h.5"/></svg>Novo ciclo</button>
 </div>
 <div class="row k4">
-  <div class="card kpi"><div class="label">eNPS</div><div class="value">62</div><svg class="spark" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 22.0 L11.3 17.9 L21.7 12.5 L32.0 8.4 L42.3 8.4 L52.7 5.7 L63.0 3.0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <div class="card kpi"><div class="label">Respostas</div><div class="value">18 de 21</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 22.0 L11.3 15.2 L21.7 9.8 L32.0 5.7 L42.3 4.4 L52.7 3.0 L63.0 3.0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <div class="card kpi"><div class="label">Energia</div><div class="value">4,2 / 5</div><svg class="spark" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 22.0 L11.3 18.8 L21.7 15.7 L32.0 9.3 L42.3 9.3 L52.7 6.2 L63.0 3.0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <div class="card kpi"><div class="label">Comentários</div><div class="value">7</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 22.0 L11.3 18.2 L21.7 14.4 L32.0 10.6 L42.3 6.8 L52.7 6.8 L63.0 3.0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="card kpi"><div class="label">eNPS</div><div class="value">62</div><svg class="spark" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 21.6 C6.2 21.6 6.2 17.5 11.3 17.5 C16.5 17.5 16.5 12.0 21.7 12.0 C26.8 12.0 26.8 7.9 32.0 7.9 C37.2 7.9 37.2 7.9 42.3 7.9 C47.5 7.9 47.5 5.1 52.7 5.1 C57.8 5.1 57.8 2.4 63.0 2.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="card kpi"><div class="label">Respostas</div><div class="value">18 de 21</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 21.6 C6.2 21.6 6.2 14.7 11.3 14.7 C16.5 14.7 16.5 9.3 21.7 9.3 C26.8 9.3 26.8 5.1 32.0 5.1 C37.2 5.1 37.2 3.8 42.3 3.8 C47.5 3.8 47.5 2.4 52.7 2.4 C57.8 2.4 57.8 2.4 63.0 2.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="card kpi"><div class="label">Energia</div><div class="value">4,2 / 5</div><svg class="spark" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 21.6 C6.2 21.6 6.2 18.4 11.3 18.4 C16.5 18.4 16.5 15.2 21.7 15.2 C26.8 15.2 26.8 8.8 32.0 8.8 C37.2 8.8 37.2 8.8 42.3 8.8 C47.5 8.8 47.5 5.6 52.7 5.6 C57.8 5.6 57.8 2.4 63.0 2.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="card kpi"><div class="label">Comentários</div><div class="value">7</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 21.6 C6.2 21.6 6.2 17.8 11.3 17.8 C16.5 17.8 16.5 13.9 21.7 13.9 C26.8 13.9 26.8 10.1 32.0 10.1 C37.2 10.1 37.2 6.2 42.3 6.2 C47.5 6.2 47.5 6.2 52.7 6.2 C57.8 6.2 57.8 2.4 63.0 2.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 </div>
 <div class="row split">
   <div class="card"><div class="card-head"><div class="card-title">Resultados por pergunta</div><span class="card-sub">média de 18 respostas</span>

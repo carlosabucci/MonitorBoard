@@ -162,15 +162,19 @@ def page(fname, title, active, meta, right, body, theme="", overlay="", topbar_o
 
 # ── svg helpers ──────────────────────────────────────────────────────────────
 def spark(vals, w=64, h=24, color="currentColor"):
+    """Sparkline do cartão de KPI: mesma curva suave do grafico grande, nao polilinha."""
     mx, mn = max(vals), min(vals)
     rng = (mx - mn) or 1
+    pad = 2.4
     pts = []
     for i, v in enumerate(vals):
         x = 1 + i * (w - 2) / (len(vals) - 1)
-        y = h - 2 - (v - mn) / rng * (h - 5)
+        y = h - pad - (v - mn) / rng * (h - pad * 2)
         pts.append((x, y))
-    d = "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts)
-    return f'<svg class="spark" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><path d="{d}" stroke="{color}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    d = smooth(pts)
+    return (f'<svg class="spark" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'<path d="{d}" stroke="{color}" stroke-width="1.8" fill="none" stroke-linecap="round" '
+            f'stroke-linejoin="round"/></svg>')
 
 def smooth(pts):
     d = f"M{pts[0][0]:.1f} {pts[0][1]:.1f}"

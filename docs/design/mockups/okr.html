@@ -197,7 +197,7 @@ a{color:inherit}
   background-image:repeating-linear-gradient(to right,#c9c9c9 0 2px,transparent 2px 5.5px);
   background-repeat:repeat-x;background-position:0 100%;background-size:100% 2px;padding-bottom:1px}
 .kpi .value{display:inline-block;font-size:18px;line-height:1.2;font-weight:400;color:var(--text);margin-top:4px;
-  max-width:calc(100% - 48px);vertical-align:bottom}
+  max-width:calc(100% - 74px);vertical-align:bottom}
 .kpi .delta{display:none}
 .ktip{position:absolute;left:16px;top:calc(100% + 7px);z-index:6;width:272px;background:var(--surface);
   border:1px solid var(--border);border-radius:12px;padding:12px 14px 13px;
@@ -207,8 +207,8 @@ a{color:inherit}
 .ktip-t{font-size:13.5px;font-weight:600;color:var(--text)}
 .ktip-b{font-size:12.5px;line-height:1.5;color:var(--text-2);margin-top:5px}
 .ktip-f{font-size:12px;color:var(--text-3);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
-.kpi .spark{position:absolute;right:22px;bottom:14px;width:36px;height:13px;color:var(--text-3);opacity:.8}
-.kpi .spark path{stroke-width:3}
+.kpi .spark{position:absolute;right:20px;bottom:13px;width:62px;height:26px;color:var(--text-3);opacity:.85}
+.kpi .spark path{stroke-width:1.8}
 .kpi .spark.mute{color:var(--text-3);opacity:.55}
 
 /* chart */
@@ -678,10 +678,10 @@ td.nw,th.nw{white-space:nowrap}
   <button class="btn primary"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 5v14M5 12h14"/></svg>Novo objetivo</button>
 </div>
 <div class="row k4">
-  <div class="card kpi"><div class="label">Objetivos ativos</div><div class="value">3</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 22.0 L11.3 22.0 L21.7 22.0 L32.0 22.0 L42.3 22.0 L52.7 22.0 L63.0 22.0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <div class="card kpi"><div class="label">Resultados-chave</div><div class="value">10</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 22.0 L11.3 12.5 L21.7 12.5 L32.0 3.0 L42.3 3.0 L52.7 3.0 L63.0 3.0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <div class="card kpi"><div class="label">Progresso médio</div><div class="value">61%</div><svg class="spark" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 22.0 L11.3 18.7 L21.7 14.6 L32.0 11.3 L42.3 8.0 L52.7 5.5 L63.0 3.0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <div class="card kpi"><div class="label">Em risco</div><div class="value">1</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 22.0 L11.3 22.0 L21.7 3.0 L32.0 3.0 L42.3 3.0 L52.7 3.0 L63.0 3.0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="card kpi"><div class="label">Objetivos ativos</div><div class="value">3</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 21.6 C6.2 21.6 6.2 21.6 11.3 21.6 C16.5 21.6 16.5 21.6 21.7 21.6 C26.8 21.6 26.8 21.6 32.0 21.6 C37.2 21.6 37.2 21.6 42.3 21.6 C47.5 21.6 47.5 21.6 52.7 21.6 C57.8 21.6 57.8 21.6 63.0 21.6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="card kpi"><div class="label">Resultados-chave</div><div class="value">10</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 21.6 C6.2 21.6 6.2 12.0 11.3 12.0 C16.5 12.0 16.5 12.0 21.7 12.0 C26.8 12.0 26.8 2.4 32.0 2.4 C37.2 2.4 37.2 2.4 42.3 2.4 C47.5 2.4 47.5 2.4 52.7 2.4 C57.8 2.4 57.8 2.4 63.0 2.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="card kpi"><div class="label">Progresso médio</div><div class="value">61%</div><svg class="spark" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 21.6 C6.2 21.6 6.2 18.3 11.3 18.3 C16.5 18.3 16.5 14.1 21.7 14.1 C26.8 14.1 26.8 10.7 32.0 10.7 C37.2 10.7 37.2 7.4 42.3 7.4 C47.5 7.4 47.5 4.9 52.7 4.9 C57.8 4.9 57.8 2.4 63.0 2.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="card kpi"><div class="label">Em risco</div><div class="value">1</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 21.6 C6.2 21.6 6.2 21.6 11.3 21.6 C16.5 21.6 16.5 2.4 21.7 2.4 C26.8 2.4 26.8 2.4 32.0 2.4 C37.2 2.4 37.2 2.4 42.3 2.4 C47.5 2.4 47.5 2.4 52.7 2.4 C57.8 2.4 57.8 2.4 63.0 2.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 </div>
 <div class="row split">
   <div style="display:flex;flex-direction:column;gap:12px"><div class="obj"><div class="obj-head"><div style="flex:1">
