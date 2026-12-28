@@ -16,9 +16,10 @@ const conteudo = (arquivo: string) => readFileSync(join(DIR, arquivo), "utf8");
 
 describe("foco do ui-kit", () => {
   it("o anel é um token, não um valor repetido em cada componente", () => {
+    // Nenhum arquivo escreve o anel por extenso: nem os componentes, nem a
+    // definição do token (que usa `--mb-focus-ring: 2px solid …`, sem `outline`).
     const soltos = arquivos.filter((f) => /outline:\s*2px solid/.test(conteudo(f)));
-    // só a definição do token em base.css pode escrever o anel por extenso
-    expect(soltos).toEqual(["base.css"]);
+    expect(soltos, `anel escrito por extenso: ${soltos.join(", ")}`).toEqual([]);
     expect(conteudo("base.css")).toMatch(/--mb-focus-ring:\s*2px solid var\(--mb-accent\)/);
     expect(conteudo("base.css")).toMatch(/--mb-focus-offset:\s*2px/);
   });
