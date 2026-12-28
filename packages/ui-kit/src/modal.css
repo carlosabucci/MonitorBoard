@@ -81,3 +81,12 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .mb-modal__fundo { background: rgba(12, 12, 14, 0.62); }
 }
+
+/* O modal vive em portal, fora da árvore do `.mb-ui`: a regra global não o
+   alcança, então o desligamento do movimento é local. */
+@media (prefers-reduced-motion: reduce) {
+  .mb-modal,
+  .mb-modal__fundo {
+    animation: none;
+  }
+}
