@@ -92,20 +92,29 @@ function CartaoNumero({ titulo, valor, forma }: { titulo: string; valor: string;
   );
 }
 
-function Etiqueta({ children, icone }: { children: React.ReactNode; icone?: React.ReactNode }) {
+function Etiqueta({ children, icone, contorno, seta }: {
+  children: React.ReactNode; icone?: React.ReactNode; contorno?: boolean; seta?: boolean;
+}) {
   return (
     <span style={{
-      display: "inline-flex", alignItems: "center", gap: 6, height: 28, padding: "0 10px",
-      border: `1px solid ${T.linha}`, borderRadius: 8, fontSize: 12, color: T.texto, background: "#fff",
+      display: "inline-flex", alignItems: "center", gap: 7, height: 34, padding: "0 12px",
+      borderRadius: 9, fontSize: 13, color: T.texto,
+      background: contorno ? "#fff" : "#f4f4f5",
+      border: contorno ? `1px solid ${T.linha}` : "none",
     }}>
       {icone}{children}
+      {seta && (
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ marginLeft: 1 }}>
+          <path d="M2.2 4l2.8 2.8L7.8 4" stroke="#8b8b90" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
     </span>
   );
 }
 
 const dias = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
-const estaSemana = [4, 5, 4, 10, 7, 5, 14];
-const semanaPassada = [5, 6, 5, 6, 5, 6, 6];
+const estaSemana = [4, 6, 4, 11, 8, 5, 14];
+const semanaPassada = [5, 6, 7, 7, 7, 6, 9];
 
 function Grafico() {
   const larg = 560, alt = 190, max = 20;
@@ -196,7 +205,7 @@ export function Painel(_props: Record<string, unknown>) {
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-        margin: "0 -24px 0 -5px", padding: "6px 22px 6px", borderBottom: `1px solid ${T.linha}`,
+        margin: "0 -24px 0 -5px", padding: "6px 22px 4px", borderBottom: `1px solid ${T.linha}`,
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flex: "0 0 auto", marginRight: 2 }}>
@@ -212,11 +221,11 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Etiqueta icone={<Icon nome="calendario" />}>{periodo}</Etiqueta>
-        <Etiqueta icone={<Icon nome="pessoas" />}>Toda a empresa</Etiqueta>
+        <Etiqueta icone={<Icon nome="calendario" />} seta>{periodo}</Etiqueta>
+        <Etiqueta icone={<Icon nome="pessoas" />} seta>Toda a empresa</Etiqueta>
         <Etiqueta icone={<Icon nome="filtro" />}>Filtros</Etiqueta>
         <div style={{ flex: 1 }} />
-        <Etiqueta icone={<Icon nome="atualizar" />}>Atualizar</Etiqueta>
+        <Etiqueta icone={<Icon nome="atualizar" />} contorno>Atualizar</Etiqueta>
         <button style={{
           height: 30, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer",
           background: "#1d1d1f", color: "#fff", fontSize: 12.5, fontWeight: 500,
@@ -348,8 +357,8 @@ export function Painel(_props: Record<string, unknown>) {
             {recentes.map((t, i) => (
               <div key={t.titulo} style={{
                 display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8,
-                alignItems: "center", fontSize: 12,
-                padding: i === 0 ? "30px 0 12px" : "12px 0", borderTop: `1px solid ${T.linha}`,
+                alignItems: "center", fontSize: 12.5,
+                padding: i === 0 ? "20px 0 12px" : "12px 0", borderTop: `1px solid ${T.linha}`,
                 color: t.feito ? T.fraco : T.texto,
               }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
@@ -360,12 +369,12 @@ export function Painel(_props: Record<string, unknown>) {
                   }} />
                   {t.titulo}
                 </span>
-                <span style={{ color: T.suave, fontSize: 11.5 }}>{t.projeto}</span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.suave, fontSize: 11.5 }}>
+                <span style={{ color: T.suave, fontSize: 12 }}>{t.projeto}</span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.suave, fontSize: 12 }}>
                   <i style={{ width: 18, height: 18, borderRadius: 999, background: "#f0f0f2", color: T.suave, fontSize: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>{t.ini}</i>
                   {t.dono}
                 </span>
-                <span style={{ color: T.suave, fontSize: 11.5 }}>{t.prazo}</span>
+                <span style={{ color: T.suave, fontSize: 12 }}>{t.prazo}</span>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 5,
                   fontSize: 11, padding: "3px 8px", borderRadius: 999, justifySelf: "start",
