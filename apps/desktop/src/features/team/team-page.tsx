@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
  * Equipe — a tela de equipe refeita com os primitivos do kit.
@@ -186,7 +186,7 @@ const IconeBusca = () => (
   </svg>
 );
 
-export function Equipe({ membros = MEMBROS_DEMO, aoConvidar }: EquipeProps) {
+export function TeamPage({ membros = MEMBROS_DEMO, aoConvidar }: EquipeProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [busca, setBusca] = useState("");
 
