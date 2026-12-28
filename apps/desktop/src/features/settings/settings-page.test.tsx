@@ -227,4 +227,21 @@ describe("SettingsPage", () => {
 
     expect(conectar).toHaveBeenCalledTimes(1);
   });
+
+  it("Excluir conta abre o modal e entrega para o handler da tela", async () => {
+    const excluir = vi.fn().mockResolvedValue(undefined);
+    render(<SettingsPage aoExcluirConta={excluir} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Excluir" }));
+    const modal = within(await screen.findByRole("dialog"));
+    await userEvent.type(modal.getByLabelText(/Confirmação/), "EXCLUIR");
+    await userEvent.click(modal.getByRole("button", { name: "Excluir conta" }));
+
+    await waitFor(() => expect(excluir).toHaveBeenCalledTimes(1));
+  });
+
+  it("sem handler, Excluir fica desligado", () => {
+    render(<SettingsPage />);
+    expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
+  });
 });
