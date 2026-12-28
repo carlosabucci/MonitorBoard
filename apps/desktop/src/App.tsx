@@ -66,6 +66,7 @@ import { Okrs } from "./Okrs";
 import { Pulse } from "./Pulse";
 import { Comunicados } from "./Comunicados";
 import { Preferencias } from "./Preferencias";
+import { Gestao } from "./Gestao";
 import { Recrutamento } from "./Recrutamento";
 
 /**
@@ -5129,7 +5130,9 @@ export default function App() {
             <div className={`page${page === "pulse" ? " active" : ""}`}>
               {TELAS_NOVAS ? <Pulse /> : <PagePulse team={team} activity={activity} tasks={tasks} />}
             </div>
-            <div className={`page${page === "management"    ? " active" : ""}`}><PageManagement currentUserRoleName={safeRoleName} /></div>
+            <div className={`page${page === "management"    ? " active" : ""}`}>
+              {TELAS_NOVAS ? <Gestao /> : <PageManagement currentUserRoleName={safeRoleName} />}
+            </div>
             <div className={`page${page === "feedback"      ? " active" : ""}`}><PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} /></div>
             <div className={`page${page === "settings"      ? " active" : ""}`}>
               {TELAS_NOVAS ? <Preferencias /> : (
