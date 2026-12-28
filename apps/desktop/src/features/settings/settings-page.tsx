@@ -4,6 +4,7 @@ import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { EditProfileModal, type PerfilEditado } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
+import { TwoFactorModal } from "./two-factor-modal";
 
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
@@ -84,6 +85,10 @@ export type PreferenciasProps = {
   aoSalvarPerfil?: (perfil: PerfilEditado) => void | Promise<void>;
   /** Trocar a senha. Sem isso, o botão "Alterar" fica desligado. */
   aoAlterarSenha?: (dados: TrocaDeSenha) => void | Promise<void>;
+  /** 2FA: pedir o QR, ativar e desativar. Sem isso, "Gerenciar" fica desligado. */
+  aoIniciar2FA?: () => Promise<{ qrCode: string }>;
+  aoAtivar2FA?: (codigo: string) => Promise<void>;
+  aoDesativar2FA?: (codigo: string) => Promise<void>;
 };
 
 const INTEGRACOES_DEMO: Integracao[] = [
@@ -234,6 +239,9 @@ export function SettingsPage({
   aoInstalarAtualizacao,
   aoSalvarPerfil,
   aoAlterarSenha,
+  aoIniciar2FA,
+  aoAtivar2FA,
+  aoDesativar2FA,
 }: PreferenciasProps) {
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
@@ -248,6 +256,8 @@ export function SettingsPage({
   const arquivoRef = useRef<HTMLInputElement>(null);
   const [editandoPerfil, setEditandoPerfil] = useState(false);
   const [trocandoSenha, setTrocandoSenha] = useState(false);
+  const [mexendo2FA, setMexendo2FA] = useState(false);
+  const [doisFatoresAtivo, setDoisFatoresAtivo] = useState(doisFatores);
 
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
 
@@ -277,6 +287,17 @@ export function SettingsPage({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {aoIniciar2FA && aoAtivar2FA && aoDesativar2FA ? (
+        <TwoFactorModal
+          aberto={mexendo2FA}
+          aoFechar={() => setMexendo2FA(false)}
+          ativo={doisFatoresAtivo}
+          aoIniciar={aoIniciar2FA}
+          aoAtivar={aoAtivar2FA}
+          aoDesativar={aoDesativar2FA}
+          aoMudar={setDoisFatoresAtivo}
+        />
+      ) : null}
       {aoAlterarSenha ? (
         <ChangePasswordModal
           aberto={trocandoSenha}
@@ -418,8 +439,13 @@ export function SettingsPage({
               descricao={texto("preferencias.seguranca.doisFatoresNota")}
               direita={
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  <Etiqueta>{doisFatores ? texto("preferencias.ativo") : texto("preferencias.inativo")}</Etiqueta>
-                  <Button tamanho="sm" variante="secundaria">
+                  <Etiqueta>{doisFatoresAtivo ? texto("preferencias.ativo") : texto("preferencias.inativo")}</Etiqueta>
+                  <Button
+                    tamanho="sm"
+                    variante="secundaria"
+                    onClick={aoIniciar2FA && aoAtivar2FA && aoDesativar2FA ? () => setMexendo2FA(true) : undefined}
+                    disabled={!(aoIniciar2FA && aoAtivar2FA && aoDesativar2FA)}
+                  >
                     {texto("preferencias.gerenciar")}
                   </Button>
                 </span>
