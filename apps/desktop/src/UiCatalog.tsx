@@ -15,6 +15,7 @@ import { Pulse } from "./Pulse";
 import { Comunicados } from "./Comunicados";
 import { Preferencias } from "./Preferencias";
 import { Gestao } from "./Gestao";
+import { Feedback } from "./Feedback";
 import { Recrutamento } from "./Recrutamento";
 
 /**
@@ -201,6 +202,7 @@ export function UiCatalog() {
   if (hash.includes("tela=comunicados")) return <Previa><Comunicados /></Previa>;
   if (hash.includes("tela=preferencias")) return <Previa><Preferencias /></Previa>;
   if (hash.includes("tela=gestao")) return <Previa><Gestao /></Previa>;
+  if (hash.includes("tela=feedback")) return <Previa><Feedback /></Previa>;
   if (hash.includes("tela=recrutamento")) return <Previa><Recrutamento /></Previa>;
   return <Catalogo />;
 }
