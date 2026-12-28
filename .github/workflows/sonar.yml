@@ -1,0 +1,58 @@
+name: SonarCloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: sonar-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  analyze:
+    name: Análise do backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tem SONAR_TOKEN?
+        id: gate
+        env:
+          TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::SONAR_TOKEN não configurado: a análise do SonarCloud foi pulada. Crie a conta em sonarcloud.io, importe o repo e cole o token nos secrets."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: monitorboard-backend/package-lock.json
+
+      - name: Dependências e cobertura
+        if: steps.gate.outputs.run == 'true'
+        working-directory: monitorboard-backend
+        run: |
+          npm ci
+          npx prisma generate
+          npm test -- --coverage
+
+      - name: SonarCloud
+        if: steps.gate.outputs.run == 'true'
+        uses: SonarSource/sonarcloud-github-action@v3
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
