@@ -110,7 +110,7 @@ def topbar(title, meta, right=""):
   <div class="tb-right">{right}</div>
 </header>'''
 
-def page(fname, title, active, meta, right, body, theme="", overlay=""):
+def page(fname, title, active, meta, right, body, theme="", overlay="", topbar_on=True):
     body = body + overlay
     html = f'''<!doctype html>
 <html lang="pt-BR" {f'data-theme="{theme}"' if theme else ''}>
@@ -120,8 +120,8 @@ def page(fname, title, active, meta, right, body, theme="", overlay=""):
 <div class="app">
 {sidebar(active)}
 <div class="frame"><div class="panel">
-{topbar(title, meta, right)}
-<div class="content">
+{topbar(title, meta, right) if topbar_on else ""}
+<div class="content{" det" if not topbar_on else ""}">
 {body}
 </div>
 {overlay}
@@ -609,13 +609,10 @@ body_det = '''<div class="det-head">
     <div class="sect-title">Linha do tempo</div>
     <div class="card-soft">
       <div class="comment">
-        <div class="ava" style="width:30px;height:30px">AR</div>
-        <div style="flex:1">
-          <div class="comment-top">Deixar um comentário…</div>
-          <div class="comment-tools">
-            %s%s%s%s
-            <button class="post">Comentar</button>
-          </div>
+        <div class="comment-top"><div class="ava" style="width:28px;height:28px">AR</div><span>Deixar um comentário…</span></div>
+        <div class="comment-tools">
+          %s%s%s%s
+          <button class="post">Comentar</button>
         </div>
       </div>
       <div class="hint">Só você e o time veem este comentário</div>
@@ -654,11 +651,11 @@ body_det = '''<div class="det-head">
       <div class="blk-body">Nenhuma</div>
     </div>
   </div>
-</div>''' % (ic("chevron-left", 17), ic("users", 16), ic("chevron-down", 14), ic("arrow-up", 15), ic("arrow-down", 15),
+</div>''' % (ic("chevron-left", 17), ic("users", 16), ic("chevron-down", 14), ic("chevron-up", 16), ic("chevron-down", 16),
              ic("chevron-right", 14), ilustra_docs(),
              ic("smile", 17), ic("at", 17), ic("hash", 17), ic("link", 17),
              ic("more", 16), ic("copy", 14), ic("pencil", 15), ic("plus", 14), ic("pencil", 15), ic("pencil", 15))
 
-page("detalhe.html", "Equipe", "Equipe", "5 de 8 online", "", body_det)
+page("detalhe.html", "Equipe", "Equipe", "5 de 8 online", "", body_det, topbar_on=False)
 SIDEBAR_SUB = {}
 SIDEBAR_GLOW = False

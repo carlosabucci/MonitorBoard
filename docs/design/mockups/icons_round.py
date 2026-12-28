@@ -23,6 +23,7 @@ ROUND = {
  "smile": '<circle cx="12" cy="12" r="8.4"/><path d="M9 14.2a3.6 3.6 0 0 0 6 0"/><circle cx="9.6" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="14.4" cy="10" r=".9" fill="currentColor" stroke="none"/>',
  "at": '<circle cx="12" cy="12" r="3.4"/><path d="M15.4 8.6v4.2a2.4 2.4 0 0 0 4.8 0V12a8.2 8.2 0 1 0-3.2 6.6"/>',
  "hash": '<path d="M9.4 3.8 7.6 20.2M16.4 3.8l-1.8 16.4M3.8 9.2h16.4M3.4 14.8h16.4"/>',
+ "chevron-up": '<path d="m6.5 14.5 5.5-5.5 5.5 5.5"/>',
  "arrow-up": '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
  "arrow-down": '<path d="M12 5v14"/><path d="m18 13-6 6-6-6"/>',
  "tag": '<path d="M4 10.6V6.4C4 5.1 5.1 4 6.4 4h4.2c.6 0 1.2.3 1.7.7l7 7a2.4 2.4 0 0 1 0 3.4l-4.2 4.2a2.4 2.4 0 0 1-3.4 0l-7-7A2.4 2.4 0 0 1 4 10.6Z"/><circle cx="8.4" cy="8.4" r="1.2" fill="currentColor" stroke="none"/>',

@@ -131,10 +131,11 @@ Mockups: `mockups/modal.html` e `mockups/modal-dark.html` (formulário "Nova tar
 
 ### Página de detalhe (pessoa ou projeto)
 
-- Cabeçalho: botão redondo de voltar (34px), migalha com ícone, ações à direita ("Mais ações" + pager de setas em pílula).
+- Cabeçalho único, sem a topbar do app: botão redondo de voltar (34px), migalha com ícone, ações à direita ("Mais ações" + pager com chevrons em pílula).
 - Título grande (26px/600) e, na coluna da esquerda, uma faixa de números (rótulo 12.5px cinza, valor 14.5px/600).
-- Coluna principal: cartões de borda 1px e raio 14px, com ilustração própria no vazio; linha do tempo com caixa de comentário (avatar, placeholder, ferramentas, "Comentar" desabilitado), aviso de privacidade e entradas com ponto e linha vertical.
-- Coluna direita (296px): blocos com título 13px/600, lápis de edição, texto 13px cinza, tags em pílula, um tooltip escuro sobre a ação e "Notas".
+- Coluna principal: cartões de borda 1px e raio 14px, com ilustração própria no vazio.
+- Linha do tempo: caixa de comentário com avatar e placeholder na mesma linha e barra de ferramentas em faixa `--surface-2` ("Comentar" desabilitado); aviso de privacidade abaixo; entradas com quadradinho de 9px (raio 3, anel branco de 3px) sobre a linha vertical que sai da caixa.
+- Coluna direita (296px): blocos com título 13px/600, lápis de edição, texto 13px cinza, tags em pílula, tooltip escuro flutuando acima do lápis e "Notas".
 - Sidebar: sub-itens indentados sob o item ativo e brilho verde suave acima do bloco da empresa.
 
 Mockup: `mockups/detalhe.html` (detalhe de pessoa em Equipe).
