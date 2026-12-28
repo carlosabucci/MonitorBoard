@@ -17,14 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: monitorboard-frontend
+        working-directory: apps/desktop
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: monitorboard-frontend/package-lock.json
+          cache-dependency-path: apps/desktop/package-lock.json
       - name: Instalar dependências
         run: npm ci
       - name: Lint
@@ -37,14 +37,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: monitorboard-backend
+        working-directory: server/backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: monitorboard-backend/package-lock.json
+          cache-dependency-path: server/backend/package-lock.json
       - name: Instalar dependências
         run: npm ci
       - name: Gerar client do Prisma

@@ -23,8 +23,8 @@ Você recebe uma resposta em até **72 horas** com o próximo passo. Se o relato
 
 Dentro do escopo:
 
-- API (`monitorboard-backend`): autenticação, autorização, validação de entrada, exposição de dados
-- App (`monitorboard-frontend`): XSS, injeção, vazamento de token no cliente, permissões do Tauri
+- API (`server/backend`): autenticação, autorização, validação de entrada, exposição de dados
+- App (`apps/desktop`): XSS, injeção, vazamento de token no cliente, permissões do Tauri
 - Configuração: CI, Dependabot, segredos, permissões do repositório
 
 Fora do escopo:

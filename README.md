@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="monitorboard-frontend/public/logo-preto.png" width="76" alt="MonitorBoard" />
+<img src="apps/desktop/public/logo-preto.png" width="76" alt="MonitorBoard" />
 
 # MonitorBoard
 
@@ -19,7 +19,7 @@ relatórios e comunicação interna de uma empresa pequena, do banco ao botão.
 <img alt="Redis" src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white">
 <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
 
-<img src="monitorboard-frontend/docs/screenshots/overview.jpg" width="900" alt="Visão geral do MonitorBoard" />
+<img src="apps/desktop/docs/screenshots/overview.jpg" width="900" alt="Visão geral do MonitorBoard" />
 
 </div>
 
@@ -48,29 +48,51 @@ automática assinada. Por isso o histórico é real — inclusive os commits em 
 
 ```
 MonitorBoard/
-├── monitorboard-frontend/   # app desktop (Tauri 2 + React 19 + Vite)
-│   ├── src/                 # 16 telas, cliente da API, permissões, auto-sync
-│   ├── src-tauri/           # core em Rust: bandeja, autostart, store, updater
-│   └── docs/screenshots/    # prints usados nos READMEs
-├── .github/                 # templates de issue e PR, CI
-├── docs/                    # arquitetura e design system
-└── monitorboard-backend/    # API (NestJS + Prisma + PostgreSQL + Redis)
-    ├── src/modules/         # 21 domínios: auth, tasks, projects, finance, hr…
-    ├── src/shared/          # guards, interceptors, filters, mail
-    ├── prisma/              # schema, migrations e seed
-    └── docker-compose.yml   # api + postgres + redis
+├── apps/
+│   └── desktop/             # app desktop (Tauri 2 + React 19 + Vite)
+│       ├── src/             # 16 telas, cliente da API, permissões, auto-sync
+│       ├── src-tauri/       # core em Rust: bandeja, autostart, store, updater
+│       └── docs/screenshots/  # prints usados nos READMEs
+├── server/
+│   └── backend/             # API (NestJS + Prisma + PostgreSQL + Redis)
+│       ├── src/modules/     # 21 domínios: auth, tasks, projects, finance, hr…
+│       ├── src/shared/      # guards, interceptors, filters, mail
+│       ├── prisma/          # schema, migrations e seed
+│       └── docker-compose.yml  # api + postgres + redis
+├── packages/
+│   ├── config/              # tsconfig base compartilhado
+│   ├── contracts/           # tipos de contrato da API, um só lugar
+│   └── ui-kit/              # tokens e primitivos do design aprovado
+├── docs/                    # arquitetura, design system e ADRs
+└── .github/                 # CI, CodeQL, SonarCloud, templates, SECURITY
 ```
+
+A raiz não guarda código de produto: só o necessário para rodar tudo de um lugar.
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run install:all` | instala as dependências do app e da API |
+| `npm run lint` | lint no app e na API |
+| `npm run build` | build do app (tsc + vite) e da API (nest) |
+| `npm test` | testes da API |
+| `npm run dev:app` / `npm run dev:api` | app e API em modo desenvolvimento |
+| `npm run tauri` | app no shell do Tauri |
 
 Cada pasta tem o seu próprio README com o detalhe de arquitetura, scripts e decisões:
 
-- [`monitorboard-frontend/README.md`](monitorboard-frontend/README.md)
-- [`monitorboard-backend/README.md`](monitorboard-backend/README.md)
+- [`apps/desktop/README.md`](apps/desktop/README.md)
+- [`server/backend/README.md`](server/backend/README.md)
+
+Cada pasta tem o seu próprio README com o detalhe de arquitetura, scripts e decisões:
+
+- [`apps/desktop/README.md`](apps/desktop/README.md)
+- [`server/backend/README.md`](server/backend/README.md)
 
 ## Como rodar
 
 ```bash
 # 1. API — banco, cache e schema
-cd monitorboard-backend
+cd server/backend
 npm install
 cp .env.example .env          # preencha JWT_SECRET, JWT_REFRESH_SECRET e UPDATER_SECRET
 docker compose up -d postgres redis
@@ -78,7 +100,7 @@ npm run prisma:generate && npm run prisma:migrate
 npm run start:dev             # http://localhost:3000/api/v1 · Swagger em /api/docs
 
 # 2. App — em outra janela
-cd monitorboard-frontend
+cd apps/desktop
 npm install
 npm run dev                   # http://localhost:1573
 # ou
