@@ -25,3 +25,6 @@ export type { ModalProps } from "./Modal";
 
 export { Field } from "./Field";
 export type { FieldProps } from "./Field";
+
+export { Table } from "./Table";
+export type { TableProps, Coluna, Ordenacao } from "./Table";
