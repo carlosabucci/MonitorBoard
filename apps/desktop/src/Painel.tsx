@@ -71,7 +71,7 @@ const FAISCAS = {
 
 function Faisca({ forma, cor = "#a9a9ae" }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
-    <svg width="66" height="19" viewBox="0 0 92 26" fill="none" style={{ flex: "0 0 auto" }}>
+    <svg width="70" height="26" viewBox="0 0 92 26" fill="none" style={{ flex: "0 0 auto", position: "relative", top: 8 }}>
       <path d={FAISCAS[forma]} stroke={cor} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
