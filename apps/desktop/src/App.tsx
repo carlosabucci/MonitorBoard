@@ -1678,52 +1678,6 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
 // ─── PAGE: COMUNICADOS ────────────────────────────────────────────────────────
 
 
-// ─── MOTOR DE SOM (Web Audio API — sem arquivos, funciona compilado) ──────────
-// Sons estilo Apple gerados por síntese: sem downloads, sem arquivos externos.
-type SoundCategory = "messages" | "tasks" | "notifications" | "mentions" | "calendar" | "alerts";
-
-const _audioCtxHolder: { ctx: AudioContext | null } = { ctx: null };
-function getAudioCtx(): AudioContext {
-  if (!_audioCtxHolder.ctx)
-    _audioCtxHolder.ctx = new (window.AudioContext ?? (window as any).webkitAudioContext)();
-  return _audioCtxHolder.ctx;
-}
-
-interface SoundDef {
-  freq: number; freq2?: number; delay2?: number;
-  freq3?: number; delay3?: number;
-  type: OscillatorType; attack: number; release: number; dur: number; vol: number;
-}
-const SOUNDS: Record<SoundCategory, SoundDef> = {
-  // Tink: Si5 (1568 Hz) — ping cristalino, estilo Apple "Tink"
-  messages:      { freq: 1567.98,                              type: "sine", attack: 0.001, release: 0.14, dur: 0.24, vol: 0.26 },
-  // Pop: Dó5 → Mi5 (dois toques suaves, estilo Apple)
-  tasks:         { freq: 1046.50, freq2: 1318.51, delay2: 0.08, type: "sine", attack: 0.002, release: 0.18, dur: 0.30, vol: 0.23 },
-  // Hero: Si4 → Ré#5 (ding maior para notificações)
-  notifications: { freq:  987.77, freq2: 1244.51, delay2: 0.11, type: "sine", attack: 0.002, release: 0.28, dur: 0.42, vol: 0.24 },
-  // Ping: Lá5 (1760 Hz) — tom agudo breve para menções
-  mentions:      { freq: 1760.00,                              type: "sine", attack: 0.001, release: 0.10, dur: 0.18, vol: 0.22 },
-  // Carrilhão: Dó5 → Mi5 → Sol5 arpegiado (3 notas, lembrete calendário)
-  calendar:      { freq: 1046.50, freq2: 1318.51, delay2: 0.12, freq3: 1567.98, delay3: 0.24, type: "sine", attack: 0.003, release: 0.40, dur: 0.58, vol: 0.20 },
-  // Boop-boop: Lá4 × 2 com pausa (440 Hz repetido, 2 toques de aviso)
-  alerts:        { freq:  880.00, freq2: 880.00,  delay2: 0.22, type: "sine", attack: 0.002, release: 0.14, dur: 0.26, vol: 0.28 },
-};
-
-function _playTone(ctx: AudioContext, freq: number, type: OscillatorType, vol: number, attack: number, release: number, dur: number, startAt: number) {
-  const gain = ctx.createGain();
-  gain.connect(ctx.destination);
-  gain.gain.setValueAtTime(0.0001, startAt);
-  gain.gain.linearRampToValueAtTime(vol, startAt + attack);
-  gain.gain.setValueAtTime(vol, startAt + dur - release);
-  // Exponential decay: soam mais naturais / "Apple-like"
-  gain.gain.exponentialRampToValueAtTime(0.0001, startAt + dur);
-  const osc = ctx.createOscillator();
-  osc.type = type;
-  osc.frequency.value = freq;
-  osc.connect(gain);
-  osc.start(startAt);
-  osc.stop(startAt + dur + 0.05);
-}
 
 // ─── MINI SPINNER ─────────────────────────────────────────────────────────────
 function Spinner({ sm }: { sm?: boolean }) {
