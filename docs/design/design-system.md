@@ -48,9 +48,9 @@ Ação primária é preto (claro) ou branco (escuro), como no print: `#18181b` /
 
 ### Tipografia
 
-`Inter` (400, 500, 600, 700). Escala: 12 · 13 · 14 · 15 · 22 · 26.
+`Inter` (400, 500, 600, 700) — a mesma fonte do admin da Shopify, SIL OFL. Escala: 12 · 13 · 13,5 · 14 · 16 · 18 · 28.
 Título de cartão 13/600. Rótulo 12/400 `--text-2`. Valor 24/600 com `letter-spacing: -.025em`.
-Rótulo do menu 15/400; título de cartão 13/600; nome de KPI 18/600 com pontilhado e valor 18/400 abaixo.
+Rótulo do menu 16/500; título de cartão 14/600; título de página 15/600; corpo e tabela 13,5; meta 12; nome de KPI 18/600 com pontilhado e valor 18/400 abaixo; número grande 28/600.
 
 ### Espaço e forma (medido no print de referência)
 
@@ -148,15 +148,15 @@ Medido no pixel contra o print do Shopify Admin.
 
 | item | valor |
 | --- | --- |
-| altura do cartão | 110 px (print: 104) |
-| padding | 24 px em cima, 24 px nas laterais, 22 px embaixo |
+| altura do cartão | 86 px (proporção 3,65 contra 3,6 do print, que tem 374 x 104) |
+| padding | 15 px em cima e embaixo, 22 px nas laterais |
 | raio | 12 px |
 | borda | 1 px `--border` |
 | nome da métrica | 18 px / 1.3, peso 600, `--text` |
 | pontilhado | 2 px de traço, 3,5 px de vão, `#c9c9c9`, 7 px abaixo do texto (gradiente repetido: `border: dotted` de 1 px sai como linha contínua no Chrome) |
-| valor | 18 px / 1.35, peso 400, `--text`, 9 px abaixo do nome |
+| valor | 18 px / 1.2, peso 400, `--text`, 4 px abaixo do nome |
 | variação | não existe: o print do Shopify não tem delta no cartão |
-| sparkline | 36 x 13, absoluta, `right: 24px`, `bottom: 26px`, traço 3, cinza; verde só quando a série é real |
+| sparkline | 36 x 13, absoluta, `right: 22px`, `bottom: 14px`, traço 3, cinza; verde só quando a série é real |
 
 A hierarquia é a do Shopify: o **nome** da métrica é o que tem peso, o número vem abaixo em peso normal. Antes estava invertido (rótulo cinza pequeno, número grande em negrito).
 

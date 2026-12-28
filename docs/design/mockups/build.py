@@ -503,7 +503,7 @@ body4 = f'''<div class="toolbar">
 <div class="row k4">{kpi3_html}</div>
 <div class="row split3">
   <div class="card flush">
-    <table><thead><tr><th>Tarefa</th><th>Projeto</th><th>Responsável</th><th>Prazo</th><th>Status</th><th>Prioridade</th></tr></thead>
+    <table class="compact"><thead><tr><th>Tarefa</th><th>Projeto</th><th>Responsável</th><th>Prazo</th><th>Status</th><th>Prioridade</th></tr></thead>
     <tbody>{rows3_html}</tbody></table>
     <div class="foot"><span>Mostrando 10 de 148 tarefas</span><span class="spacer"></span><button class="btn">Anterior</button><button class="btn">Próxima</button></div>
   </div>
