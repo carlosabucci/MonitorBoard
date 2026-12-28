@@ -1,6 +1,18 @@
 /**
  * Ponto de entrada do ui-kit.
  *
- * Os primitivos entram aqui conforme as fatias do milestone fecham (#74 a #87).
+ * Regra do pacote: primitivo daqui não conhece tela, rota nem chamada de API.
+ * Ele recebe props e devolve markup + estilo. Se precisar de dado, quem usa
+ * passa por prop.
  */
-export {};
+
+import "./base.css";
+
+export { duration, easing, motion, spring, transition } from "./tokens";
+export type { DurationToken, EasingToken } from "./tokens";
+
+export { Button } from "./Button";
+export type { ButtonProps } from "./Button";
+
+export { IconButton } from "./IconButton";
+export type { IconButtonProps } from "./IconButton";

@@ -1,0 +1,143 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   ui-kit · base
+   Tokens de cor, superfície e movimento que os primitivos consomem.
+   Nada aqui depende do CSS do app: o kit é autossuficiente para poder ser
+   usado em qualquer tela, inclusive na página de catálogo.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+.mb-ui {
+  --mb-text: #303030;
+  --mb-text-2: #616161;
+  --mb-text-3: #8a8a8a;
+  --mb-surface: #ffffff;
+  --mb-surface-2: #f7f7f7;
+  --mb-surface-3: #f1f1f1;
+  --mb-border: #e3e3e3;
+  --mb-border-strong: #d4d4d4;
+  --mb-accent: #1f7a4d;
+  --mb-danger: #e81123;
+  --mb-radius-pill: 999px;
+  --mb-radius-card: 12px;
+
+  --mb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --mb-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --mb-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --mb-t-instant: 120ms;
+  --mb-t-quick: 180ms;
+  --mb-t-base: 240ms;
+  --mb-t-slow: 320ms;
+
+  color: var(--mb-text);
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+}
+
+/* Tema escuro: os mesmos nomes de token, valores trocados. Componente nenhum
+   precisa saber que existe tema, ele só usa o token. */
+[data-mb-tema="escuro"] .mb-ui,
+[data-mb-tema="escuro"].mb-ui {
+  --mb-text: #f4f4f5;
+  --mb-text-2: #b5b5b5;
+  --mb-text-3: #8a8a8a;
+  --mb-surface: #151517;
+  --mb-surface-2: #1a1a1d;
+  --mb-surface-3: #242428;
+  --mb-border: #2a2a2e;
+  --mb-border-strong: #3a3a40;
+  --mb-accent: #3ba471;
+  --mb-danger: #e81123;
+}
+
+/* ── vidro em camadas ─────────────────────────────────────────────────────── */
+
+.mb-glass-1,
+.mb-glass-2,
+.mb-glass-3 {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.mb-glass-1 {
+  background: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+}
+
+.mb-glass-3 {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  backdrop-filter: blur(22px) saturate(190%);
+}
+
+/* Sem suporte a backdrop-filter: fundo sólido quase opaco, nada de texto sobre
+   vidro que não existe. */
+[data-mb-tema="escuro"] .mb-glass-1,
+[data-mb-tema="escuro"] .mb-glass-2,
+[data-mb-tema="escuro"] .mb-glass-3 {
+  background: rgba(21, 21, 23, 0.62);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-mb-tema="escuro"] .mb-glass-3 { background: rgba(21, 21, 23, 0.78); }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mb-glass-1 { background: rgba(255, 255, 255, 0.96); }
+  .mb-glass-2 { background: rgba(255, 255, 255, 0.97); }
+  .mb-glass-3 { background: rgba(255, 255, 255, 0.98); }
+}
+
+/* ── movimento ────────────────────────────────────────────────────────────── */
+
+@keyframes mb-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mb-rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes mb-pop-in {
+  0% { opacity: 0; transform: scale(0.96); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.mb-anim-rise { animation: mb-rise-in var(--mb-t-base) var(--mb-ease-out) both; }
+.mb-anim-fade { animation: mb-fade-in var(--mb-t-quick) var(--mb-ease-out) both; }
+.mb-anim-pop { animation: mb-pop-in var(--mb-t-quick) var(--mb-ease-spring) both; }
+
+/* Escalonamento de lista: cada filho entra 20ms depois do anterior, no máximo
+   oito itens. Depois disso o resto entra junto, senão a lista de 500 linhas
+   leva 10 segundos para aparecer. */
+.mb-stagger > * { animation: mb-rise-in var(--mb-t-base) var(--mb-ease-out) both; }
+.mb-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.mb-stagger > *:nth-child(2) { animation-delay: 20ms; }
+.mb-stagger > *:nth-child(3) { animation-delay: 40ms; }
+.mb-stagger > *:nth-child(4) { animation-delay: 60ms; }
+.mb-stagger > *:nth-child(5) { animation-delay: 80ms; }
+.mb-stagger > *:nth-child(6) { animation-delay: 100ms; }
+.mb-stagger > *:nth-child(7) { animation-delay: 120ms; }
+.mb-stagger > *:nth-child(8) { animation-delay: 140ms; }
+
+/* Quem pediu menos movimento recebe menos movimento: some a mola, o
+   deslocamento e o escalonamento, fica o fade curto. */
+@media (prefers-reduced-motion: reduce) {
+  .mb-ui *,
+  .mb-ui *::before,
+  .mb-ui *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+  .mb-anim-rise,
+  .mb-stagger > * {
+    animation-name: mb-fade-in;
+  }
+  .mb-anim-pop {
+    animation-name: mb-fade-in;
+  }
+}
