@@ -160,18 +160,22 @@ const projetos = [
   { nome: "Redesign do app", pct: 82, feitas: 24, total: 29 },
   { nome: "API em Rust", pct: 46, feitas: 11, total: 24 },
   { nome: "Onboarding", pct: 91, feitas: 20, total: 22 },
+  { nome: "Financeiro 2.0", pct: 34, feitas: 7, total: 21 },
 ];
 
 const prazos = [
   { dia: "28", mes: "DEZ", titulo: "Entrega do redesign", dono: "Redesign do app · Ana Ribeiro" },
   { dia: "30", mes: "DEZ", titulo: "Revisão de arquitetura", dono: "API em Rust · Diego Prado" },
   { dia: "02", mes: "JAN", titulo: "Fechamento financeiro", dono: "Financeiro 2.0 · Carla Nunes" },
+  { dia: "05", mes: "JAN", titulo: "Kickoff do trimestre", dono: "OKR · Rafael Lima" },
 ];
 
 const equipe = [
   { ini: "AR", nome: "Ana Ribeiro", papel: "Design", estado: "online" },
   { ini: "BS", nome: "Bruno Salles", papel: "Engenharia", estado: "online" },
   { ini: "CN", nome: "Carla Nunes", papel: "Financeiro", estado: "ausente" },
+  { ini: "DP", nome: "Diego Prado", papel: "Engenharia", estado: "online" },
+  { ini: "MA", nome: "Marina Alves", papel: "Produto", estado: "online" },
 ];
 
 const recentes = [
@@ -282,7 +286,7 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={rotulo}>Tarefas por projeto</span>
             <span style={{ fontSize: 12, color: T.verde }}>Ver todos</span>
           </div>
-          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 26 }}>
             {projetos.map(p => (
               <div key={p.nome}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: T.texto }}>
