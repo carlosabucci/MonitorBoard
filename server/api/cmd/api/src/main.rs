@@ -1,0 +1,285 @@
+//! The API process.
+//!
+//! It reads the environment, mounts the routers of the services and serves.
+//! No business rule lives here: a route belongs to a service crate.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use api_config::{Config, Environment};
+use api_http::error::ApiError;
+use api_http::{request_id, security};
+use api_observability::{init as init_tracing, trace_layer};
+use axum::Router;
+use axum::extract::Request;
+use axum::http::{HeaderName, HeaderValue, Method, header};
+use axum::response::Response;
+use service_system::AppState;
+use service_system::domain::{BuildInfo, NoDatabase};
+use tower_http::cors::{AllowOrigin, CorsLayer};
+use tower_http::timeout::TimeoutLayer;
+
+/// Longest a request may take before the API answers 408.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// How long a browser may cache the CORS preflight, the same 24 h the `NestJS` API uses.
+const CORS_MAX_AGE: Duration = Duration::from_hours(24);
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let config = Config::from_env()?;
+    init_tracing(config.environment)?;
+
+    let state = AppState::new(Arc::new(NoDatabase), build_info());
+    let app = build_router(&config, state);
+
+    let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
+    let address = listener.local_addr()?;
+    tracing::info!(
+        %address,
+        environment = ?config.environment,
+        app = %config.app_name,
+        "api ouvindo"
+    );
+
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
+
+    tracing::info!("api encerrada");
+    Ok(())
+}
+
+/// Mounts the services, the contract layers and the 404 of the contract.
+fn build_router(config: &Config, state: AppState) -> Router {
+    let production = config.environment == Environment::Production;
+
+    Router::new()
+        .nest("/api/v1", service_system::router(state))
+        .fallback(not_found)
+        .layer(trace_layer())
+        .layer(tower_http::catch_panic::CatchPanicLayer::new())
+        .layer(TimeoutLayer::with_status_code(
+            axum::http::StatusCode::REQUEST_TIMEOUT,
+            REQUEST_TIMEOUT,
+        ))
+        .layer(cors(config))
+        .layer(axum::middleware::from_fn_with_state(
+            production,
+            security::headers,
+        ))
+        .layer(axum::middleware::from_fn(request_id::layer))
+}
+
+/// CORS with the same rules the `NestJS` API applies today.
+fn cors(config: &Config) -> CorsLayer {
+    let origins: Vec<HeaderValue> = config
+        .allowed_origins()
+        .iter()
+        .filter_map(|origin| match HeaderValue::from_str(origin) {
+            Ok(value) => Some(value),
+            Err(error) => {
+                tracing::warn!(%origin, %error, "origem CORS invalida, ignorada");
+                None
+            }
+        })
+        .collect();
+
+    CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_credentials(true)
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        .allow_headers([
+            header::CONTENT_TYPE,
+            header::AUTHORIZATION,
+            HeaderName::from_static("x-request-id"),
+            HeaderName::from_static("x-update-token"),
+        ])
+        .max_age(CORS_MAX_AGE)
+}
+
+/// Answers a route that does not exist in the error body the app already parses.
+async fn not_found(request: Request) -> Response {
+    let method = request.method().clone();
+    let path = request.uri().path().to_owned();
+
+    ApiError::route_not_found(method.as_str(), &path).into_response()
+}
+
+/// Version, commit and build time the process reports about itself.
+fn build_info() -> BuildInfo {
+    BuildInfo::new(
+        env!("CARGO_PKG_VERSION"),
+        option_env!("GIT_COMMIT").unwrap_or("unknown"),
+        built_at(),
+    )
+}
+
+/// Instant of the build, read from the stamp `build.rs` writes.
+fn built_at() -> String {
+    option_env!("BUILT_AT_UNIX")
+        .and_then(|raw| raw.parse::<i64>().ok())
+        .and_then(|seconds| time::OffsetDateTime::from_unix_timestamp(seconds).ok())
+        .map_or_else(|| "unknown".to_owned(), api_http::time::iso8601)
+}
+
+/// Resolves on `Ctrl+C` or `SIGTERM`, so the process drains before it exits.
+async fn shutdown_signal() {
+    let interrupt = async {
+        if let Err(error) = tokio::signal::ctrl_c().await {
+            tracing::error!(%error, "falha ao escutar ctrl+c");
+        }
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut signal) => {
+                signal.recv().await;
+            }
+            Err(error) => {
+                tracing::error!(%error, "falha ao escutar SIGTERM");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        () = interrupt => {}
+        () = terminate => {}
+    }
+
+    tracing::info!("sinal de encerramento recebido");
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use axum::body::Body;
+    use axum::http::{Request, StatusCode, header};
+    use http_body_util::BodyExt;
+    use serde_json::Value;
+    use service_system::AppState;
+    use service_system::domain::NoDatabase;
+    use std::sync::Arc;
+    use tower::ServiceExt;
+
+    use super::{build_info, build_router};
+    use api_config::Config;
+
+    fn config() -> Config {
+        Config::from_map(|key| match key {
+            "ALLOW_SERVERS" => Some("localhost:1573".to_owned()),
+            _ => None,
+        })
+        .unwrap()
+    }
+
+    fn app() -> axum::Router {
+        build_router(&config(), AppState::new(Arc::new(NoDatabase), build_info()))
+    }
+
+    #[tokio::test]
+    async fn health_is_served_under_the_api_version_prefix() {
+        let response = app()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/health")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&bytes).unwrap();
+
+        assert_eq!(body["success"], Value::Bool(true));
+        assert_eq!(body["data"]["db"], Value::from("not_configured"));
+    }
+
+    #[tokio::test]
+    async fn an_unknown_route_answers_the_error_body_of_the_contract() {
+        let response = app()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/nao-existe")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&bytes).unwrap();
+
+        assert_eq!(body["statusCode"], Value::from(404));
+        assert_eq!(body["error"], Value::from("Not Found"));
+        assert_eq!(
+            body["message"],
+            Value::from("Cannot GET /api/v1/nao-existe")
+        );
+        assert_eq!(body["path"], Value::from("/api/v1/nao-existe"));
+    }
+
+    #[tokio::test]
+    async fn every_answer_carries_the_security_headers_and_a_request_id() {
+        let response = app()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/health")
+                    .header("x-request-id", "teste-123")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        let headers = response.headers();
+        assert_eq!(headers.get("x-request-id").unwrap(), "teste-123");
+        assert_eq!(
+            headers.get(header::X_CONTENT_TYPE_OPTIONS).unwrap(),
+            "nosniff"
+        );
+        assert_eq!(headers.get(header::X_FRAME_OPTIONS).unwrap(), "DENY");
+        assert_eq!(
+            headers.get(header::REFERRER_POLICY).unwrap(),
+            "strict-origin-when-cross-origin"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_request_id_is_minted_when_the_client_does_not_send_one() {
+        let response = app()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/health")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        let id = response
+            .headers()
+            .get("x-request-id")
+            .unwrap()
+            .to_str()
+            .unwrap();
+
+        assert_eq!(id.len(), 36);
+    }
+}

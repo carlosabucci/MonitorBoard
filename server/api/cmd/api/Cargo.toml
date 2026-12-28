@@ -1,0 +1,30 @@
+[package]
+name = "api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Processo da API: lê o ambiente, monta os serviços e serve"
+
+[[bin]]
+name = "api"
+path = "src/main.rs"
+
+[dependencies]
+api-config.workspace = true
+api-http.workspace = true
+api-observability.workspace = true
+axum.workspace = true
+service-system.workspace = true
+time.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+serde_json.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true
