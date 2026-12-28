@@ -174,6 +174,60 @@ export class UsersService {
     return { message: 'Usuário removido' };
   }
 
+  /**
+   * Autoexclusão: soft delete da própria conta.
+   *
+   * O id vem do token, nunca do corpo: não existe caminho para excluir outra conta por aqui.
+   * O último owner ativo não pode se excluir, senão a conta fica sem quem administre.
+   */
+  async deleteOwnAccount(userId: string, ip: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, roleName: true, deletedAt: true },
+    });
+    if (!user || user.deletedAt) throw new NotFoundException('Usuário não encontrado');
+
+    if (user.roleName === 'owner') {
+      const outrosOwners = await this.prisma.user.count({
+        where: {
+          roleName: 'owner',
+          accountStatus: 'active',
+          deletedAt: null,
+          id: { not: userId },
+        },
+      });
+      if (outrosOwners === 0) {
+        throw new ConflictException('O último owner da conta não pode se excluir');
+      }
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        deletedAt: new Date(),
+        accountStatus: 'deleted',
+        refreshToken: null,
+        refreshTokenExp: null,
+      },
+      select: { id: true },
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        userId,
+        action: 'user_delete',
+        resource: 'users',
+        resourceId: userId,
+        ipAddress: ip,
+        metadata: { self: true },
+      },
+    });
+
+    this.events.emit('user.deleted', { userId });
+
+    return { message: 'Conta removida' };
+  }
+
   async getPendingUsers() {
     return this.prisma.user.findMany({
       where: { roleName: 'pending', accountStatus: 'active', deletedAt: null },
