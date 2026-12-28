@@ -3,8 +3,11 @@
 use std::future::Future;
 use std::pin::Pin;
 
+use time::OffsetDateTime;
+
 use crate::actor::TaskScope;
-use crate::task::{TaskPage, TaskQuery, TaskStats};
+use crate::task::{Task, TaskActivity, TaskPage, TaskQuery, TaskStats};
+use crate::task_input::{TaskDraft, TaskUpdate};
 
 /// Failure while delivering a message.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -61,4 +64,40 @@ pub trait TaskRepository: Send + Sync {
         &self,
         scope: TaskScope,
     ) -> Pin<Box<dyn Future<Output = Result<TaskStats, TaskStoreError>> + Send + '_>>;
+
+    /// One task by id, removed or not: the write routes need it to authorize.
+    fn find(
+        &self,
+        id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Task>, TaskStoreError>> + Send + '_>>;
+
+    /// Inserts the task with `id` and returns it as the listing would read it.
+    fn create(
+        &self,
+        id: String,
+        draft: TaskDraft,
+        creator_id: String,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Task, TaskStoreError>> + Send + '_>>;
+
+    /// Applies the resolved update; `None` when the row is gone.
+    fn update(
+        &self,
+        id: String,
+        update: TaskUpdate,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Task>, TaskStoreError>> + Send + '_>>;
+
+    /// Marks the task as removed; `false` when the row is gone.
+    fn soft_delete(
+        &self,
+        id: String,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, TaskStoreError>> + Send + '_>>;
+
+    /// Writes the activity record of the creation.
+    fn log_activity(
+        &self,
+        activity: TaskActivity,
+    ) -> Pin<Box<dyn Future<Output = Result<(), TaskStoreError>> + Send + '_>>;
 }

@@ -6,8 +6,11 @@ use std::sync::{Arc, Mutex};
 
 use axum::http::StatusCode;
 use monitorboard_domain::{
-    Actor, TaskPage, TaskQuery, TaskRepository, TaskScope, TaskStats, TaskStoreError,
+    Actor, Task, TaskActivity, TaskDraft, TaskPage, TaskPriority, TaskQuery, TaskRepository,
+    TaskScope, TaskStats, TaskStatus, TaskStoreError, TaskUpdate, TaskUser,
 };
+use time::OffsetDateTime;
+use time::macros::datetime;
 
 use super::flows::stats;
 
@@ -33,6 +36,31 @@ impl FakeStore {
     }
 }
 
+/// Tarefa de exemplo para as respostas do repositório falso.
+fn task() -> Task {
+    Task {
+        id: "3f2504e0-4f89-11d3-9a0c-0305e82c3301".to_owned(),
+        title: "Tarefa 1".to_owned(),
+        description: None,
+        tag: "Geral".to_owned(),
+        tag_class: "tag-default".to_owned(),
+        status: TaskStatus::Todo,
+        priority: TaskPriority::Medium,
+        due_date: None,
+        completed_at: None,
+        created_at: datetime!(2026-01-02 12:00 UTC),
+        updated_at: datetime!(2026-01-02 12:00 UTC),
+        assignee: None,
+        creator: TaskUser {
+            id: "u-1".to_owned(),
+            name: "Ana Owner".to_owned(),
+            initials: "AO".to_owned(),
+            avatar_gradient: None,
+        },
+        project: None,
+    }
+}
+
 impl TaskRepository for FakeStore {
     fn list(
         &self,
@@ -53,6 +81,49 @@ impl TaskRepository for FakeStore {
         *self.seen.lock().unwrap() = Some(scope);
         let answer = self.answer.clone();
         Box::pin(async move { answer })
+    }
+
+    fn find(
+        &self,
+        _id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Task>, TaskStoreError>> + Send + '_>> {
+        Box::pin(async move { Ok(None) })
+    }
+
+    fn create(
+        &self,
+        _id: String,
+        _draft: TaskDraft,
+        _creator_id: String,
+        _now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Task, TaskStoreError>> + Send + '_>> {
+        let task = task();
+        Box::pin(async move { Ok(task) })
+    }
+
+    fn update(
+        &self,
+        _id: String,
+        _update: TaskUpdate,
+        _now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Task>, TaskStoreError>> + Send + '_>> {
+        let task = task();
+        Box::pin(async move { Ok(Some(task)) })
+    }
+
+    fn soft_delete(
+        &self,
+        _id: String,
+        _now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, TaskStoreError>> + Send + '_>> {
+        Box::pin(async move { Ok(true) })
+    }
+
+    fn log_activity(
+        &self,
+        _activity: TaskActivity,
+    ) -> Pin<Box<dyn Future<Output = Result<(), TaskStoreError>> + Send + '_>> {
+        Box::pin(async move { Ok(()) })
     }
 }
 

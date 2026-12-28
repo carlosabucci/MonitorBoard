@@ -5,7 +5,7 @@
 
 use time::OffsetDateTime;
 
-use crate::actor::TaskScope;
+use crate::actor::{Actor, TaskScope};
 
 /// Estado de uma tarefa, na ordem declarada no schema Prisma.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -173,6 +173,52 @@ impl Task {
     #[must_use]
     pub fn is_done(&self) -> bool {
         self.status == TaskStatus::Done
+    }
+
+    /// Quem pode editar: cargo de administração, o criador ou o responsável.
+    #[must_use]
+    pub fn can_edit(&self, actor: &Actor) -> bool {
+        actor.is_admin()
+            || self.creator.id == actor.id
+            || self
+                .assignee
+                .as_ref()
+                .is_some_and(|user| user.id == actor.id)
+    }
+
+    /// Quem pode remover: cargo de administração ou o criador.
+    #[must_use]
+    pub fn can_delete(&self, actor: &Actor) -> bool {
+        actor.is_admin() || self.creator.id == actor.id
+    }
+}
+
+/// Registro que a criação de uma tarefa deixa na atividade da equipe.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskActivity {
+    /// Identificador do registro.
+    pub id: String,
+    /// Quem gerou o registro.
+    pub user_id: Option<String>,
+    /// Texto com os nomes entre chaves, como o app espera.
+    pub text: String,
+    /// Partes do texto que vão em negrito.
+    pub bold_parts: Vec<String>,
+    /// Cor do ponto na lista.
+    pub dot_color: String,
+}
+
+impl TaskActivity {
+    /// Registro "fulano criou a tarefa x", no formato do `TasksService`.
+    #[must_use]
+    pub fn created(id: impl Into<String>, actor_id: &str, actor_name: &str, title: &str) -> Self {
+        Self {
+            id: id.into(),
+            user_id: Some(actor_id.to_owned()),
+            text: format!("{{{actor_name}}} criou a tarefa {{{title}}}"),
+            bold_parts: vec![actor_name.to_owned(), title.to_owned()],
+            dot_color: "var(--blue)".to_owned(),
+        }
     }
 }
 

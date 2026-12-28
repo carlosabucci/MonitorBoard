@@ -7,9 +7,13 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use monitorboard_domain::{TaskFilter, TaskQuery, TaskRepository, TaskScope};
+use monitorboard_domain::{
+    CompletedAtChange, TaskChanges, TaskDraft, TaskFilter, TaskPriority, TaskQuery, TaskRepository,
+    TaskScope, TaskStatus, TaskUpdate,
+};
 use monitorboard_storage::{Database, TaskStore};
 use sqlx::PgPool;
+use time::OffsetDateTime;
 
 /// Dados de um teste: ids com a marca dele, sem brigar com outro teste nem com o seed.
 struct Fixture {
@@ -242,4 +246,213 @@ async fn the_admin_scope_sees_more_than_the_mine_scope() {
         admin.total >= own.total,
         "quem ve tudo ve pelo menos o que o outro ve"
     );
+}
+
+#[tokio::test]
+async fn creates_a_task_with_the_defaults_of_the_schema() {
+    let Some(fixture) = Fixture::new("it-create").await else {
+        println!("DATABASE_URL ausente: criacao pulada");
+        return;
+    };
+
+    let store = fixture.store();
+    let now = OffsetDateTime::now_utc();
+    let draft = TaskDraft {
+        title: "Tarefa criada &lt;teste&gt;".to_owned(),
+        description: Some("Descrição".to_owned()),
+        tag: "Geral".to_owned(),
+        tag_class: "tag-default".to_owned(),
+        priority: TaskPriority::Urgent,
+        assignee_id: Some(fixture.id("bruno")),
+        project_id: Some(fixture.id("proj")),
+        due_date: Some(now),
+    };
+
+    let created = store
+        .create(
+            format!("{}-c1", fixture.mark),
+            draft,
+            fixture.id("ana"),
+            now,
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(created.title, "Tarefa criada &lt;teste&gt;");
+    assert_eq!(created.status, TaskStatus::Todo);
+    assert_eq!(created.priority, TaskPriority::Urgent);
+    assert_eq!(created.creator.id, fixture.id("ana"));
+    assert_eq!(
+        created.assignee.as_ref().map(|user| user.id.as_str()),
+        Some(fixture.id("bruno").as_str())
+    );
+    assert_eq!(
+        created.project.as_ref().map(|project| project.id.as_str()),
+        Some(fixture.id("proj").as_str())
+    );
+    assert_eq!(created.completed_at, None);
+}
+
+#[tokio::test]
+async fn done_stamps_completed_at_and_reopening_clears_it() {
+    let Some(fixture) = Fixture::new("it-update").await else {
+        println!("DATABASE_URL ausente: atualizacao pulada");
+        return;
+    };
+
+    let store = fixture.store();
+    let now = OffsetDateTime::now_utc();
+    let created = store
+        .create(
+            format!("{}-u1", fixture.mark),
+            TaskDraft {
+                title: "Tarefa para editar".to_owned(),
+                description: None,
+                tag: "Geral".to_owned(),
+                tag_class: "tag-default".to_owned(),
+                priority: TaskPriority::Low,
+                assignee_id: None,
+                project_id: None,
+                due_date: None,
+            },
+            fixture.id("ana"),
+            now,
+        )
+        .await
+        .unwrap();
+
+    let done = store
+        .update(
+            created.id.clone(),
+            TaskUpdate::resolve(
+                TaskChanges {
+                    done: Some(true),
+                    title: Some("Tarefa editada".to_owned()),
+                    ..TaskChanges::default()
+                },
+                now,
+            ),
+            now,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(done.title, "Tarefa editada");
+    assert_eq!(done.status, TaskStatus::Done);
+    assert!(done.completed_at.is_some());
+    assert_eq!(done.priority, TaskPriority::Low, "campo ausente nao muda");
+
+    let reopened = store
+        .update(
+            created.id.clone(),
+            TaskUpdate::resolve(
+                TaskChanges {
+                    done: Some(false),
+                    status: Some(TaskStatus::Done),
+                    ..TaskChanges::default()
+                },
+                now,
+            ),
+            now,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(reopened.status, TaskStatus::Todo);
+    assert_eq!(reopened.completed_at, None);
+    assert_eq!(reopened.title, "Tarefa editada");
+}
+
+#[tokio::test]
+async fn updating_a_task_that_does_not_exist_answers_none() {
+    let Some(fixture) = Fixture::new("it-missing").await else {
+        println!("DATABASE_URL ausente: tarefa ausente pulada");
+        return;
+    };
+
+    let now = OffsetDateTime::now_utc();
+    let updated = fixture
+        .store()
+        .update(
+            format!("{}-nao-existe", fixture.mark),
+            TaskUpdate {
+                changes: TaskChanges::default(),
+                status: None,
+                completed_at: CompletedAtChange::Keep,
+            },
+            now,
+        )
+        .await
+        .unwrap();
+
+    assert!(updated.is_none());
+}
+
+#[tokio::test]
+async fn the_soft_delete_takes_the_task_out_of_the_listing() {
+    let Some(fixture) = Fixture::new("it-delete").await else {
+        println!("DATABASE_URL ausente: remocao pulada");
+        return;
+    };
+
+    let store = fixture.store();
+    let now = OffsetDateTime::now_utc();
+    let created = store
+        .create(
+            format!("{}-d1", fixture.mark),
+            TaskDraft {
+                title: "Tarefa a remover".to_owned(),
+                description: None,
+                tag: "Geral".to_owned(),
+                tag_class: "tag-default".to_owned(),
+                priority: TaskPriority::Medium,
+                assignee_id: None,
+                project_id: None,
+                due_date: None,
+            },
+            fixture.id("ana"),
+            now,
+        )
+        .await
+        .unwrap();
+
+    assert!(store.soft_delete(created.id.clone(), now).await.unwrap());
+
+    let found = store.find(&created.id).await.unwrap();
+    assert!(
+        found.is_some(),
+        "a removida continua achavel pelo id, como no findUnique do Nest"
+    );
+
+    let page = store
+        .list(Fixture::query(fixture.mine(), TaskFilter::All, 100, 0))
+        .await
+        .unwrap();
+    assert!(
+        page.tasks.iter().all(|task| task.id != created.id),
+        "a removida nao aparece na listagem"
+    );
+}
+
+#[tokio::test]
+async fn logs_the_activity_of_the_creation() {
+    let Some(fixture) = Fixture::new("it-activity").await else {
+        println!("DATABASE_URL ausente: atividade pulada");
+        return;
+    };
+
+    let activity = monitorboard_domain::TaskActivity::created(
+        format!("{}-a1", fixture.mark),
+        &fixture.id("ana"),
+        "Ana Teste",
+        "Tarefa com atividade",
+    );
+
+    fixture
+        .store()
+        .log_activity(activity)
+        .await
+        .expect("atividade gravada");
 }
