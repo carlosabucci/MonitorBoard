@@ -88,10 +88,17 @@
   outline-offset: var(--mb-focus-offset);
 }
 
-.mb-btn:disabled {
+.mb-btn:disabled,
+.mb-btn[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;
+}
+
+/* Ocupado mantém o cursor de espera: o botão não está desligado, está
+   trabalhando — e continua no foco, por isso `aria-disabled` e não `disabled`. */
+.mb-btn[aria-disabled="true"] {
+  cursor: progress;
 }
 
 .mb-btn--loading .mb-btn__label {
