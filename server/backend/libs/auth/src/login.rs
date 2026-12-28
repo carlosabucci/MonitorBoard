@@ -1,0 +1,335 @@
+//! Login, refresh e logout: o `AuthService` do Nest, com as mesmas decisões.
+//!
+//! A ordem das checagens é a da produção: senha primeiro (e a falha já conta
+//! tentativa), depois o estado da conta, depois o bloqueio por tentativas. Conta
+//! `deleted` responde igual a senha errada, de propósito: o cliente não descobre
+//! que a conta existiu.
+
+use std::sync::Arc;
+
+use monitorboard_domain::{Account, AccountStatus, AuditEntry, User, UserRepository};
+use time::{Duration, OffsetDateTime};
+use uuid::Uuid;
+
+use crate::password;
+use crate::refresh::RefreshTokens;
+use crate::token::AccessTokens;
+
+/// Tentativas seguidas antes do bloqueio, como no `AuthService`.
+pub const MAX_FAILED_ATTEMPTS: i32 = 10;
+
+/// Quanto tempo o bloqueio dura.
+pub const LOCKOUT_MINUTES: i64 = 15;
+
+/// Validade do token temporário de 2FA.
+pub const TEMP_2FA_TTL: Duration = Duration::minutes(5);
+
+/// Dias de validade do refresh gravado em `refreshTokenExp`.
+pub const REFRESH_TOKEN_DAYS: i64 = 7;
+
+/// Sessão aberta: os dois tokens e o usuário do app.
+#[derive(Debug, Clone)]
+pub struct Session {
+    /// Token de acesso.
+    pub access_token: String,
+    /// Refresh token, que o cliente guarda para renovar.
+    pub refresh_token: String,
+    /// Conta autenticada.
+    pub user: User,
+}
+
+/// Resultado do login.
+#[derive(Debug, Clone)]
+pub enum LoginOutcome {
+    /// Sessão aberta, em caixa própria para o enum ficar pequeno.
+    Session(Box<Session>),
+    /// A conta exige segundo fator: o cliente manda este token na etapa seguinte.
+    TwoFactor(Box<TwoFactor>),
+}
+
+/// O token temporário de 2FA, em caixa própria para o enum não carregar o tamanho dele.
+#[derive(Debug, Clone)]
+pub struct TwoFactor {
+    /// Token temporário de 2FA.
+    pub temp_token: String,
+}
+
+/// Falha no login, com a mensagem que o Nest responde.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum LoginError {
+    /// E-mail inexistente, senha errada ou conta removida.
+    #[error("Email ou senha incorretos")]
+    InvalidCredentials,
+    /// Conta suspensa: não entra nem com a senha certa.
+    #[error("Conta suspensa. Entre em contato com o administrador.")]
+    Suspended,
+    /// Bloqueio por excesso de tentativas.
+    #[error("Conta bloqueada por excesso de tentativas. Tente novamente em {0} minutos.")]
+    Locked(i64),
+    /// O banco não respondeu.
+    #[error("banco indisponivel: {0}")]
+    Store(String),
+}
+
+/// Falha ao renovar ou encerrar a sessão.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum RefreshError {
+    /// O token não é um refresh válido deste emissor.
+    #[error("Sessão inválida ou expirada")]
+    Invalid,
+    /// O usuário não tem sessão aberta.
+    #[error("Sessão inválida")]
+    NoSession,
+    /// O token não bate com o hash gravado: sessão derrubada.
+    #[error("Sessão inválida. Faça login novamente.")]
+    Stolen,
+    /// O refresh passou da validade gravada.
+    #[error("Sessão expirada. Faça login novamente.")]
+    Expired,
+    /// O banco não respondeu.
+    #[error("banco indisponivel: {0}")]
+    Store(String),
+}
+
+impl From<monitorboard_domain::UserStoreError> for LoginError {
+    fn from(error: monitorboard_domain::UserStoreError) -> Self {
+        Self::Store(error.to_string())
+    }
+}
+
+impl From<monitorboard_domain::UserStoreError> for RefreshError {
+    fn from(error: monitorboard_domain::UserStoreError) -> Self {
+        Self::Store(error.to_string())
+    }
+}
+
+/// Regras de sessão, sobre as portas do domínio.
+pub struct SessionService {
+    users: Arc<dyn UserRepository>,
+    tokens: Arc<AccessTokens>,
+    refresh: Arc<RefreshTokens>,
+}
+
+impl SessionService {
+    /// Junta o repositório de contas e os dois assinadores.
+    #[must_use]
+    pub fn new(
+        users: Arc<dyn UserRepository>,
+        tokens: Arc<AccessTokens>,
+        refresh: Arc<RefreshTokens>,
+    ) -> Self {
+        Self {
+            users,
+            tokens,
+            refresh,
+        }
+    }
+
+    /// Autentica e abre a sessão, ou pede o segundo fator.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LoginError`] with the message the Nest answers for the same case.
+    pub async fn login(
+        &self,
+        email: &str,
+        password: &str,
+        ip: Option<&str>,
+        now: OffsetDateTime,
+    ) -> Result<LoginOutcome, LoginError> {
+        let email = email.trim().to_lowercase();
+        let Some(account) = self.users.find_by_email(&email).await? else {
+            // Sem conta, o tempo de resposta é o de uma conferência real.
+            password::verify_dummy(password.to_owned()).await;
+            self.users
+                .audit(AuditEntry {
+                    user_id: None,
+                    action: "login",
+                    resource: "auth",
+                    resource_id: None,
+                    ip: ip.map(str::to_owned),
+                    metadata: Some(serde_json::json!({
+                        "failed": true,
+                        "reason": "invalid_credentials",
+                        "email": email,
+                    })),
+                })
+                .await?;
+
+            return Err(LoginError::InvalidCredentials);
+        };
+
+        let senha_ok = password::verify(password.to_owned(), account.password_hash.clone()).await;
+        if !senha_ok || account.user.account_status == AccountStatus::Deleted {
+            self.registrar_falha(&account, &email, ip, now).await?;
+            return Err(LoginError::InvalidCredentials);
+        }
+
+        if account.user.account_status == AccountStatus::Suspended {
+            return Err(LoginError::Suspended);
+        }
+
+        if bloqueado(&account, now) {
+            return Err(LoginError::Locked(LOCKOUT_MINUTES));
+        }
+
+        self.users.reset_failed_attempts(&account.user.id).await?;
+
+        if account.two_factor_enabled {
+            let temp_token = self
+                .tokens
+                .sign_temporary(&account.user.id, TEMP_2FA_TTL, now)
+                .map_err(|error| LoginError::Store(error.to_string()))?;
+
+            return Ok(LoginOutcome::TwoFactor(Box::new(TwoFactor { temp_token })));
+        }
+
+        let access_token = self
+            .tokens
+            .sign(
+                &account.user.id,
+                &account.user.email,
+                account.user.role.as_str(),
+                now,
+            )
+            .map_err(|error| LoginError::Store(error.to_string()))?;
+
+        let refresh_token = self
+            .refresh
+            .sign(&account.user.id, &Uuid::now_v7().to_string(), now)
+            .map_err(|error| LoginError::Store(error.to_string()))?;
+
+        let refresh_hash = password::hash(refresh_token.clone())
+            .await
+            .map_err(|error| LoginError::Store(error.to_string()))?;
+
+        self.users
+            .record_login(
+                &account.user.id,
+                &refresh_hash,
+                now + Duration::days(REFRESH_TOKEN_DAYS),
+                ip,
+            )
+            .await?;
+
+        self.users
+            .audit(AuditEntry {
+                user_id: Some(account.user.id.clone()),
+                action: "login",
+                resource: "auth",
+                resource_id: None,
+                ip: ip.map(str::to_owned),
+                metadata: None,
+            })
+            .await?;
+
+        Ok(LoginOutcome::Session(Box::new(Session {
+            access_token,
+            refresh_token,
+            user: account.user,
+        })))
+    }
+
+    /// Renova o token de acesso a partir do refresh.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RefreshError`] with the message the Nest answers for the same case.
+    pub async fn refresh(&self, token: &str, now: OffsetDateTime) -> Result<String, RefreshError> {
+        let claims = self
+            .refresh
+            .verify(token, now)
+            .map_err(|_error| RefreshError::Invalid)?;
+
+        let Some(account) = self.users.find_by_id(&claims.sub).await? else {
+            return Err(RefreshError::NoSession);
+        };
+
+        let Some(gravado) = account.refresh_token.clone() else {
+            return Err(RefreshError::NoSession);
+        };
+
+        if !password::verify(token.to_owned(), gravado).await {
+            self.users.clear_refresh_token(&account.user.id).await?;
+            return Err(RefreshError::Stolen);
+        }
+
+        if let Some(expira) = account.refresh_token_exp
+            && now > expira
+        {
+            return Err(RefreshError::Expired);
+        }
+
+        self.tokens
+            .sign(
+                &account.user.id,
+                &account.user.email,
+                account.user.role.as_str(),
+                now,
+            )
+            .map_err(|error| RefreshError::Store(error.to_string()))
+    }
+
+    /// Encerra a sessão: zera o refresh, marca offline e audita.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RefreshError::Store`] when the database does not answer.
+    pub async fn logout(&self, user_id: &str, ip: Option<&str>) -> Result<(), RefreshError> {
+        self.users.end_session(user_id).await?;
+        self.users
+            .audit(AuditEntry {
+                user_id: Some(user_id.to_owned()),
+                action: "logout",
+                resource: "auth",
+                resource_id: None,
+                ip: ip.map(str::to_owned),
+                metadata: None,
+            })
+            .await?;
+
+        Ok(())
+    }
+
+    /// Conta a tentativa que falhou e audita.
+    async fn registrar_falha(
+        &self,
+        account: &Account,
+        email: &str,
+        ip: Option<&str>,
+        now: OffsetDateTime,
+    ) -> Result<(), LoginError> {
+        self.users
+            .record_failed_login(&account.user.id, now, ip, LOCKOUT_MINUTES)
+            .await?;
+
+        self.users
+            .audit(AuditEntry {
+                user_id: Some(account.user.id.clone()),
+                action: "login",
+                resource: "auth",
+                resource_id: None,
+                ip: ip.map(str::to_owned),
+                metadata: Some(serde_json::json!({
+                    "email": email,
+                    "failed": true,
+                    "reason": "invalid_credentials",
+                    "attempt": account.failed_login_count + 1,
+                })),
+            })
+            .await?;
+
+        Ok(())
+    }
+}
+
+/// O bloqueio vale enquanto a marca estiver no futuro e as tentativas passarem do limite.
+fn bloqueado(account: &Account, now: OffsetDateTime) -> bool {
+    if account.failed_login_count < MAX_FAILED_ATTEMPTS {
+        return false;
+    }
+
+    account
+        .failed_login_reset_at
+        .is_some_and(|limite| now < limite)
+}

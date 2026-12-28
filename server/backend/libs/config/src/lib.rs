@@ -136,6 +136,8 @@ pub struct Config {
     pub migrate: bool,
     /// Segredo do token de acesso, quando definido.
     pub jwt_secret: Option<String>,
+    /// Segredo do refresh token, quando definido.
+    pub jwt_refresh_secret: Option<String>,
     /// Emissor gravado no token e exigido na volta.
     pub jwt_issuer: String,
     /// Validade do token de acesso, em segundos.
@@ -223,6 +225,16 @@ impl Config {
             });
         }
 
+        let jwt_refresh_secret = read("JWT_REFRESH_SECRET").map(|raw| raw.trim().to_owned());
+        if let Some(secret) = &jwt_refresh_secret
+            && secret.len() < MIN_JWT_SECRET_LEN
+        {
+            return Err(ConfigError::Invalid {
+                key: "JWT_REFRESH_SECRET",
+                value: format!("{} caracteres (minimo {MIN_JWT_SECRET_LEN})", secret.len()),
+            });
+        }
+
         // `JWT_ISSUER` existe para o Rust poder divergir sem mexer no `APP_NAME` que o
         // Nest usa em log e e-mail; sem ela, o emissor é o `APP_NAME`, como no Nest.
         let jwt_issuer = read("JWT_ISSUER")
@@ -244,6 +256,7 @@ impl Config {
             allow_plaintext,
             migrate,
             jwt_secret,
+            jwt_refresh_secret,
             jwt_issuer,
             jwt_ttl_seconds,
         };

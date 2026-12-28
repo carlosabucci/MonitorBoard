@@ -1,0 +1,373 @@
+//! As rotas de sessão, exercitadas por HTTP de verdade contra um `Router`.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex};
+
+use axum::Router;
+use axum::body::Body;
+use axum::http::{Request, StatusCode, header};
+use http_body_util::BodyExt;
+use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
+use monitorboard_auth_service::{AuthService, router};
+use monitorboard_domain::{
+    Account, AccountStatus, AuditEntry, RoleName, User, UserRepository, UserStoreError,
+};
+use serde_json::Value;
+use time::OffsetDateTime;
+use tower::ServiceExt;
+
+type Resposta<T> = Pin<Box<dyn Future<Output = Result<T, UserStoreError>> + Send>>;
+
+const SEGREDO: &str = "segredo-de-teste-com-mais-de-32-caracteres";
+const SEGREDO_REFRESH: &str = "segredo-do-refresh-com-mais-de-32-caracteres";
+const SENHA: &str = "Senha@123";
+
+struct Contas {
+    contas: Mutex<Vec<Account>>,
+    auditoria: Mutex<Vec<AuditEntry>>,
+}
+
+impl Contas {
+    fn com(contas: Vec<Account>) -> Arc<Self> {
+        Arc::new(Self {
+            contas: Mutex::new(contas),
+            auditoria: Mutex::new(Vec::new()),
+        })
+    }
+}
+
+impl UserRepository for Contas {
+    fn find_by_email(&self, email: &str) -> Resposta<Option<Account>> {
+        let email = email.to_owned();
+        let contas = self.contas.lock().unwrap().clone();
+
+        Box::pin(async move { Ok(contas.into_iter().find(|c| c.user.email == email)) })
+    }
+
+    fn find_by_id(&self, id: &str) -> Resposta<Option<Account>> {
+        let id = id.to_owned();
+        let contas = self.contas.lock().unwrap().clone();
+
+        Box::pin(async move { Ok(contas.into_iter().find(|c| c.user.id == id)) })
+    }
+
+    fn store_refresh_token(
+        &self,
+        _user_id: &str,
+        _token: &str,
+        _expires_at: Option<OffsetDateTime>,
+    ) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn clear_refresh_token(&self, _user_id: &str) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn count_active_owners(&self) -> Resposta<i64> {
+        Box::pin(async { Ok(1) })
+    }
+
+    fn record_login(
+        &self,
+        user_id: &str,
+        refresh_hash: &str,
+        refresh_expires_at: OffsetDateTime,
+        _ip: Option<&str>,
+    ) -> Resposta<()> {
+        let user_id = user_id.to_owned();
+        let refresh_hash = refresh_hash.to_owned();
+        let mut contas = self.contas.lock().unwrap();
+
+        if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
+            conta.refresh_token = Some(refresh_hash);
+            conta.refresh_token_exp = Some(refresh_expires_at);
+        }
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn record_failed_login(
+        &self,
+        user_id: &str,
+        _now: OffsetDateTime,
+        _ip: Option<&str>,
+        _lockout_minutes: i64,
+    ) -> Resposta<()> {
+        let user_id = user_id.to_owned();
+        let mut contas = self.contas.lock().unwrap();
+
+        if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
+            conta.failed_login_count += 1;
+        }
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn reset_failed_attempts(&self, _user_id: &str) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn end_session(&self, user_id: &str) -> Resposta<()> {
+        let user_id = user_id.to_owned();
+        let mut contas = self.contas.lock().unwrap();
+
+        if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
+            conta.refresh_token = None;
+        }
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn audit(&self, entry: AuditEntry) -> Resposta<()> {
+        self.auditoria.lock().unwrap().push(entry);
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn delete_own_account(
+        &self,
+        _user_id: &str,
+        _now: OffsetDateTime,
+        _ip: Option<&str>,
+    ) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
+}
+
+fn conta(id: &str, status: AccountStatus, senha_hash: &str) -> Account {
+    Account {
+        user: User {
+            id: id.to_owned(),
+            email: format!("{id}@teste.local"),
+            name: "Ana".to_owned(),
+            initials: "A".to_owned(),
+            dept: "Engenharia".to_owned(),
+            avatar_gradient: "linear-gradient(135deg,#0071e3,#5856d6)".to_owned(),
+            avatar_url: None,
+            role: RoleName::Employee,
+            account_status: status,
+            deleted_at: None,
+        },
+        password_hash: senha_hash.to_owned(),
+        refresh_token: None,
+        refresh_token_exp: None,
+        failed_login_count: 0,
+        failed_login_reset_at: None,
+        two_factor_enabled: false,
+    }
+}
+
+fn app(contas: Arc<Contas>) -> (Router, Arc<AccessTokens>) {
+    let tokens = Arc::new(
+        AccessTokens::new(TokenSettings::new(SEGREDO, Some("Inserth".to_owned()), None).unwrap())
+            .unwrap(),
+    );
+    let refresh = Arc::new(
+        RefreshTokens::new(
+            TokenSettings::new(SEGREDO_REFRESH, Some("Inserth".to_owned()), None).unwrap(),
+        )
+        .unwrap(),
+    );
+
+    let users: Arc<dyn UserRepository> = contas;
+    let service = AuthService::new(users, Arc::clone(&tokens), refresh);
+
+    (router(service.state()), tokens)
+}
+
+async fn chamar(
+    app: Router,
+    caminho: &str,
+    corpo: Value,
+    token: Option<&str>,
+) -> (StatusCode, Value) {
+    let mut request = Request::builder()
+        .method("POST")
+        .uri(caminho)
+        .header(header::CONTENT_TYPE, "application/json");
+
+    if let Some(token) = token {
+        request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
+    }
+
+    let response = app
+        .oneshot(request.body(Body::from(corpo.to_string())).unwrap())
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+async fn senha_hash() -> String {
+    monitorboard_auth::password::hash(SENHA.to_owned())
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn login_answers_the_tokens_and_the_user_the_app_expects() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/login",
+        serde_json::json!({ "email": "u1@teste.local", "password": SENHA }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["success"], true);
+    assert!(body["data"]["accessToken"].as_str().unwrap().len() > 20);
+    assert!(body["data"]["refreshToken"].as_str().unwrap().len() > 20);
+    assert_eq!(body["data"]["user"]["id"], "u1");
+    assert_eq!(body["data"]["user"]["roleName"], "employee");
+    assert_eq!(body["data"]["user"]["dept"], "Engenharia");
+    assert_eq!(body["data"]["user"]["avatarUrl"], Value::Null);
+    assert!(
+        body["data"]["user"].get("passwordHash").is_none(),
+        "hash nunca sai na resposta"
+    );
+}
+
+#[tokio::test]
+async fn a_wrong_password_is_401_with_the_nest_message() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/login",
+        serde_json::json!({ "email": "u1@teste.local", "password": "Errada@123" }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        body,
+        serde_json::json!({ "message": "Email ou senha incorretos" })
+    );
+}
+
+#[tokio::test]
+async fn a_suspended_account_is_403() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Suspended,
+        &senha_hash().await,
+    )]);
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/login",
+        serde_json::json!({ "email": "u1@teste.local", "password": SENHA }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert_eq!(
+        body,
+        serde_json::json!({ "message": "Conta suspensa. Entre em contato com o administrador." })
+    );
+}
+
+#[tokio::test]
+async fn a_body_without_a_password_is_400() {
+    let contas = Contas::com(Vec::new());
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/login",
+        serde_json::json!({ "email": "u1@teste.local" }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["message"], "Corpo invalido");
+}
+
+#[tokio::test]
+async fn a_malformed_email_is_400_with_the_schema_message() {
+    let contas = Contas::com(Vec::new());
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/login",
+        serde_json::json!({ "email": "sem-arroba", "password": SENHA }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["message"], "Email invalido");
+}
+
+#[tokio::test]
+async fn refresh_with_a_garbage_token_is_401() {
+    let contas = Contas::com(Vec::new());
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/refresh",
+        serde_json::json!({ "refreshToken": "nao-e-um-refresh" }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        body,
+        serde_json::json!({ "message": "Sessão inválida ou expirada" })
+    );
+}
+
+#[tokio::test]
+async fn logout_needs_a_session_and_answers_the_message() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+
+    let (sem_sessao, _) = chamar(app.clone(), "/auth/logout", serde_json::json!({}), None).await;
+    assert_eq!(sem_sessao, StatusCode::UNAUTHORIZED);
+
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+    let (status, body) = chamar(app, "/auth/logout", serde_json::json!({}), Some(&token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"]["message"], "Logout realizado com sucesso");
+}

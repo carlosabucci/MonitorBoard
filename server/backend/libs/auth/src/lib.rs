@@ -8,10 +8,15 @@
 
 pub mod claims;
 pub mod decision;
+pub mod login;
+pub mod password;
+pub mod refresh;
 pub mod session;
 pub mod token;
 
 pub use claims::AccessClaims;
 pub use decision::{Denial, Requirement, check};
+pub use login::{LoginError, LoginOutcome, RefreshError, Session, SessionService, TwoFactor};
+pub use refresh::RefreshTokens;
 pub use session::{AuthError, Authenticator};
 pub use token::{AccessTokens, TokenError, TokenSettings};

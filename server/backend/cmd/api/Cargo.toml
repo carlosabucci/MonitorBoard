@@ -16,6 +16,8 @@ name = "monitorboard-api"
 path = "src/main.rs"
 
 [dependencies]
+monitorboard-auth.workspace = true
+monitorboard-auth-service.workspace = true
 monitorboard-config.workspace = true
 monitorboard-domain.workspace = true
 monitorboard-http.workspace = true

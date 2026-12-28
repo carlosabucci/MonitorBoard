@@ -22,6 +22,12 @@ pub struct User {
     pub name: String,
     /// Iniciais do avatar.
     pub initials: String,
+    /// Departamento, como o app mostra no perfil.
+    pub dept: String,
+    /// Gradiente do avatar.
+    pub avatar_gradient: String,
+    /// Foto do avatar, quando existe.
+    pub avatar_url: Option<String>,
     /// Cargo.
     pub role: RoleName,
     /// Estado da conta.
@@ -51,6 +57,27 @@ pub struct Account {
     pub refresh_token_exp: Option<OffsetDateTime>,
     /// Tentativas de login seguidas que falharam.
     pub failed_login_count: i32,
+    /// Até quando o bloqueio por tentativas vale.
+    pub failed_login_reset_at: Option<OffsetDateTime>,
+    /// Se a conta exige o segundo fator.
+    pub two_factor_enabled: bool,
+}
+
+/// Uma linha de auditoria que a sessão grava.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuditEntry {
+    /// Quem fez; `None` quando o e-mail nem existia.
+    pub user_id: Option<String>,
+    /// Ação, como o enum `AuditAction` do Prisma escreve.
+    pub action: &'static str,
+    /// Recurso tocado.
+    pub resource: &'static str,
+    /// Id do recurso, quando há.
+    pub resource_id: Option<String>,
+    /// IP de quem chamou.
+    pub ip: Option<String>,
+    /// Detalhe livre, gravado em `metadata`.
+    pub metadata: Option<serde_json::Value>,
 }
 
 /// Falha ao ler ou gravar contas.
@@ -101,6 +128,42 @@ pub trait UserRepository: Send + Sync {
     fn count_active_owners(
         &self,
     ) -> Pin<Box<dyn Future<Output = Result<i64, UserStoreError>> + Send + '_>>;
+
+    /// Login que deu certo: grava o hash do refresh, a validade, o último login e o IP.
+    fn record_login(
+        &self,
+        user_id: &str,
+        refresh_hash: &str,
+        refresh_expires_at: OffsetDateTime,
+        ip: Option<&str>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
+
+    /// Login que falhou: soma a tentativa, arma o bloqueio e guarda o último IP.
+    fn record_failed_login(
+        &self,
+        user_id: &str,
+        now: OffsetDateTime,
+        ip: Option<&str>,
+        lockout_minutes: i64,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
+
+    /// Zera as tentativas depois de um login bom.
+    fn reset_failed_attempts(
+        &self,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
+
+    /// Logout: zera o refresh e marca a conta offline.
+    fn end_session(
+        &self,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
+
+    /// Grava uma linha de auditoria.
+    fn audit(
+        &self,
+        entry: AuditEntry,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
 
     /// Autoexclusão: soft delete da própria conta, zera o refresh e registra o audit.
     ///
