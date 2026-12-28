@@ -17,12 +17,13 @@ monitorboard-domain.workspace = true
 monitorboard-http.workspace = true
 axum.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 time.workspace = true
 tracing.workspace = true
+uuid.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true
-serde_json.workspace = true
 tokio.workspace = true
 tower.workspace = true
 

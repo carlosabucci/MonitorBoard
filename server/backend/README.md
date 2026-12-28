@@ -23,6 +23,7 @@ cargo run -p monitorboard-api
 # GET http://127.0.0.1:8080/api/v1/health
 # GET http://127.0.0.1:8080/api/v1/version
 # GET http://127.0.0.1:8080/api/v1/tasks      (só com DATABASE_URL; 401 sem identidade)
+# POST/PATCH/DELETE /api/v1/tasks também; ver docs/architecture/api/routes.md
 
 cargo run -p monitorboard-mailer -- lambdas/mailer/events/verify-email.json
 ```
@@ -67,7 +68,7 @@ Rodam no workflow `Rust` do CI.
 | HTTPS sempre (falha na subida sem TLS declarado, 308 atrás do proxy) | feito (#317 parcial) |
 | banco, migrations, `schema_parity` | feito (#19 fatia 2): pool, runner na subida, bootstrap e paridade no CI |
 | `tasks` leitura: listagem, filtro, paginação e recorte por cargo | feito (#19 fatia 3) |
-| `tasks` escrita: `POST`, `PATCH`, `DELETE` e validação | falta (#19 fatia 4) |
+| `tasks` escrita: `POST`, `PATCH`, `DELETE`, validação e atividade | feito (#19 fatia 4) |
 | contrato Nest ↔ Rust no CI | falta (#19 fatia 5, #90, #164) |
 | auth e RBAC | falta (#20) |
 | demais domínios | falta (#150 a #161) |

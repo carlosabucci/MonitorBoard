@@ -6,10 +6,11 @@ use monitorboard_domain::{Actor, TaskRepository};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::pagination::Paginated;
 
-use crate::dto::{TaskResponse, TaskStatsResponse};
+use crate::dto::{RemovedResponse, TaskResponse, TaskStatsResponse};
 use crate::modules::stats::flows as stats_flows;
 use crate::modules::tasks::dto::ListRequest;
 use crate::modules::tasks::flows as task_flows;
+use serde_json::Value;
 
 /// State and use cases of the service.
 #[derive(Clone)]
@@ -45,5 +46,40 @@ impl TasksService {
     /// Returns `500` when the repository fails.
     pub async fn stats(&self, actor: &Actor) -> Result<TaskStatsResponse, ApiError> {
         stats_flows::stats(self.repository.as_ref(), actor).await
+    }
+
+    /// Creates a task for the actor.
+    ///
+    /// # Errors
+    ///
+    /// Returns `500` for a body the schema refuses and when the repository fails.
+    pub async fn create(&self, actor: &Actor, body: &Value) -> Result<TaskResponse, ApiError> {
+        task_flows::create(self.repository.as_ref(), actor, body).await
+    }
+
+    /// Applies a partial update to one task the actor can edit.
+    ///
+    /// # Errors
+    ///
+    /// Returns `400` for an id that is not a UUID, `404` when the task does not exist,
+    /// `403` when the actor cannot edit it, and `500` for a refused body or a
+    /// repository failure.
+    pub async fn update(
+        &self,
+        actor: &Actor,
+        id: &str,
+        body: &Value,
+    ) -> Result<TaskResponse, ApiError> {
+        task_flows::update(self.repository.as_ref(), actor, id, body).await
+    }
+
+    /// Removes one task the actor can remove, as a soft delete.
+    ///
+    /// # Errors
+    ///
+    /// Returns `400` for an id that is not a UUID, `404` when the task does not exist,
+    /// `403` when the actor cannot remove it, and `500` when the repository fails.
+    pub async fn remove(&self, actor: &Actor, id: &str) -> Result<RemovedResponse, ApiError> {
+        task_flows::remove(self.repository.as_ref(), actor, id).await
     }
 }
