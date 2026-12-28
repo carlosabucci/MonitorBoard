@@ -123,10 +123,14 @@ def window_controls():
             f'<button class="close" aria-label="Fechar">{WIN_SVG["close"]}</button>'
             '</div>')
 
+def titlebar():
+    """Faixa escura de title bar (34px) acima da sidebar e do conteúdo, com os controles da janela."""
+    return f'<div class="titlebar" data-tauri-drag-region>{window_controls()}</div>'
+
 def topbar(title, meta, right=""):
     return f'''<header class="topbar">
   <div class="tb-line"><span class="tb-icon">{ic("grid", 18)}</span><span class="tb-title">{title}</span><span class="tb-meta">{meta}</span></div>
-  <div class="tb-right">{right}{window_controls()}</div>
+  <div class="tb-right">{right}</div>
 </header>'''
 
 MORE_SVG = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">'
@@ -145,6 +149,7 @@ def page(fname, title, active, meta, right, body, theme="", overlay="", topbar_o
 <head><meta charset="utf-8"><title>{title} — MonitorBoard</title>
 <style>{CSS}</style></head>
 <body>
+{titlebar()}
 <div class="app">
 {sidebar(active)}
 <div class="frame"><div class="panel">

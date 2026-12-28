@@ -51,7 +51,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
-  position:relative;
+  position:relative;display:flex;flex-direction:column;min-height:100vh;
   font-family:var(--font);
   background:var(--frame);
   color:var(--text);
@@ -64,7 +64,13 @@ svg{display:block}
 a{color:inherit}
 
 /* ── sidebar ─────────────────────────────────────────────── */
-.app{display:flex;align-items:stretch;background:var(--frame);min-height:100vh}
+.titlebar{flex:0 0 34px;height:34px;background:var(--frame);display:flex;align-items:center;
+  justify-content:flex-end;padding:0 12px;gap:2px}
+.titlebar .winctl{margin:0;padding:0;border-left:0}
+.titlebar .winctl button{width:32px;height:32px;color:#b5b5b5}
+.titlebar .winctl button:hover{background:#26262a;color:#fff}
+.titlebar .winctl button.close:hover{background:#e81123;color:#fff}
+.app{display:flex;align-items:stretch;background:var(--frame);min-height:calc(100vh - 34px)}
 .frame{flex:1;min-width:0;display:flex;padding:8px 8px 8px 0}
 .panel{
   flex:1;min-width:0;background:var(--bg);border-radius:20px;overflow:hidden;
