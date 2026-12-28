@@ -51,12 +51,25 @@ export function Modal({ aberto, onFechar, titulo, descricao, children, acoes, ta
     [onFechar],
   );
 
+  // O ouvinte de teclado lê o handler atual por ref: se o efeito dependesse de
+  // `aoTeclar`, cada render do conteúdo (uma tecla digitada, por exemplo)
+  // trocaria a identidade do callback, o efeito reiniciaria e o cleanup
+  // devolveria o foco para fora do modal — o campo perdia o foco a cada letra.
+  const aoTeclarRef = useRef(aoTeclar);
+  useEffect(() => {
+    aoTeclarRef.current = aoTeclar;
+  }, [aoTeclar]);
+
   useEffect(() => {
     if (!aberto) return;
     focoAnterior.current = document.activeElement as HTMLElement;
-    document.addEventListener("keydown", aoTeclar);
+    const ouvinte = (e: KeyboardEvent) => aoTeclarRef.current(e);
+    document.addEventListener("keydown", ouvinte);
     document.body.style.overflow = "hidden";
     const t = window.setTimeout(() => {
+      // Não rouba o foco de quem já está digitando: se o cursor já entrou no
+      // cartão, o foco inicial não é mais necessário.
+      if (cartaoRef.current?.contains(document.activeElement)) return;
       const alvo = cartaoRef.current?.querySelector<HTMLElement>(
         'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
       );
@@ -64,12 +77,12 @@ export function Modal({ aberto, onFechar, titulo, descricao, children, acoes, ta
     }, 30);
 
     return () => {
-      document.removeEventListener("keydown", aoTeclar);
+      document.removeEventListener("keydown", ouvinte);
       document.body.style.overflow = "";
       window.clearTimeout(t);
       focoAnterior.current?.focus();
     };
-  }, [aberto, aoTeclar]);
+  }, [aberto]);
 
   if (!aberto) return null;
 
