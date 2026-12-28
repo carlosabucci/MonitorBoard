@@ -67,12 +67,12 @@ const FAISCAS = {
   abertas: "M2 22 C6 20 7 13 11 13 C15 13 15 18 19 18 C23 18 24 11 28 11 C32 11 32 17 36 17 C40 17 41 9 45 9 C49 9 49 15 53 15 C57 15 58 7 62 7 C66 7 67 11 71 10 C76 9 81 4 90 3",
   concluidas: "M2 18 C8 16 10 11 16 12 C22 13 24 18 30 17 C36 16 38 10 44 11 C50 12 52 17 58 16 C64 15 68 9 74 10 C80 11 84 8 90 7",
   projetos: "M2 21 L26 21 L26 15 L50 15 L50 9 L74 9 L74 4 L90 4",
-  horas: "M2 14 C8 10 10 18 16 16 C22 14 24 8 30 10 C36 12 38 19 44 17 C50 15 52 9 58 10 C64 11 66 16 72 14 C78 12 82 8 90 11",
+  horas: "M2 15 C5 15 6 5 10 5 C14 5 14 21 18 21 C22 21 23 6 27 6 C31 6 31 20 35 20 C39 20 40 7 44 7 C48 7 48 19 52 19 C56 19 57 5 61 5 C65 5 66 13 71 13 C76 13 79 8 88 8",
 } as const;
 
 function Faisca({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
-    <svg width="64" height="27" viewBox="0 0 92 26" preserveAspectRatio="none" fill="none" style={{ flex: "0 0 auto", position: "relative", top: 11 }}>
+    <svg width="64" height="27" viewBox="0 0 92 26" preserveAspectRatio="none" fill="none" style={{ flex: "0 0 auto", position: "relative", top: 13 }}>
       <path d={FAISCAS[forma]} stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

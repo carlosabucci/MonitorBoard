@@ -39,15 +39,17 @@ const base: CSSProperties = {
 
 const variantes: Record<string, CSSProperties> = {
   primario: {
-    padding: "0 17px",
-    background: "linear-gradient(180deg, #46464a 0%, #1c1c1f 34%, #121214 100%)",
+    padding: "0 15.5px",
+    background: "linear-gradient(180deg, #3d3d40 0%, #17171a 50%, #0d0d0f 100%)",
     color: "var(--p-primario-texto, #ffffff)",
-    boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.16), inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -3px 5px -2px rgba(255,255,255,0.12), 0 1px 2px rgba(0,0,0,0.32)",
+    border: "1px solid #3e3e3e",
+    boxShadow: "0 0 0 1px #141416, inset 0 -5px 7px -3px rgba(255,255,255,0.18), 0 1px 2px rgba(0,0,0,0.30)",
   },
+
   secundario: {
     background: "var(--p-btn, #ffffff)",
-    color: "var(--p-texto, #1d1d1f)",
-    border: "1px solid var(--p-btn-borda, #dcdce0)",
+    color: "var(--p-texto, #17171a)",
+    border: "1px solid var(--p-btn-borda, #d4d4d8)",
     boxShadow: "inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 2px rgba(0,0,0,0.06)",
   },
 };
@@ -73,7 +75,7 @@ export function IconeMais({ cor = "currentColor" }: { cor?: string }) {
 /** Seta circular única do Atualizar (o mockup não tem duas setas). */
 export function IconeAtualizar({ cor = "currentColor" }: { cor?: string }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <path d="M13.9 7.4a5.9 5.9 0 1 1-2.6-4.9" stroke={cor} strokeWidth="1.4" strokeLinecap="round" />
       <path d="M14.1 1.4v3.6h-3.6" stroke={cor} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
