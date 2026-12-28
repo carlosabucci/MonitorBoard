@@ -1,5 +1,5 @@
 Licença MonitorBoard — código disponível com uso restrito
-Versão 1.0 · 28 de dezembro de 2026
+Versão 1.1 · 28 de dezembro de 2026
 
 Copyright (c) 2026 Carlos Abucci. Todos os direitos reservados, exceto os
 expressamente concedidos abaixo.
@@ -21,46 +21,56 @@ versão, incluindo cópias modificadas.
 
 2. O QUE VOCÊ PODE FAZER
 
-Gratuitamente e sem pedir autorização, você pode:
+Gratuitamente e sem pedir autorização, você pode, para uso pessoal e de estudo:
 
-a) USAR o Software para qualquer finalidade, inclusive comercial e dentro de
-   uma empresa, nas suas próprias operações;
+a) USAR o Software para fins pessoais, inclusive para aprender, estudar e
+   experimentar;
 
-b) COPIAR o Software para esse uso;
+b) ESTUDAR o código: ler, analisar e aprender com ele;
 
-c) MODIFICAR o Software e usar as suas modificações, nos mesmos limites desta
+c) COPIAR o Software para esse uso, na sua própria máquina;
+
+d) MODIFICAR o Software e usar as suas modificações, nos mesmos limites desta
    licença;
 
-d) INSTALAR e EXECUTAR o Software na sua própria infraestrutura, para uso
-   próprio.
+e) INSTALAR e EXECUTAR o Software na sua própria máquina, para uso próprio.
+
+Qualquer outro uso — em especial o uso por empresa, o uso comercial e o uso
+profissional, ainda que interno e sem cobrança — depende de autorização prévia e
+escrita do Titular, na forma do item 4.
 
 3. O QUE VOCÊ NÃO PODE FAZER
 
-Você não pode:
+Sem autorização prévia e escrita do Titular, você não pode:
 
-a) DISTRIBUIR. Publicar, compartilhar, enviar, disponibilizar ou tornar
+a) USAR EM EMPRESA OU PARA FIM COMERCIAL. Usar o Software, no todo ou em parte,
+   por empresa, organização ou pessoa jurídica, ou em atividade comercial, ainda
+   que o uso seja interno, sem cobrança e sem acesso de terceiros;
+
+b) DISTRIBUIR. Publicar, compartilhar, enviar, disponibilizar ou tornar
    acessível o Software, no todo ou em parte, original ou modificado, inclusive
    como parte de outro produto, repositório, pacote, imagem ou instalador;
 
-b) SUBLICENCIAR, VENDER, ALUGAR, CEDER ou TRANSFERIR o Software, ou qualquer
+c) SUBLICENCIAR, VENDER, ALUGAR, CEDER ou TRANSFERIR o Software, ou qualquer
    direito sobre ele, a terceiros;
 
-c) OFERECER COMO SERVIÇO. Disponibilizar o Software, ou funcionalidade dele,
+d) OFERECER COMO SERVIÇO. Disponibilizar o Software, ou funcionalidade dele,
    para que outras pessoas o usem remotamente — hospedado, em nuvem, como SaaS,
    como API para terceiros ou sob qualquer outro modelo, com ou sem pagamento.
    O Titular considera que "vender" inclui esta oferta: cobrar pelo acesso é
    vender o acesso;
 
-d) REMOVER OU ESCONDER OS AVISOS. Apagar, alterar ou tornar ilegível este
+e) REMOVER OU ESCONDER OS AVISOS. Apagar, alterar ou tornar ilegível este
    arquivo, o aviso de copyright ou qualquer aviso de autoria presente no
    Software.
 
-4. USO DENTRO DE EMPRESA
+4. EMPRESAS E USO COMERCIAL
 
-Empregados, prestadores e colaboradores podem usar o Software dentro da empresa
-que o obteve licitamente, desde que o uso seja interno, para as operações dessa
-empresa, e não configure distribuição a terceiros nem oferta como serviço na
-forma do item 3(c).
+O uso por empresa, organização ou pessoa jurídica, e qualquer uso comercial —
+inclusive o interno, para as operações da própria empresa, sem cobrança e sem
+acesso de terceiros — só é permitido com autorização prévia e escrita do
+Titular, nas condições que ele definir. Sem essa autorização não existe licença
+para esse uso, e o item 9 se aplica.
 
 5. CONTRIBUIÇÕES
 
@@ -75,9 +85,11 @@ além do que esta licença já permite.
 6. VERSÕES ANTERIORES
 
 Versões deste repositório publicadas antes de 28 de dezembro de 2026 estavam sob
-a licença MIT. Esta licença vale a partir desta data e não retira direitos já
-concedidos: quem obteve uma cópia sob a MIT mantém, para aquela cópia, os
-direitos da MIT.
+a licença MIT. A versão 1.0 desta licença, publicada na mesma data, permitia uso
+comercial e uso dentro de empresa sem autorização. Esta versão 1.1 vale a partir
+de agora, para as cópias obtidas a partir daqui; quem já tinha obtido uma cópia
+sob a MIT, ou sob a 1.0, mantém para aquela cópia os direitos então concedidos —
+licença não se desfaz para trás.
 
 7. SEM GARANTIA
 
@@ -106,6 +118,6 @@ Esta licença é regida pelas leis do Brasil.
 
 ---
 
-Para pedir autorização para algo que esta licença não permite (distribuir,
-oferecer como serviço, uso comercial fora do previsto acima), fale com o
-Titular pelo perfil https://github.com/carlosabucci.
+Para pedir autorização para uso em empresa, uso comercial, ou para qualquer
+outra coisa que esta licença não permite (distribuir, oferecer como serviço),
+fale com o Titular pelo perfil https://github.com/carlosabucci.

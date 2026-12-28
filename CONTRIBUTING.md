@@ -15,9 +15,9 @@
 
 ## Licença das contribuições
 
-O projeto **não é open source**: é código disponível com uso restrito (veja [LICENSE](LICENSE)). Uso e
-modificação são permitidos, inclusive dentro de empresa; **distribuir, vender ou oferecer como serviço não
-são**.
+O projeto **não é open source**: é código disponível com uso restrito (veja [LICENSE](LICENSE)). Uso pessoal
+e de estudo são permitidos, com modificação; **uso por empresa ou comercial — inclusive interno — depende de
+autorização escrita do titular**; **distribuir, vender ou oferecer como serviço não são**.
 
 Ao abrir um PR você concorda que a sua contribuição entra sob os termos do `LICENSE` e concede ao titular
 licença para usá-la e licenciá-la sob os termos que ele escolher (item 5 da licença). Se isso não servir
