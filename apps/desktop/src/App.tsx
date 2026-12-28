@@ -66,7 +66,7 @@ import { Okrs, type ObjetivoOkr } from "./Okrs";
 import { Pulse } from "./Pulse";
 import { Comunicados, type Comunicado } from "./Comunicados";
 import { Preferencias } from "./Preferencias";
-import { Gestao } from "./Gestao";
+import { Gestao, type Convite } from "./Gestao";
 import { Feedback as TelaFeedback } from "./Feedback";
 import { Recrutamento } from "./Recrutamento";
 
@@ -4578,6 +4578,8 @@ export default function App() {
   const [projects, setProjects]       = useState<Project[]>([]);
   const [_okrs, setOkrs]              = useState<OKR[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  // Convites da Gestão (#286): o estado vive aqui para a tela nova receber por prop.
+  const [convitesApp, setConvitesApp] = useState<InviteCode[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [taskChart, setTaskChart]       = useState<TaskChartDay[]>([]);
   const [messageChart, setMessageChart] = useState<MessageChartDay[]>([]);
@@ -4770,6 +4772,14 @@ export default function App() {
     setAuthed(false); setUser(null); setStats(null); setPage("overview");
   };
 
+  useEffect(() => {
+    if (!authed) return;
+    invitesApi
+      .list()
+      .then((lista) => setConvitesApp(Array.isArray(lista) ? lista : []))
+      .catch(() => setConvitesApp([]));
+  }, [authed]);
+
   if (!sessionChecked) return <SplashLoader />;
   if (!authed || !user || !stats) return <AuthScreen onLogin={handleLogin} dark={dark} onToggleDark={() => setDark(v => !v)} />;
 
@@ -4780,6 +4790,32 @@ export default function App() {
   // ── Projetos, Equipe e Notificações com os dados da API (#286) ─────────────
   // ── OKRs, Calendário e Comunicados com os dados da API (#286) ──────────────
   // ── Inbox com os dados da API (#286) ───────────────────────────────────────
+  // ── Gestão com os dados da API (#286) ──────────────────────────────────────
+  const dadosReaisDeConvites = (() => {
+    const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    const data = (iso: string | null): string => {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "—";
+      return `${String(d.getDate()).padStart(2, "0")} ${MESES[d.getMonth()]}`;
+    };
+    const estado = (status: InviteCode["status"]): Convite["estado"] => {
+      if (status === "active") return "ativo";
+      if (status === "used") return "usado";
+      // revogado e expirado não servem mais para entrar: a tela mostra como expirado
+      return "expirado";
+    };
+    return convitesApp.map((c) => ({
+      id: c.code,
+      codigo: c.code,
+      estado: estado(c.status),
+      criadoPor: c.createdBy?.name ?? "—",
+      nota: c.note ?? "",
+      expiraEm: data(c.expiresAt),
+      usadoPor: c.usedBy?.name ?? null,
+    })) as Convite[];
+  })();
+
   const dadosReaisDoInbox = (() => {
     const pasta = (m: InboxMessage): MensagemInbox["pasta"] => {
       if (m.deleted) return "lixeira";
@@ -5395,7 +5431,7 @@ export default function App() {
               {telaNova("pulse") ? <Pulse /> : <PagePulse team={team} activity={activity} tasks={tasks} />}
             </div>
             <div className={`page${page === "management"    ? " active" : ""}`}>
-              {telaNova("management") ? <Gestao /> : <PageManagement currentUserRoleName={safeRoleName} />}
+              {telaNova("management") ? <Gestao convites={dadosReaisDeConvites} /> : <PageManagement currentUserRoleName={safeRoleName} />}
             </div>
             <div className={`page${page === "feedback"      ? " active" : ""}`}>
               {telaNova("feedback") ? <TelaFeedback /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
