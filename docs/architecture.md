@@ -81,3 +81,15 @@ backend do Cadence (`cmd/`, `services/`, `lambdas/`, `libs/`). A decisão está 
 
 A migração é incremental: o NestJS continua sendo a API de produção até o Rust passar nos mesmos testes de contrato.
 Enquanto isso, os dois convivem no repositório, e o README diz qual é qual.
+
+## Decisões registradas (ADRs)
+
+Cada decisão estrutural tem um ADR em [`docs/adr/`](adr/README.md), com contexto, alternativa descartada e consequência:
+
+- [0001](adr/0001-api-rust-anatomia.md) — anatomia da API em Rust (services, lambdas, libs)
+- [0002](adr/0002-monorepo-um-repo.md) — um repositório só
+- [0003](adr/0003-app-e-api-gates-separados.md) — gates separados por projeto
+- [0004](adr/0004-ui-kit-consumido-da-fonte.md) — ui-kit consumido da fonte
+- [0005](adr/0005-contracts-fonte-de-tipos.md) — contracts como fonte dos tipos
+- [0006](adr/0006-migracao-incremental-para-rust.md) — migração incremental para Rust
+- [0007](adr/0007-politica-de-dependencias.md) — política de dependências
