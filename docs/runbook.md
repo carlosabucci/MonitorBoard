@@ -1,0 +1,201 @@
+# Runbook de deploy
+
+**Revisado em:** 28/12/2026 · **Revisar até:** 28/03/2027
+Runbook não revisado em três meses é runbook velho: se você está lendo isto depois da data, confira os
+comandos antes de confiar neles.
+
+**O que está versionado e o que não está** — leia antes de tudo:
+
+| Peça | Onde vive | Versionado? |
+| --- | --- | --- |
+| Imagem da API | `server/nest-api/Dockerfile` | sim |
+| Checks de CI | `.github/workflows/` | sim (mas nenhum publica) |
+| Config do provedor (Render) | painel do Render | **não** — risco conhecido, ver §6 |
+| Chave de assinatura do updater | cofre, injetada no build | não, de propósito |
+| Manifesto do updater | `server/nest-api/src/modules/updates/update-manifest.json` | sim |
+
+Não existe workflow de deploy no repositório: o CI valida, não publica. Deploy é passo manual, e é por
+isso que este documento existe.
+
+---
+
+## 1. Deploy da API (Nest hoje, Rust depois)
+
+A API em produção é a Nest. Ela sai quando o Rust tiver paridade (#317, ADR 0006). Enquanto isso, o
+deploy da API é o da Nest.
+
+### 1.1 Pré-requisitos
+
+- Acesso ao painel do Render (serviço `monitorboard-api`).
+- Acesso ao banco de produção (para as migrations).
+- `main` verde: os sete checks do PR já rodaram; nada entra quebrado.
+
+### 1.2 Antes de subir: migrations
+
+Migrations rodam **antes** do código novo, e cada migration precisa ser compatível com a versão
+anterior — o rollback é re-deploy do código antigo, e banco não volta sozinho.
+
+```bash
+cd server/nest-api
+npm ci --legacy-peer-deps
+npx prisma migrate deploy      # aplica o que está em prisma/migrations
+npx prisma migrate status      # "Database schema is up to date!"
+```
+
+Se `migrate status` reclamar de migration pendente ou de drift, **pare**. Drift em produção se
+resolve com alguém olhando, não com `migrate reset` (isso apaga o banco).
+
+### 1.3 Build da imagem (conferência local)
+
+```bash
+docker build -t monitorboard-api:local server/nest-api
+docker run --rm -p 3000:3000 --env-file server/nest-api/.env.local monitorboard-api:local
+```
+
+A imagem é multi-stage (`node:20-alpine`), roda como usuário `nestjs` (uid 1001), expõe 3000 e sobe com
+`node dist/main`.
+
+### 1.4 Deploy
+
+O deploy em produção é feito pelo painel do Render a partir da `main`. Passos no painel:
+
+1. Serviço `monitorboard-api` → **Manual Deploy** → *Deploy latest commit*.
+2. Acompanhe o log até `Nest application successfully started`.
+3. Se o build falhar, **não** faça deploy de outro commit por cima: corrija na `main` e volte ao passo 1.
+
+Variáveis de ambiente que o serviço precisa ter (o código falha cedo se faltar):
+
+- `DATABASE_URL` — Postgres de produção.
+- `JWT_SECRET` e `JWT_REFRESH_SECRET` — sem default, de propósito (#318).
+- `CORS_ORIGINS` — origens permitidas; o log lista quais entraram.
+- `PORT` — 3000 no Render.
+- `COMPANY_INVITE_CODE` — sem default.
+- SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) — o envio de e-mail falha silencioso sem
+  eles; o log de boot tem o health check de SMTP.
+
+### 1.5 Verificação pós-deploy
+
+Uma coisa de cada vez, na ordem:
+
+```bash
+# 1. a API está de pé e é a versão nova?
+curl -s https://monitorboard-api.onrender.com/api/v1 | jq '{status, version, environment}'
+# esperado: {"status":"ok","version":"1.0.0","environment":"production"}
+
+# 2. rota autenticada responde (401 sem token é resposta certa, 500 não)
+curl -s -o /dev/null -w '%{http_code}\n' https://monitorboard-api.onrender.com/api/v1/auth/me
+# esperado: 401
+
+# 3. login funciona de verdade (troque pelos dados de teste, nunca os de uma pessoa)
+curl -s -X POST https://monitorboard-api.onrender.com/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"teste@inserth.com","password":"..."}' | jq 'has("accessToken") or has("requires2FA")'
+# esperado: true
+```
+
+**Se o passo 1 não responder `status: ok`, pare o resto e vá para o rollback.** Os três passos juntos
+levam menos de um minuto e pegam o caso mais comum: deploy que sobe mas não conecta no banco.
+
+### 1.6 Rollback
+
+```bash
+# no painel do Render: Deploys → escolha o deploy anterior → "Redeploy"
+```
+
+- O código volta; **o banco não**. Por isso a regra da migration compatível em §1.2.
+- Se a migration nova já rodou e o código antigo não a entende, o rollback é *roll-forward*: corrigir
+  e subir de novo. Escreva na thread do incidente qual dos dois caminhos foi usado.
+
+---
+
+## 2. Deploy do app desktop
+
+O app é Windows (NSIS/MSI), distribuído fora da loja, com updater assinado (#187, #188).
+
+```bash
+cd apps/desktop
+npm ci
+npm run tauri build          # gera o instalador e a assinatura
+```
+
+- A **chave privada do updater** não está no repositório: entra no build por variável de ambiente do
+  Tauri (`TAURI_SIGNING_PRIVATE_KEY`). Sem ela, o build sai, mas o updater do app instalado recusa a
+  atualização — assinatura que não confere é atualização recusada, e é assim que deve ser.
+- O app instalado consulta `https://monitorboard-api.onrender.com/api/v1/updates/latest`, que serve
+  `update-manifest.json`; o download sai de `/api/v1/updates/download/<plataforma>`.
+
+### 2.1 Publicar uma versão
+
+1. Suba `version` em `apps/desktop/src-tauri/tauri.conf.json`.
+2. Rode `npm run tauri build`.
+3. Atualize `update-manifest.json`: `version`, `notes` (o que a pessoa lê antes de aceitar), `pub_date`,
+   `signature` e `url` do artefato novo.
+4. Suba o artefato para o local que a rota de download serve.
+5. Confira o manifesto publicado: `curl -s .../api/v1/updates/latest | jq .version` — tem que ser a
+   versão que você acabou de publicar.
+
+**O manifesto é a chave do canal.** Se ele aponta para uma versão que o app instalado já tem, o updater
+não oferece nada — é assim que se segura uma versão.
+
+### 2.2 Puxar uma versão do ar
+
+1. Edite `update-manifest.json` e volte `version` para a versão anterior (ou para uma versão que os
+   apps instalados já tenham).
+2. Publique e confirme com o `curl` acima.
+
+Quem já instalou a versão ruim continua com ela até atualizar: o updater não faz downgrade. Nesse caso
+o caminho é publicar uma versão **maior** com a correção — não tente enganar o updater com número
+menor.
+
+---
+
+## 3. Banco
+
+- Migrations versionadas: `server/nest-api/prisma/migrations` (#197).
+- `prisma migrate dev` **nunca** em produção; em produção é `migrate deploy` (§1.2).
+- Backup e restauração: #198. Regra prática: antes de qualquer migration que apague coluna ou tabela,
+  tire um backup e diga onde ele está na thread do deploy.
+
+---
+
+## 4. Diagnóstico: os cinco sintomas que aparecem
+
+| Sintoma | O que olhar primeiro | Causa provável |
+| --- | --- | --- |
+| **API 503 / "Application failed to respond"** | log do Render: o processo subiu? | falta variável de ambiente obrigatória, ou crash no boot por `DATABASE_URL` inacessível |
+| **Login falha para todo mundo** | `curl` do §1.5 passo 3; log de auth | `JWT_SECRET` trocado no deploy (invalida sessões e quebra refresh), ou banco restaurado de um dump antigo |
+| **Tela vazia, sem erro** | console do WebView (F12 no app) e Network | a chamada voltou erro e a tela não tinha estado de erro — é o que #169 está fechando; a mensagem vem do `kind` do erro (`offline`, `timeout`, `http`, `parse`) |
+| **SSE sem evento (presença, notificações)** | Network: a conexão fica pendurada? | proxy do provedor fechando conexão longa, ou CORS bloqueando o stream; o log de boot lista as origens permitidas |
+| **Updater não oferece atualização** | `curl .../api/v1/updates/latest \| jq .version` vs. versão instalada | manifesto com versão igual ou menor que a instalada, ou assinatura gerada com outra chave |
+
+Regra geral: sintoma na tela quase sempre é uma das três coisas — API fora, sessão inválida, ou chamada
+falhando sem estado de erro na tela. Olhe o Network antes de suspeitar do componente.
+
+---
+
+## 5. Quando algo quebra, quem avisa
+
+1. **Primeiro**: registre na issue do incidente (ou abra uma) com hora, sintoma, o que foi verificado e
+   o que mudou no último deploy. Sem isso, a próxima pessoa recomeça do zero.
+2. **Depois**: avise no canal do projeto, com uma frase de estado e uma de impacto — "API fora desde
+   14:10, login indisponível, rollback em andamento", não "deu problema".
+3. **Ao fechar**: escreva o que causou e o que ficou diferente no processo. Se o runbook estava errado,
+   corrija o runbook no mesmo PR.
+
+---
+
+## 6. O que este runbook ainda não tem
+
+Escrito com honestidade, porque runbook que finge cobertura é pior que runbook curto:
+
+- **Nenhum deploy foi executado por quem escreveu este documento.** Os comandos vêm do `Dockerfile`,
+  do `package.json`, do `main.ts` e do `tauri.conf.json` do repositório; os passos de painel (Render,
+  upload do artefato) não foram exercitados. O critério "testados uma vez" da #186 continua aberto até
+  alguém rodar de ponta a ponta e marcar aqui a data.
+- **A config do Render não está versionada.** Enquanto estiver só no painel, ninguém consegue recriar o
+  ambiente a partir do repositório. Um `render.yaml` (ou equivalente) resolveria.
+- **Não há deploy automatizado.** #187 e #188 tratam do build assinado e do canal; quando existir
+  workflow, este documento passa a apontar para ele em vez de descrever passos de painel.
+- **A versão do manifesto está atrás da versão do app** (`update-manifest.json` em 1.0.0,
+  `tauri.conf.json` em 1.0.1): hoje o updater não ofereceria atualização para quem está em 1.0.1.
+  Anotado na #188.
