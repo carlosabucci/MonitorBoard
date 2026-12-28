@@ -3742,7 +3742,8 @@ function PageSettings({ user, dark, onToggleDark, onLogout, onDeleteAccount, onU
   }, []);
   const toggleAutostart = async () => {
     try {
-      autostartOn ? await autostartDisable() : await autostartEnable();
+      if (autostartOn) await autostartDisable();
+      else await autostartEnable();
       setAutostartOn(v => !v);
     } catch (e) { console.error("[Autostart]", e); }
   };

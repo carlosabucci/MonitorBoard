@@ -919,7 +919,7 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
   }, [transactions]);
 
   const flowData = useMemo(() => {
-    let source = flowCategory === "Todos" ? transactions : transactions.filter(t => t.category === flowCategory);
+    const source = flowCategory === "Todos" ? transactions : transactions.filter(t => t.category === flowCategory);
     const groups: Record<string, { value: number; type: TxType }> = {};
     source.forEach(t => {
       if (!groups[t.category]) groups[t.category] = { value: 0, type: t.type };
@@ -993,7 +993,7 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
                   ))}
                 </div>
                 {SERIES.map(s => (
-                  <button key={s.key} onClick={() => setActive(prev => { const n = new Set(prev); n.has(s.key) ? n.delete(s.key) : n.add(s.key); return n; })} style={{ padding: "5px 10px", borderRadius: 8, fontSize: 11.5, fontWeight: 700, cursor: "pointer", border: `1.5px solid ${active.has(s.key) ? s.color : "var(--glass-border)"}`, background: active.has(s.key) ? `${s.color}14` : "transparent", color: active.has(s.key) ? s.color : "var(--text4)", display: "flex", alignItems: "center", gap: 5 }}>
+                  <button key={s.key} onClick={() => setActive(prev => { const n = new Set(prev); if (n.has(s.key)) n.delete(s.key); else n.add(s.key); return n; })} style={{ padding: "5px 10px", borderRadius: 8, fontSize: 11.5, fontWeight: 700, cursor: "pointer", border: `1.5px solid ${active.has(s.key) ? s.color : "var(--glass-border)"}`, background: active.has(s.key) ? `${s.color}14` : "transparent", color: active.has(s.key) ? s.color : "var(--text4)", display: "flex", alignItems: "center", gap: 5 }}>
                     <span style={{ width: 7, height: 7, borderRadius: "50%", background: s.color }}/>{s.label}
                   </button>
                 ))}

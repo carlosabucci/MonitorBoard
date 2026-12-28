@@ -20,7 +20,7 @@ Closes #
 
 ## Checklist
 
-- [ ] lint, tipos, testes e build passando localmente
+- [ ] gates passando localmente: `npm run lint` e `npm run build` no app; `npm run build` e `npm test` na API
 - [ ] nenhum segredo, chave ou `.env` no diff
 - [ ] textos novos nas três línguas (pt, en, es)
 - [ ] usa tokens do ui-kit, sem cor, sombra ou espaçamento solto
