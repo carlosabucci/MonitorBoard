@@ -214,7 +214,9 @@ describe("SettingsPage", () => {
     const [, gerenciarIps] = screen.getAllByRole("button", { name: "Gerenciar" });
     expect(gerenciarIps).toBeDisabled();
     expect(gerenciarIps).toHaveAttribute("title", expect.stringContaining("Sem backend ainda"));
-    expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
+    for (const conectar of screen.getAllByRole("button", { name: "Conectar" })) {
+      expect(conectar).toBeDisabled();
+    }
   });
 
   it("com handler, o botão de integração chama quem sabe conectar", async () => {
