@@ -4546,3 +4546,10 @@ html body :focus-visible {
   outline: 2px solid var(--text);
   outline-offset: -2px;
 }
+
+/* Contêiner com rolagem corta o anel desenhado por fora. Dentro de `.page`
+   (que é `overflow: hidden auto`) o anel vai por dentro, com offset negativo:
+   assim ele nunca é comido pela borda e nenhuma medida da tela muda. */
+.page :focus-visible {
+  outline-offset: -2px;
+}
