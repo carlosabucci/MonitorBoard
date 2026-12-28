@@ -94,7 +94,6 @@ def sidebar(active):
     out.append(f'''  </nav>
   <div class="sb-foot">{{glow}}
     <a class="nav-item">{ic("settings")}{tr("Configurações")}</a>
-    <div class="langrow">{ic("globe")}<span class="lbl">{tr("Idioma")}</span><span class="locale"><span class="on">PT</span><span>EN</span><span>ES</span></span></div>
     <div class="org">
       <div class="ava">MC</div>
       <div class="otext"><div class="oname">Inserth</div><div class="orole">{tr("Administrador")}</div></div>

@@ -197,5 +197,5 @@ Abre 7 px abaixo do cartão (não sobre o valor), alinhado a 16 px da borda esqu
 
 - Sem separador acima de Configurações: a linha de 1 px saiu e o bloco começa direto.
 - Ícone de Configurações é uma engrenagem de dentes sólidos unidos ao corpo, com furo central de 3,1 px de raio (forma do "settings" do Lucide), traço 1,9 igual aos demais ícones; verificada em 14 px (chip) e 16 px (rodapé da barra lateral).
-- Idioma (`.locale`): pílula de raio 999, fundo `#383838`, padding 2, item ativo em pílula com `#4a4a4a`.
 - Bloco do perfil (`.org`): 35 px de altura, padding 5/8, avatar de 22 px redondo (raio 50%, igual aos avatares do resto do app), nome 12,5 px e papel 11 px. Antes tinha 46 px com avatar de 26 e cantos de 6 px.
+- O seletor de idioma não fica mais no rodapé da barra lateral nem na barra de topo: PT/EN/ES existe só dentro de Configurações › Conta, no campo "Idioma".

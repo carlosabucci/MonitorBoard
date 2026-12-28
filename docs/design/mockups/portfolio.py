@@ -32,7 +32,6 @@ def sidebar(active, brand, nav, org_name, org_role):
   </nav>
   <div class="sb-foot">
     <a class="nav-item">{ic("settings")}Configurações</a>
-    <div class="langrow">{ic("globe")}<span class="lbl">Idioma</span><span class="locale"><span class="on">PT</span><span>EN</span><span>ES</span></span></div>
     <div class="org">
       <div class="ava">{org_name[:2].upper()}</div>
       <div class="otext"><div class="oname">{org_name}</div><div class="orole">{org_role}</div></div>

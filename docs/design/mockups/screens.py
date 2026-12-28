@@ -515,8 +515,7 @@ body = f'''<div class="filters">
     </div>
   </div>
 </div>'''
-page("configuracoes.html", "Configurações", None, "Conta e segurança",
-     f'<button class="btn ghost">{ic("globe")}PT · EN · ES</button>', body)
+page("configuracoes.html", "Configurações", None, "Conta e segurança", "", body)
 
 
 # ══ CONFIGURAÇÕES · INTEGRAÇÕES (popover por clique) ═════════════════════════
@@ -597,7 +596,6 @@ document.querySelectorAll('[data-pop]').forEach(function (row) {{
   }});
 }});
 </script>'''
-page("configuracoes-integracoes.html", "Configurações", None, "Integrações",
-     f'<button class="btn ghost">{ic("globe")}PT · EN · ES</button>', body)
+page("configuracoes-integracoes.html", "Configurações", None, "Integrações", "", body)
 
 print("telas novas ok")
