@@ -41,11 +41,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: monitorboard-backend/package-lock.json
+          cache-dependency-path: server/backend/package-lock.json
 
       - name: Dependências e cobertura
         if: steps.gate.outputs.run == 'true'
-        working-directory: monitorboard-backend
+        working-directory: server/backend
         run: |
           npm ci
           npx prisma generate
