@@ -52,6 +52,21 @@ import { PageProjects } from "./PageProjects";
 import { PageOKR } from "./PageOkr";
 import { PageHiring } from "./PageHiring";
 import { PagePulse }  from "./Pagepulse";
+import { Painel } from "./Painel";
+import { Tarefas } from "./Tarefas";
+import { Projetos } from "./Projetos";
+import { Relatorios } from "./Relatorios";
+import { Financeiro } from "./Financeiro";
+
+/**
+ * Interruptor da troca de telas.
+ *
+ * As telas refeitas com o kit convivem com as antigas enquanto a ligação com a
+ * API não termina (#286). Ligado, o app mostra as novas; desligado, volta às
+ * antigas sem tocar em mais nada. Quando todas as telas estiverem ligadas e
+ * com dado real, as antigas saem do repo e este interruptor vai junto.
+ */
+const TELAS_NOVAS = true;
 
 type Page = "overview" | "inbox" | "todo" | "notifications" | "calendar" | "team" | "projects" | "okr" | "reports" | "announcements" | "settings" | "finances" | "hiring" | "pulse" | "management" | "feedback";
 type Role = "admin" | "employee";
@@ -5006,9 +5021,21 @@ export default function App() {
           </div>
 
           <div className="content">
-            <div className={`page${page === "overview"      ? " active" : ""}`}><PageOverview user={user} stats={stats} messages={messages} tasks={tasks} activity={activity} taskChart={taskChart} messageChart={messageChart} onNav={nav} onNewTask={() => setNewTaskOpen(true)} avatarPhoto={avatarPhoto} /></div>
+            <div className={`page${page === "overview"      ? " active" : ""}`}>
+              {TELAS_NOVAS ? (
+                <Painel nome={user.name.split(" ")[0]} />
+              ) : (
+                <PageOverview user={user} stats={stats} messages={messages} tasks={tasks} activity={activity} taskChart={taskChart} messageChart={messageChart} onNav={nav} onNewTask={() => setNewTaskOpen(true)} avatarPhoto={avatarPhoto} />
+              )}
+            </div>
             <div className={`page${page === "inbox"         ? " active" : ""}`}><PageInbox messages={messages} team={team} currentUserRoleName={safeRoleName} currentUserId={user.id} /></div>
-            <div className={`page${page === "todo"          ? " active" : ""}`}><PageTodo tasks={tasks} onNewTask={() => setNewTaskOpen(true)} currentUserId={user.id} roleName={safeRoleName} allMembers={team.map(m => ({ id: m.id, name: m.name, initials: m.initials, avatarGradient: m.avatarGradient }))} /></div>
+            <div className={`page${page === "todo"          ? " active" : ""}`}>
+              {TELAS_NOVAS ? (
+                <Tarefas aoCriar={() => setNewTaskOpen(true)} />
+              ) : (
+                <PageTodo tasks={tasks} onNewTask={() => setNewTaskOpen(true)} currentUserId={user.id} roleName={safeRoleName} allMembers={team.map(m => ({ id: m.id, name: m.name, initials: m.initials, avatarGradient: m.avatarGradient }))} />
+              )}
+            </div>
             <div className={`page${page === "notifications" ? " active" : ""}`}><PageNotification notifications={notifications} readIds={readNotifIds} onRead={handleNotifRead} /></div>
             <div className={`page${page === "calendar"      ? " active" : ""}`}><PageCalendar
               tasks={tasks}
@@ -5037,11 +5064,17 @@ export default function App() {
               }}
             /></div>
             <div className={`page${page === "team"          ? " active" : ""}`}><PageTeam team={team} currentUserId={user.id} currentUserRoleName={safeRoleName} /></div>
-            <div className={`page${page === "projects"      ? " active" : ""}`}><PageProjects canManage={hasPermission(safeRoleName, "create:okr")} /></div>
+            <div className={`page${page === "projects"      ? " active" : ""}`}>
+              {TELAS_NOVAS ? <Projetos /> : <PageProjects canManage={hasPermission(safeRoleName, "create:okr")} />}
+            </div>
             <div className={`page${page === "okr"           ? " active" : ""}`}><PageOKR canManage={hasPermission(safeRoleName, "create:okr")} /></div>
-            <div className={`page${page === "reports"       ? " active" : ""}`}><PageReports /></div>
+            <div className={`page${page === "reports"       ? " active" : ""}`}>
+              {TELAS_NOVAS ? <Relatorios /> : <PageReports />}
+            </div>
             <div className={`page${page === "announcements" ? " active" : ""}`}><PageAnnouncements announcements={announcements} /></div>
-            <div className={`page${page === "finances"      ? " active" : ""}`}><PageFinances /></div>
+            <div className={`page${page === "finances"      ? " active" : ""}`}>
+              {TELAS_NOVAS ? <Financeiro /> : <PageFinances />}
+            </div>
             <div className={`page${page === "hiring" ? " active" : ""}`}>  <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} /></div>
             <div className={`page${page === "pulse" ? " active" : ""}`}><PagePulse team={team} activity={activity} tasks={tasks} /></div>
             <div className={`page${page === "management"    ? " active" : ""}`}><PageManagement currentUserRoleName={safeRoleName} /></div>
