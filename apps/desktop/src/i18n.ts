@@ -619,6 +619,21 @@ const TEXTOS = {
   "financeiro.precos.precoDia": { pt: "Por dia (8 h)", en: "Per day (8 h)", es: "Por día (8 h)" },
   "financeiro.precos.receitaMes": { pt: "Receita no mês", en: "Revenue in the month", es: "Ingresos del mes" },
   "financeiro.precos.folga": { pt: "Sobra para o caixa", en: "Left for cash", es: "Queda para caja" },
+  // Erros da API (mapeados em i18n-errors.ts)
+  "erro.login.invalido": { pt: "Email ou senha incorretos", en: "Wrong email or password", es: "Correo o contraseña incorrectos" },
+  "erro.conta.suspensa": { pt: "Conta suspensa. Fale com o administrador.", en: "Account suspended. Talk to the administrator.", es: "Cuenta suspendida. Habla con el administrador." },
+  "erro.conta.bloqueada": { pt: "Muitas tentativas. Tente de novo em 15 minutos.", en: "Too many attempts. Try again in 15 minutes.", es: "Demasiados intentos. Inténtalo en 15 minutos." },
+  "erro.email.jaCadastrado": { pt: "Este email já está cadastrado", en: "This email is already registered", es: "Este correo ya está registrado" },
+  "erro.convite.invalido": { pt: "Código de convite inválido", en: "Invalid invite code", es: "Código de invitación no válido" },
+  "erro.convite.usado": { pt: "Este convite já foi usado", en: "This invite was already used", es: "Esta invitación ya fue usada" },
+  "erro.convite.revogado": { pt: "Este convite foi revogado", en: "This invite was revoked", es: "Esta invitación fue revocada" },
+  "erro.convite.expirado": { pt: "Este convite expirou", en: "This invite expired", es: "Esta invitación expiró" },
+  "erro.codigo.incorreto": { pt: "Código incorreto", en: "Wrong code", es: "Código incorrecto" },
+  "erro.sessao.expirada": { pt: "Sua sessão expirou. Entre de novo.", en: "Your session expired. Sign in again.", es: "Tu sesión expiró. Inicia sesión de nuevo." },
+  "erro.senha.atualIncorreta": { pt: "A senha atual está incorreta", en: "The current password is wrong", es: "La contraseña actual es incorrecta" },
+  "erro.permissao": { pt: "Seu cargo não permite esta ação", en: "Your role does not allow this action", es: "Tu cargo no permite esta acción" },
+  "erro.cargo.pendente": { pt: "Seu cargo ainda não foi definido. Aguarde um administrador.", en: "Your role is not set yet. Wait for an administrator.", es: "Tu cargo aún no está definido. Espera a un administrador." },
+  "erro.naoAutorizado": { pt: "Você precisa entrar para fazer isso", en: "You need to sign in to do this", es: "Necesitas iniciar sesión para hacer esto" },
 } as const satisfies Record<string, Record<Idioma, string>>;
 
 export type ChaveTexto = keyof typeof TEXTOS;
