@@ -117,8 +117,8 @@ const estaSemana = [5, 8, 7, 11, 9, 6, 16];
 const semanaPassada = [4, 6, 6, 8, 7, 5, 11];
 
 function Grafico() {
-  const larg = 825, alt = 178, max = 20;
-  const px = (i: number) => 26 + (i / (dias.length - 1)) * (larg - 40);
+  const larg = 825, alt = 187, max = 20;
+  const px = (i: number) => 46 + (i / (dias.length - 1)) * (larg - 60);
   const py = (v: number) => alt - 8 - (v / max) * (alt - 26);
   // curva suave (Catmull-Rom -> Bézier): o mockup não tem quinas
   const linha = (serie: number[]) => {
@@ -136,8 +136,8 @@ function Grafico() {
     <svg width="100%" height={alt + 26} viewBox={`0 0 ${larg} ${alt + 26}`} preserveAspectRatio="none" style={{ marginTop: 6 }}>
       {[0, 5, 10, 15, 20].map(v => (
         <g key={v}>
-          <line x1="26" y1={py(v)} x2={larg - 12} y2={py(v)} stroke={T.linha} strokeDasharray={v === 0 ? "0" : "1.5 3.5"} />
-          <text x="16" y={py(v) + 3} fontSize="10.5" fill={T.fraco} textAnchor="end">{v}</text>
+          <line x1="46" y1={py(v)} x2={larg - 12} y2={py(v)} stroke={T.linha} strokeDasharray={v === 0 ? "0" : "3.5 3.5"} />
+          <text x="37" y={py(v) + 3} fontSize="10.5" fill={T.fraco} textAnchor="end">{v}</text>
         </g>
       ))}
       <path d={linha(semanaPassada)} fill="none" stroke="var(--p-passada, #c4c4c9)" strokeWidth="1.6" strokeDasharray="4 4" />
@@ -252,7 +252,7 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={{ fontSize: 12, color: T.verde }}>Ver relatório</span>
           </div>
           <Grafico />
-          <div style={{ display: "flex", gap: 16, marginTop: 6, fontSize: 11.5, color: T.suave, justifyContent: "center" }}>
+          <div style={{ display: "flex", gap: 16, marginTop: 0, fontSize: 11.5, color: T.suave, justifyContent: "center" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <i style={{ width: 8, height: 8, borderRadius: 999, background: T.verde }} /> Esta semana
             </span>
