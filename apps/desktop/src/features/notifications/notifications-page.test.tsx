@@ -9,8 +9,8 @@ import { describe, expect, it, vi } from "vitest";
 import { NotificationsPage, type Notificacao } from "./notifications-page";
 
 const notificacoes: Notificacao[] = [
-  { id: "n1", tipo: "tarefa", titulo: "Tarefa atribuída", corpo: "Revisar proposta", quando: "agora", lida: false },
-  { id: "n2", tipo: "sistema", titulo: "Backup concluído", corpo: "Sem erros", quando: "ontem", lida: false },
+  { id: "n1", tipo: "tarefa", titulo: "Tarefa atribuída", corpo: "Revisar proposta", quando: "agora", grupo: "Hoje", lida: false },
+  { id: "n2", tipo: "sistema", titulo: "Backup concluído", corpo: "Sem erros", quando: "ontem", grupo: "Ontem", lida: false },
 ];
 
 describe("NotificationsPage", () => {
