@@ -31,6 +31,8 @@ jobs:
         run: npm run lint
       - name: Tipos e build
         run: npm run build
+      - name: Testes
+        run: npm run test
 
   api:
     name: API (NestJS + Prisma)
