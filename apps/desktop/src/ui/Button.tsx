@@ -24,7 +24,7 @@ const base: CSSProperties = {
   justifyContent: "center",
   gap: 7,
   height: 32,
-  padding: "0 17px",
+  padding: "0 14.5px",
   borderRadius: 999,
   border: "none",
   cursor: "pointer",
@@ -39,9 +39,10 @@ const base: CSSProperties = {
 
 const variantes: Record<string, CSSProperties> = {
   primario: {
-    background: "linear-gradient(180deg, #38383a 0%, #1b1b1e 58%, #121214 100%)",
+    padding: "0 17px",
+    background: "linear-gradient(180deg, #46464a 0%, #1c1c1f 34%, #121214 100%)",
     color: "var(--p-primario-texto, #ffffff)",
-    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.26), 0 1px 2px rgba(0,0,0,0.32)",
+    boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.16), inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -3px 5px -2px rgba(255,255,255,0.12), 0 1px 2px rgba(0,0,0,0.32)",
   },
   secundario: {
     background: "var(--p-btn, #ffffff)",
