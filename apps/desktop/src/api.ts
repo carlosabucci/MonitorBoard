@@ -1097,9 +1097,21 @@ export interface ApiKudos {
   receiver:  { id: string; name: string };
 }
 
+/** Agregados do pulse: `null` onde não há fonte no banco. */
+export interface PulseAgregados {
+  totalMes: number;
+  pessoasReconhecidas: number;
+  pessoasTotal: number;
+  topReconhecidos: { id: string; nome: string; iniciais: string; kudos: number }[];
+  saude: number | null;
+  categoriasMes: null;
+  reacoesEnviadas: null;
+}
+
 export interface PulseData {
   survey: null | { id: string; score: number; createdAt: string };
   kudos:  ApiKudos[];
+  agregados?: PulseAgregados;
 }
 
 export const hrApi = {
