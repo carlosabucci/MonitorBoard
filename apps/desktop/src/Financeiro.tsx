@@ -1,0 +1,589 @@
+import { useMemo, useState } from "react";
+import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import type { Coluna } from "@monitorboard/ui-kit";
+import { texto, type ChaveTexto } from "./i18n";
+
+/**
+ * Financeiro — a tela financeira refeita com os primitivos do kit.
+ *
+ * Antes: quatro abas com cartões de gradiente, gráfico desenhado à mão e um
+ * "Financial OS" com fonte de 25px. Agora: as mesmas quatro seções, com os
+ * números do mês no topo, um gráfico de barras agrupadas e a lista de
+ * lançamentos — tudo em texto do i18n e primitivo do kit.
+ *
+ * O gráfico é SVG puro, como na tela de relatórios: são doze barras por tela e
+ * uma biblioteca custaria mais em bundle do que o desenho custa em linhas.
+ *
+ * Valores em real vêm prontos por prop; o componente só formata o que calcula.
+ */
+
+export type TipoLancamento = "entrada" | "saida";
+
+export type Lancamento = {
+  id: string;
+  data: string;
+  descricao: string;
+  categoria: string;
+  tipo: TipoLancamento;
+  valor: number;
+};
+
+export type MesFinanceiro = { rotulo: string; receita: number; despesa: number };
+
+export type CategoriaDespesa = { id: string; rotulo: string; valor: number };
+
+export type PessoaCusto = {
+  id: string;
+  nome: string;
+  cargo: string;
+  score: number;
+  salario: number;
+  mercado: number;
+};
+
+export type FinanceiroProps = {
+  receita?: number;
+  despesa?: number;
+  meses?: MesFinanceiro[];
+  categorias?: CategoriaDespesa[];
+  lancamentos?: Lancamento[];
+  pessoas?: PessoaCusto[];
+  metaMargem?: number;
+  aoNovoLancamento?: () => void;
+};
+
+const MESES_DEMO: MesFinanceiro[] = [
+  { rotulo: "Ago", receita: 96400, despesa: 68200 },
+  { rotulo: "Set", receita: 104900, despesa: 72400 },
+  { rotulo: "Out", receita: 112600, despesa: 78400 },
+  { rotulo: "Nov", receita: 118200, despesa: 79900 },
+  { rotulo: "Dez", receita: 124800, despesa: 80600 },
+  { rotulo: "Jan", receita: 128400, despesa: 82150 },
+];
+
+const CATEGORIAS_DEMO: CategoriaDespesa[] = [
+  { id: "c1", rotulo: "Folha de pagamento", valor: 41200 },
+  { id: "c2", rotulo: "Infra e ferramentas", valor: 12480 },
+  { id: "c3", rotulo: "Impostos", valor: 9340 },
+  { id: "c4", rotulo: "Marketing", valor: 8600 },
+  { id: "c5", rotulo: "Escritório", valor: 6100 },
+  { id: "c6", rotulo: "Outros", valor: 4430 },
+];
+
+const LANCAMENTOS_DEMO: Lancamento[] = [
+  { id: "l1", data: "27 jan", descricao: "Aurora Ltda. — parcela 3", categoria: "Projeto", tipo: "entrada", valor: 24000 },
+  { id: "l2", data: "26 jan", descricao: "Folha de janeiro", categoria: "Folha", tipo: "saida", valor: 41200 },
+  { id: "l3", data: "24 jan", descricao: "Cais Digital — mensalidade", categoria: "Contrato", tipo: "entrada", valor: 18500 },
+  { id: "l4", data: "22 jan", descricao: "Hospedagem e banco de dados", categoria: "Infra", tipo: "saida", valor: 1240 },
+  { id: "l5", data: "20 jan", descricao: "Norte Engenharia — sinal", categoria: "Projeto", tipo: "entrada", valor: 12000 },
+  { id: "l6", data: "18 jan", descricao: "Impostos do mês", categoria: "Impostos", tipo: "saida", valor: 9340 },
+  { id: "l7", data: "15 jan", descricao: "Anúncios patrocinados", categoria: "Marketing", tipo: "saida", valor: 3800 },
+  { id: "l8", data: "12 jan", descricao: "Ipê Serviços — retainer", categoria: "Contrato", tipo: "entrada", valor: 7400 },
+];
+
+const PESSOAS_DEMO: PessoaCusto[] = [
+  { id: "p1", nome: "Marina Prado", cargo: "Design lead", score: 88, salario: 12400, mercado: 13000 },
+  { id: "p2", nome: "Rafael Nunes", cargo: "Eng. sênior", score: 92, salario: 15800, mercado: 15200 },
+  { id: "p3", nome: "Bia Ferraz", cargo: "Produto", score: 84, salario: 11600, mercado: 10400 },
+  { id: "p4", nome: "Lucas Campos", cargo: "Eng. pleno", score: 76, salario: 8900, mercado: 9600 },
+];
+
+const VERDE = "var(--mb-accent)";
+const CINZA = "#8a8a8a";
+
+const brl = (valor: number) =>
+  new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(valor);
+
+const IconeTresPontos = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="5" cy="12" r="1.7" />
+    <circle cx="12" cy="12" r="1.7" />
+    <circle cx="19" cy="12" r="1.7" />
+  </svg>
+);
+
+const IconeMais = () => (
+  <svg viewBox="0 0 12 12" aria-hidden="true">
+    <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+);
+
+/** Barras agrupadas: receita em cor cheia, despesa em meio tom, eixo só com o topo. */
+function GraficoReceitaDespesa({ meses }: { meses: MesFinanceiro[] }) {
+  const altura = 150;
+  const larguraBarra = 26;
+  const vao = 6;
+  const passo = larguraBarra * 2 + vao + 28;
+  const largura = meses.length * passo - 28;
+  const maximo = Math.max(...meses.map((m) => Math.max(m.receita, m.despesa)), 1);
+  const topo = Math.ceil(maximo / 20000) * 20000;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", gap: 14, fontSize: 12, color: "var(--mb-text-2)" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span style={{ width: 9, height: 9, borderRadius: 2, background: "var(--mb-accent)" }} aria-hidden="true" />
+          {texto("financeiro.legenda.receita")}
+        </span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span style={{ width: 9, height: 9, borderRadius: 2, background: CINZA }} aria-hidden="true" />
+          {texto("financeiro.legenda.despesa")}
+        </span>
+      </div>
+
+      <div style={{ display: "flex", gap: 10 }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            height: altura,
+            fontSize: 11,
+            color: "var(--mb-text-3)",
+            textAlign: "right",
+            minWidth: 34,
+          }}
+        >
+          <span>{Math.round(topo / 1000)}k</span>
+          <span>{Math.round(topo / 2000)}k</span>
+          <span>0</span>
+        </div>
+
+        <svg width={largura} height={altura + 20} role="img" aria-label={texto("financeiro.grafico.titulo")}>
+          {[0, 0.5, 1].map((fracao) => (
+            <line key={fracao} x1={0} x2={largura} y1={altura * fracao} y2={altura * fracao} stroke="var(--mb-border)" strokeWidth={1} />
+          ))}
+          {meses.map((m, i) => {
+            const x = i * passo;
+            const hReceita = Math.max(3, (m.receita / topo) * (altura - 4));
+            const hDespesa = Math.max(3, (m.despesa / topo) * (altura - 4));
+            return (
+              <g key={m.rotulo}>
+                <rect x={x} y={altura - hReceita} width={larguraBarra} height={hReceita} rx={3} fill="var(--mb-accent)" />
+                <rect
+                  x={x + larguraBarra + vao}
+                  y={altura - hDespesa}
+                  width={larguraBarra}
+                  height={hDespesa}
+                  rx={3}
+                  fill={CINZA}
+                />
+                <text x={x + larguraBarra + vao / 2} y={altura + 14} textAnchor="middle" fontSize={11} fill="var(--mb-text-3)">
+                  {m.rotulo}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+type Secao = "visao" | "pessoas" | "simulador" | "precos";
+
+const CHAVE_SECAO: Record<Secao, ChaveTexto> = {
+  visao: "financeiro.secao.visao",
+  pessoas: "financeiro.secao.pessoas",
+  simulador: "financeiro.secao.simulador",
+  precos: "financeiro.secao.precos",
+};
+
+const situacao = (p: PessoaCusto) => {
+  const razao = p.salario / p.mercado;
+  if (razao < 0.92) return { cor: "#b54708", chave: "financeiro.situacao.abaixo" as ChaveTexto };
+  if (razao > 1.08) return { cor: CINZA, chave: "financeiro.situacao.acima" as ChaveTexto };
+  return { cor: VERDE, chave: "financeiro.situacao.justo" as ChaveTexto };
+};
+
+export function Financeiro({
+  receita = 128400,
+  despesa = 82150,
+  meses = MESES_DEMO,
+  categorias = CATEGORIAS_DEMO,
+  lancamentos = LANCAMENTOS_DEMO,
+  pessoas = PESSOAS_DEMO,
+  metaMargem = 30,
+  aoNovoLancamento,
+}: FinanceiroProps) {
+  const [secao, setSecao] = useState<Secao>("visao");
+
+  // Simulador: salário médio e custos fixos em campos de texto, para aceitar digitação livre.
+  const [equipe, setEquipe] = useState("12");
+  const [salarioMedio, setSalarioMedio] = useState("9400");
+  const [custosFixos, setCustosFixos] = useState("38000");
+
+  // Preços: custo por hora e horas faturáveis no mês.
+  const [custoHora, setCustoHora] = useState("92");
+  const [horasMes, setHorasMes] = useState("1200");
+
+  const lucro = receita - despesa;
+  const margem = receita > 0 ? Math.round((lucro / receita) * 100) : 0;
+  const maiorCategoria = Math.max(...categorias.map((c) => c.valor), 1);
+
+  const simulado = useMemo(() => {
+    const n = Math.max(0, Number(equipe) || 0);
+    const salario = Math.max(0, Number(salarioMedio) || 0);
+    const fixos = Math.max(0, Number(custosFixos) || 0);
+    const custoTime = n * salario;
+    const custoTotal = custoTime + fixos;
+    return { custoTime, custoTotal, resultado: receita - custoTotal };
+  }, [equipe, salarioMedio, custosFixos, receita]);
+
+  const preco = useMemo(() => {
+    const custo = Math.max(0, Number(custoHora) || 0);
+    const horas = Math.max(1, Number(horasMes) || 1);
+    const alvo = Math.min(95, Math.max(1, metaMargem)) / 100;
+    const porHora = custo / (1 - alvo);
+    return { porHora, porDia: porHora * 8, mes: porHora * horas };
+  }, [custoHora, horasMes, metaMargem]);
+
+  const colunasLancamentos: Coluna<Lancamento>[] = [
+    {
+      chave: "data",
+      titulo: texto("financeiro.coluna.data"),
+      largura: 88,
+      render: (l) => <span style={{ color: "var(--mb-text-2)" }}>{l.data}</span>,
+    },
+    {
+      chave: "descricao",
+      titulo: texto("financeiro.coluna.descricao"),
+      largura: "40%",
+      comparar: (a, b) => a.descricao.localeCompare(b.descricao, "pt-BR"),
+      render: (l) => <span style={{ fontWeight: 500 }}>{l.descricao}</span>,
+    },
+    {
+      chave: "categoria",
+      titulo: texto("financeiro.coluna.categoria"),
+      largura: 130,
+      render: (l) => <span style={{ color: "var(--mb-text-2)" }}>{l.categoria}</span>,
+    },
+    {
+      chave: "valor",
+      titulo: texto("financeiro.coluna.valor"),
+      largura: 132,
+      alinhar: "direita",
+      comparar: (a, b) => a.valor - b.valor,
+      render: (l) => (
+        <span
+          style={{
+            fontVariantNumeric: "tabular-nums",
+            fontWeight: 500,
+            color: l.tipo === "entrada" ? VERDE : "var(--mb-text)",
+          }}
+        >
+          {l.tipo === "entrada" ? "+" : "−"} {brl(l.valor)}
+        </span>
+      ),
+    },
+  ];
+
+  const colunasPessoas: Coluna<PessoaCusto>[] = [
+    {
+      chave: "nome",
+      titulo: texto("financeiro.coluna.pessoa"),
+      largura: "38%",
+      comparar: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
+      render: (l) => (
+        <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.3 }}>
+          <span style={{ fontWeight: 500 }}>{l.nome}</span>
+          <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{l.cargo}</span>
+        </span>
+      ),
+    },
+    {
+      chave: "score",
+      titulo: texto("financeiro.coluna.score"),
+      largura: 84,
+      alinhar: "direita",
+      comparar: (a, b) => a.score - b.score,
+      render: (l) => (
+        <span style={{ fontVariantNumeric: "tabular-nums", color: l.score >= 85 ? VERDE : "var(--mb-text-2)" }}>
+          {l.score}
+        </span>
+      ),
+    },
+    {
+      chave: "salario",
+      titulo: texto("financeiro.coluna.salario"),
+      largura: 116,
+      alinhar: "direita",
+      comparar: (a, b) => a.salario - b.salario,
+      render: (l) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{brl(l.salario)}</span>,
+    },
+    {
+      chave: "mercado",
+      titulo: texto("financeiro.coluna.mercado"),
+      largura: 116,
+      alinhar: "direita",
+      comparar: (a, b) => a.mercado - b.mercado,
+      render: (l) => (
+        <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-2)" }}>{brl(l.mercado)}</span>
+      ),
+    },
+    {
+      chave: "situacao",
+      titulo: texto("financeiro.coluna.situacao"),
+      largura: 120,
+      render: (l) => {
+        const s = situacao(l);
+        return (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
+            <span style={{ width: 6, height: 6, borderRadius: 999, background: s.cor }} aria-hidden="true" />
+            {texto(s.chave)}
+          </span>
+        );
+      },
+    },
+  ];
+
+  const secoes: Secao[] = ["visao", "pessoas", "simulador", "precos"];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <style>{`
+        .mb-fin-alerta { color: #b54708; }
+        [data-mb-tema="escuro"] .mb-fin-alerta { color: #e8913a; }
+      `}</style>
+
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
+        <div>
+          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>
+            {texto("financeiro.titulo")}
+          </h1>
+          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
+            {texto("financeiro.resumo", "pt", { margem, meta: metaMargem })}
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Button variante="primaria" icone={<IconeMais />} onClick={aoNovoLancamento}>
+            {texto("financeiro.novoLancamento")}
+          </Button>
+          <Menu
+            rotulo={texto("financeiro.acoes")}
+            itens={[
+              { rotulo: texto("financeiro.exportarCsv"), onSelect: () => undefined },
+              { rotulo: texto("financeiro.exportarXlsx"), onSelect: () => undefined },
+              { rotulo: texto("financeiro.fecharMes"), onSelect: () => undefined },
+            ]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("financeiro.acoes")} icone={<IconeTresPontos />} />}
+          />
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {secoes.map((s) => (
+          <Button
+            key={s}
+            tamanho="sm"
+            variante={secao === s ? "primaria" : "secundaria"}
+            onClick={() => setSecao(s)}
+          >
+            {texto(CHAVE_SECAO[s])}
+          </Button>
+        ))}
+      </div>
+
+      {secao === "visao" ? (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
+            <Card variante="kpi" titulo={texto("financeiro.kpi.receita")} subtitulo={texto("financeiro.kpi.noMes")}>
+              {brl(receita)}
+            </Card>
+            <Card variante="kpi" titulo={texto("financeiro.kpi.despesa")} subtitulo={texto("financeiro.kpi.noMes")}>
+              {brl(despesa)}
+            </Card>
+            <Card variante="kpi" titulo={texto("financeiro.kpi.lucro")} subtitulo={texto("financeiro.kpi.receitaMenosDespesa")}>
+              {brl(lucro)}
+            </Card>
+            <Card
+              variante="kpi"
+              titulo={texto("financeiro.kpi.margem")}
+              subtitulo={texto("financeiro.kpi.meta", "pt", { meta: metaMargem })}
+            >
+              {margem}%
+            </Card>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+            <Card titulo={texto("financeiro.grafico.titulo")} subtitulo={texto("financeiro.grafico.nota")}>
+              <GraficoReceitaDespesa meses={meses} />
+            </Card>
+
+            <Card titulo={texto("financeiro.categorias.titulo")} subtitulo={texto("financeiro.categorias.nota")}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
+                {categorias.map((c) => (
+                  <div key={c.id} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
+                      <span style={{ color: "var(--mb-text-2)" }}>{c.rotulo}</span>
+                      <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{brl(c.valor)}</span>
+                    </div>
+                    <div style={{ height: 5, borderRadius: 999, background: "rgba(128,128,128,0.16)", overflow: "hidden" }}>
+                      <div
+                        style={{
+                          width: `${Math.round((c.valor / maiorCategoria) * 100)}%`,
+                          height: "100%",
+                          borderRadius: 999,
+                          background: "var(--mb-text-3)",
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+
+          <Card titulo={texto("financeiro.lancamentos.titulo")} subtitulo={texto("financeiro.lancamentos.nota")}>
+            <Table rotulo={texto("financeiro.lancamentos.titulo")} colunas={colunasLancamentos} linhas={lancamentos} chave={(l) => l.id} />
+          </Card>
+        </>
+      ) : null}
+
+      {secao === "pessoas" ? (
+        <Card titulo={texto("financeiro.pessoas.titulo")} subtitulo={texto("financeiro.pessoas.nota")}>
+          <Table rotulo={texto("financeiro.pessoas.titulo")} colunas={colunasPessoas} linhas={pessoas} chave={(l) => l.id} />
+        </Card>
+      ) : null}
+
+      {secao === "simulador" ? (
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+          <Card titulo={texto("financeiro.simulador.titulo")} subtitulo={texto("financeiro.simulador.nota")}>
+            <div style={{ display: "grid", gap: 12 }}>
+              <Field
+                rotulo={texto("financeiro.simulador.equipe")}
+                value={equipe}
+                onChange={(e) => setEquipe(e.target.value)}
+                inputMode="numeric"
+                sufixo={texto("financeiro.simulador.pessoas")}
+              />
+              <Field
+                rotulo={texto("financeiro.simulador.salario")}
+                value={salarioMedio}
+                onChange={(e) => setSalarioMedio(e.target.value)}
+                inputMode="numeric"
+                icone={<span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>R$</span>}
+              />
+              <Field
+                rotulo={texto("financeiro.simulador.fixos")}
+                value={custosFixos}
+                onChange={(e) => setCustosFixos(e.target.value)}
+                inputMode="numeric"
+                icone={<span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>R$</span>}
+                dica={texto("financeiro.simulador.fixosDica")}
+              />
+            </div>
+          </Card>
+
+          <Card titulo={texto("financeiro.simulador.resultado")} subtitulo={texto("financeiro.simulador.resultadoNota")}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              {[
+                { rotulo: texto("financeiro.simulador.custoTime"), valor: brl(simulado.custoTime), cor: undefined, classe: undefined },
+                { rotulo: texto("financeiro.simulador.custoTotal"), valor: brl(simulado.custoTotal), cor: undefined, classe: undefined },
+                {
+                  rotulo: texto("financeiro.simulador.resultadoMes"),
+                  valor: brl(simulado.resultado),
+                  cor: simulado.resultado >= 0 ? VERDE : undefined,
+                  classe: simulado.resultado >= 0 ? undefined : "mb-fin-alerta",
+                },
+              ].map((linha) => (
+                <div
+                  key={linha.rotulo}
+                  style={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    paddingBottom: 10,
+                    borderBottom: "1px solid var(--mb-border)",
+                  }}
+                >
+                  <span style={{ fontSize: 13, color: "var(--mb-text-2)" }}>{linha.rotulo}</span>
+                  <span
+                    className={linha.classe}
+                    style={{
+                      fontSize: 17,
+                      fontWeight: 600,
+                      letterSpacing: "-0.02em",
+                      fontVariantNumeric: "tabular-nums",
+                      color: linha.cor ?? "var(--mb-text)",
+                    }}
+                  >
+                    {linha.valor}
+                  </span>
+                </div>
+              ))}
+              <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>
+                {texto("financeiro.simulador.comReceita", "pt", { receita: brl(receita) })}
+              </div>
+            </div>
+          </Card>
+        </div>
+      ) : null}
+
+      {secao === "precos" ? (
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+          <Card titulo={texto("financeiro.precos.titulo")} subtitulo={texto("financeiro.precos.nota")}>
+            <div style={{ display: "grid", gap: 12 }}>
+              <Field
+                rotulo={texto("financeiro.precos.custoHora")}
+                value={custoHora}
+                onChange={(e) => setCustoHora(e.target.value)}
+                inputMode="numeric"
+                icone={<span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>R$</span>}
+                sufixo={texto("financeiro.precos.porHora")}
+              />
+              <Field
+                rotulo={texto("financeiro.precos.horas")}
+                value={horasMes}
+                onChange={(e) => setHorasMes(e.target.value)}
+                inputMode="numeric"
+                sufixo={texto("financeiro.precos.porMes")}
+                dica={texto("financeiro.precos.horasDica")}
+              />
+              <Field
+                rotulo={texto("financeiro.precos.margem")}
+                value={String(metaMargem)}
+                readOnly
+                sufixo="%"
+                dica={texto("financeiro.precos.margemDica")}
+              />
+            </div>
+          </Card>
+
+          <Card titulo={texto("financeiro.precos.resultado")} subtitulo={texto("financeiro.precos.resultadoNota")}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
+              {[
+                { rotulo: texto("financeiro.precos.precoHora"), valor: brl(preco.porHora), cor: undefined, classe: undefined },
+                { rotulo: texto("financeiro.precos.precoDia"), valor: brl(preco.porDia), cor: undefined, classe: undefined },
+                { rotulo: texto("financeiro.precos.receitaMes"), valor: brl(preco.mes), cor: undefined, classe: undefined },
+                {
+                  rotulo: texto("financeiro.precos.folga"),
+                  valor: brl(preco.mes - despesa),
+                  cor: preco.mes - despesa >= 0 ? VERDE : undefined,
+                  classe: preco.mes - despesa >= 0 ? undefined : "mb-fin-alerta",
+                },
+              ].map((item) => (
+                <div key={item.rotulo} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                  <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{item.rotulo}</span>
+                  <span
+                    className={item.classe}
+                    style={{
+                      fontSize: 20,
+                      fontWeight: 600,
+                      letterSpacing: "-0.02em",
+                      fontVariantNumeric: "tabular-nums",
+                      color: item.cor ?? "var(--mb-text)",
+                    }}
+                  >
+                    {item.valor}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      ) : null}
+    </div>
+  );
+}
