@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Projetos — a tela de projetos refeita com os primitivos do kit.
@@ -46,7 +46,7 @@ const COR_STATUS: Record<StatusProjeto, string> = {
   concluido: "#616161",
 };
 
-const CHAVE_STATUS: Record<StatusProjeto, ChaveTexto> = {
+const CHAVE_STATUS: Record<StatusProjeto, ChaveSemVariaveis> = {
   emDia: "statusProjeto.emDia",
   emRisco: "statusProjeto.emRisco",
   pausado: "statusProjeto.pausado",
@@ -80,7 +80,7 @@ export function Projetos({ projetos = PROJETOS_DEMO, aoCriar }: ProjetosProps) {
   const ativos = projetos.filter((p) => p.status !== "concluido" && p.status !== "pausado").length;
   const emRisco = projetos.filter((p) => p.status === "emRisco").length;
 
-  const pilulas: { valor: Filtro; chave: ChaveTexto }[] = [
+  const pilulas: { valor: Filtro; chave: ChaveSemVariaveis }[] = [
     { valor: "todos", chave: "projetos.filtro.todos" },
     { valor: "emDia", chave: "projetos.filtro.emDia" },
     { valor: "emRisco", chave: "projetos.filtro.emRisco" },

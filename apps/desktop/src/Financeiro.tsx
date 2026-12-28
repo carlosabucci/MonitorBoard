@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Financeiro — a tela financeira refeita com os primitivos do kit.
@@ -182,7 +182,7 @@ function GraficoReceitaDespesa({ meses }: { meses: MesFinanceiro[] }) {
 
 type Secao = "visao" | "pessoas" | "simulador" | "precos";
 
-const CHAVE_SECAO: Record<Secao, ChaveTexto> = {
+const CHAVE_SECAO: Record<Secao, ChaveSemVariaveis> = {
   visao: "financeiro.secao.visao",
   pessoas: "financeiro.secao.pessoas",
   simulador: "financeiro.secao.simulador",
@@ -191,9 +191,9 @@ const CHAVE_SECAO: Record<Secao, ChaveTexto> = {
 
 const situacao = (p: PessoaCusto) => {
   const razao = p.salario / p.mercado;
-  if (razao < 0.92) return { cor: "#b54708", chave: "financeiro.situacao.abaixo" as ChaveTexto };
-  if (razao > 1.08) return { cor: CINZA, chave: "financeiro.situacao.acima" as ChaveTexto };
-  return { cor: VERDE, chave: "financeiro.situacao.justo" as ChaveTexto };
+  if (razao < 0.92) return { cor: "#b54708", chave: "financeiro.situacao.abaixo" as ChaveSemVariaveis };
+  if (razao > 1.08) return { cor: CINZA, chave: "financeiro.situacao.acima" as ChaveSemVariaveis };
+  return { cor: VERDE, chave: "financeiro.situacao.justo" as ChaveSemVariaveis };
 };
 
 export function Financeiro({
