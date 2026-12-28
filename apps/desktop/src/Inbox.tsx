@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Inbox — a caixa de entrada refeita com os primitivos do kit.
@@ -127,7 +127,7 @@ const MENSAGENS_DEMO: MensagemInbox[] = [
   },
 ];
 
-const CHAVE_PASTA: Record<PastaInbox, ChaveTexto> = {
+const CHAVE_PASTA: Record<PastaInbox, ChaveSemVariaveis> = {
   entrada: "inbox.pasta.entrada",
   favoritas: "inbox.pasta.favoritas",
   enviadas: "inbox.pasta.enviadas",
