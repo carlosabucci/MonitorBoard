@@ -825,6 +825,7 @@ dependencies = [
  "monitorboard-observability",
  "monitorboard-storage",
  "monitorboard-system",
+ "monitorboard-tasks",
  "serde_json",
  "time",
  "tokio",
@@ -845,6 +846,7 @@ name = "monitorboard-domain"
 version = "0.1.0"
 dependencies = [
  "thiserror",
+ "time",
 ]
 
 [[package]]
@@ -886,6 +888,7 @@ dependencies = [
  "monitorboard-domain",
  "serde_json",
  "sqlx",
+ "time",
  "tokio",
  "tracing",
 ]
@@ -902,6 +905,22 @@ dependencies = [
  "serde_json",
  "tokio",
  "tower",
+]
+
+[[package]]
+name = "monitorboard-tasks"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "time",
+ "tokio",
+ "tower",
+ "tracing",
 ]
 
 [[package]]
@@ -1336,6 +1355,7 @@ dependencies = [
  "sha2",
  "smallvec",
  "thiserror",
+ "time",
  "tokio",
  "tokio-stream",
  "tracing",
@@ -1373,7 +1393,9 @@ dependencies = [
  "serde_json",
  "sha2",
  "sqlx-core",
+ "sqlx-mysql",
  "sqlx-postgres",
+ "sqlx-sqlite",
  "syn 2.0.119",
  "thiserror",
  "tokio",
@@ -1403,6 +1425,7 @@ dependencies = [
  "sha2",
  "sqlx-core",
  "thiserror",
+ "time",
  "tracing",
 ]
 
@@ -1437,6 +1460,7 @@ dependencies = [
  "sqlx-core",
  "stringprep",
  "thiserror",
+ "time",
  "tracing",
  "whoami",
 ]
@@ -1461,6 +1485,7 @@ dependencies = [
  "serde",
  "sqlx-core",
  "thiserror",
+ "time",
  "tracing",
  "url",
 ]
