@@ -19,6 +19,14 @@ export default defineConfig(async () => {
         "@testing-library/react": path.resolve(__dirname, "node_modules/@testing-library/react"),
         "@testing-library/user-event": path.resolve(__dirname, "node_modules/@testing-library/user-event"),
         "@testing-library/jest-dom": path.resolve(__dirname, "node_modules/@testing-library/jest-dom"),
+        // O pacote de mocks também não tem node_modules próprio; o msw é
+        // instalado aqui. As entradas mais específicas vêm antes.
+        "@monitorboard/mocks/browser": path.resolve(__dirname, "../../packages/mocks/src/browser.ts"),
+        "@monitorboard/mocks/server": path.resolve(__dirname, "../../packages/mocks/src/server.ts"),
+        "@monitorboard/mocks": path.resolve(__dirname, "../../packages/mocks/src/index.ts"),
+        "msw/node": path.resolve(__dirname, "node_modules/msw/lib/node/index.mjs"),
+        "msw/browser": path.resolve(__dirname, "node_modules/msw/lib/browser/index.mjs"),
+        "msw": path.resolve(__dirname, "node_modules/msw"),
       },
     },
 
@@ -38,7 +46,11 @@ export default defineConfig(async () => {
     test: {
       environment: "jsdom",
       setupFiles: ["./vitest.setup.ts"],
-      include: ["src/**/*.test.{ts,tsx}", "../../packages/ui-kit/src/**/*.test.{ts,tsx}"],
+      include: [
+        "src/**/*.test.{ts,tsx}",
+        "../../packages/ui-kit/src/**/*.test.{ts,tsx}",
+        "../../packages/mocks/src/**/*.test.ts",
+      ],
       restoreMocks: true,
     },
 
