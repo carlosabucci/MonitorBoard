@@ -57,6 +57,9 @@ export function Modal({ aberto, onFechar, titulo, descricao, children, acoes, ta
     document.addEventListener("keydown", aoTeclar);
     document.body.style.overflow = "hidden";
     const t = window.setTimeout(() => {
+      // Não rouba o foco de quem já está digitando: se o cursor já entrou no
+      // cartão, o foco inicial não é mais necessário.
+      if (cartaoRef.current?.contains(document.activeElement)) return;
       const alvo = cartaoRef.current?.querySelector<HTMLElement>(
         'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
       );

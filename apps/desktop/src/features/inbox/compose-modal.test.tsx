@@ -3,7 +3,7 @@
  * não passava (#381). Este teste cobre o compositor que passou a ser o destino.
  */
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { messagesApi } from "../../api";
@@ -15,6 +15,16 @@ vi.mock("../../api", () => ({
 
 const enviar = messagesApi.send as unknown as ReturnType<typeof vi.fn>;
 const transmitir = messagesApi.broadcast as unknown as ReturnType<typeof vi.fn>;
+/** O modal foca o primeiro campo 30 ms depois de abrir; esperar evita que o
+ * foco inicial caia no meio da digitação do teste. */
+async function abrirModal(ui: React.ReactElement) {
+  const r = render(ui);
+  await act(async () => {
+    await new Promise((res) => setTimeout(res, 60));
+  });
+  return r;
+}
+
 const pessoas = [
   { id: "u-002", name: "Bruno Salles" },
   { id: "u-003", name: "Carla Nunes" },
@@ -29,7 +39,7 @@ describe("ComposeModal", () => {
   it("manda mensagem direta para a pessoa escolhida", async () => {
     enviar.mockResolvedValue({ id: "m-010" });
     const aoEnviar = vi.fn();
-    render(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} aoEnviar={aoEnviar} />);
+    await abrirModal(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} aoEnviar={aoEnviar} />);
 
     await userEvent.selectOptions(screen.getByLabelText(/Para/), "u-002");
     await userEvent.type(screen.getByLabelText(/Assunto/), "Revisão do contrato");
@@ -46,7 +56,7 @@ describe("ComposeModal", () => {
 
   it("comunicado vai para todos quando o cargo permite", async () => {
     transmitir.mockResolvedValue({ id: "m-011" });
-    render(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} podeTransmitir />);
+    await abrirModal(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} podeTransmitir />);
 
     await userEvent.click(screen.getByLabelText(/comunicado para toda a empresa/));
     await userEvent.type(screen.getByLabelText(/Assunto/), "Fechamento do trimestre");
@@ -60,7 +70,7 @@ describe("ComposeModal", () => {
   });
 
   it("sem destinatário não envia e avisa", async () => {
-    render(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} />);
+    await abrirModal(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} />);
 
     await userEvent.type(screen.getByLabelText(/Assunto/), "Oi");
     await userEvent.type(screen.getByLabelText(/Mensagem/), "Tudo bem?");
@@ -72,7 +82,7 @@ describe("ComposeModal", () => {
 
   it("erro da API aparece no campo", async () => {
     enviar.mockRejectedValue(new Error("Destinatário não encontrado"));
-    render(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} />);
+    await abrirModal(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} />);
 
     await userEvent.selectOptions(screen.getByLabelText(/Para/), "u-003");
     await userEvent.type(screen.getByLabelText(/Assunto/), "Oi");
