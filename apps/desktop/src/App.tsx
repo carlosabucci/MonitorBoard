@@ -48,6 +48,7 @@ import { Financeiro } from "./Financeiro";
 import { Calendario, type EventoCalendario } from "./Calendario";
 import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
 import { ComposeModal } from "./features/inbox/compose-modal";
+import { ForwardModal } from "./features/inbox/forward-modal";
 import { NotificationsPage, type Notificacao, type TipoNotificacao } from "./features/notifications/notifications-page";
 import { TeamPage, type MembroEquipe, type PapelEquipe } from "./features/team/team-page";
 import { InviteModal } from "./features/team/invite-modal";
@@ -2133,6 +2134,7 @@ export default function App() {
   // Compositor da caixa de entrada (#381).
   const [comporAberto, setComporAberto] = useState(false);
   const [respondendo, setRespondendo] = useState<MensagemInbox | null>(null);
+  const [encaminhando, setEncaminhando] = useState<MensagemInbox | null>(null);
   const [roleChangeToast, setRoleChangeToast] = useState<string | null>(null);
   const [feedbackAccess, setFeedbackAccess] = useState<{ hasAccess: boolean; isOwner: boolean } | null>(null);
   const [avatarPhoto, setAvatarPhoto] = useState<string | null>(
@@ -2924,6 +2926,17 @@ export default function App() {
 
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
       <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} />
+      <ForwardModal
+        aberto={encaminhando !== null}
+        aoFechar={() => setEncaminhando(null)}
+        mensagem={encaminhando ? { id: encaminhando.id, assunto: encaminhando.assunto, remetente: encaminhando.remetente } : null}
+        pessoas={team.map((m) => ({ id: m.id, name: m.name }))}
+        aoEncaminhar={async (mensagemId, destinatarioId, nota) => {
+          await messagesApi.forward(mensagemId, { recipientId: destinatarioId, note: nota });
+          const lista = await messagesApi.getInbox().catch(() => null);
+          if (lista) setInboxMessages(Array.isArray(lista) ? lista : []);
+        }}
+      />
       <ComposeModal
         aberto={comporAberto || respondendo !== null}
         aoFechar={() => {
@@ -3028,6 +3041,7 @@ export default function App() {
                 mensagens={dadosReaisDoInbox}
                 aoEscrever={() => setComporAberto(true)}
                 aoResponder={(m) => setRespondendo(m)}
+                aoEncaminhar={(m) => setEncaminhando(m)}
               />
             </div>
             <div className={`page${page === "todo"          ? " active" : ""}`}>
