@@ -7,6 +7,10 @@ publish.workspace = true
 license-file.workspace = true
 description = "Raiz de composição: monta o estado, os middlewares e os routers, e serve"
 
+[features]
+# Identidade pelos cabeçalhos de teste, para o teste de contrato das duas APIs.
+contract-test = ["monitorboard-tasks/contract-test"]
+
 [[bin]]
 name = "monitorboard-api"
 path = "src/main.rs"

@@ -32,7 +32,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let config = Config::from_env()?;
     init_tracing(config.environment)?;
 
-    let storage = storage().await;
+    let storage = storage(config.migrate).await;
     let state = SystemService::new(storage.probe, build_info());
     let app = build_router(&config, state, storage.tasks);
 
@@ -66,7 +66,7 @@ struct Storage {
 /// Without `DATABASE_URL` the process runs with the explicit `not_configured` probe,
 /// which is what a process without storage reports on `/health`, and the routes that
 /// need data are not mounted: there is nothing for them to answer.
-async fn storage() -> Storage {
+async fn storage(migrate: bool) -> Storage {
     let Ok(url) = std::env::var("DATABASE_URL") else {
         tracing::info!(
             "DATABASE_URL ausente: health responde not_configured e as rotas de dados nao sobem"
@@ -78,9 +78,8 @@ async fn storage() -> Storage {
     };
 
     match Database::connect(&url).await {
-        Ok(database) => match database.migrate().await {
+        Ok(database) => match apply_migrations(&database, migrate).await {
             Ok(()) => {
-                tracing::info!("banco conectado e migrations aplicadas");
                 let tasks = TasksService::new(Arc::new(TaskStore::new(database.pool().clone())));
                 Storage {
                     probe: Arc::new(database),
@@ -97,6 +96,30 @@ async fn storage() -> Storage {
             std::process::exit(1);
         }
     }
+}
+
+/// Applies the migrations when this process owns the schema.
+///
+/// `MIGRATE=off` is for a database whose schema another owner already applied — the
+/// contract test runs both APIs on the Prisma schema.
+///
+/// # Errors
+///
+/// Returns the migration error when a script fails.
+async fn apply_migrations(
+    database: &Database,
+    migrate: bool,
+) -> Result<(), monitorboard_storage::MigrateError> {
+    if !migrate {
+        tracing::info!("MIGRATE desligado: o esquema do banco e de outro dono");
+
+        return Ok(());
+    }
+
+    database.migrate().await?;
+    tracing::info!("banco conectado e migrations aplicadas");
+
+    Ok(())
 }
 
 /// Mounts the services, the contract layers and the 404 of the contract.

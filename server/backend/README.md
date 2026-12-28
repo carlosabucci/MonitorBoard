@@ -44,7 +44,8 @@ curl -H 'x-user-id: u-owner' -H 'x-role: owner' 'http://127.0.0.1:8080/api/v1/ta
 Sem `DATABASE_URL` o processo sobe e o health responde `db: "not_configured"`.
 
 Variáveis em `.env.example`: `APP_ENV`, `HOST`, `PORT`, `APP_NAME`, `ALLOW_SERVERS`,
-`TLS`, `ALLOW_PLAINTEXT`, `RUST_LOG`. Em produção o processo **não sobe** sem `TLS=proxy`
+`TLS`, `ALLOW_PLAINTEXT`, `MIGRATE`, `RUST_LOG`. `MIGRATE=off` é para banco cujo esquema já foi
+aplicado por outro dono (o Prisma, no teste de contrato). Em produção o processo **não sobe** sem `TLS=proxy`
 declarado, e request claro atrás do proxy volta 308 (ver `docs/architecture/ARCHITECTURE.md`).
 
 ## Gates
@@ -69,7 +70,7 @@ Rodam no workflow `Rust` do CI.
 | banco, migrations, `schema_parity` | feito (#19 fatia 2): pool, runner na subida, bootstrap e paridade no CI |
 | `tasks` leitura: listagem, filtro, paginação e recorte por cargo | feito (#19 fatia 3) |
 | `tasks` escrita: `POST`, `PATCH`, `DELETE`, validação e atividade | feito (#19 fatia 4) |
-| contrato Nest ↔ Rust no CI | falta (#19 fatia 5, #90, #164) |
+| contrato Nest ↔ Rust no CI | feito (#19 fatia 5): job `Contrato (Nest × Rust)` compara as duas no mesmo Postgres |
 | auth e RBAC | falta (#20) |
 | demais domínios | falta (#150 a #161) |
 | SSE, TLS no processo, métricas | falta (#317) |
