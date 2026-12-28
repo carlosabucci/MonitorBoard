@@ -99,6 +99,16 @@ export class UsersController {
     return this.usersService.restore(id, actorId, ip);
   }
 
+  @Delete('me')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Excluir a própria conta (soft delete)' })
+  deleteOwnAccount(
+    @CurrentUser('id') userId: string,
+    @IpAddress() ip: string,
+  ) {
+    return this.usersService.deleteOwnAccount(userId, ip);
+  }
+
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @Permissions('delete:any')
