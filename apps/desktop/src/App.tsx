@@ -48,7 +48,6 @@ import { useUpdater, type UpdaterState } from "./hooks/useUpdater";
 
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { AuthScreen } from "./AuthScreen";
-import { PageNotification } from "./PageNotification";
 import { PageCalendar } from "./PageCalendar";
 import { PageFinances } from "./PageFinances";
 import { PageReports } from "./PageReports";
@@ -62,7 +61,7 @@ import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario, type EventoCalendario } from "./Calendario";
 import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
-import { Notificacoes, type Notificacao, type TipoNotificacao } from "./Notificacoes";
+import { NotificationsPage, type Notificacao, type TipoNotificacao } from "./features/notifications/notifications-page";
 import { TeamPage, type MembroEquipe, type PapelEquipe } from "./features/team/team-page";
 import { Okrs, type ObjetivoOkr } from "./Okrs";
 import { Pulse } from "./Pulse";
@@ -4450,11 +4449,7 @@ export default function App() {
               <TodoPage tarefas={dadosReaisDoPainel.tarefasTela} aoCriar={() => setNewTaskOpen(true)} />
             </div>
             <div className={`page${page === "notifications" ? " active" : ""}`}>
-              {telaNova("notifications") ? (
-                <Notificacoes notificacoes={dadosReaisDeListas.notificacoes} />
-              ) : (
-                <PageNotification notifications={notifications} readIds={readNotifIds} onRead={handleNotifRead} />
-              )}
+              <NotificationsPage notificacoes={dadosReaisDeListas.notificacoes} />
             </div>
             <div className={`page${page === "calendar"      ? " active" : ""}`}>
               {telaNova("calendar") ? <Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} /> : <PageCalendar
