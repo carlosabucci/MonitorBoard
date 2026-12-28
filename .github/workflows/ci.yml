@@ -27,10 +27,10 @@ jobs:
           cache-dependency-path: monitorboard-frontend/package-lock.json
       - name: Instalar dependências
         run: npm ci
+      - name: Lint
+        run: npm run lint
       - name: Tipos e build
         run: npm run build
-      - name: Testes
-        run: npm test --if-present
 
   api:
     name: API (NestJS + Prisma)
@@ -52,4 +52,4 @@ jobs:
       - name: Build
         run: npm run build
       - name: Testes
-        run: npm test -- --passWithNoTests
+        run: npm test
