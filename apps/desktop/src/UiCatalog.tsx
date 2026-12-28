@@ -11,6 +11,7 @@ import { Inbox } from "./Inbox";
 import { Notificacoes } from "./Notificacoes";
 import { Equipe } from "./Equipe";
 import { Okrs } from "./Okrs";
+import { Recrutamento } from "./Recrutamento";
 
 /**
  * Catálogo do ui-kit.
@@ -192,6 +193,7 @@ export function UiCatalog() {
   if (hash.includes("tela=notificacoes")) return <Previa><Notificacoes /></Previa>;
   if (hash.includes("tela=equipe")) return <Previa><Equipe /></Previa>;
   if (hash.includes("tela=okrs")) return <Previa><Okrs /></Previa>;
+  if (hash.includes("tela=recrutamento")) return <Previa><Recrutamento /></Previa>;
   return <Catalogo />;
 }
 
