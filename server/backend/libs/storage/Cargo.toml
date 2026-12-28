@@ -9,6 +9,7 @@ description = "Adapter Postgres: pool, migrations e o probe que o health le"
 
 [dependencies]
 monitorboard-domain.workspace = true
+serde_json.workspace = true
 sqlx.workspace = true
 time.workspace = true
 tokio.workspace = true
