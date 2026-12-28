@@ -201,7 +201,7 @@ const resumo = [
 export function Painel(_props: Record<string, unknown>) {
   const [periodo] = useState("Dez 21–27, 2026");
   return (
-    <div style={{ margin: "0 -24px", padding: "0 24px 12px 5px", display: "flex", flexDirection: "column", gap: 13 }}>
+    <div style={{ margin: "0 -24px", padding: "0 24px 12px 11px", display: "flex", flexDirection: "column", gap: 13 }}>
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
@@ -262,7 +262,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={{ ...cartao, paddingTop: 11 }}>
+        <div style={{ ...cartao, paddingTop: 15 }}>
           <div style={rotulo}>Resumo da semana</div>
           <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
             {resumo.map(([k, v], i) => (
@@ -318,9 +318,9 @@ export function Painel(_props: Record<string, unknown>) {
         </div>
 
         <div style={cartao}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
             <span style={rotulo}>Equipe</span>
-            <span style={{ fontSize: 11, color: T.fraco }}>5 de 8 online</span>
+            <span style={{ fontSize: 12, color: T.fraco }}>5 de 8 online</span>
           </div>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 21 }}>
             {equipe.map(p => (
