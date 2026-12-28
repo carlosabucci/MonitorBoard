@@ -148,10 +148,10 @@ function Grafico() {
   );
 }
 
-function Barra({ pct, mt = 6 }: { pct: number; mt?: number }) {
+function Barra({ pct, mt = 6, cor }: { pct: number; mt?: number; cor?: string }) {
   return (
     <div style={{ height: 6, borderRadius: 999, background: "var(--p-trilho, #eceef0)", overflow: "hidden", marginTop: mt }}>
-      <div style={{ width: `${pct}%`, height: "100%", background: T.verde, borderRadius: 999 }} />
+      <div style={{ width: `${pct}%`, height: "100%", background: cor ?? T.verde, borderRadius: 999 }} />
     </div>
   );
 }
@@ -190,7 +190,7 @@ const carga = [
   { nome: "Ana Ribeiro", pct: 88, tarefas: 9 },
   { nome: "Diego Prado", pct: 72, tarefas: 7 },
   { nome: "Marina Alves", pct: 54, tarefas: 5 },
-  { nome: "Bruno Salles", pct: 31, tarefas: 3 },
+  { nome: "Bruno Salles", pct: 31, tarefas: 3, cor: "#a1a0a8" },
 ];
 
 const resumo = [
@@ -351,7 +351,7 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
           </div>
           <div style={{ marginTop: 16 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11.5, color: T.fraco, padding: "0 8px 8px", margin: "0 -8px", borderRadius: 6 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11.5, color: T.suave, fontWeight: 500, padding: "8px", margin: "0 -8px 4px", borderRadius: 6, background: "var(--p-inset, #f7f7f7)" }}>
               <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
             {recentes.map((t, i) => (
@@ -410,7 +410,7 @@ export function Painel(_props: Record<string, unknown>) {
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: T.texto }}>
                   <span>{c.nome}</span><span style={{ color: T.suave }}>{c.pct}%</span>
                 </div>
-                <Barra pct={c.pct} mt={2} />
+                <Barra pct={c.pct} mt={2} cor={c.cor} />
                 <div style={{ fontSize: 11, color: T.fraco, marginTop: 0 }}>{c.tarefas} tarefas</div>
               </div>
             ))}
