@@ -35,6 +35,17 @@ describe("InboxPage — ações da mensagem", () => {
     expect(responder.mock.calls[0][0].id).toBe("m1");
   });
 
+  it("encaminhar entrega a mensagem para quem abre o modal", async () => {
+    const encaminhar = vi.fn();
+    render(<InboxPage mensagens={mensagens} aoEncaminhar={encaminhar} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Proposta da Aurora/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Encaminhar" }));
+
+    expect(encaminhar).toHaveBeenCalledTimes(1);
+    expect(encaminhar.mock.calls[0][0].id).toBe("m1");
+  });
+
   it("sem handler, responder fica desligado", async () => {
     render(<InboxPage mensagens={mensagens} />);
 
