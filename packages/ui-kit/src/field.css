@@ -46,6 +46,12 @@
   padding: 9px 10px;
 }
 
+/* Hover: a moldura escurece um degrau. Não vale para erro (a borda vermelha
+   manda) nem para desabilitado (que não responde ao ponteiro). */
+.mb-field:not(.mb-field--erro):not(.mb-field--desabilitado) .mb-field__control:hover {
+  border-color: var(--mb-border-strong);
+}
+
 /* O anel é do wrapper: ícone, texto e sufixo ficam sob o mesmo contorno. */
 .mb-field__control:focus-within {
   border-color: var(--mb-accent);
@@ -156,3 +162,12 @@ textarea.mb-field__input {
 .mb-field--sm .mb-field__input {
   font-size: 12.5px;
 }
+
+/* A moldura anima borda, halo e fundo em 120ms. Quem pediu menos movimento vê a
+   troca de estado instantânea, sem o meio do caminho. */
+@media (prefers-reduced-motion: reduce) {
+  .mb-field__control {
+    transition-duration: 1ms;
+  }
+}
+
