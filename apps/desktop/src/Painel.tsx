@@ -245,8 +245,8 @@ export function Painel(_props: Record<string, unknown>) {
         <div style={cartao}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
-              <div style={rotulo}>Tarefas concluídas ao longo do tempo</div>
-              <div style={{ fontSize: 30, fontWeight: 600, color: T.texto, marginTop: 10, letterSpacing: "-0.02em" }}>62</div>
+              <div style={{ ...rotulo, fontSize: 16.6 }}>Tarefas concluídas ao longo do tempo</div>
+              <div style={{ fontSize: 30, fontWeight: 600, color: T.texto, marginTop: 8, letterSpacing: "-0.02em" }}>62</div>
               <div style={{ fontSize: 11.5, color: T.fraco }}>esta semana · média de 8,9 por dia</div>
             </div>
             <span style={{ fontSize: 12, color: T.verde }}>Ver relatório</span>
