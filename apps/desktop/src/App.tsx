@@ -17,7 +17,7 @@ import {
   fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
   type InviteCode, type InviteStats,
   type ApiSession,
-  feedbackApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
+  feedbackApi, projectsApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
   deleteAccount,
 } from "./api";
