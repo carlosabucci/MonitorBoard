@@ -240,7 +240,7 @@ body { background: var(--casca-fundo); }
   flex: 1;
   background: var(--casca-painel);
   border: none;
-  border-radius: 20px;
+  border-radius: 22px;
   margin: 0;
   overflow: hidden;
 }

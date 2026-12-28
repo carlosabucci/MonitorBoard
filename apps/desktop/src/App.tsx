@@ -190,7 +190,27 @@ function hasPermission(roleName: RoleName, perm: Permission): boolean {
 
 
 // ─── ICON ────────────────────────────────────────────────────────────────────
-function Icon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?: number }) {
+// Glifos preenchidos da navegação. O mockup usa ícones sólidos, e a linha
+// fina do conjunto antigo deixava o menu com cara de rascunho.
+const ICONES_CHEIOS: Record<string, React.ReactElement> = {
+  "layout-grid": <><rect x="3" y="3" width="7.6" height="7.6" rx="1.6"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="1.6"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="1.6"/><rect x="13.4" y="13.4" width="7.6" height="7.6" rx="1.6"/></>,
+  "mail": <><path d="M2 6.6V18a2.4 2.4 0 0 0 2.4 2.4h15.2A2.4 2.4 0 0 0 22 18V6.6l-9.1 5.7a1.8 1.8 0 0 1-1.8 0L2 6.6z"/><path d="M2.6 4.8A2.4 2.4 0 0 1 4.4 4h15.2a2.4 2.4 0 0 1 1.8.8L12 11 2.6 4.8z"/></>,
+  "check-square": <path fillRule="evenodd" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm11.3 4.3-5.6 6.3-2.6-2.5a1.1 1.1 0 0 0-1.6 1.5l3.4 3.3a1.1 1.1 0 0 0 1.6-.05l6.4-7.1a1.1 1.1 0 0 0-1.6-1.5z"/>,
+  "folder": <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.9a2 2 0 0 1 1.6.8l1 1.4h6.5A2.5 2.5 0 0 1 21 8.7v9.8A2.5 2.5 0 0 1 18.5 21h-13A2.5 2.5 0 0 1 3 18.5v-12z"/>,
+  "calendar": <path fillRule="evenodd" d="M8 2a1 1 0 0 1 1 1v1h6V3a1 1 0 1 1 2 0v1h1.5A2.5 2.5 0 0 1 21 6.5v11A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11A2.5 2.5 0 0 1 5.5 4H7V3a1 1 0 0 1 1-1zM5 9v8.5c0 .3.2.5.5.5h13c.3 0 .5-.2.5-.5V9H5z"/>,
+  "users": <><path d="M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 9.5c3.6 0 6.5 1.9 6.5 4.2V19a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-2.3c0-2.3 2.9-4.2 6.5-4.2z"/><path d="M17 5a3.2 3.2 0 0 1 0 6.4 3.2 3.2 0 0 1 0-6.4zm0 7.8c2.6.3 4.5 1.8 4.5 3.7V19a1 1 0 0 1-1 1h-2.6v-2.3c0-1.7-.9-3.3-2.4-4.5.5-.2 1-.3 1.5-.4z"/></>,
+  "user-plus": <><path d="M9.4 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 9.5c3.6 0 6.5 1.9 6.5 4.2V19a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-2.3c0-2.3 2.9-4.2 6.5-4.2z"/><path d="M19 2.4a1 1 0 0 1 1 1v1.8h1.8a1 1 0 1 1 0 2H20v1.8a1 1 0 1 1-2 0V7.2h-1.8a1 1 0 1 1 0-2H18V3.4a1 1 0 0 1 1-1z"/></>,
+  "bar-chart-2": <><rect x="3" y="12" width="4.6" height="9" rx="1.6"/><rect x="9.7" y="4" width="4.6" height="17" rx="1.6"/><rect x="16.4" y="8" width="4.6" height="13" rx="1.6"/></>,
+  "briefcase": <path fillRule="evenodd" d="M9 3h6a2 2 0 0 1 2 2v1h3A2.5 2.5 0 0 1 22.5 8.5V11h-21V8.5A2.5 2.5 0 0 1 4 6h3V5a2 2 0 0 1 2-2zm0 2v1h6V5H9zM1.5 13h21v5.5A2.5 2.5 0 0 1 20 21H4a2.5 2.5 0 0 1-2.5-2.5V13z"/>,
+  "target": <path fillRule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 3.2a6.8 6.8 0 1 0 0 13.6 6.8 6.8 0 0 0 0-13.6zm0 3.2a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2z"/>,
+  "zap": <path d="M13.6 2.2 4.4 12.5a1 1 0 0 0 .8 1.7h4.6l-1.4 7.6a1 1 0 0 0 1.8.8l9.2-10.3a1 1 0 0 0-.8-1.7h-4.6l1.4-7.6a1 1 0 0 0-1.8-.8z"/>,
+  "ticket": <path d="M4 5h16a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6V7a2 2 0 0 1 2-2z"/>,
+  "bell": <path d="M12 2a6.5 6.5 0 0 0-6.5 6.5c0 6.2-2.4 7.9-2.4 7.9a1 1 0 0 0 .6 1.8h16.6a1 1 0 0 0 .6-1.8s-2.4-1.7-2.4-7.9A6.5 6.5 0 0 0 12 2zm0 19.6a2.6 2.6 0 0 1-2.5-2h5a2.6 2.6 0 0 1-2.5 2z"/>,
+  "megaphone": <path d="M20.5 2.3 8.6 8H5a3 3 0 0 0-3 3v1a3 3 0 0 0 3 3h1.2l1.6 5.2a1.4 1.4 0 0 0 2.7-.8l-1.3-4.3 11.3 5.4a1 1 0 0 0 1.4-.9V3.2a1 1 0 0 0-1.4-.9z"/>,
+  "alert-circle": <path fillRule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 4.6a1.2 1.2 0 0 0-1.2 1.3l.4 5.4a.8.8 0 0 0 1.6 0l.4-5.4A1.2 1.2 0 0 0 12 6.6zm0 9.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/>,
+};
+
+function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; size?: number; sw?: number; filled?: boolean }) {
   const icons: Record<string, React.ReactElement> = {
     "layout-dashboard": <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
     "layout-grid":      <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
@@ -270,7 +290,15 @@ function Icon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?:
     "webhook":          <><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></>,
     "image":            <><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></>,
   };
+  const cheio = filled ? ICONES_CHEIOS[name] : undefined;
   const d = icons[name];
+  if (cheio) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        {cheio}
+      </svg>
+    );
+  }
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
       {d ?? null}
@@ -5141,7 +5169,7 @@ export default function App() {
   const navLinksAll = [
     { page: "overview" as Page,       icon: "layout-grid",  label: "Visão geral" },
     { page: "inbox" as Page,          icon: "mail",         label: "Caixa de entrada", count: stats.inbox,       countClass: "" },
-    { page: "todo" as Page,           icon: "check-square", label: "Tarefas",          count: stats.todoPending, countClass: "green-badge" },
+    { page: "todo" as Page,          icon: "check-square", label: "Tarefas" },
     { page: "projects" as Page,       icon: "folder",       label: "Projetos" },
     { page: "calendar" as Page,       icon: "calendar",     label: "Calendário" },
     { page: "team" as Page,           icon: "users",        label: "Equipe" },
@@ -5153,7 +5181,7 @@ export default function App() {
     { page: "management" as Page,     icon: "ticket",       label: "Gestão" },
     { page: "notifications" as Page,  icon: "bell",         label: "Notificações",  count: notifCount,        countClass: "red-badge" },
     { page: "announcements" as Page,  icon: "megaphone",    label: "Comunicados" },
-    ...(feedbackAccess?.hasAccess ? [{ page: "feedback" as Page, icon: "alert-circle", label: "Feedback" }] : []),
+    { page: "feedback" as Page,       icon: "alert-circle", label: "Feedback" },
   ];
   const navLinks   = filterNavLinks(navLinksAll, safeRoleName);
 
@@ -5319,9 +5347,6 @@ export default function App() {
                 <img src="/logo-branco.png" className="splash-logo-dark"  alt="Inserth" />
               </div>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                <button className="casca-icone-topo" aria-label="Trocar tema" onClick={() => setDark(v => !v)}>
-                  <Icon name={dark ? "sun" : "moon"} size={15} sw={1.6} />
-                </button>
                 <button className="casca-icone-topo" aria-label="Recolher menu" onClick={() => setSidebarOpen(v => !v)}>
                   <Icon name="layout-dashboard" size={15} sw={1.6} />
                 </button>
@@ -5337,7 +5362,7 @@ export default function App() {
             <div className="nav-group">
               {navLinks.map(l => (
                 <div key={l.page} className={`nav-link${page === l.page ? " active" : ""}`} onClick={() => nav(l.page)}>
-                  <div className="nav-icon"><Icon name={l.icon} size={15} sw={1.6} /></div>
+                  <div className="nav-icon"><Icon name={l.icon} size={15} sw={1.6} filled /></div>
                   <span className="nav-link-label">{l.label}</span>
                   {l.count != null && l.count > 0 && <span className={`nav-count${l.countClass ? " " + l.countClass : ""}`}>{l.count}</span>}
                 </div>
@@ -5347,7 +5372,7 @@ export default function App() {
 
           <div className="sidebar-bottom">
             <div className={`nav-link${page === "settings" ? " active" : ""}`} onClick={() => nav("settings")}>
-              <div className="nav-icon"><Icon name="settings" size={15} sw={1.6} /></div>
+              <div className="nav-icon"><Icon name="settings" size={15} sw={1.6} filled /></div>
               <span className="nav-link-label">Configurações</span>
             </div>
 
@@ -5361,8 +5386,11 @@ export default function App() {
                 <div className="user-name">{user.name}</div>
                 <div className="user-dept">{ROLE_META[safeRoleName].label}</div>
               </div>
+              <button className="casca-icone-topo" aria-label="Trocar tema" onClick={() => setDark(v => !v)}>
+                <Icon name={dark ? "sun" : "moon"} size={14} sw={1.6} />
+              </button>
               <button className="casca-icone-topo" aria-label="Notificações" onClick={() => nav("notifications")} style={{ position: "relative" }}>
-                <Icon name="bell" size={14} sw={1.6} />
+                <Icon name="bell" size={14} sw={1.6} filled />
               </button>
             </div>
           </div>
