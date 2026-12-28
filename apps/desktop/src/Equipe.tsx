@@ -1,0 +1,351 @@
+import { useMemo, useState } from "react";
+import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import type { Coluna } from "@monitorboard/ui-kit";
+import { texto, type ChaveTexto } from "./i18n";
+
+/**
+ * Equipe — a tela de equipe refeita com os primitivos do kit.
+ *
+ * Antes: cartões de membro com gradiente no avatar, etiqueta de papel em cor
+ * solta e uma gaveta que abria por cima da lista para qualquer detalhe. Agora:
+ * uma tabela com busca e ordenação, o papel como etiqueta sóbria e a situação
+ * da conta na última coluna.
+ *
+ * Recebe os membros por prop; quem busca é o App.
+ */
+
+export type PapelEquipe = "owner" | "admin" | "manager" | "techLead" | "pessoas" | "recrutamento" | "financeiro" | "membro";
+
+export type SituacaoConta = "ativo" | "suspenso" | "pendente";
+
+export type MembroEquipe = {
+  id: string;
+  nome: string;
+  iniciais: string;
+  cargo: string;
+  departamento: string;
+  papel: PapelEquipe;
+  email: string;
+  ultimoAcesso: string;
+  online?: boolean;
+  situacao: SituacaoConta;
+};
+
+export type EquipeProps = {
+  membros?: MembroEquipe[];
+  aoConvidar?: () => void;
+};
+
+const MEMBROS_DEMO: MembroEquipe[] = [
+  {
+    id: "u1",
+    nome: "Marina Prado",
+    iniciais: "MP",
+    cargo: "Design lead",
+    departamento: "Produto",
+    papel: "owner",
+    email: "marina@exemplo.com",
+    ultimoAcesso: "agora",
+    online: true,
+    situacao: "ativo",
+  },
+  {
+    id: "u2",
+    nome: "Rafael Nunes",
+    iniciais: "RN",
+    cargo: "Engenheiro sênior",
+    departamento: "Engenharia",
+    papel: "admin",
+    email: "rafael@exemplo.com",
+    ultimoAcesso: "há 5 min",
+    online: true,
+    situacao: "ativo",
+  },
+  {
+    id: "u3",
+    nome: "Bia Ferraz",
+    iniciais: "BF",
+    cargo: "Product manager",
+    departamento: "Produto",
+    papel: "manager",
+    email: "bia@exemplo.com",
+    ultimoAcesso: "há 40 min",
+    online: true,
+    situacao: "ativo",
+  },
+  {
+    id: "u4",
+    nome: "Lucas Campos",
+    iniciais: "LC",
+    cargo: "Engenheiro pleno",
+    departamento: "Engenharia",
+    papel: "membro",
+    email: "lucas@exemplo.com",
+    ultimoAcesso: "ontem, 18:22",
+    situacao: "ativo",
+  },
+  {
+    id: "u5",
+    nome: "Clara Vasques",
+    iniciais: "CV",
+    cargo: "Analista de pessoas",
+    departamento: "Pessoas",
+    papel: "pessoas",
+    email: "clara@exemplo.com",
+    ultimoAcesso: "ontem, 16:10",
+    situacao: "ativo",
+  },
+  {
+    id: "u6",
+    nome: "Diego Sato",
+    iniciais: "DS",
+    cargo: "Tech lead",
+    departamento: "Engenharia",
+    papel: "techLead",
+    email: "diego@exemplo.com",
+    ultimoAcesso: "23 dez",
+    situacao: "ativo",
+  },
+  {
+    id: "u7",
+    nome: "Helena Rocha",
+    iniciais: "HR",
+    cargo: "Analista financeiro",
+    departamento: "Financeiro",
+    papel: "financeiro",
+    email: "helena@exemplo.com",
+    ultimoAcesso: "22 dez",
+    situacao: "suspenso",
+  },
+  {
+    id: "u8",
+    nome: "Tiago Melo",
+    iniciais: "TM",
+    cargo: "—",
+    departamento: "Engenharia",
+    papel: "membro",
+    email: "tiago@exemplo.com",
+    ultimoAcesso: "convite enviado",
+    situacao: "pendente",
+  },
+];
+
+const CHAVE_PAPEL: Record<PapelEquipe, ChaveTexto> = {
+  owner: "equipe.papel.owner",
+  admin: "equipe.papel.admin",
+  manager: "equipe.papel.manager",
+  techLead: "equipe.papel.techLead",
+  pessoas: "equipe.papel.pessoas",
+  recrutamento: "equipe.papel.recrutamento",
+  financeiro: "equipe.papel.financeiro",
+  membro: "equipe.papel.membro",
+};
+
+const CHAVE_SITUACAO: Record<SituacaoConta, ChaveTexto> = {
+  ativo: "equipe.situacao.ativo",
+  suspenso: "equipe.situacao.suspenso",
+  pendente: "equipe.situacao.pendente",
+};
+
+const COR_SITUACAO: Record<SituacaoConta, string> = {
+  ativo: "var(--mb-accent)",
+  suspenso: "#b54708",
+  pendente: "var(--mb-text-3)",
+};
+
+type Filtro = "todos" | "admins" | "suspensos" | "pendentes";
+
+const CHAVE_FILTRO: Record<Filtro, ChaveTexto> = {
+  todos: "equipe.filtro.todos",
+  admins: "equipe.filtro.admins",
+  suspensos: "equipe.filtro.suspensos",
+  pendentes: "equipe.filtro.pendentes",
+};
+
+const FILTROS: Filtro[] = ["todos", "admins", "suspensos", "pendentes"];
+
+const IconeTresPontos = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="5" cy="12" r="1.7" />
+    <circle cx="12" cy="12" r="1.7" />
+    <circle cx="19" cy="12" r="1.7" />
+  </svg>
+);
+
+const IconeConvite = () => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <circle cx="6" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+    <path d="M2 13c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5M12.5 6v4M10.5 8h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+  </svg>
+);
+
+const IconeBusca = () => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <circle cx="7" cy="7" r="4.2" stroke="currentColor" strokeWidth="1.3" />
+    <path d="m10.2 10.2 3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+  </svg>
+);
+
+export function Equipe({ membros = MEMBROS_DEMO, aoConvidar }: EquipeProps) {
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [busca, setBusca] = useState("");
+
+  const visiveis = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    return membros
+      .filter((m) => {
+        if (filtro === "admins") return m.papel === "admin" || m.papel === "owner";
+        if (filtro === "suspensos") return m.situacao === "suspenso";
+        if (filtro === "pendentes") return m.situacao === "pendente";
+        return true;
+      })
+      .filter((m) =>
+        termo
+          ? m.nome.toLowerCase().includes(termo) ||
+            m.email.toLowerCase().includes(termo) ||
+            m.departamento.toLowerCase().includes(termo) ||
+            m.cargo.toLowerCase().includes(termo)
+          : true,
+      );
+  }, [membros, filtro, busca]);
+
+  const online = membros.filter((m) => m.online && m.situacao === "ativo").length;
+  const pendentes = membros.filter((m) => m.situacao === "pendente").length;
+
+  const colunas: Coluna<MembroEquipe>[] = [
+    {
+      chave: "nome",
+      titulo: texto("equipe.coluna.pessoa"),
+      largura: "34%",
+      comparar: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
+      render: (m) => (
+        <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <span
+            style={{
+              width: 26,
+              height: 26,
+              borderRadius: 999,
+              flex: "0 0 auto",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 10,
+              fontWeight: 600,
+              color: "#fff",
+              background: "linear-gradient(135deg, #5b5b60, #2f2f33)",
+            }}
+          >
+            {m.iniciais}
+          </span>
+          <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.3, minWidth: 0 }}>
+            <span style={{ fontWeight: 500 }}>{m.nome}</span>
+            <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{m.cargo}</span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      chave: "papel",
+      titulo: texto("equipe.coluna.papel"),
+      largura: 140,
+      comparar: (a, b) => texto(CHAVE_PAPEL[a.papel]).localeCompare(texto(CHAVE_PAPEL[b.papel]), "pt-BR"),
+      render: (m) => (
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 12.5,
+            color: m.papel === "owner" || m.papel === "admin" ? "var(--mb-text)" : "var(--mb-text-2)",
+            fontWeight: m.papel === "owner" || m.papel === "admin" ? 500 : 400,
+          }}
+        >
+          {texto(CHAVE_PAPEL[m.papel])}
+        </span>
+      ),
+    },
+    {
+      chave: "departamento",
+      titulo: texto("equipe.coluna.departamento"),
+      largura: 140,
+      comparar: (a, b) => a.departamento.localeCompare(b.departamento, "pt-BR"),
+      render: (m) => <span style={{ color: "var(--mb-text-2)" }}>{m.departamento}</span>,
+    },
+    {
+      chave: "acesso",
+      titulo: texto("equipe.coluna.acesso"),
+      largura: 140,
+      render: (m) => <span style={{ color: "var(--mb-text-3)" }}>{m.ultimoAcesso}</span>,
+    },
+    {
+      chave: "situacao",
+      titulo: texto("equipe.coluna.situacao"),
+      largura: 120,
+      render: (m) => (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
+          <span
+            style={{ width: 6, height: 6, borderRadius: 999, background: COR_SITUACAO[m.situacao], flex: "0 0 auto" }}
+            aria-hidden="true"
+          />
+          {texto(CHAVE_SITUACAO[m.situacao])}
+        </span>
+      ),
+    },
+  ];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
+        <div>
+          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("equipe.titulo")}</h1>
+          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
+            {texto("equipe.resumo", "pt", { total: membros.length, online, pendentes })}
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Button variante="primaria" icone={<IconeConvite />} onClick={aoConvidar}>
+            {texto("equipe.convidar")}
+          </Button>
+          <Menu
+            rotulo={texto("equipe.acoes")}
+            itens={[
+              { rotulo: texto("equipe.exportar"), onSelect: () => undefined },
+              { rotulo: texto("equipe.permissoes"), onSelect: () => undefined },
+            ]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("equipe.acoes")} icone={<IconeTresPontos />} />}
+          />
+        </div>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {FILTROS.map((f) => (
+            <Button key={f} tamanho="sm" variante={filtro === f ? "primaria" : "secundaria"} onClick={() => setFiltro(f)}>
+              {texto(CHAVE_FILTRO[f])}
+            </Button>
+          ))}
+        </div>
+        <div style={{ width: 240 }}>
+          <Field
+            rotulo={texto("equipe.buscar")}
+            aria-label={texto("equipe.buscar")}
+            placeholder={texto("equipe.buscarDica")}
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            icone={<IconeBusca />}
+          />
+        </div>
+      </div>
+
+      <Card titulo={texto("equipe.lista.titulo")} subtitulo={texto("equipe.lista.nota", "pt", { n: visiveis.length })}>
+        {visiveis.length === 0 ? (
+          <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
+            {texto("equipe.vazio")}
+          </div>
+        ) : (
+          <Table rotulo={texto("equipe.lista.titulo")} colunas={colunas} linhas={visiveis} chave={(m) => m.id} />
+        )}
+      </Card>
+    </div>
+  );
+}
