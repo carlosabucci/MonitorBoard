@@ -143,7 +143,7 @@ function Grafico() {
       <path d={linha(semanaPassada)} fill="none" stroke="var(--p-passada, #c4c4c9)" strokeWidth="1.6" strokeDasharray="4 4" />
       <path d={linha(estaSemana)} fill="none" stroke={T.verde} strokeWidth="2" />
       {estaSemana.map((v, i) => <circle key={i} cx={px(i)} cy={py(v)} r="2.6" fill="var(--p-ponto, #fff)" stroke={T.verde} strokeWidth="1.6" />)}
-      {dias.map((d, i) => <text key={d} x={px(i)} y={alt + 14} fontSize="10.5" fill={T.fraco} textAnchor="middle">{d}</text>)}
+      {dias.map((d, i) => <text key={d} x={px(i)} y={alt + 11} fontSize="10.5" fill={T.fraco} textAnchor="middle">{d}</text>)}
     </svg>
   );
 }
