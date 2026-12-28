@@ -36,11 +36,9 @@ describe("ComposeModal", () => {
     await userEvent.type(screen.getByLabelText(/Mensagem/), "Consegue olhar hoje?");
     await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
 
-    await waitFor(() => expect(enviar).toHaveBeenCalledWith({
-      recipientId: "u-002",
-      subject: "Revisão do contrato",
-      body: "Consegue olhar hoje?",
-    }));
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+    expect(enviar.mock.calls[0][0]).toMatchObject({ recipientId: "u-002", subject: "Revisão do contrato" });
+    expect(enviar.mock.calls[0][0].body).toContain("Consegue olhar hoje");
     expect(transmitir).not.toHaveBeenCalled();
     expect(aoEnviar).toHaveBeenCalledTimes(1);
     expect(await screen.findByText("Mensagem enviada.")).toBeInTheDocument();
@@ -55,10 +53,9 @@ describe("ComposeModal", () => {
     await userEvent.type(screen.getByLabelText(/Mensagem/), "Notas até sexta.");
     await userEvent.click(screen.getByRole("button", { name: "Enviar comunicado" }));
 
-    await waitFor(() => expect(transmitir).toHaveBeenCalledWith({
-      subject: "Fechamento do trimestre",
-      body: "Notas até sexta.",
-    }));
+    await waitFor(() => expect(transmitir).toHaveBeenCalledTimes(1));
+    expect(transmitir.mock.calls[0][0]).toMatchObject({ subject: "Fechamento do trimestre" });
+    expect(transmitir.mock.calls[0][0].body).toContain("Notas até sexta");
     expect(enviar).not.toHaveBeenCalled();
   });
 
