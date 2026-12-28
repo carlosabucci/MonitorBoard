@@ -369,7 +369,7 @@ export function Painel(_props: Record<string, unknown>) {
                   }} />
                   {t.titulo}
                 </span>
-                <span style={{ color: T.suave, fontSize: 12 }}>{t.projeto}</span>
+                <span style={{ justifySelf: "start", color: T.suave, fontSize: 11, padding: "2px 8px", borderRadius: 999, border: "1px solid #e8e8ec" }}>{t.projeto}</span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.suave, fontSize: 12 }}>
                   <i style={{ width: 18, height: 18, borderRadius: 999, background: "#f0f0f2", color: T.suave, fontSize: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>{t.ini}</i>
                   {t.dono}
