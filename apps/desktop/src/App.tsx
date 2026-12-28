@@ -61,6 +61,7 @@ import { Financeiro } from "./Financeiro";
 import { Calendario } from "./Calendario";
 import { Inbox } from "./Inbox";
 import { Notificacoes } from "./Notificacoes";
+import { Equipe } from "./Equipe";
 
 /**
  * Interruptor da troca de telas.
@@ -5095,7 +5096,13 @@ export default function App() {
               }}
             />}
             </div>
-            <div className={`page${page === "team"          ? " active" : ""}`}><PageTeam team={team} currentUserId={user.id} currentUserRoleName={safeRoleName} /></div>
+            <div className={`page${page === "team"          ? " active" : ""}`}>
+              {TELAS_NOVAS ? (
+                <Equipe />
+              ) : (
+                <PageTeam team={team} currentUserId={user.id} currentUserRoleName={safeRoleName} />
+              )}
+            </div>
             <div className={`page${page === "projects"      ? " active" : ""}`}>
               {TELAS_NOVAS ? <Projetos /> : <PageProjects canManage={hasPermission(safeRoleName, "create:okr")} />}
             </div>
