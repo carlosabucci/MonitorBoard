@@ -11,10 +11,11 @@ use axum::extract::Request;
 use axum::http::{HeaderName, HeaderValue, Method, header};
 use axum::response::Response;
 use monitorboard_config::{Config, Environment};
-use monitorboard_domain::{BuildInfo, NoDatabase};
+use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_observability::{init as init_tracing, trace_layer};
+use monitorboard_storage::Database;
 use monitorboard_system::SystemService;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::timeout::TimeoutLayer;
@@ -30,7 +31,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let config = Config::from_env()?;
     init_tracing(config.environment)?;
 
-    let state = SystemService::new(Arc::new(NoDatabase), build_info());
+    let probe = database().await;
+    let state = SystemService::new(probe, build_info());
     let app = build_router(&config, state);
 
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
@@ -48,6 +50,34 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     tracing::info!("api encerrada");
     Ok(())
+}
+
+/// Opens the database when the environment points at one, and applies the migrations.
+///
+/// Without `DATABASE_URL` the process runs with the explicit `not_configured` probe,
+/// which is what a process without storage reports on `/health`.
+async fn database() -> Arc<dyn DatabaseProbe> {
+    let Ok(url) = std::env::var("DATABASE_URL") else {
+        tracing::info!("DATABASE_URL ausente: health responde not_configured");
+        return Arc::new(NoDatabase);
+    };
+
+    match Database::connect(&url).await {
+        Ok(database) => match database.migrate().await {
+            Ok(()) => {
+                tracing::info!("banco conectado e migrations aplicadas");
+                Arc::new(database)
+            }
+            Err(error) => {
+                tracing::error!(%error, "migration falhou na subida");
+                std::process::exit(1);
+            }
+        },
+        Err(error) => {
+            tracing::error!(%error, "banco inacessivel na subida");
+            std::process::exit(1);
+        }
+    }
 }
 
 /// Mounts the services, the contract layers and the 404 of the contract.
