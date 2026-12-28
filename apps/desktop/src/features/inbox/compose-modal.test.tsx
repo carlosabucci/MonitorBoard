@@ -4,6 +4,7 @@
  */
 import "@testing-library/jest-dom/vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { messagesApi } from "../../api";
@@ -17,7 +18,7 @@ const enviar = messagesApi.send as unknown as ReturnType<typeof vi.fn>;
 const transmitir = messagesApi.broadcast as unknown as ReturnType<typeof vi.fn>;
 /** O modal foca o primeiro campo 30 ms depois de abrir; esperar evita que o
  * foco inicial caia no meio da digitação do teste. */
-async function abrirModal(ui: React.ReactElement) {
+async function abrirModal(ui: ReactElement) {
   const r = render(ui);
   await act(async () => {
     await new Promise((res) => setTimeout(res, 60));
