@@ -113,6 +113,22 @@ const TEXTOS = {
   "relatorios.coluna.atrasadas": { pt: "Atrasadas", en: "Overdue", es: "Atrasadas" },
   "relatorios.semana": { pt: "Sem {n}", en: "Wk {n}", es: "Sem {n}" },
 
+  // Inbox
+  "inbox.titulo": { pt: "Caixa de entrada", en: "Inbox", es: "Bandeja de entrada" },
+  "inbox.resumo": { pt: "{naoLidas} não lidas", en: "{naoLidas} unread", es: "{naoLidas} sin leer" },
+  "inbox.escrever": { pt: "Escrever", en: "Write", es: "Escribir" },
+  "inbox.acoes": { pt: "Ações da caixa de entrada", en: "Inbox actions", es: "Acciones de la bandeja" },
+  "inbox.marcarTudo": { pt: "Marcar tudo como lido", en: "Mark all as read", es: "Marcar todo como leído" },
+  "inbox.configurar": { pt: "Configurar notificações", en: "Notification settings", es: "Configurar notificaciones" },
+  "inbox.pasta.entrada": { pt: "Entrada", en: "Inbox", es: "Entrada" },
+  "inbox.pasta.favoritas": { pt: "Favoritas", en: "Starred", es: "Favoritas" },
+  "inbox.pasta.enviadas": { pt: "Enviadas", en: "Sent", es: "Enviadas" },
+  "inbox.pasta.arquivadas": { pt: "Arquivadas", en: "Archived", es: "Archivadas" },
+  "inbox.pasta.lixeira": { pt: "Lixeira", en: "Trash", es: "Papelera" },
+  "inbox.vazio": { pt: "Nada nesta pasta", en: "Nothing in this folder", es: "Nada en esta carpeta" },
+  "inbox.selecione": { pt: "Escolha uma mensagem", en: "Pick a message", es: "Elige un mensaje" },
+  "inbox.responder": { pt: "Responder", en: "Reply", es: "Responder" },
+  "inbox.encaminhar": { pt: "Encaminhar", en: "Forward", es: "Reenviar" },
   // Calendário
   "calendario.titulo": { pt: "Calendário", en: "Calendar", es: "Calendario" },
   "calendario.resumo": { pt: "{mes} · {n} eventos", en: "{mes} · {n} events", es: "{mes} · {n} eventos" },
