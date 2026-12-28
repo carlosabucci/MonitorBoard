@@ -5492,7 +5492,7 @@ export default function App() {
             <div className="nav-group">
               {navLinks.map(l => (
                 <div key={l.page} className={`nav-link${page === l.page ? " active" : ""}`} onClick={() => nav(l.page)}>
-                  <div className="nav-icon"><Icon name={l.icon} size={22} sw={1.7} filled /></div>
+                  <div className="nav-icon"><Icon name={l.icon} size={23} sw={1.75} filled /></div>
                   <span className="nav-link-label">{l.label}</span>
                   {l.count != null && l.count > 0 && <span className={`nav-count${l.countClass ? " " + l.countClass : ""}`}>{l.count}</span>}
                 </div>

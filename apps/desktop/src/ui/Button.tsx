@@ -42,8 +42,8 @@ const variantes: Record<string, CSSProperties> = {
     padding: "0 15.5px",
     background: "linear-gradient(180deg, #3d3d40 0%, #17171a 50%, #0d0d0f 100%)",
     color: "var(--p-primario-texto, #ffffff)",
-    border: "1px solid #3e3e3e",
-    boxShadow: "0 0 0 1px #141416, inset 0 -5px 7px -3px rgba(255,255,255,0.18), 0 1px 2px rgba(0,0,0,0.30)",
+    border: "none",
+    boxShadow: "inset 0 0 0 2px #141416, inset 0 0 0 3px #3e3e3e, inset 0 -5px 7px -3px rgba(255,255,255,0.18), 0 1px 2px rgba(0,0,0,0.30)",
   },
 
   secundario: {
