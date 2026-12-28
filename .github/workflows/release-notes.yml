@@ -1,0 +1,76 @@
+name: Notas da versão
+
+# As notas saem do próprio histórico: o repositório entra na main por squash e o
+# título do squash é `emoji tipo(escopo): descrição (#n)`. O gerador
+# (scripts/changelog.mjs) agrupa por tipo e linka o PR de cada mudança.
+#
+# - tag `v*`        → gera as notas e publica a release.
+# - execução manual → ensaio: gera as notas e guarda como artefato, sem publicar.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão das notas (ex.: 1.1.0). Vazio usa a última tag."
+        required: false
+      desde:
+        description: "Ref inicial (padrão: última tag)"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  notas:
+    name: Gerar notas da versão
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # O gerador precisa do histórico e das tags para achar o ponto de partida.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Testar o gerador
+        run: node --test scripts/changelog.test.mjs
+
+      - name: Gerar notas
+        id: gerar
+        env:
+          VERSAO_INFORMADA: ${{ inputs.versao }}
+          DESDE_INFORMADO: ${{ inputs.desde }}
+        run: |
+          set -euo pipefail
+          VERSAO="${VERSAO_INFORMADA:-}"
+          if [ -z "$VERSAO" ]; then
+            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then VERSAO="${GITHUB_REF_NAME#v}"; fi
+          fi
+          if [ -z "$VERSAO" ]; then
+            echo "sem versão: informe inputs.versao ou rode a partir de uma tag" >&2
+            exit 1
+          fi
+          ARGS=(--versao "$VERSAO" --saida notas.md)
+          if [ -n "${DESDE_INFORMADO:-}" ]; then ARGS+=(--desde "$DESDE_INFORMADO"); fi
+          node scripts/changelog.mjs "${ARGS[@]}"
+          echo "versao=$VERSAO" >> "$GITHUB_OUTPUT"
+          echo "--- notas ---"
+          cat notas.md
+
+      - name: Guardar as notas como artefato
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: notas-${{ steps.gerar.outputs.versao }}
+          path: notas.md
+
+      - name: Publicar a release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notas.md
