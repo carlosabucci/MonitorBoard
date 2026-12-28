@@ -113,6 +113,23 @@ const TEXTOS = {
   "relatorios.coluna.atrasadas": { pt: "Atrasadas", en: "Overdue", es: "Atrasadas" },
   "relatorios.semana": { pt: "Sem {n}", en: "Wk {n}", es: "Sem {n}" },
 
+  // OKRs
+  "okrs.titulo": { pt: "OKRs e metas", en: "OKRs and goals", es: "OKR y metas" },
+  "okrs.resumo": {
+    pt: "{n} objetivos · progresso médio {media}% · {risco} em risco",
+    en: "{n} objectives · {media}% average progress · {risco} at risk",
+    es: "{n} objetivos · progreso medio {media}% · {risco} en riesgo",
+  },
+  "okrs.novo": { pt: "Novo OKR", en: "New OKR", es: "Nuevo OKR" },
+  "okrs.acoes": { pt: "Ações dos OKRs", en: "OKR actions", es: "Acciones de OKR" },
+  "okrs.exportar": { pt: "Exportar CSV", en: "Export CSV", es: "Exportar CSV" },
+  "okrs.historico": { pt: "Ver trimestres anteriores", en: "See past quarters", es: "Ver trimestres anteriores" },
+  "okrs.filtro.todos": { pt: "Todos", en: "All", es: "Todos" },
+  "okrs.atual": { pt: "atual", en: "current", es: "actual" },
+  "okrs.estado.andamento": { pt: "Em andamento", en: "On track", es: "En curso" },
+  "okrs.estado.risco": { pt: "Em risco", en: "At risk", es: "En riesgo" },
+  "okrs.estado.concluido": { pt: "Concluído", en: "Done", es: "Concluido" },
+  "okrs.vazio": { pt: "Nenhum objetivo neste trimestre", en: "No objectives this quarter", es: "Ningún objetivo este trimestre" },
   // Equipe
   "equipe.titulo": { pt: "Equipe", en: "Team", es: "Equipo" },
   "equipe.resumo": {
