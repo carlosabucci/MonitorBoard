@@ -6,6 +6,7 @@ import { EditProfileModal, type PerfilEditado } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
 import { TwoFactorModal } from "./two-factor-modal";
 import { SessionsModal, type SessaoAtiva } from "./sessions-modal";
+import { DeleteAccountModal } from "./delete-account-modal";
 
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
@@ -97,6 +98,8 @@ export type PreferenciasProps = {
   /** IPs confiáveis e integrações ainda não têm backend: sem handler, os botões ficam desligados. */
   aoGerenciarIps?: () => void;
   aoGerenciarIntegracao?: (id: string) => void;
+  /** Excluir a conta de verdade. Sem isso, o botão fica desligado. */
+  aoExcluirConta?: () => Promise<void>;
 };
 
 const INTEGRACOES_DEMO: Integracao[] = [
@@ -255,6 +258,7 @@ export function SettingsPage({
   aoEncerrarTodasSessoes,
   aoGerenciarIps,
   aoGerenciarIntegracao,
+  aoExcluirConta,
 }: PreferenciasProps) {
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
@@ -271,6 +275,7 @@ export function SettingsPage({
   const [trocandoSenha, setTrocandoSenha] = useState(false);
   const [mexendo2FA, setMexendo2FA] = useState(false);
   const [vendoSessoes, setVendoSessoes] = useState(false);
+  const [excluindoConta, setExcluindoConta] = useState(false);
   const [doisFatoresAtivo, setDoisFatoresAtivo] = useState(doisFatores);
 
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
@@ -301,6 +306,13 @@ export function SettingsPage({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {aoExcluirConta ? (
+        <DeleteAccountModal
+          aberto={excluindoConta}
+          aoFechar={() => setExcluindoConta(false)}
+          aoExcluirConta={aoExcluirConta}
+        />
+      ) : null}
       {aoCarregarSessoes && aoEncerrarSessao && aoEncerrarTodasSessoes ? (
         <SessionsModal
           aberto={vendoSessoes}
@@ -447,7 +459,12 @@ export function SettingsPage({
               titulo={texto("preferencias.conta.excluir")}
               descricao={texto("preferencias.conta.excluirNota")}
               direita={
-                <Button tamanho="sm" variante="secundaria">
+                <Button
+                  tamanho="sm"
+                  variante="secundaria"
+                  onClick={aoExcluirConta ? () => setExcluindoConta(true) : undefined}
+                  disabled={!aoExcluirConta}
+                >
                   {texto("preferencias.conta.excluirAcao")}
                 </Button>
               }
