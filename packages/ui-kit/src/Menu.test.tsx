@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import axe from "axe-core";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Menu, type MenuProps } from "./Menu";
@@ -64,5 +65,43 @@ describe("Menu", () => {
     await userEvent.click(screen.getByRole("button", { name: "⋯" }));
     await userEvent.click(document.body);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("End vai para o último item e Home volta para o primeiro", async () => {
+    abrir();
+    await userEvent.click(screen.getByRole("button", { name: "⋯" }));
+    const itens = screen.getAllByRole("menuitem");
+    itens[0].focus();
+    await userEvent.keyboard("{End}");
+    expect(itens[itens.length - 1]).toHaveFocus();
+    await userEvent.keyboard("{Home}");
+    expect(itens[0]).toHaveFocus();
+  });
+
+  it("item desabilitado não dispara a ação", async () => {
+    const onSelect = vi.fn();
+    render(
+      <Menu
+        rotulo="Ações"
+        itens={[{ rotulo: "Arquivar", onSelect, desabilitado: true }]}
+        gatilho={(p) => (
+          <button {...p} type="button">
+            ⋯
+          </button>
+        )}
+        abertoInicial
+      />,
+    );
+    const item = screen.getByRole("menuitem", { name: "Arquivar" });
+    expect(item).toBeDisabled();
+    await userEvent.click(item);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("sem violação séria de axe com o menu aberto", async () => {
+    const { container } = abrir({ abertoInicial: true });
+    const resultado = await axe.run(container);
+    const serias = resultado.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serias, serias.map((v) => v.id).join(", ")).toHaveLength(0);
   });
 });
