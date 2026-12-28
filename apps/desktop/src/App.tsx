@@ -15,13 +15,12 @@ import {
   usersApi, invitesApi, authApi, preferencesApi, TokenStore,
   fetchStats, fetchMessages, fetchTasks, fetchNotifications,
   fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
-  type InviteCode, type InviteStats, type UserPreferences,
+  type InviteCode, type InviteStats,
   type ApiSession,
   feedbackApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
   deleteAccount,
 } from "./api";
-import { enable as autostartEnable, disable as autostartDisable, isEnabled as autostartIsEnabled } from "@tauri-apps/plugin-autostart";
 import { invoke } from "@tauri-apps/api/core";
 
 //TEMP
@@ -30,22 +29,6 @@ if (import.meta.env.DEV) {
   (window as any).__checkUpdate = check;
 }
 
-type AppTheme =
-  // Base
-  | "light" | "dark" | "system"
-  // Dark
-  | "midnight" | "ocean" | "forest" | "rose" | "nord"
-  | "glass" | "aurora" | "carbon" | "mesh"
-  | "crimson" | "dracula" | "catppuccin" | "gruvbox" | "tokyo"
-  | "cyberpunk" | "void" | "neon" | "onyx" | "cobalt"
-  | "emerald" | "monokai" | "slate" | "sunset" | "copper"
-  // Light
-  | "warm" | "sepia" | "high-contrast"
-  | "sakura" | "lavender" | "mint" | "ivory" | "sand"
-  // Custom
-  | "custom";
-import { useAutoSync } from "./useAutoSync";
-import { useUpdater } from "./hooks/useUpdater";
 
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { AuthScreen } from "./AuthScreen";
@@ -113,14 +96,9 @@ const telaNova = (pagina: string): boolean => TELAS_NOVAS && TELAS_COM_DADOS_REA
  * próprios tokens, então a lista mora aqui, num lugar só: quem pintar o app
  * de escuro também pinta o kit.
  */
-const TEMAS_ESCUROS: string[] = [
-  "dark", "midnight", "nord", "ocean", "forest",
-  "rose", "glass", "aurora", "carbon", "crimson",
-];
 
 type Page = "overview" | "inbox" | "todo" | "notifications" | "calendar" | "team" | "projects" | "okr" | "reports" | "announcements" | "settings" | "finances" | "hiring" | "pulse" | "management" | "feedback";
 type Role = "admin" | "employee";
-type SettingsTab = "conta" | "seguranca" | "notificacoes" | "aparencia" | "privacidade" | "integracoes";
 
 // ─── RBAC: CARGOS & PERMISSÕES ───────────────────────────────────────────────
 type RoleName =
@@ -425,10 +403,6 @@ function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; siz
   );
 }
 
-// ─── TOGGLE ──────────────────────────────────────────────────────────────────
-function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
-  return <div className={`toggle${on ? " on" : ""}`} onClick={onToggle} />;
-}
 
 // ─── ACTIVITY TEXT ────────────────────────────────────────────────────────────
 function renderActivityText(text: string) {
@@ -1749,19 +1723,6 @@ function _playTone(ctx: AudioContext, freq: number, type: OscillatorType, vol: n
   osc.connect(gain);
   osc.start(startAt);
   osc.stop(startAt + dur + 0.05);
-}
-
-function playAppleSound(category: SoundCategory, soundMaster: boolean, sounds: Record<string, boolean>): void {
-  if (!soundMaster || !sounds[category]) return;
-  try {
-    const ctx = getAudioCtx();
-    if (ctx.state === "suspended") ctx.resume();
-    const s = SOUNDS[category];
-    const now = ctx.currentTime;
-    _playTone(ctx, s.freq, s.type, s.vol, s.attack, s.release, s.dur, now);
-    if (s.freq2) _playTone(ctx, s.freq2, s.type, s.vol * 0.80, s.attack, s.release, s.dur - (s.delay2 ?? 0), now + (s.delay2 ?? 0));
-    if (s.freq3) _playTone(ctx, s.freq3, s.type, s.vol * 0.65, s.attack, s.release, s.dur - (s.delay3 ?? 0), now + (s.delay3 ?? 0));
-  } catch { /* silencioso */ }
 }
 
 // ─── MINI SPINNER ─────────────────────────────────────────────────────────────
