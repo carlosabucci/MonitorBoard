@@ -35,8 +35,9 @@ MonitorBoard/
 │   ├── contracts/             tipos e schemas compartilhados (zod)
 │   ├── config/                tsconfig, eslint, biome, prettier
 │   └── web/                   React: telas e features (consome ui-kit, i18n, contracts)
-├── services/
-│   └── api/                   Rust + axum (ver abaixo)
+├── server/
+│   ├── backend/               NestJS + Prisma (API de produção enquanto o Rust não tem paridade)
+│   └── api/                   Rust + axum: cmd/, services/, lambdas/, libs/ (ver abaixo)
 └── docs/
 ```
 
@@ -53,18 +54,24 @@ MonitorBoard/
 Anatomia do projeto, com o que já está rodando e o que é alvo:
 
 ```
-services/api/
-├── cmd/api/                   monta o servidor e os routers, nada mais
+server/api/
+├── cmd/api/                   monta o estado, os middlewares e os routers, nada mais
 ├── services/<domínio>/src/
+│   ├── domain/                regra pura e portas (sem axum, sem sqlx)
 │   ├── modules/<feature>/     flows, validation, dto/, mappers/, tests/
 │   ├── middleware/
 │   ├── storage/
 │   ├── integrations/
 │   ├── policies/
 │   └── migrations/
-├── libs/                      storage, auth, observability compartilhados
+├── lambdas/<worker>/          consumidor de fila, um por fila (ex.: mailer)
+├── libs/                      http, config, observability compartilhados
 └── tests/                     contrato e integração
 ```
+
+O caminho da API em Rust é `server/api/` (e não `services/api/` como as issues #317 e #19 escreveram),
+porque `server/` já é a área do backend no repositório; a anatomia interna é a do Cadence.
+A decisão e o motivo estão no [ADR 0001](adr/0001-api-rust-anatomia.md).
 
 - Monolito modular com hexágono dentro de cada serviço: domínio não conhece axum, sqlx nem SMTP.
 - `sqlx` com migrations versionadas; o schema Prisma vira a referência de paridade.
