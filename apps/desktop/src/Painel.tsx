@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
+import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
 import { Button, IconeMais, IconeAtualizar } from "./ui/Button";
 
 // glifos miúdos do cabeçalho
@@ -150,13 +151,6 @@ function Grafico() {
   );
 }
 
-function Barra({ pct, mt = 6, cor, altura = 6 }: { pct: number; mt?: number; cor?: string; altura?: number }) {
-  return (
-    <div style={{ height: altura, borderRadius: 999, background: "var(--p-trilho, #eceef0)", overflow: "hidden", marginTop: mt }}>
-      <div style={{ width: `${pct}%`, height: "100%", background: cor ?? T.verde, borderRadius: 999 }} />
-    </div>
-  );
-}
 
 const projetos = [
   { nome: "Redesign do app", pct: 82, feitas: 24, total: 29 },
@@ -262,7 +256,7 @@ export function Painel(_props: Record<string, unknown>) {
         </div>
 
         <div style={{ ...cartao, paddingTop: 15 }}>
-          <div style={{ ...rotulo, fontSize: 14 }}>Resumo da semana</div>
+          <CardTitulo tamanho={14}>Resumo da semana</CardTitulo>
           <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
             {resumo.map(([k, v], i) => (
               <div key={k} style={{
@@ -281,21 +275,11 @@ export function Painel(_props: Record<string, unknown>) {
       {/* projetos + prazos + equipe */}
       <div style={{ display: "grid", gridTemplateColumns: "1.02fr 1fr 1fr", gap: 13, minHeight: 326 }}>
         <div style={cartao}>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={rotulo}>Tarefas por projeto</span>
-            <span style={{ fontSize: 12, color: T.verde }}>Ver todos</span>
-          </div>
-          <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 26 }}>
-            {projetos.map(p => (
-              <div key={p.nome}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: T.texto }}>
-                  <span>{p.nome}</span><span style={{ color: T.suave }}>{p.pct}%</span>
-                </div>
-                <Barra pct={p.pct} />
-                <div style={{ fontSize: 11, color: T.fraco, marginTop: 3 }}>{p.feitas} de {p.total} tarefas</div>
-              </div>
-            ))}
-          </div>
+          <CardTitulo acao={<span style={{ fontSize: 12, color: T.verde }}>Ver todos</span>}>Tarefas por projeto</CardTitulo>
+          <ListaComBarra
+            variante="projetos"
+            itens={projetos.map(p => ({ nome: p.nome, pct: p.pct, legenda: `${p.feitas} de ${p.total} tarefas` }))}
+          />
         </div>
 
         <div style={cartao}>
@@ -345,21 +329,13 @@ export function Painel(_props: Record<string, unknown>) {
       {/* recentes + carga */}
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13, alignItems: "start" }}>
         <div style={{ ...cartao, paddingTop: 10, paddingBottom: 27 }}>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ ...rotulo, fontSize: 14 }}>Tarefas recentes</span>
-            <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
-          </div>
+          <CardTitulo tamanho={14} acao={<span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>}>Tarefas recentes</CardTitulo>
           <div style={{ marginTop: 16 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1.95fr 1.14fr 1.18fr 0.52fr 1.18fr 18px", gap: 8, fontSize: 13, color: "var(--p-cabecalho-texto, #4a4a52)", fontWeight: 450, padding: "8px 14px 11px", margin: "0 -18px 0", borderBottom: "1px solid var(--p-linha, #ececef)", borderRadius: 0, background: "var(--p-inset, #f7f7f7)" }}>
-              <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
-            </div>
-            {recentes.map((t, i) => (
-              <div key={t.titulo} style={{
-                display: "grid", gridTemplateColumns: "1.95fr 1.14fr 1.18fr 0.52fr 1.18fr 18px", gap: 8,
-                alignItems: "center", fontSize: 13.4, marginLeft: -3,
-                padding: "10px 0", borderTop: i === 0 ? "none" : `1px solid ${T.linha}`,
-                color: t.feito ? T.fraco : T.texto,
-              }}>
+            <TabelaGrade
+              larguras="1.95fr 1.14fr 1.18fr 0.52fr 1.18fr 18px"
+              colunas={["Tarefa", "Projeto", "Responsável", "Prazo", "Status", ""]}
+              corLinha={(i) => (recentes[i].feito ? T.fraco : T.texto)}
+              linhas={recentes.map((t) => (<>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
                   <i style={{
                     width: 15, height: 15, borderRadius: 4.5, flex: "0 0 auto",
@@ -375,7 +351,7 @@ export function Painel(_props: Record<string, unknown>) {
                   </i>
                   {t.titulo}
                 </span>
-                <span style={{ justifySelf: "start", color: "var(--p-chip-texto, #4b4b53)", fontSize: 11.5, padding: "2px 7px", borderRadius: 6, border: "1px solid var(--p-chip-borda, #e2e2e6)", background: "var(--p-chip-fundo, #f7f7f7)" }}>{t.projeto}</span>
+                <span style={{ justifySelf: "start", color: "var(--p-chip-texto, #4b4b53)", fontSize: 11.5, padding: "2px 7px", borderRadius: "var(--p-chip-raio, 6px)", border: "1px solid var(--p-chip-borda, #e2e2e6)", background: "var(--p-chip-fundo, #f7f7f7)" }}>{t.projeto}</span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--p-dono-texto, #3a3a41)", fontSize: 12.5 }}>
                   <i style={{ width: 22, height: 22, borderRadius: 999, background: "var(--p-avatar, #f4f4f5)", color: "var(--p-avatar-texto, #55555b)", fontSize: 10, fontStyle: "normal", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600 }}>{t.ini}</i>
                   {t.dono}
@@ -388,32 +364,22 @@ export function Painel(_props: Record<string, unknown>) {
                 }}>
                   <i style={{
                     width: 7, height: 7, borderRadius: 999,
-                    background: t.status === "Concluída" ? T.verde : t.status === "Atrasada" ? "#a8524a" : "#9a9a9f",
+                    background: t.status === "Concluída" ? T.verde : t.status === "Atrasada" ? "var(--p-bolinha-atrasada, #a8524a)" : "var(--p-bolinha-neutra, #9a9aa0)",
                   }} />
                   {t.status}
                 </span>
                 <span style={{ color: T.fraco, textAlign: "right" }}>···</span>
-              </div>
-            ))}
+              </>))}
+            />
           </div>
         </div>
 
         <div style={{ ...cartao, paddingTop: 18, paddingBottom: 8 }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <span style={rotulo}>Carga da equipe</span>
-            <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
-          </div>
-          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 16 }}>
-            {carga.map(c => (
-              <div key={c.nome}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--p-carga-nome, #141418)", fontWeight: 500 }}>
-                  <span>{c.nome}</span><span style={{ color: T.suave }}>{c.pct}%</span>
-                </div>
-                <Barra pct={c.pct} mt={9} cor={c.cor} />
-                <div style={{ fontSize: 12, color: "var(--p-carga-sub, #6e6e75)", marginTop: 8 }}>{c.tarefas} tarefas</div>
-              </div>
-            ))}
-          </div>
+          <CardTitulo acao={<span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>} style={{ alignItems: "baseline", gap: 8, justifyContent: "flex-start" }}>Carga da equipe</CardTitulo>
+          <ListaComBarra
+            variante="carga"
+            itens={carga.map(c => ({ nome: c.nome, pct: c.pct, cor: c.cor, legenda: `${c.tarefas} tarefas` }))}
+          />
         </div>
       </div>
     </div>

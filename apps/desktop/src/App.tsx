@@ -4718,7 +4718,7 @@ export default function App() {
   const [page, setPage]         = useState<Page>("overview");
   const [_role, setRole]        = useState<Role>("admin");
   const [roleName, setRoleName] = useState<RoleName>("admin");
-  const [dark, setDark]         = useState(false);
+  const [dark, setDark]         = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [_isSimulating, _setIsSimulating] = useState(false);
 

@@ -269,6 +269,7 @@ button, input, select, textarea { font-family: inherit; }
   flex: 1;
   background: var(--casca-conteudo, var(--casca-painel));
   border: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 22px;
   margin: 0;
   overflow: hidden;
@@ -350,6 +351,12 @@ html, body { box-shadow: none; }
   --p-dono-texto: #333338;
   --p-carga-nome: #1f1f23;
   --p-carga-sub: #6e6e75;
+  /* tabela de tarefas: medidas do mockup aprovado */
+  --p-tabela-linha: 13.4px;
+  --p-tabela-cabecalho: 13px;
+  --p-chip-raio: 6px;
+  --p-bolinha-atrasada: #a8524a;
+  --p-bolinha-neutra: #9a9aa0;
 }
 [data-theme="dark"],
 [data-theme="midnight"],
