@@ -245,8 +245,8 @@ const ICONES_MENU: Record<string, React.ReactElement> = {
     <rect x="13" y="13" width="8.2" height="8.2" rx="3" />
   </>,
   "mail": <>
-    <rect x="2.6" y="5" width="18.8" height="14" rx="4.2" />
-    <path d="M2.6 11.4h4.4c.8 2.2 2.5 3.4 5 3.4s4.2-1.2 5-3.4h4.4" />
+    <rect x="2" y="4.6" width="20" height="15" rx="4.6" />
+    <path d="M2 11.8h4.6c.8 2.3 2.5 3.5 5 3.5s4.2-1.2 5-3.5H22" />
   </>,
   "check-square": <>
     <rect x="2.8" y="2.8" width="18.4" height="18.4" rx="5.6" />
@@ -275,27 +275,27 @@ const ICONES_MENU: Record<string, React.ReactElement> = {
     <path d="M18.8 13.9v6.4M15.6 17.1h6.4" strokeWidth={1.3} />
   </>,
   "bar-chart-2": <>
-    <path d="M5.8 20.4v-7.2" strokeWidth={2.4} />
-    <path d="M12 20.4V7" strokeWidth={2.4} />
-    <path d="M18.2 20.4v-9.8" strokeWidth={2.4} />
+    <path d="M5.4 20.4v-7.2" strokeWidth={3.6} />
+    <path d="M12 20.4V6.6" strokeWidth={3.6} />
+    <path d="M18.6 20.4v-10" strokeWidth={3.6} />
   </>,
   "briefcase": <>
-    <rect x="2.6" y="6.2" width="18.8" height="12.4" rx="3.8" />
-    <path d="M6 12.1h4.8" />
-    <path d="M10.2 9.1 15.2 12.1 10.2 15.1" strokeWidth={1.6} />
+    <rect x="2" y="5.6" width="20" height="13" rx="3.9" />
+    <path d="M5.4 12.1h5" />
+    <path d="M10.4 9 15.8 12.1 10.4 15.2" strokeWidth={1.7} />
   </>,
   "target": <>
-    <circle cx="12" cy="12" r="8.8" strokeWidth={1.5} />
-    <circle cx="12" cy="12" r="4.9" strokeWidth={1.45} />
+    <circle cx="12" cy="12" r="9.4" strokeWidth={1.5} />
+    <circle cx="12" cy="12" r="5.2" strokeWidth={1.45} />
     <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
   </>,
   "zap": <>
-    <path d="M2.6 13.6h3.2l2.1-5.8 3.4 11.4 2.3-5.6h6.4" strokeWidth={1.6} />
+    <path d="M1.8 13.6h3.6l2.2-6.4 3.6 12.4 2.4-6h6.4" strokeWidth={1.7} />
   </>,
   "ticket": <>
-    <rect x="2.8" y="9.2" width="18.4" height="11.4" rx="3.2" />
-    <path d="M9.8 9.4V8.1a2.3 2.3 0 0 1 2.3-2.3h-.2a2.3 2.3 0 0 1 2.3 2.3v1.3" />
-    <path d="M2.8 13.4h18.4" />
+    <rect x="2" y="8.8" width="20" height="12" rx="3.5" />
+    <path d="M9.6 8.8V7.3a2.4 2.4 0 0 1 2.4-2.4h0a2.4 2.4 0 0 1 2.4 2.4v1.5" />
+    <path d="M2 13.2h20" />
   </>,
 };
 
@@ -403,13 +403,13 @@ function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; siz
   const MenuIcon = filled ? ICONES_MENU[name] : undefined;
   if (MenuIcon) {
     return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
         {MenuIcon}
       </svg>
     );
   }
   const NavIcon = filled ? ICONES_NAV[name] : undefined;
-  if (NavIcon) return <NavIcon size={size} strokeWidth={1.6} />;
+  if (NavIcon) return <NavIcon size={size} strokeWidth={2.1} />;
   const cheio = filled ? ICONES_CHEIOS[name] : undefined;
   const d = icons[name];
   if (cheio) {
@@ -5475,7 +5475,7 @@ export default function App() {
             </div>
 
             <label className="casca-busca">
-              <Icon name="search" size={13} sw={1.7} />
+              <Icon name="search" size={16} sw={1.7} />
               <input type="text" placeholder="Buscar" />
               <span className="casca-atalho">⌘K</span>
             </label>
@@ -5483,7 +5483,7 @@ export default function App() {
             <div className="nav-group">
               {navLinks.map(l => (
                 <div key={l.page} className={`nav-link${page === l.page ? " active" : ""}`} onClick={() => nav(l.page)}>
-                  <div className="nav-icon"><Icon name={l.icon} size={21} sw={1.7} filled /></div>
+                  <div className="nav-icon"><Icon name={l.icon} size={22} sw={1.7} filled /></div>
                   <span className="nav-link-label">{l.label}</span>
                   {l.count != null && l.count > 0 && <span className={`nav-count${l.countClass ? " " + l.countClass : ""}`}>{l.count}</span>}
                 </div>
