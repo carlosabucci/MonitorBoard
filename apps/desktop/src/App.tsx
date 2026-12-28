@@ -4557,6 +4557,17 @@ export default function App() {
                   aoSair={handleLogout}
                   foto={avatarPhoto}
                   aoTrocarFoto={handleAvatarPhoto}
+                  versao={updaterState.currentVersion}
+                  atualizacao={{
+                    verificando: updaterState.checking,
+                    instalando: updaterState.downloading,
+                    disponivel: updaterState.available,
+                    verificado: updaterState.checked,
+                    novaVersao: updaterState.newVersion,
+                    erro: updaterState.error,
+                  }}
+                  aoVerificarAtualizacao={() => void checkForUpdates()}
+                  aoInstalarAtualizacao={() => void downloadAndInstall()}
                   aoSalvar={handleSalvarPreferencias}
                   aoExportar={handleExportarDados}
                   nome={user.name}
