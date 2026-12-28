@@ -18,7 +18,7 @@ pub fn router(service: SystemService) -> Router {
 }
 
 async fn health(State(service): State<SystemService>) -> (StatusCode, ApiResponse<HealthResponse>) {
-    let (status, body) = service.health();
+    let (status, body) = service.health().await;
     (status, ApiResponse::new(body))
 }
 
