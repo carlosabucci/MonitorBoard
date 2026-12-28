@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
+import { EditProfileModal, type PerfilEditado } from "./edit-profile-modal";
 
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
@@ -78,6 +79,8 @@ export type PreferenciasProps = {
   /** Sem os dois handlers, o cartão "Sobre o app" não aparece. */
   aoVerificarAtualizacao?: () => void;
   aoInstalarAtualizacao?: () => void;
+  /** Salvar o perfil de verdade. Sem isso, o botão "Editar" não abre nada. */
+  aoSalvarPerfil?: (perfil: PerfilEditado) => void | Promise<void>;
 };
 
 const INTEGRACOES_DEMO: Integracao[] = [
@@ -226,6 +229,7 @@ export function SettingsPage({
   atualizacao,
   aoVerificarAtualizacao,
   aoInstalarAtualizacao,
+  aoSalvarPerfil,
 }: PreferenciasProps) {
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
@@ -238,6 +242,7 @@ export function SettingsPage({
   const [analytics, setAnalytics] = useState(analyticsInicial);
 
   const arquivoRef = useRef<HTMLInputElement>(null);
+  const [editandoPerfil, setEditandoPerfil] = useState(false);
 
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
 
@@ -267,6 +272,16 @@ export function SettingsPage({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {aoSalvarPerfil ? (
+        <EditProfileModal
+          aberto={editandoPerfil}
+          aoFechar={() => setEditandoPerfil(false)}
+          nome={nome}
+          departamento={area}
+          email={email}
+          aoSalvar={aoSalvarPerfil}
+        />
+      ) : null}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("preferencias.titulo")}</h1>
@@ -346,7 +361,12 @@ export function SettingsPage({
                     ) : null}
                   </>
                 ) : null}
-                <Button tamanho="sm" variante="secundaria">
+                <Button
+                  tamanho="sm"
+                  variante="secundaria"
+                  onClick={aoSalvarPerfil ? () => setEditandoPerfil(true) : undefined}
+                  disabled={!aoSalvarPerfil}
+                >
                   {texto("preferencias.conta.editar")}
                 </Button>
               </div>
