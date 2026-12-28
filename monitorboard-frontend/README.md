@@ -1,331 +1,193 @@
-# 🚀 NoNameProject
+<div align="center">
 
-Aplicação desktop construída com **Tauri + React**.
+<img src="public/logo-preto.png" width="76" alt="MonitorBoard" />
 
-> Projeto em desenvolvimento. Estrutura inicial criada para futura expansão.
+# MonitorBoard
 
----
+**Plataforma de gestão empresarial em um app desktop.**
 
-## 📌 Sobre o Projeto
+Tarefas, projetos, calendário, equipe, financeiro, relatórios e comunicação interna no mesmo lugar —
+um cliente desktop em **Tauri 2 + React 19** falando com uma **API NestJS** modular.
 
-Este projeto tem como objetivo servir como base para uma aplicação desktop moderna, leve e segura utilizando:
+<img alt="Tauri" src="https://img.shields.io/badge/Tauri_2-24C8DB?logo=tauri&logoColor=white">
+<img alt="React" src="https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB">
+<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+<img alt="Vite" src="https://img.shields.io/badge/Vite_7-646CFF?logo=vite&logoColor=white">
+<img alt="Rust" src="https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white">
+<img alt="NestJS" src="https://img.shields.io/badge/API_NestJS-E0234E?logo=nestjs&logoColor=white">
+<img alt="Prisma" src="https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white">
+<img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white">
+<img alt="Redis" src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white">
+<img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
 
-- 🦀 Rust (backend Tauri)
-- 🌐 Frontend moderno (ex: React / Vue / Svelte)
-- ⚡ Comunicação segura entre frontend e backend
-- 🖥️ Build multiplataforma (Windows, macOS, Linux)
+<img src="docs/screenshots/overview.jpg" width="900" alt="Visão geral do MonitorBoard" />
 
----
+</div>
 
-## 🏗️ Arquitetura
-
-
-
-# 🧠 1. FEATURES INOVADORAS (Nível “isso muda o jogo”)
-
-## 1️⃣ Radar de Risco de Projeto (Project Risk Engine)
-
-Um sistema que:
-
-* Analisa:
-
-  * Atrasos recorrentes
-  * Sobrecarga de membros
-  * Acúmulo de tarefas em "Em análise"
-  * Dependências bloqueadas
-  * Histórico de entrega do responsável
-* Gera:
-
-  * Score de risco (0–100)
-  * Classificação: Baixo / Médio / Alto / Crítico
-  * Sugestões automáticas
-
-Exemplo:
-
-> “Projeto X tem 78% de risco de atraso devido a 3 dependências bloqueadas e 2 membros acima de 130% de capacidade.”
-
-Isso é **gestão preditiva**, não apenas visual.
+> As imagens deste README são da interface real, rodando com **dados de demonstração**.
 
 ---
 
-## 2️⃣ Mapa de Sobrecarga Cognitiva da Equipe
+## Sobre
+
+O MonitorBoard nasceu como um quadro de tarefas e cresceu para ser o sistema operacional de uma empresa pequena:
+cada área tem seu módulo, todo mundo entra pelo mesmo app, e o que acontece no dia a dia (tarefa concluída, despesa
+lançada, pessoa contratada, meta batida) vira dado no painel.
+
+Duas decisões guiaram o projeto:
+
+- **Desktop primeiro.** É um app que fica aberto o dia inteiro, com ícone na bandeja, início automático e atualização
+  silenciosa. Tauri entrega isso com um binário leve, em vez de um Electron de 150 MB.
+- **API separada do cliente.** O app desktop e a API evoluem em repositórios próprios
+  ([`monitorboard-backend`](../monitorboard-backend)), com contrato HTTP versionado em `/api/v1`.
+
+## Funcionalidades
+
+| Área | O que tem |
+| --- | --- |
+| **Trabalho** | Tarefas com prioridade, prazo, responsáveis e etiquetas · projetos com progresso e prazo · calendário mensal/semanal/agenda com convites e notificações · caixa de entrada interna com pastas, busca, estrela, arquivo e lixeira · comunicados |
+| **Gestão** | OKRs por trimestre com progresso · relatórios com KPIs, tendência financeira, desempenho do time, NPS, operação e atividade · painel de gestão de usuários, convites e auditoria |
+| **Pessoas** | Diretório da equipe com presença em tempo real · pulse surveys · kudos · vagas e etapas de recrutamento · notas de RH |
+| **Financeiro** | Receitas, despesas e transferências · folha com custo por pessoa · margem, lucro e saúde financeira · simulador de preço |
+| **Conta** | Login com JWT (access + refresh) · 2FA por TOTP com QR code · sessões ativas com revogação · troca de senha e exclusão de conta |
+| **Aparência** | Tema claro e escuro · paleta customizável · fundo próprio · interface em português |
+
+## Prints
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/reports.jpg" alt="Central de relatórios"></td>
+    <td width="50%"><img src="docs/screenshots/calendar.jpg" alt="Calendário"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Relatórios</b> — KPIs, tendência financeira e desempenho do time</sub></td>
+    <td align="center"><sub><b>Calendário</b> — mês, semana e agenda, com eventos e reuniões</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/projects.jpg" alt="Projetos"></td>
+    <td width="50%"><img src="docs/screenshots/todo.jpg" alt="Tarefas"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Projetos</b> — progresso, prazo e time de cada projeto</sub></td>
+    <td align="center"><sub><b>Tarefas</b> — prioridade, responsável e prazo</sub></td>
+  </tr>
+</table>
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  subgraph Desktop["MonitorBoard · Tauri 2"]
+    direction TB
+    UI["React 19 + TypeScript<br/>16 telas · tema claro/escuro"]
+    Core["Core em Rust<br/>bandeja · autostart · store · updater"]
+    Client["api.ts<br/>cliente HTTP + refresh de token"]
+    UI --> Client
+    UI <--> Core
+  end
+
+  subgraph Server["monitorboard-backend · NestJS"]
+    direction TB
+    Guard["Auth · 2FA TOTP · RBAC · rate limit"]
+    Domain["21 módulos de domínio<br/>tarefas · projetos · financeiro · RH · OKR"]
+    Guard --> Domain
+  end
+
+  Client -->|"HTTPS · /api/v1"| Guard
+  Domain --> PG[("PostgreSQL<br/>Prisma")]
+  Domain --> RD[("Redis<br/>cache")]
+  Domain --> Mail["E-mail transacional"]
+  Core -.->|"manifesto de atualização"| Guard
+```
+
+O app não guarda regra de negócio: ele renderiza estado, aplica permissões por cargo na interface e sincroniza
+com a API. A API é quem valida, autoriza e persiste — inclusive o RBAC, que existe nos dois lados.
+
+### Fluxo de sessão
+
+```mermaid
+sequenceDiagram
+  participant U as Usuário
+  participant App as MonitorBoard
+  participant API as monitorboard-backend
+  U->>App: e-mail + senha
+  App->>API: POST /auth/login
+  API-->>App: accessToken + refreshToken (+ requires2FA)
+  App->>API: GET /auth/me e pré-carga do painel
+  API-->>App: perfil, stats, tarefas, mensagens…
+  Note over App,API: access token expira → POST /auth/refresh<br/>renova sozinho e repete a chamada
+```
+
+## Estrutura
+
+```
+MonitorBoard/
+├── src/                    # interface React
+│   ├── App.tsx             # shell, navegação, tema e estado global
+│   ├── AuthScreen.tsx      # login, cadastro com convite, 2FA
+│   ├── Page*.tsx           # uma tela por módulo
+│   ├── api.ts              # cliente da API (tipos + refresh)
+│   ├── permissions.ts      # cargos e o que cada um enxerga
+│   ├── useAutoSync.tsx     # sincronização em segundo plano
+│   └── hooks/              # presença e updater
+├── src-tauri/              # core em Rust
+│   ├── src/lib.rs          # plugins, bandeja, comandos
+│   ├── capabilities/       # permissões do app
+│   └── tauri.conf.json     # janela, bundle, updater
+├── public/                 # logos e ícones
+└── docs/screenshots/       # imagens deste README
+```
 
-Não apenas número de tarefas.
+## Stack
 
-Mas:
+| Camada | Escolha | Por quê |
+| --- | --- | --- |
+| Shell desktop | Tauri 2 | binário pequeno, APIs nativas (bandeja, autostart, updater) e WebView do sistema |
+| Interface | React 19 + TypeScript | estado previsível para telas densas e tipagem ponta a ponta |
+| Build | Vite 7 | dev server rápido e build enxuto |
+| Core | Rust | plugins, bandeja, comandos nativos e updater assinado |
+| API | NestJS + Prisma | módulos independentes, DTOs validados e migrations versionadas |
+| Dados | PostgreSQL + Redis | dados relacionais e cache/sessão |
 
-* Peso da tarefa (complexidade estimada)
-* Context switching (quantos projetos simultâneos)
-* Interrupções por urgências
-* Tempo médio em foco profundo
+## Rodando localmente
 
-Gera:
+Pré-requisitos: **Node 20+**, **Rust** (para o app desktop) e a API rodando.
 
-* Índice de fadiga
-* Índice de dispersão
-* Índice de foco por colaborador
+```bash
+# 1. dependências
+npm install
 
-Isso evita burnout antes que aconteça.
+# 2. só a interface, no navegador (http://localhost:1573)
+npm run dev
 
----
+# 3. app desktop com hot reload
+npm run tauri dev
 
-## 3️⃣ Timeline Inteligente com Dependências Dinâmicas
+# 4. instalador (NSIS/MSI no Windows)
+npm run tauri build
+```
 
-Não apenas Gantt.
+Por padrão o app em desenvolvimento conversa com a API local em `http://localhost:3000/api/v1`.
+Em produção ele usa a URL definida em `src/api.ts` e em `vite.config.ts` (proxy `/api`).
 
-Um sistema onde:
+> Para rodar a API: instruções em [`monitorboard-backend`](../monitorboard-backend/README.md) —
+> `docker compose up -d` sobe PostgreSQL e Redis, depois `npm run prisma:migrate` e `npm run start:dev`.
 
-* Tarefas possuem dependências explícitas
-* O sistema recalcula automaticamente prazos ao mover uma tarefa
-* Detecta gargalos estruturais
+## Segurança
 
-Exemplo:
-Se tarefa A atrasar 2 dias → o sistema recalcula impacto real no projeto.
+- JWT de acesso curto + refresh token rotativo, com renovação transparente no cliente
+- 2FA por TOTP com QR code e confirmação por código
+- RBAC por cargo (21 perfis, do owner ao estagiário), aplicado na API e refletido na interface
+- Rate limiting por IP, proteção contra força bruta e bloqueio progressivo
+- Helmet, CORS por allowlist (incluindo as origens nativas do Tauri) e validação de todo payload
+- Log de auditoria de ações sensíveis e sessões revogáveis uma a uma
+- Nenhum segredo no repositório: o token do updater é injetado no build, não versionado
 
----
+## Atualizações
 
-## 4️⃣ Simulador Estratégico (“What If Mode”)
+O app usa o updater do Tauri com assinatura minisign. O endpoint publica um manifesto com versão, notas e
+URL do pacote; o app baixa e instala em segundo plano, sem interromper o que a pessoa está fazendo.
 
-Modo simulação:
+## Autor
 
-* “E se contratarmos +1 dev?”
-* “E se movermos esse projeto para março?”
-* “E se removermos essa tarefa?”
-
-O sistema projeta:
-
-* Novo prazo
-* Nova carga da equipe
-* Impacto financeiro
-
-Isso transforma o board em ferramenta executiva.
-
----
-
-## 5️⃣ Score de Execução Individual
-
-Métrica composta baseada em:
-
-* Consistência
-* Cumprimento de prazo
-* Retrabalho
-* Colaboração
-* Qualidade (avaliada por peer review)
-
-Não para punição.
-Mas para:
-
-* Identificar talentos
-* Detectar gargalos
-* Mapear perfis (executor, estrategista, criativo, etc.)
-
----
-
-# ⚙️ 2. FEATURES ESSENCIAIS QUE FALTAM EM MUITOS SISTEMAS
-
-## ✔️ 1. Sistema de Capacidade Real (Capacity Planning)
-
-Cada membro define:
-
-* Horas disponíveis por semana
-* Tipo de tarefa que executa
-* Nível de senioridade
-
-O sistema impede:
-
-* Atribuir mais que 100% da capacidade
-* Criar gargalos invisíveis
-
----
-
-## ✔️ 2. SLA Interno de Tarefas
-
-Cada tipo de tarefa tem:
-
-* Tempo máximo aceitável
-* Nível de criticidade
-* Penalização estratégica
-
-O sistema alerta quando:
-
-* Uma tarefa está violando SLA interno
-
----
-
-## ✔️ 3. Priorização Científica
-
-Implementar frameworks como:
-
-* RICE (Reach, Impact, Confidence, Effort)
-* ICE
-* WSJF
-
-Sistema calcula automaticamente prioridade real.
-
----
-
-## ✔️ 4. Histórico de Decisão (Decision Log)
-
-Cada decisão estratégica:
-
-* Quem decidiu
-* Por que decidiu
-* Quais dados foram usados
-
-Isso evita:
-
-* Revisões emocionais futuras
-* Conflitos internos
-
----
-
-# 🚀 3. DIFERENCIAIS COMPETITIVOS AVANÇADOS
-
-## 🔥 1. Heatmap de Comunicação
-
-Analisa:
-
-* Quem interage com quem
-* Frequência
-* Dependência centralizada
-
-Detecta:
-
-* Gargalo em uma única pessoa
-* Isolamento de membros
-* Centralização perigosa
-
----
-
-## 🔥 2. Sistema de Alinhamento Estratégico (OKR Engine)
-
-Cada tarefa deve estar ligada a:
-
-* Objetivo
-* Key Result
-* Métrica real
-
-Dashboard mostra:
-
-* % de tarefas que realmente contribuem para meta
-* Desalinhamentos estratégicos
-
----
-
-## 🔥 3. Sistema de Energia do Projeto
-
-Projeto não é só prazo.
-É momentum.
-
-Indicadores:
-
-* Velocidade de conclusão
-* Taxa de retrabalho
-* Frequência de bloqueios
-* Taxa de urgências
-
-Gera:
-
-* Índice de saúde do projeto
-
----
-
-## 🔥 4. Painel de Entropia Organizacional
-
-Mede:
-
-* Tarefas sem responsável
-* Tarefas sem prazo
-* Projetos abandonados
-* Backlog inflado
-
-Isso mostra caos estrutural antes de virar problema real.
-
----
-
-# 📊 4. CAMADA DE INTELIGÊNCIA (IA REAL)
-
-Agora vamos para algo absurdo de forte.
-
-## 🤖 1. Assistente Estratégico Autônomo
-
-Ele:
-
-* Analisa seu board diariamente
-* Envia relatório executivo automático
-* Sugere redistribuição
-* Identifica gargalos
-
-Exemplo:
-
-> “Carlos está 142% sobrecarregado nas próximas 2 semanas. Sugestão: redistribuir 2 tarefas para João.”
-
----
-
-## 🤖 2. Detecção de Padrões de Fracasso
-
-A IA aprende:
-
-* Quais tipos de tarefa atrasam mais
-* Quais projetos falham
-* Qual combinação de equipe funciona melhor
-
-E gera insights como:
-
-> “Projetos com 2 designers e 1 dev tiveram 38% menos retrabalho.”
-
----
-
-## 🤖 3. Classificação Automática de Urgência Real
-
-Muitas tarefas são marcadas como urgentes sem ser.
-
-IA reclassifica baseado em:
-
-* Impacto
-* Dependência
-* Histórico
-* SLA
-
----
-
-## 🤖 4. Auto-Split Inteligente de Tarefas
-
-Se uma tarefa for muito grande:
-
-* O sistema sugere divisão
-* Cria subtarefas automaticamente
-* Estima tempo realista
-
----
-
-# 🧩 5. ESTRUTURA DE PRODUTO (VISÃO MACRO)
-
-Você pode transformar isso em 5 camadas:
-
-1. Execution Layer → tarefas, status, prazos
-2. Capacity Layer → carga e planejamento
-3. Strategy Layer → OKRs, metas, impacto
-4. Intelligence Layer → IA preditiva
-5. Organizational Health Layer → entropia, risco, energia
-
-Se você construir isso direito,
-você não está criando um “Trello melhor”.
-
-Você está criando um:
-
-> Sistema Operacional de Gestão Empresarial com inteligência preditiva.
-
----
-
-# 💎 Ideias extras absurdamente fortes
-
-* Sistema de reputação interna gamificado
-* Índice de colaboração interdepartamental
-* Modo “Sprint AI” que monta sprint automaticamente
-* Forecast financeiro baseado em tarefas
-* Benchmark interno entre projetos
-* Análise de tempo em reuniões vs execução
-* Modo CEO (apenas métricas críticas)
-* Modo Operacional (apenas tarefas e execução)
-
+**Carlos Abucci** · [GitHub](https://github.com/carlosabucci) · [Portfólio](https://carlos-abucci.vercel.app)

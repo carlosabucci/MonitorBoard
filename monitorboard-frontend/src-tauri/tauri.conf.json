@@ -30,7 +30,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
     "icon": [
       "icons/16preto.png",
       "icons/32preto.png",
@@ -52,9 +55,6 @@
       "endpoints": [
         "https://monitorboard-api.onrender.com/api/v1/updates/latest"
       ],
-      "headers": {
-        "X-Update-Token": "16382bec3edd52491919e49d38f75bca5876958c6b290bfda571d31069a06118"
-      },
       "windows": {
         "installMode": "passive"
       }

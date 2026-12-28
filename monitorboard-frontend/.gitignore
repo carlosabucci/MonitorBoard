@@ -1,18 +1,23 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
+# Dependências
 node_modules
+
+# Build
 dist
 dist-ssr
-*.local
+src-tauri/target
+src-tauri/gen
 
-# Editor directories and files
+# Ambiente e segredos
+.env
+.env.*
+*.key
+*.pem
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / ferramentas
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -22,4 +27,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Agentes
 .claude
