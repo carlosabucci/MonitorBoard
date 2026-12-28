@@ -207,4 +207,20 @@ describe("SettingsPage", () => {
     render(<SettingsPage />);
     expect(screen.getByRole("button", { name: "Encerrar outras" })).toBeDisabled();
   });
+
+  it("IPs confiáveis e integrações ficam desligados enquanto não houver backend", () => {
+    render(<SettingsPage />);
+    const [gerenciarIps] = screen.getAllByRole("button", { name: "Gerenciar" });
+    expect(gerenciarIps).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
+  });
+
+  it("com handler, o botão de integração chama quem sabe conectar", async () => {
+    const conectar = vi.fn();
+    render(<SettingsPage aoGerenciarIntegracao={conectar} />);
+
+    await userEvent.click(screen.getAllByRole("button", { name: "Conectar" })[0]);
+
+    expect(conectar).toHaveBeenCalledTimes(1);
+  });
 });
