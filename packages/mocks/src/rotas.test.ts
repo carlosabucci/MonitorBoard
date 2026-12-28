@@ -123,7 +123,7 @@ describe("as ações mudam o estado, não fingem sucesso", () => {
     const res = await chamar("GET", "/nao-existe");
     expect(res.status).toBe(404);
     const json = await res.json();
-    expect(json.success).toBe(false);
+    expect(Object.keys(json)).toEqual(["message"]);
     expect(json.message).toContain("Rota não mapeada");
   });
 
