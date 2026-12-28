@@ -330,13 +330,11 @@ mod tests {
         let bytes = response.into_body().collect().await.unwrap().to_bytes();
         let body: Value = serde_json::from_slice(&bytes).unwrap();
 
-        assert_eq!(body["statusCode"], Value::from(404));
-        assert_eq!(body["error"], Value::from("Not Found"));
         assert_eq!(
-            body["message"],
-            Value::from("Cannot GET /api/v1/nao-existe")
+            body,
+            serde_json::json!({ "message": "Cannot GET /api/v1/nao-existe" }),
+            "o corpo de erro é só a mensagem, como no NestJS"
         );
-        assert_eq!(body["path"], Value::from("/api/v1/nao-existe"));
     }
 
     #[tokio::test]

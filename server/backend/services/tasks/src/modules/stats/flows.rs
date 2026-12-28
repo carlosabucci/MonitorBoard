@@ -4,7 +4,6 @@ use monitorboard_domain::{Actor, TaskRepository, TaskScope, TaskStoreError};
 use monitorboard_http::error::ApiError;
 
 use super::dto::TaskStatsResponse;
-use crate::STATS_PATH;
 
 /// Answers `GET /api/v1/tasks/stats` with the numbers the actor can see.
 ///
@@ -27,5 +26,5 @@ pub async fn stats(
 fn store_failure(error: &TaskStoreError) -> ApiError {
     tracing::error!(%error, "leitura das estatisticas de tarefas falhou");
 
-    ApiError::internal(STATS_PATH)
+    ApiError::internal()
 }
