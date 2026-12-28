@@ -5379,7 +5379,15 @@ export default function App() {
               {TELAS_NOVAS ? <TelaFeedback /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
             </div>
             <div className={`page${page === "settings"      ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Preferencias /> : (
+              {TELAS_NOVAS ? (
+                <Preferencias
+                  nome={user.name}
+                  email={user.email}
+                  cargo={user.roleName === "admin" ? "Administrador" : user.roleName === "manager" ? "Gestor" : "Colaborador"}
+                  area={user.dept}
+                  tema={dark ? "escuro" : "claro"}
+                />
+              ) : (
               <PageSettings user={user} dark={dark} onToggleDark={() => setDark(v => !v)} onLogout={handleLogout} onDeleteAccount={handleDeleteAccount} onUpdateUser={handleUpdateUser} roleName={safeRoleName} onUserUpdate={(updates) => setUser(u => u ? { ...u, ...updates } : u)} onNav={setPage} avatarPhoto={avatarPhoto} onAvatarChange={handleAvatarPhoto} updaterState={updaterState} onCheckUpdates={checkForUpdates} onInstallUpdate={downloadAndInstall} />
               )}
             </div>
