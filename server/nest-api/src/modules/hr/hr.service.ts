@@ -66,17 +66,74 @@ export class HrService {
     return this.prisma.hiringRole.update({ where: { id }, data: data as any });
   }
 
+  /**
+   * Pulse: pesquisa mais recente, últimos kudos e os agregados que a tela mostra.
+   *
+   * Tudo sai das tabelas que existem (`PulseSurvey`, `Kudos`, `User`). O que não
+   * tem fonte — categoria do kudo e reação — vem `null`, e a tela mostra
+   * "indisponível" em vez de número inventado (#416).
+   */
   async getPulse() {
-    const latest = await this.prisma.pulseSurvey.findFirst({ orderBy: { createdAt: 'desc' } });
-    const kudos  = await this.prisma.kudos.findMany({
-      take: 10,
-      orderBy: { createdAt: 'desc' },
-      include: {
-        giver:    { select: { id: true, name: true } },
-        receiver: { select: { id: true, name: true } },
-      },
+    const agora   = new Date();
+    const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
+
+    const [survey, kudos, kudosDoMes, pessoasTotal] = await Promise.all([
+      this.prisma.pulseSurvey.findFirst({ orderBy: { createdAt: 'desc' } }),
+      this.prisma.kudos.findMany({
+        take: 10,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          giver:    { select: { id: true, name: true } },
+          receiver: { select: { id: true, name: true } },
+        },
+      }),
+      this.prisma.kudos.findMany({
+        where: { createdAt: { gte: inicioMes } },
+        select: { toId: true },
+      }),
+      this.prisma.user.count({ where: { accountStatus: 'active' } }),
+    ]);
+
+    const porPessoa = new Map<string, number>();
+    for (const k of kudosDoMes) porPessoa.set(k.toId, (porPessoa.get(k.toId) ?? 0) + 1);
+
+    const topo = [...porPessoa.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([id, total]) => ({ id, total }));
+
+    const pessoasDoTopo = topo.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: topo.map(t => t.id) } },
+          select: { id: true, name: true, initials: true },
+        })
+      : [];
+
+    const topReconhecidos = topo.map(t => {
+      const pessoa = pessoasDoTopo.find(p => p.id === t.id);
+      return { id: t.id, nome: pessoa?.name ?? '—', iniciais: pessoa?.initials ?? '', kudos: t.total };
     });
-    return { survey: latest, kudos };
+
+    return {
+      survey,
+      kudos,
+      agregados: {
+        /** Kudos dados no mês corrente. */
+        totalMes: kudosDoMes.length,
+        /** Quantas pessoas diferentes receberam kudo no mês. */
+        pessoasReconhecidas: porPessoa.size,
+        /** Pessoas ativas na empresa, para a razão "x de y". */
+        pessoasTotal,
+        /** Top 5 de quem mais recebeu kudo no mês. */
+        topReconhecidos,
+        /** Saúde do time = satisfação da última pesquisa (0–100). Sem pesquisa: null. */
+        saude: survey?.satisfaction ?? null,
+        /** Kudos não têm categoria no schema: null em vez de categoria inventada. */
+        categoriasMes: null,
+        /** Não existe tabela de reação a kudo: null. */
+        reacoesEnviadas: null,
+      },
+    };
   }
 
   async createKudos(giverId: string, dto: { toId: string; message: string }) {
