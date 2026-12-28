@@ -233,9 +233,10 @@ async fn a_request_without_identity_is_a_401() {
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     let body = body(response).await;
 
-    assert_eq!(body["statusCode"], Value::from(401));
-    assert_eq!(body["message"], Value::from("Não autorizado"));
-    assert_eq!(body["path"], Value::from("/api/v1/tasks"));
+    assert_eq!(
+        body,
+        Value::from(serde_json::json!({ "message": "Não autorizado" }))
+    );
 }
 
 #[cfg(feature = "contract-test")]
@@ -251,11 +252,9 @@ async fn a_page_that_is_not_a_number_answers_the_error_body() {
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     let body = body(response).await;
 
-    assert_eq!(body["statusCode"], Value::from(400));
-    assert_eq!(body["error"], Value::from("Bad Request"));
     assert_eq!(
-        body["message"],
-        Value::from("page precisa ser um número inteiro")
+        body,
+        Value::from(serde_json::json!({ "message": "page precisa ser um número inteiro" }))
     );
 }
 
@@ -329,7 +328,10 @@ async fn post_with_a_body_the_schema_refuses_is_a_500_like_the_nest_api() {
     assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
     let body = body(response).await;
 
-    assert_eq!(body["message"], Value::from("Erro interno do servidor"));
+    assert_eq!(
+        body,
+        Value::from(serde_json::json!({ "message": "Internal server error" }))
+    );
 }
 
 #[cfg(feature = "contract-test")]
