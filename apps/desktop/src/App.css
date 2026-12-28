@@ -4519,3 +4519,30 @@ textarea.mf-input { resize: vertical; min-height: 72px; }
 .fb-access-btn.has-access { background: var(--green-tint); color: var(--green); border-color: transparent; }
 .fb-access-btn.has-access:hover { background: var(--red-tint); color: var(--red); }
 .fb-access-btn:disabled   { opacity: 0.5; cursor: not-allowed; }
+
+/* ── foco de teclado ──────────────────────────────────────────────────────────
+   Todo controle do app tira o anel do navegador (`outline: none`) e nenhum
+   devolvia outro: quem navega por Tab não vê onde está. Esta é a regra única,
+   no fim do arquivo para vencer por ordem os `outline: none` de mesma
+   especificidade.
+
+   A cor é `--text`, não o verde de acento, por medição: o `--green` do tema
+   claro (#28cd41) fica em 2,1:1 contra o branco, abaixo dos 3:1 que a #173
+   pede para o anel; o `--text` passa em todos os temas (16:1 no claro, 15:1 no
+   escuro). O ui-kit mantém o acento porque lá o `--mb-accent` (#1f7a4d) passa
+   em 5,1:1.
+
+   O seletor tem `html body` de propósito: `outline: none` de classe simples em
+   elemento (`.casca-busca input`, por exemplo) empata em especificidade com
+   `:focus-visible` e, como `casca.css` carrega depois, venceria por ordem. */
+html body :focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Linha de tabela e cartão clicável recebem foco por JS (`tabIndex=-1`), então
+   o anel precisa acompanhar o elemento focado sem depender do navegador. */
+[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
