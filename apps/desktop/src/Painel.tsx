@@ -46,7 +46,7 @@ const cartao: React.CSSProperties = {
   background: "#fff",
   border: `1px solid ${T.linha}`,
   borderRadius: 12,
-  padding: 16,
+  padding: 18,
   display: "flex",
   flexDirection: "column",
   minWidth: 0,
@@ -77,7 +77,7 @@ function CartaoNumero({ titulo, valor, pontos }: { titulo: string; valor: string
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 12, color: T.suave }}>{titulo}</div>
-          <div style={{ fontSize: 26, fontWeight: 600, color: T.texto, marginTop: 10, letterSpacing: "-0.02em" }}>{valor}</div>
+          <div style={{ fontSize: 28, fontWeight: 600, color: T.texto, marginTop: 10, letterSpacing: "-0.02em" }}>{valor}</div>
         </div>
         <Faisca pontos={pontos} />
       </div>
@@ -101,7 +101,7 @@ const estaSemana = [4, 5, 4, 10, 7, 5, 14];
 const semanaPassada = [5, 6, 5, 6, 5, 6, 6];
 
 function Grafico() {
-  const larg = 560, alt = 190, max = 20;
+  const larg = 560, alt = 240, max = 20;
   const px = (i: number) => 26 + (i / (dias.length - 1)) * (larg - 40);
   const py = (v: number) => alt - (v / max) * (alt - 10);
   const linha = (serie: number[]) => serie.map((v, i) => `${i === 0 ? "M" : "L"}${px(i)} ${py(v)}`).join(" ");
@@ -174,7 +174,7 @@ const resumo = [
 export function Painel(_props: Record<string, unknown>) {
   const [periodo] = useState("Dez 21–27, 2026");
   return (
-    <div style={{ padding: "18px 20px 24px", display: "flex", flexDirection: "column", gap: 14 }}>
+    <div style={{ padding: "18px 20px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
       {/* cabeçalho */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, minWidth: 0 }}>
@@ -197,7 +197,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* quatro números */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
         <CartaoNumero titulo="Tarefas abertas" valor="148" pontos={[6, 8, 7, 9, 8, 11, 10]} />
         <CartaoNumero titulo="Concluídas na semana" valor="62" pontos={[4, 5, 4, 7, 6, 8, 9]} />
         <CartaoNumero titulo="Projetos ativos" valor="12" pontos={[3, 3, 4, 4, 5, 5, 6]} />
@@ -205,7 +205,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* gráfico + resumo */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16 }}>
         <div style={cartao}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
@@ -243,7 +243,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* projetos + prazos + equipe */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr", gap: 16 }}>
         <div style={cartao}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={rotulo}>Tarefas por projeto</span>
@@ -307,7 +307,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* recentes + carga */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16 }}>
         <div style={cartao}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={rotulo}>Tarefas recentes</span>
