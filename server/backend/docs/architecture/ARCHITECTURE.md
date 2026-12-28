@@ -36,6 +36,10 @@ ADR 0003.
 O health responde `db: "not_configured"` enquanto não há banco, e `503` quando um probe acusar
 `down`. Sem `DATABASE_URL` as rotas que leem dados não sobem: não há o que responder.
 
+`POST`, `PATCH` e `DELETE` de `/api/v1/tasks` escrevem com a validação do contrato (sanitização,
+defaults, `.strict()`), soft-delete e o registro de atividade da criação; o que o Nest faz de
+diferente está em [`docs/contract-divergences.md`](../contract-divergences.md).
+
 `GET /api/v1/tasks` pagina (`page`, `limit` até 100), filtra (`filter=pending|done`) e recorta
 por cargo: `owner`, `admin` e `manager` veem tudo, o resto vê só o que criou ou recebeu. A
 ordem é a do contrato (`priority desc`, `dueDate asc`, `createdAt desc`). A identidade entra
@@ -44,8 +48,8 @@ pelo [ADR 0005](adr/0005-identidade-ate-a-20.md): cabeçalho só na feature `con
 
 ## O que ainda não existe
 
-A escrita de `tasks` (`POST`, `PATCH`, `DELETE`), os outros domínios, auth e RBAC, SSE, TLS no
-próprio processo, métricas e OpenAPI. Cada um chega com a issue dona; nada de scaffold morto.
+Os outros domínios, auth e RBAC, o teste de contrato no CI, SSE, TLS no próprio processo,
+métricas e OpenAPI. Cada um chega com a issue dona; nada de scaffold morto.
 
 ## Contrato com o app
 

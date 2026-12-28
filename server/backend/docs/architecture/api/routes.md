@@ -8,6 +8,9 @@ Prefixo `/api/v1`. Envelope de sucesso e corpo de erro iguais aos do NestJS.
 | GET | `/api/v1/version` | `{success, timestamp, data: {version, commit, builtAt}}` |
 | GET | `/api/v1/tasks?page&limit&filter` | `{success, timestamp, data: {data: Task[], meta: {total, page, limit, totalPages, hasNext, hasPrev}}}` |
 | GET | `/api/v1/tasks/stats` | `{success, timestamp, data: {total, pending, done, urgent}}` |
+| POST | `/api/v1/tasks` | `{success, timestamp, data: Task}`, `200` como o Nest |
+| PATCH | `/api/v1/tasks/:id` | `{success, timestamp, data: Task}`; `403` sem permissão, `404` inexistente, `400` id que não é UUID |
+| DELETE | `/api/v1/tasks/:id` | `{success, timestamp, data: {message: "Tarefa removida"}}` |
 
 Erro: `{statusCode, error, message, path, timestamp}`. Rota inexistente responde 404 com
 `Cannot <MÉTODO> <caminho>`.
@@ -22,6 +25,19 @@ Erro: `{statusCode, error, message, path, timestamp}`. Rota inexistente responde
   responsável ou criador. Ordem: `priority desc`, `dueDate asc`, `createdAt desc`.
 - `401` sem identidade. Até a #20 a identidade só existe com a feature `contract-test`
   (cabeçalhos `x-user-id` e `x-role`), como decidido no [ADR 0005](../adr/0005-identidade-ate-a-20.md).
+
+Escrita de tarefa:
+
+- `POST` aceita `title` (1..500), `description` (até 4000), `tag`, `tagClass`, `priority`,
+  `assigneeId`, `projectId` e `dueDate`; chave fora dessa lista falha, como o `.strict()` do zod.
+  `title`, `description`, `tag` e `tagClass` são sanitizados (`& < >` escapados). Defaults:
+  `tag` "Geral", `tagClass` "tag-default", `priority` medium.
+- `PATCH` aceita os mesmos campos, todos opcionais, mais `status` e `done`. `done: true` conclui;
+  `done: false` com `status: done` reabre para `todo`; `completedAt` acompanha.
+- Permissão: editar exige cargo de administração, ser o criador ou ser o responsável; remover
+  exige administração ou ser o criador. `403` com a mensagem do Nest.
+- Corpo inválido responde `500`, como o Nest hoje: está em
+  [`docs/contract-divergences.md`](../../contract-divergences.md), item 1.
 
 As 118 rotas do NestJS entram por domínio, uma issue cada (#150 a #161), com o contrato
 de cada uma em `packages/contracts` (#90).

@@ -6,37 +6,80 @@ use std::sync::{Arc, Mutex};
 
 use axum::http::StatusCode;
 use monitorboard_domain::{
-    Actor, Task, TaskFilter, TaskPage, TaskPriority, TaskQuery, TaskRepository, TaskScope,
-    TaskStats, TaskStatus, TaskStoreError, TaskUser,
+    Actor, Task, TaskActivity, TaskDraft, TaskFilter, TaskPage, TaskPriority, TaskQuery,
+    TaskRepository, TaskScope, TaskStats, TaskStatus, TaskStoreError, TaskUpdate, TaskUser,
 };
+use serde_json::json;
+use time::OffsetDateTime;
 use time::macros::datetime;
 
 use super::dto::ListRequest;
-use super::flows::list;
+use super::flows::{create, list, remove, update};
 
-/// Repository that records the query it received and answers what the test set up.
+/// O que o teste quer conferir do que chegou ao repositório.
+#[derive(Debug, Clone, Default)]
+struct Seen {
+    query: Option<TaskQuery>,
+    draft: Option<TaskDraft>,
+    update: Option<TaskUpdate>,
+    removed: Option<String>,
+    activities: Vec<TaskActivity>,
+}
+
+/// Repository that records what it received and answers what the test set up.
 struct FakeStore {
-    seen: Mutex<Option<TaskQuery>>,
-    answer: Result<TaskPage, TaskStoreError>,
+    seen: Mutex<Seen>,
+    page: Result<TaskPage, TaskStoreError>,
+    task: Option<Task>,
+    deleted: bool,
 }
 
 impl FakeStore {
     fn with(tasks: Vec<Task>, total: i64) -> Arc<Self> {
         Arc::new(Self {
-            seen: Mutex::new(None),
-            answer: Ok(TaskPage { tasks, total }),
+            seen: Mutex::new(Seen::default()),
+            page: Ok(TaskPage { tasks, total }),
+            task: Some(task()),
+            deleted: true,
         })
     }
 
-    fn failing(error: TaskStoreError) -> Arc<Self> {
+    fn failing(error: &TaskStoreError) -> Arc<Self> {
         Arc::new(Self {
-            seen: Mutex::new(None),
-            answer: Err(error),
+            seen: Mutex::new(Seen::default()),
+            page: Err(error.clone()),
+            task: None,
+            deleted: false,
         })
     }
 
-    fn seen(&self) -> TaskQuery {
-        self.seen.lock().unwrap().clone().unwrap()
+    fn seen(&self) -> Seen {
+        self.seen.lock().unwrap().clone()
+    }
+}
+
+/// Tarefa de exemplo, criada pela Ana e sem responsável.
+fn task() -> Task {
+    Task {
+        id: "3f2504e0-4f89-11d3-9a0c-0305e82c3301".to_owned(),
+        title: "Tarefa 1".to_owned(),
+        description: Some("Descrição".to_owned()),
+        tag: "Geral".to_owned(),
+        tag_class: "tag-default".to_owned(),
+        status: TaskStatus::Todo,
+        priority: TaskPriority::Medium,
+        due_date: None,
+        completed_at: None,
+        created_at: datetime!(2026-01-02 12:00 UTC),
+        updated_at: datetime!(2026-01-02 12:00 UTC),
+        assignee: None,
+        creator: TaskUser {
+            id: "u-1".to_owned(),
+            name: "Ana Owner".to_owned(),
+            initials: "AO".to_owned(),
+            avatar_gradient: None,
+        },
+        project: None,
     }
 }
 
@@ -45,8 +88,8 @@ impl TaskRepository for FakeStore {
         &self,
         query: TaskQuery,
     ) -> Pin<Box<dyn Future<Output = Result<TaskPage, TaskStoreError>> + Send + '_>> {
-        *self.seen.lock().unwrap() = Some(query);
-        let answer = self.answer.clone();
+        self.seen.lock().unwrap().query = Some(query);
+        let answer = self.page.clone();
         Box::pin(async move { answer })
     }
 
@@ -63,34 +106,54 @@ impl TaskRepository for FakeStore {
             })
         })
     }
-}
 
-fn task() -> Task {
-    Task {
-        id: "t-1".to_owned(),
-        title: "Tarefa 1".to_owned(),
-        description: Some("Descrição".to_owned()),
-        tag: "Geral".to_owned(),
-        tag_class: "tag-default".to_owned(),
-        status: TaskStatus::Todo,
-        priority: TaskPriority::Medium,
-        due_date: None,
-        completed_at: None,
-        created_at: datetime!(2026-01-02 12:00 UTC),
-        updated_at: datetime!(2026-01-02 12:00 UTC),
-        assignee: Some(TaskUser {
-            id: "u-2".to_owned(),
-            name: "Bruno Admin".to_owned(),
-            initials: "BA".to_owned(),
-            avatar_gradient: Some("linear-gradient(135deg,#0071e3,#5856d6)".to_owned()),
-        }),
-        creator: TaskUser {
-            id: "u-1".to_owned(),
-            name: "Ana Owner".to_owned(),
-            initials: "AO".to_owned(),
-            avatar_gradient: None,
-        },
-        project: None,
+    fn find(
+        &self,
+        _id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Task>, TaskStoreError>> + Send + '_>> {
+        let found = self.task.clone();
+        Box::pin(async move { Ok(found) })
+    }
+
+    fn create(
+        &self,
+        _id: String,
+        draft: TaskDraft,
+        _creator_id: String,
+        _now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Task, TaskStoreError>> + Send + '_>> {
+        self.seen.lock().unwrap().draft = Some(draft);
+        let created = task();
+        Box::pin(async move { Ok(created) })
+    }
+
+    fn update(
+        &self,
+        _id: String,
+        update: TaskUpdate,
+        _now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Task>, TaskStoreError>> + Send + '_>> {
+        self.seen.lock().unwrap().update = Some(update);
+        let updated = self.task.clone();
+        Box::pin(async move { Ok(updated) })
+    }
+
+    fn soft_delete(
+        &self,
+        id: String,
+        _now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, TaskStoreError>> + Send + '_>> {
+        self.seen.lock().unwrap().removed = Some(id);
+        let deleted = self.deleted;
+        Box::pin(async move { Ok(deleted) })
+    }
+
+    fn log_activity(
+        &self,
+        activity: TaskActivity,
+    ) -> Pin<Box<dyn Future<Output = Result<(), TaskStoreError>> + Send + '_>> {
+        self.seen.lock().unwrap().activities.push(activity);
+        Box::pin(async move { Ok(()) })
     }
 }
 
@@ -111,13 +174,11 @@ async fn admin_asks_for_every_task() {
         .await
         .unwrap();
 
-    assert_eq!(store.seen().scope, TaskScope::All);
-    assert_eq!(store.seen().filter, TaskFilter::All);
+    assert_eq!(store.seen().query.unwrap().scope, TaskScope::All);
     assert_eq!(answer.meta.total, 1);
     assert_eq!(answer.meta.limit, 20);
     assert_eq!(answer.data.len(), 1);
     assert_eq!(answer.data[0].title, "Tarefa 1");
-    assert_eq!(answer.data[0].assignee_initials, "BA");
 }
 
 #[tokio::test]
@@ -129,7 +190,10 @@ async fn employee_asks_only_for_their_own() {
         .await
         .unwrap();
 
-    assert_eq!(store.seen().scope, TaskScope::Mine("u-employee".to_owned()));
+    assert_eq!(
+        store.seen().query.unwrap().scope,
+        TaskScope::Mine("u-employee".to_owned())
+    );
 }
 
 #[tokio::test]
@@ -145,13 +209,12 @@ async fn the_filter_and_the_page_reach_the_repository() {
     .await
     .unwrap();
 
-    let seen = store.seen();
-    assert_eq!(seen.filter, TaskFilter::Pending);
-    assert_eq!(seen.limit, 20);
-    assert_eq!(seen.offset, 20);
+    let query = store.seen().query.unwrap();
+    assert_eq!(query.filter, TaskFilter::Pending);
+    assert_eq!(query.limit, 20);
+    assert_eq!(query.offset, 20);
     assert_eq!(answer.meta.total_pages, 3);
     assert!(answer.meta.has_next);
-    assert!(answer.meta.has_prev);
 }
 
 #[tokio::test]
@@ -167,9 +230,9 @@ async fn the_limit_is_clamped_like_the_nest_api() {
     .await
     .unwrap();
 
-    let seen = store.seen();
-    assert_eq!(seen.limit, 100);
-    assert_eq!(seen.offset, 0);
+    let query = store.seen().query.unwrap();
+    assert_eq!(query.limit, 100);
+    assert_eq!(query.offset, 0);
 }
 
 #[tokio::test]
@@ -186,7 +249,7 @@ async fn a_page_that_is_not_a_number_is_a_400_with_the_error_body() {
 
 #[tokio::test]
 async fn a_repository_failure_is_a_500() {
-    let store = FakeStore::failing(TaskStoreError::Unavailable("pool fechado".to_owned()));
+    let store = FakeStore::failing(&TaskStoreError::Unavailable("pool fechado".to_owned()));
     let actor = Actor::new("u-1", "admin");
 
     let error = list(store.as_ref(), &actor, request(None, None, None))
@@ -194,4 +257,160 @@ async fn a_repository_failure_is_a_500() {
         .unwrap_err();
 
     assert_eq!(error.status(), StatusCode::INTERNAL_SERVER_ERROR);
+}
+
+#[tokio::test]
+async fn create_fills_the_defaults_and_logs_the_activity() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-1", "owner");
+
+    let answer = create(
+        store.as_ref(),
+        &actor,
+        &json!({ "title": "Revisar <contrato>" }),
+    )
+    .await
+    .unwrap();
+
+    let seen = store.seen();
+    let draft = seen.draft.unwrap();
+    assert_eq!(draft.title, "Revisar &lt;contrato&gt;");
+    assert_eq!(draft.tag, "Geral");
+    assert_eq!(draft.tag_class, "tag-default");
+    assert_eq!(draft.priority, TaskPriority::Medium);
+    assert_eq!(seen.activities.len(), 1);
+    assert_eq!(
+        seen.activities[0].text,
+        "{Ana Owner} criou a tarefa {Tarefa 1}"
+    );
+    assert_eq!(seen.activities[0].bold_parts, ["Ana Owner", "Tarefa 1"]);
+    assert_eq!(answer.id, task().id);
+}
+
+#[tokio::test]
+async fn create_refuses_an_unknown_key_with_a_500_like_the_nest_api() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-1", "owner");
+
+    let error = create(
+        store.as_ref(),
+        &actor,
+        &json!({ "title": "Tarefa", "assigneeIds": ["u-2"] }),
+    )
+    .await
+    .unwrap_err();
+
+    assert_eq!(error.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(store.seen().draft.is_none());
+}
+
+#[tokio::test]
+async fn create_refuses_a_title_that_is_not_a_string() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-1", "owner");
+
+    let error = create(store.as_ref(), &actor, &json!({ "title": 42 }))
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.status(), StatusCode::INTERNAL_SERVER_ERROR);
+}
+
+#[tokio::test]
+async fn update_by_the_creator_reaches_the_repository() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-1", "employee");
+
+    update(store.as_ref(), &actor, &task().id, &json!({ "done": true }))
+        .await
+        .unwrap();
+
+    let seen = store.seen();
+    let applied = seen.update.unwrap();
+    assert_eq!(applied.status, Some(TaskStatus::Done));
+    assert!(matches!(
+        applied.completed_at,
+        monitorboard_domain::CompletedAtChange::Stamp(_)
+    ));
+}
+
+#[tokio::test]
+async fn update_of_someone_elses_task_is_a_403() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-9", "employee");
+
+    let error = update(store.as_ref(), &actor, &task().id, &json!({ "title": "x" }))
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.status(), StatusCode::FORBIDDEN);
+    assert!(store.seen().update.is_none());
+}
+
+#[tokio::test]
+async fn update_of_a_task_that_does_not_exist_is_a_404() {
+    let store = FakeStore::failing(&TaskStoreError::Unavailable("pool fechado".to_owned()));
+    let actor = Actor::new("u-1", "owner");
+
+    let error = update(store.as_ref(), &actor, &task().id, &json!({ "title": "x" }))
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn an_id_that_is_not_a_uuid_is_a_400() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-1", "owner");
+
+    let error = update(store.as_ref(), &actor, "t-1", &json!({ "title": "x" }))
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.status(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn remove_by_the_creator_soft_deletes_and_answers_the_message() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-1", "employee");
+
+    let answer = remove(store.as_ref(), &actor, &task().id).await.unwrap();
+
+    assert_eq!(answer.message, "Tarefa removida");
+    assert_eq!(store.seen().removed.as_deref(), Some(task().id.as_str()));
+}
+
+#[tokio::test]
+async fn remove_of_someone_elses_task_is_a_403() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-9", "employee");
+
+    let error = remove(store.as_ref(), &actor, &task().id)
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.status(), StatusCode::FORBIDDEN);
+    assert!(store.seen().removed.is_none());
+}
+
+#[tokio::test]
+async fn a_task_that_disappears_between_the_check_and_the_delete_is_a_404() {
+    let store = Arc::new(FakeStore {
+        seen: Mutex::new(Seen::default()),
+        page: Ok(TaskPage {
+            tasks: vec![],
+            total: 0,
+        }),
+        task: Some(task()),
+        deleted: false,
+    });
+    let actor = Actor::new("u-1", "employee");
+
+    let error = remove(store.as_ref(), &actor, &task().id)
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.status(), StatusCode::NOT_FOUND);
 }

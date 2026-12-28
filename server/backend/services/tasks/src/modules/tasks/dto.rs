@@ -88,3 +88,26 @@ pub struct TaskProjectResponse {
     /// Name.
     pub name: String,
 }
+
+/// Answer of `DELETE /api/v1/tasks/:id`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct RemovedResponse {
+    /// Message the app shows after the removal.
+    pub message: &'static str,
+}
+
+impl Default for RemovedResponse {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl RemovedResponse {
+    /// The one message the contract answers a removal with.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            message: "Tarefa removida",
+        }
+    }
+}
