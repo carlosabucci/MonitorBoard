@@ -39,7 +39,7 @@
     var(--mb-surface-3) 50%,
     transparent 100%
   );
-  animation: mb-skeleton-brilho 1.2s var(--mb-ease-in-out) infinite;
+  animation: mb-skeleton-brilho 1.2s linear infinite;
 }
 
 @keyframes mb-skeleton-brilho {
