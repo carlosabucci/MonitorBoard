@@ -3,6 +3,7 @@ import type { ChangeEvent, ReactNode } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { EditProfileModal, type PerfilEditado } from "./edit-profile-modal";
+import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
 
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
@@ -81,6 +82,8 @@ export type PreferenciasProps = {
   aoInstalarAtualizacao?: () => void;
   /** Salvar o perfil de verdade. Sem isso, o botão "Editar" não abre nada. */
   aoSalvarPerfil?: (perfil: PerfilEditado) => void | Promise<void>;
+  /** Trocar a senha. Sem isso, o botão "Alterar" fica desligado. */
+  aoAlterarSenha?: (dados: TrocaDeSenha) => void | Promise<void>;
 };
 
 const INTEGRACOES_DEMO: Integracao[] = [
@@ -230,6 +233,7 @@ export function SettingsPage({
   aoVerificarAtualizacao,
   aoInstalarAtualizacao,
   aoSalvarPerfil,
+  aoAlterarSenha,
 }: PreferenciasProps) {
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
@@ -243,6 +247,7 @@ export function SettingsPage({
 
   const arquivoRef = useRef<HTMLInputElement>(null);
   const [editandoPerfil, setEditandoPerfil] = useState(false);
+  const [trocandoSenha, setTrocandoSenha] = useState(false);
 
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
 
@@ -272,6 +277,13 @@ export function SettingsPage({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {aoAlterarSenha ? (
+        <ChangePasswordModal
+          aberto={trocandoSenha}
+          aoFechar={() => setTrocandoSenha(false)}
+          aoAlterarSenha={aoAlterarSenha}
+        />
+      ) : null}
       {aoSalvarPerfil ? (
         <EditProfileModal
           aberto={editandoPerfil}
@@ -377,7 +389,12 @@ export function SettingsPage({
               titulo={texto("preferencias.conta.senha")}
               descricao={texto("preferencias.conta.senhaNota")}
               direita={
-                <Button tamanho="sm" variante="secundaria">
+                <Button
+                  tamanho="sm"
+                  variante="secundaria"
+                  onClick={aoAlterarSenha ? () => setTrocandoSenha(true) : undefined}
+                  disabled={!aoAlterarSenha}
+                >
                   {texto("preferencias.conta.alterar")}
                 </Button>
               }
