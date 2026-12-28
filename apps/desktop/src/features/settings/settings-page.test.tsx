@@ -184,8 +184,8 @@ describe("SettingsPage", () => {
 
   it("sem os handlers de 2FA, Gerenciar fica desligado", () => {
     render(<SettingsPage />);
-    for (const botao of screen.getAllByRole("button", { name: "Gerenciar" })) {
-      expect(botao).toBeDisabled();
-    }
+    // O primeiro "Gerenciar" é o do 2FA; o de IPs confiáveis ainda não tem handler (#396).
+    const [gerenciar2FA] = screen.getAllByRole("button", { name: "Gerenciar" });
+    expect(gerenciar2FA).toBeDisabled();
   });
 });
