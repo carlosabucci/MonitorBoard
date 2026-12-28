@@ -10,21 +10,5 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-  <script>
-setTimeout(()=>{
-  const out=[];
-  document.querySelectorAll('div').forEach(d=>{
-    const cs=getComputedStyle(d);
-    if(cs.gridTemplateColumns && cs.gridTemplateColumns.split(' ').length>=5 && d.children.length>=5){
-      const r=d.getBoundingClientRect();
-      const kids=[...d.children].map(c=>{const b=c.getBoundingClientRect();return [Math.round(b.left*10)/10, Math.round(b.right*10)/10];});
-      out.push({grid:cs.gridTemplateColumns, box:[Math.round(r.left*10)/10,Math.round(r.right*10)/10], kids});
-    }
-  });
-  const pre=document.createElement('pre'); pre.id='DBG';
-  pre.textContent='DBGSTART'+JSON.stringify(out.slice(0,6))+'DBGEND';
-  document.body.appendChild(pre);
-},4000);
-</script>
-</body>
+  </body>
 </html>
