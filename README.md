@@ -178,5 +178,12 @@ O desenho das telas está em [`docs/design/screenshots/`](docs/design/screenshot
 
 ## Licença
 
-MIT. Use, modifique e distribua, mantendo o aviso de copyright. Veja [LICENSE](LICENSE).
+**Código disponível, uso restrito.** Você pode usar e modificar o MonitorBoard, inclusive dentro de uma
+empresa, mas **não pode redistribuir** o original nem o modificado, **não pode vender** e **não pode
+oferecer como serviço** (hospedado, em nuvem, como API para terceiros) — cobrar pelo acesso conta como
+venda. O aviso de autoria fica. Sem garantia.
+
+Não é open source: o código é público para leitura, aprendizado e uso próprio. Quem obteve uma cópia
+enquanto o projeto estava sob MIT mantém os direitos daquela cópia. O texto completo, com definições,
+contribuições e rescisão, está em [LICENSE](LICENSE).
 
