@@ -18,4 +18,8 @@ jobs:
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
+          # Dependência de desenvolvimento não vai para o instalador do app.
+          # Sem isso, o alerta de uma ferramenta de build (eslint, vite em dev)
+          # bloqueia PR de produto que nem toca na dependência.
+          fail-on-scopes: runtime
           comment-summary-in-pr: on-failure
