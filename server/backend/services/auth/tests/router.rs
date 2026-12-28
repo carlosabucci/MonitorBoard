@@ -13,7 +13,7 @@ use http_body_util::BodyExt;
 use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
 use monitorboard_auth_service::{AuthService, router};
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, RoleName, User, UserRepository, UserStoreError,
+    Account, AccountStatus, AuditEntry, RoleName, User, UserProfile, UserRepository, UserStoreError,
 };
 use serde_json::Value;
 use time::OffsetDateTime;
@@ -69,6 +69,45 @@ impl UserRepository for Contas {
 
     fn count_active_owners(&self) -> Resposta<i64> {
         Box::pin(async { Ok(1) })
+    }
+
+    fn find_profile(&self, user_id: &str) -> Resposta<Option<UserProfile>> {
+        let user_id = user_id.to_owned();
+        let contas = self.contas.lock().unwrap().clone();
+
+        Box::pin(async move {
+            Ok(contas
+                .into_iter()
+                .find(|c| c.user.id == user_id)
+                .map(|c| UserProfile {
+                    id: c.user.id,
+                    email: c.user.email,
+                    name: c.user.name,
+                    initials: c.user.initials,
+                    dept: c.user.dept,
+                    role: c.user.role,
+                    status: "online".to_owned(),
+                    avatar_gradient: c.user.avatar_gradient,
+                    avatar_url: c.user.avatar_url,
+                    two_factor_enabled: c.two_factor_enabled,
+                    email_verified: true,
+                    last_login_at: None,
+                    created_at: None,
+                }))
+        })
+    }
+
+    fn set_password(&self, user_id: &str, password_hash: &str) -> Resposta<()> {
+        let user_id = user_id.to_owned();
+        let password_hash = password_hash.to_owned();
+        let mut contas = self.contas.lock().unwrap();
+
+        if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
+            conta.password_hash = password_hash;
+            conta.refresh_token = None;
+        }
+
+        Box::pin(async { Ok(()) })
     }
 
     fn record_login(
@@ -185,8 +224,18 @@ async fn chamar(
     corpo: Value,
     token: Option<&str>,
 ) -> (StatusCode, Value) {
+    chamar_com(app, "POST", caminho, corpo, token).await
+}
+
+async fn chamar_com(
+    app: Router,
+    metodo: &str,
+    caminho: &str,
+    corpo: Value,
+    token: Option<&str>,
+) -> (StatusCode, Value) {
     let mut request = Request::builder()
-        .method("POST")
+        .method(metodo)
         .uri(caminho)
         .header(header::CONTENT_TYPE, "application/json");
 
@@ -208,7 +257,7 @@ async fn chamar(
 }
 
 async fn senha_hash() -> String {
-    monitorboard_auth::password::hash(SENHA.to_owned())
+    monitorboard_auth::password::hash(SENHA.to_owned(), monitorboard_auth::password::PASSWORD_COST)
         .await
         .unwrap()
 }
@@ -370,4 +419,144 @@ async fn logout_needs_a_session_and_answers_the_message() {
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["data"]["message"], "Logout realizado com sucesso");
+}
+
+#[tokio::test]
+async fn me_answers_the_profile_and_never_the_hash() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(app, "GET", "/auth/me", Value::Null, Some(&token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"]["id"], "u1");
+    assert_eq!(body["data"]["dept"], "Engenharia");
+    assert_eq!(body["data"]["roleName"], "employee");
+    assert_eq!(body["data"]["twoFactorEnabled"], false);
+    assert!(body["data"].get("passwordHash").is_none());
+}
+
+#[tokio::test]
+async fn me_without_a_session_is_401() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, _) = app(contas);
+
+    let (status, _) = chamar_com(app, "GET", "/auth/me", Value::Null, None).await;
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn change_password_with_a_wrong_current_password_is_400() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(
+        app,
+        "PATCH",
+        "/auth/change-password",
+        serde_json::json!({ "currentPassword": "Errada@123", "newPassword": "NovaSenha@456" }),
+        Some(&token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body,
+        serde_json::json!({ "message": "Senha atual incorreta" })
+    );
+}
+
+#[tokio::test]
+async fn change_password_with_a_weak_new_password_is_400_with_the_schema_message() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(
+        app,
+        "PATCH",
+        "/auth/change-password",
+        serde_json::json!({ "currentPassword": SENHA, "newPassword": "curta" }),
+        Some(&token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body,
+        serde_json::json!({ "message": "Minimo 8 caracteres" })
+    );
+}
+
+#[tokio::test]
+async fn change_password_answers_the_message_that_asks_for_a_new_login() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(
+        app,
+        "PATCH",
+        "/auth/change-password",
+        serde_json::json!({ "currentPassword": SENHA, "newPassword": "NovaSenha@456" }),
+        Some(&token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["data"]["message"],
+        "Senha alterada com sucesso. Faça login novamente."
+    );
 }
