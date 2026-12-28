@@ -1,11 +1,24 @@
 # Como contribuir
 
+## O que tem onde
+
+| pasta | o que é | roda com |
+| --- | --- | --- |
+| `apps/desktop` | app desktop (Tauri 2 + React 19 + Vite) | `npm` |
+| `server/nest-api` | API NestJS + Prisma (o contrato de referência) | `npm` |
+| `server/backend` | backend em Rust: services, lambdas, libs e migrations | `cargo` |
+| `packages/ui-kit` | tokens e primitivos de interface | consumido da fonte pelo app |
+| `packages/contracts` | tipos do contrato Nest ↔ app ↔ Rust | consumido da fonte |
+| `packages/mocks` | dados de demonstração e handlers de MSW | `npm run dev:mock` no app |
+| `packages/a11y` | movimento reduzido, teclado e anúncio para leitor de tela | consumido da fonte |
+| `docs` | arquitetura, design (`docs/design`) e ADRs (`docs/adr`) | — |
+
 ## Fluxo
 
-1. Abra uma issue com o template certo (bug, funcionalidade, refatoração, design, tradução).
-2. Crie a branch a partir de `main`: `feat/<slug>`, `fix/<slug>`, `refactor/<slug>`, `design/<slug>`, `i18n/<slug>`.
+1. Abra uma issue com o template certo (`.github/ISSUE_TEMPLATE/`: bug, feature, refactor, design, i18n).
+2. Crie a branch a partir de `main`: `feat/<slug>`, `fix/<slug>`, `refactor/<slug>`, `design/<slug>`, `i18n/<slug>`, `docs/<slug>`, `test/<slug>`.
 3. Commits pequenos, no formato `emoji tipo(escopo): descrição` — em português, no imperativo.
-   Exemplo: `💄 design(overview): cartões de KPI com sparkline e um destaque só`.
+   Exemplo real: `🌐 feat(i18n): chaves tipadas, com placeholders e completude dos três idiomas`.
 4. Abra o PR usando o template, com `Closes #<issue>` e print do antes e depois quando mexe na interface.
 5. O PR só entra com os gates verdes e revisão. Merge por squash, com o título do PR no mesmo formato do commit.
 
@@ -13,26 +26,58 @@ Nada de co-autoria de ferramenta no commit: o autor é sempre `carlosabucci`.
 
 ## Gates
 
-Rodam no CI (`.github/workflows/ci.yml`) e valem localmente:
+Cada gate abaixo tem um jeito de conferir. O nome é o do job no CI (`.github/workflows/`), para achar o log direto.
+
+**App — job `App (React + Tauri)`**
 
 ```bash
-# app — lint (eslint) e tipos + build (tsc + vite)
-cd apps/desktop && npm ci && npm run lint && npm run build
+cd apps/desktop && npm ci && npm run lint && npm run build && npm run test:cov
+```
 
-# api — build (nest) e testes (jest)
+`lint` roda com `--max-warnings=0`, então warning também reprova. `build` é `tsc` + `vite` — erro de tipo é gate, não sugestão.
+
+**API NestJS — job `API (NestJS + Prisma)`**
+
+```bash
 cd server/nest-api && npm ci && npx prisma generate && npm run build && npm test
 ```
 
+**Rust — hoje local, job entra na #23**
+
+```bash
+cd server/backend && cargo fmt --check && cargo clippy -- -D warnings && cargo test
+```
+
+Enquanto o job de Rust não existe no CI, o resultado do comando acima vai no corpo do PR. Não é gate automático ainda — e por isso não está na lista de "só entra verde".
+
+**Análise — jobs `CodeQL`, `Análise (javascript-typescript)`, `Análise do backend`, `Vulnerabilidade em dependência nova`, `SonarCloud`**
+
+Rodam sozinhos no PR. Alerta novo de segurança ou de dependência é conversa antes do merge, não depois.
+
 Um PR não entra com gate vermelho. Não se apaga nem se enfraquece teste para passar.
+
+## Testes
+
+- Teste ao lado do código (`Button.test.tsx` em `packages/ui-kit/src`), comportamento por papel ARIA, sem snapshot de árvore.
+- Teste de tela e de fluxo usa os dados de `packages/mocks`, não a API de verdade: `import { server } from "@monitorboard/mocks/server"`.
+- Bug corrigido entra com teste que falha antes da correção — sem isso não dá para saber se a correção corrige.
+- Cobertura é medida no CI (`npm run test:cov`). O limiar mínimo é assunto da #168 e só entra junto com teste de tela.
 
 ## Regras de código
 
-- **Nomenclatura em inglês** em pastas, arquivos, variáveis, tipos e funções. Texto de interface em pt-BR, en, es
-  via pacote de i18n — nunca literal no JSX.
-- **Design**: só tokens do ui-kit (ver `docs/design/design-system.md`). Claro e escuro conferidos, contraste mínimo 4.5:1.
-- **Segredo não entra no repositório**: nem chave, nem senha padrão, nem `.env`. Use `.env.example` com a chave vazia.
+- **Nomenclatura em inglês** em pastas, arquivos, variáveis, tipos e funções. Texto de interface em pt-BR, en, es via `i18n.ts` — nunca literal no JSX.
+- **i18n é requisito de PR, não sugestão**: `texto("chave")` com chave tipada. Chave inexistente, placeholder faltando ou idioma faltando quebram o build (é o que `apps/desktop/src/i18n.tipos.test-d.ts` garante). Texto novo entra nos três idiomas no mesmo PR.
+- **Acessibilidade é requisito de PR**: animação consulta `useReducedMotion` de `packages/a11y`; lista que navega com seta usa `useRovingTabIndex`; o que acontece fora da tela é falado por `anunciar`. Foco visível, contraste mínimo 4.5:1 e teclado em todo elemento interativo.
+- **Design**: só tokens e primitivos do ui-kit (ver `docs/design/design-system.md`). Claro e escuro conferidos. Nada de valor solto por tela.
+- **Segredo não entra no repositório**: nem chave, nem senha padrão, nem `.env`. `.env.example` com a chave vazia. Variável obrigatória falha na subida em vez de ter default no código (`server/nest-api/src/config/env.ts` é o exemplo).
 - **Sem scaffold morto**: não crie tela, rota ou pacote para algo que ainda não existe.
-- **Docs junto do código**: mudou arquitetura, atualize `docs/architecture.md` ou escreva um ADR em `docs/adr/`.
+- **Docs junto do código**: mudou arquitetura, atualize `docs/architecture.md` ou escreva um ADR em `docs/adr/`, numerado (`0002-...md`), com contexto, decisão e consequência.
+
+## Banco
+
+- **NestJS**: o schema é `server/nest-api/prisma/schema.prisma`; não existe pasta de migrations — o banco vem do schema por `prisma db push`. Mudança de modelo entra no schema e no seed, com o aviso no PR.
+- **Rust**: `server/backend/migrations`, versionada por arquivo. Ordem de enum e tipo de coluna são parte do contrato (a ordenação de prioridade depende da ordem do enum).
+- Mudança destrutiva (coluna removida, tipo alterado) precisa de plano de migração com dados preservados e rollback escrito no PR.
 
 ## Estrutura de um PR
 
