@@ -10,12 +10,14 @@ use axum::Router;
 use axum::extract::Request;
 use axum::http::{HeaderName, HeaderValue, Method, header};
 use axum::response::{IntoResponse, Response};
+use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
+use monitorboard_auth_service::AuthService;
 use monitorboard_config::{Config, Environment};
 use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_observability::{init as init_tracing, trace_layer};
-use monitorboard_storage::{Database, TaskStore};
+use monitorboard_storage::{Database, TaskStore, UserStore};
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
 use tower_http::cors::{AllowOrigin, CorsLayer};
@@ -34,7 +36,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     let storage = storage(config.migrate).await;
     let state = SystemService::new(storage.probe, build_info());
-    let app = build_router(&config, state, storage.tasks);
+    let app = build_router(&config, state, storage.tasks, storage.auth);
 
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
     let address = listener.local_addr()?;
@@ -59,6 +61,8 @@ struct Storage {
     probe: Arc<dyn DatabaseProbe>,
     /// The task service, mounted only when there is a database to read.
     tasks: Option<TasksService>,
+    /// The session service, mounted only when there is a database and both secrets.
+    auth: Option<AuthService>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -74,6 +78,7 @@ async fn storage(migrate: bool) -> Storage {
         return Storage {
             probe: Arc::new(NoDatabase),
             tasks: None,
+            auth: None,
         };
     };
 
@@ -81,9 +86,13 @@ async fn storage(migrate: bool) -> Storage {
         Ok(database) => match apply_migrations(&database, migrate).await {
             Ok(()) => {
                 let tasks = TasksService::new(Arc::new(TaskStore::new(database.pool().clone())));
+                let users = Arc::new(UserStore::new(database.pool().clone()));
+                let auth = auth_service(&users);
+
                 Storage {
                     probe: Arc::new(database),
                     tasks: Some(tasks),
+                    auth,
                 }
             }
             Err(error) => {
@@ -96,6 +105,45 @@ async fn storage(migrate: bool) -> Storage {
             std::process::exit(1);
         }
     }
+}
+
+/// Builds the session service when the environment has both secrets.
+///
+/// Without them the process still serves the data routes: there is no session to open,
+/// and mounting the routes would only answer 500 on the first login.
+fn auth_service(users: &Arc<UserStore>) -> Option<AuthService> {
+    let (Ok(access_secret), Ok(refresh_secret)) = (
+        std::env::var("JWT_SECRET"),
+        std::env::var("JWT_REFRESH_SECRET"),
+    ) else {
+        tracing::warn!("JWT_SECRET ou JWT_REFRESH_SECRET ausente: as rotas de sessao nao sobem");
+
+        return None;
+    };
+
+    let issuer = std::env::var("JWT_ISSUER")
+        .or_else(|_error| std::env::var("APP_NAME"))
+        .ok();
+
+    let access = TokenSettings::new(access_secret, issuer.clone(), None)
+        .map_err(|error| error.to_string())
+        .and_then(|settings| AccessTokens::new(settings).map_err(|error| error.to_string()));
+    let Ok(access) = access else {
+        tracing::error!("JWT_SECRET invalido: as rotas de sessao nao sobem");
+        return None;
+    };
+
+    let refresh = TokenSettings::new(refresh_secret, issuer, Some(time::Duration::days(7)))
+        .map_err(|error| error.to_string())
+        .and_then(|settings| RefreshTokens::new(settings).map_err(|error| error.to_string()));
+    let Ok(refresh) = refresh else {
+        tracing::error!("JWT_REFRESH_SECRET invalido: as rotas de sessao nao sobem");
+        return None;
+    };
+
+    let users: Arc<dyn monitorboard_domain::UserRepository> = Arc::clone(users) as _;
+
+    Some(AuthService::new(users, Arc::new(access), Arc::new(refresh)))
 }
 
 /// Applies the migrations when this process owns the schema.
@@ -123,15 +171,21 @@ async fn apply_migrations(
 }
 
 /// Mounts the services, the contract layers and the 404 of the contract.
-fn build_router(config: &Config, state: SystemService, tasks: Option<TasksService>) -> Router {
+fn build_router(
+    config: &Config,
+    state: SystemService,
+    tasks: Option<TasksService>,
+    auth: Option<AuthService>,
+) -> Router {
     let production = config.environment == Environment::Production;
 
-    let api = match tasks {
-        Some(tasks) => {
-            monitorboard_system::http::router(state).merge(monitorboard_tasks::http::router(tasks))
-        }
-        None => monitorboard_system::http::router(state),
-    };
+    let mut api = monitorboard_system::http::router(state);
+    if let Some(tasks) = tasks {
+        api = api.merge(monitorboard_tasks::http::router(tasks));
+    }
+    if let Some(auth) = auth {
+        api = api.merge(monitorboard_auth_service::router(auth.state()));
+    }
 
     Router::new()
         .nest("/api/v1", api)
@@ -283,6 +337,7 @@ mod tests {
             &config(),
             SystemService::new(Arc::new(NoDatabase), build_info()),
             None,
+            None,
         )
     }
 
@@ -290,6 +345,7 @@ mod tests {
         build_router(
             &proxy_config(),
             SystemService::new(Arc::new(NoDatabase), build_info()),
+            None,
             None,
         )
     }
