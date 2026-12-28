@@ -109,15 +109,26 @@ const semanaPassada = [5, 6, 5, 6, 5, 6, 6];
 
 function Grafico() {
   const larg = 560, alt = 190, max = 20;
-  const px = (i: number) => 26 + (i / (dias.length - 1)) * (larg - 40);
+  const px = (i: number) => 52 + (i / (dias.length - 1)) * (larg - 68);
   const py = (v: number) => alt - 8 - (v / max) * (alt - 26);
-  const linha = (serie: number[]) => serie.map((v, i) => `${i === 0 ? "M" : "L"}${px(i)} ${py(v)}`).join(" ");
+  // curva suave (Catmull-Rom -> Bézier): o mockup não tem quinas
+  const linha = (serie: number[]) => {
+    const pts = serie.map((v, i) => [px(i), py(v)] as [number, number]);
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2;
+      const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ` C${c1x} ${c1y} ${c2x} ${c2y} ${p2[0]} ${p2[1]}`;
+    }
+    return d;
+  };
   return (
     <svg width="100%" height={alt + 26} viewBox={`0 0 ${larg} ${alt + 26}`} preserveAspectRatio="none" style={{ marginTop: 6 }}>
       {[0, 5, 10, 15, 20].map(v => (
         <g key={v}>
-          <line x1="26" y1={py(v)} x2={larg - 14} y2={py(v)} stroke={T.linha} strokeDasharray={v === 0 ? "0" : "3 4"} />
-          <text x="0" y={py(v) - 4} fontSize="9" fill={T.fraco}>{v}</text>
+          <line x1="52" y1={py(v)} x2={larg - 14} y2={py(v)} stroke={T.linha} strokeDasharray={v === 0 ? "0" : "1.5 3.5"} />
+          <text x="42" y={py(v) + 3} fontSize="9.5" fill={T.fraco} textAnchor="end">{v}</text>
         </g>
       ))}
       <path d={linha(semanaPassada)} fill="none" stroke="#c4c4c9" strokeWidth="1.6" strokeDasharray="4 4" />
