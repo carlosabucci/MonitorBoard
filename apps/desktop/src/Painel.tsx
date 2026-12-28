@@ -192,7 +192,7 @@ const resumo = [
 export function Painel(_props: Record<string, unknown>) {
   const [periodo] = useState("Dez 21–27, 2026");
   return (
-    <div style={{ margin: "0 -24px", padding: "0 24px 12px 5px", display: "flex", flexDirection: "column", gap: 14 }}>
+    <div style={{ margin: "0 -24px", padding: "0 24px 12px 5px", display: "flex", flexDirection: "column", gap: 13 }}>
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
