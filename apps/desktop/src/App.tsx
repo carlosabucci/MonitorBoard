@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import "./App.css";
+import "./casca.css";
 import {
   type User, type Message, type Task, type Notification,
   type TeamMember, type Activity, type Project, type OKR,
