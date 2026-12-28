@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -23,6 +24,22 @@ describe("Modal", () => {
     expect(dialogo).toHaveAttribute("aria-modal", "true");
     expect(screen.getByText("Preencha os campos")).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Confirmar" })).toHaveFocus());
+  });
+
+  it("digitar no modal não perde o foco a cada letra", async () => {
+    const onFechar = vi.fn();
+    function Formulario() {
+      const [texto, setTexto] = useState("");
+      return (
+        <Modal aberto onFechar={() => onFechar()} titulo="Nova tarefa">
+          <input aria-label="Título" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        </Modal>
+      );
+    }
+    render(<Formulario />);
+    await waitFor(() => expect(screen.getByLabelText("Título")).toHaveFocus());
+    await userEvent.type(screen.getByLabelText("Título"), "Fechamento");
+    expect(screen.getByLabelText("Título")).toHaveValue("Fechamento");
   });
 
   it("Esc fecha", async () => {

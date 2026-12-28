@@ -61,6 +61,7 @@ import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario, type EventoCalendario } from "./Calendario";
 import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
+import { ComposeModal } from "./features/inbox/compose-modal";
 import { NotificationsPage, type Notificacao, type TipoNotificacao } from "./features/notifications/notifications-page";
 import { TeamPage, type MembroEquipe, type PapelEquipe } from "./features/team/team-page";
 import { InviteModal } from "./features/team/invite-modal";
@@ -3658,6 +3659,8 @@ export default function App() {
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   // Convite de pessoa, aberto pelo botão da tela de equipe (#382).
   const [conviteAberto, setConviteAberto] = useState(false);
+  // Compositor da caixa de entrada (#381).
+  const [comporAberto, setComporAberto] = useState(false);
   const [roleChangeToast, setRoleChangeToast] = useState<string | null>(null);
   const [feedbackAccess, setFeedbackAccess] = useState<{ hasAccess: boolean; isOwner: boolean } | null>(null);
   const [avatarPhoto, setAvatarPhoto] = useState<string | null>(
@@ -4394,6 +4397,12 @@ export default function App() {
 
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
       <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} />
+      <ComposeModal
+        aberto={comporAberto}
+        aoFechar={() => setComporAberto(false)}
+        pessoas={team.map((m) => ({ id: m.id, name: m.name }))}
+        podeTransmitir={safeRoleName === "owner" || safeRoleName === "admin"}
+      />
 
       {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
 
@@ -4476,7 +4485,7 @@ export default function App() {
               )}
             </div>
             <div className={`page${page === "inbox"         ? " active" : ""}`}>
-              <InboxPage mensagens={dadosReaisDoInbox} />
+              <InboxPage mensagens={dadosReaisDoInbox} aoEscrever={() => setComporAberto(true)} />
             </div>
             <div className={`page${page === "todo"          ? " active" : ""}`}>
               <TodoPage tarefas={dadosReaisDoPainel.tarefasTela} aoCriar={() => setNewTaskOpen(true)} />
