@@ -4,7 +4,7 @@
 //! de aviso do Nest não existe aqui ainda: depende do transporte de e-mail, que é
 //! outra fatia. Está declarado no ADR 0009, não escondido.
 
-use monitorboard_domain::{AuditEntry, UserProfile};
+use monitorboard_domain::{AuditEntry, CurrentSession, LoginHistoryEntry, UserProfile};
 
 use crate::login::SessionService;
 use crate::password;
@@ -47,6 +47,48 @@ impl SessionService {
             .find_profile(user_id)
             .await?
             .ok_or(ProfileError::NotFound)
+    }
+
+    /// Sessão aberta e os últimos logins da conta.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProfileError::NotFound`] when the account is gone and
+    /// [`ProfileError::Store`] when the database does not answer.
+    pub async fn sessions(
+        &self,
+        user_id: &str,
+    ) -> Result<(CurrentSession, Vec<LoginHistoryEntry>), ProfileError> {
+        self.users
+            .find_sessions(user_id)
+            .await?
+            .ok_or(ProfileError::NotFound)
+    }
+
+    /// Revoga a sessão aberta: zera o refresh e audita o logout coletivo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProfileError::Store`] when the database does not answer.
+    pub async fn revoke_all_sessions(
+        &self,
+        user_id: &str,
+        ip: Option<&str>,
+    ) -> Result<(), ProfileError> {
+        self.users.end_session(user_id).await?;
+
+        self.users
+            .audit(AuditEntry {
+                user_id: Some(user_id.to_owned()),
+                action: "logout",
+                resource: "auth",
+                resource_id: None,
+                ip: ip.map(str::to_owned),
+                metadata: Some(serde_json::json!({ "revokeAll": true })),
+            })
+            .await?;
+
+        Ok(())
     }
 
     /// Troca a senha de quem chamou, derrubando a sessão aberta.

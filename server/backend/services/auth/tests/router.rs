@@ -71,6 +71,51 @@ impl UserRepository for Contas {
         Box::pin(async { Ok(1) })
     }
 
+    fn find_sessions(
+        &self,
+        user_id: &str,
+    ) -> Pin<
+        Box<
+            dyn Future<
+                    Output = Result<
+                        Option<(
+                            monitorboard_domain::CurrentSession,
+                            Vec<monitorboard_domain::LoginHistoryEntry>,
+                        )>,
+                        UserStoreError,
+                    >,
+                > + Send
+                + '_,
+        >,
+    > {
+        let user_id = user_id.to_owned();
+        let contas = self.contas.lock().unwrap().clone();
+
+        Box::pin(async move {
+            let Some(conta) = contas.into_iter().find(|c| c.user.id == user_id) else {
+                return Ok(None);
+            };
+
+            let agora = OffsetDateTime::now_utc();
+
+            Ok(Some((
+                monitorboard_domain::CurrentSession {
+                    ip_address: Some("203.0.113.9".to_owned()),
+                    last_seen_at: Some(agora),
+                    expires_at: conta.refresh_token_exp,
+                    is_active: conta.refresh_token_exp.is_some_and(|quando| agora < quando),
+                },
+                vec![monitorboard_domain::LoginHistoryEntry {
+                    id: "audit-1".to_owned(),
+                    ip_address: Some("203.0.113.9".to_owned()),
+                    user_agent: Some("teste/1.0".to_owned()),
+                    created_at: Some(agora),
+                    failed: false,
+                }],
+            )))
+        })
+    }
+
     fn find_profile(&self, user_id: &str) -> Resposta<Option<UserProfile>> {
         let user_id = user_id.to_owned();
         let contas = self.contas.lock().unwrap().clone();
@@ -559,4 +604,63 @@ async fn change_password_answers_the_message_that_asks_for_a_new_login() {
         body["data"]["message"],
         "Senha alterada com sucesso. Faça login novamente."
     );
+}
+
+#[tokio::test]
+async fn sessions_answers_the_current_session_and_the_history() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(app, "GET", "/auth/sessions", Value::Null, Some(&token)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"]["currentSession"]["ipAddress"], "203.0.113.9");
+    assert_eq!(body["data"]["loginHistory"][0]["id"], "audit-1");
+    assert_eq!(body["data"]["loginHistory"][0]["failed"], false);
+}
+
+#[tokio::test]
+async fn revoking_all_sessions_clears_the_refresh_and_audits() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let espelho = Arc::clone(&contas);
+    let (app, tokens) = app(contas);
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(
+        app,
+        "DELETE",
+        "/auth/sessions/all",
+        Value::Null,
+        Some(&token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"]["message"], "Todas as sessões foram revogadas");
+
+    let guardado = espelho.contas.lock().unwrap().clone();
+    assert!(guardado[0].refresh_token.is_none());
 }

@@ -55,6 +55,26 @@ impl UserRepository for Contas {
         Box::pin(async { Ok(1) })
     }
 
+    fn find_sessions(
+        &self,
+        _user_id: &str,
+    ) -> Pin<
+        Box<
+            dyn Future<
+                    Output = Result<
+                        Option<(
+                            monitorboard_domain::CurrentSession,
+                            Vec<monitorboard_domain::LoginHistoryEntry>,
+                        )>,
+                        UserStoreError,
+                    >,
+                > + Send
+                + '_,
+        >,
+    > {
+        Box::pin(async { Ok(None) })
+    }
+
     fn find_profile(&self, _user_id: &str) -> Resposta<Option<UserProfile>> {
         Box::pin(async { Ok(None) })
     }
