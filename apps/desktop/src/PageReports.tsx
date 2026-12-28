@@ -11,6 +11,43 @@ import {
   type FinanceHealthStats, type FinanceTeamPayroll,
 } from "./api";
 
+/**
+ * A API passou a devolver `null` onde não existe fonte de dado (NPS sem
+ * pesquisa, commits, uptime…). Esta tela é a antiga e trabalha com número em
+ * toda parte; para não espalhar `?? 0` por 40 lugares, a resposta é normalizada
+ * na entrada. Tela nova não faz isso: ela mostra "indisponível".
+ */
+type RelatorioLegado = {
+  overview: { kpis: Record<string, number>; period: string };
+  team: { id: string; name: string; initials: string; dept: string; roleName: string; avatarGradient: string; score: number; tasks: number; messages: number; commits: number }[];
+  financial: FullReport["financial"];
+  expenses: FullReport["expenses"];
+  activity: { day: string; tasks: number; messages: number; commits: number }[];
+  nps: { score: number; respondents: number; distribution: { label: string; pct: number; count: number }[] };
+  operations: { uptime: number; mttr: number; incidentsThisMonth: number; deployFrequency: number; systems: { name: string; status: string; uptime: string }[] };
+};
+
+function paraLegado(r: FullReport): RelatorioLegado {
+  const n = (v: number | null | undefined) => v ?? 0;
+  const kpis: Record<string, number> = {};
+  for (const [chave, valor] of Object.entries(r.overview.kpis)) kpis[chave] = n(valor as number | null);
+  return {
+    overview: { kpis, period: r.overview.period },
+    team: r.team.map((m) => ({ ...m, score: n(m.score), commits: n(m.commits) })),
+    financial: r.financial,
+    expenses: r.expenses,
+    activity: r.activity.map((a) => ({ day: a.day, tasks: a.tasks, messages: a.messages, commits: n(a.commits) })),
+    nps: { score: n(r.nps.score), respondents: n(r.nps.respondents), distribution: r.nps.distribution ?? [] },
+    operations: {
+      uptime: n(r.operations.uptime),
+      mttr: n(r.operations.mttr),
+      incidentsThisMonth: n(r.operations.incidentsThisMonth),
+      deployFrequency: n(r.operations.deployFrequency),
+      systems: r.operations.systems ?? [],
+    },
+  };
+}
+
 // ─── ERROR LOG TYPES ──────────────────────────────────────────────────────────
 interface ErrorEntry {
   id: string;
@@ -480,7 +517,7 @@ export function PageReports() {
   const [errorLog, setErrorLog] = useState<ErrorEntry[]>([]);
 
   // Report data
-  const [report, setReport] = useState<FullReport | null>(null);
+  const [report, setReport] = useState<RelatorioLegado | null>(null);
   const [health, setHealth] = useState<FinanceHealthStats | null>(null);
   const [payroll, setPayroll] = useState<FinanceTeamPayroll | null>(null);
   const [taskStats, setTaskStats] = useState<any>(null);
@@ -543,7 +580,7 @@ export function PageReports() {
 
     const [r, h, pr, ts, tc, mc, tm, act, proj, ok, ann, inv] = results;
 
-    if (r.status === "fulfilled" && r.value) setReport(r.value as any);
+    if (r.status === "fulfilled" && r.value) setReport(paraLegado(r.value as FullReport));
     if (h.status === "fulfilled" && h.value) setHealth(h.value as any);
     if (pr.status === "fulfilled" && pr.value) setPayroll(pr.value as any);
     if (ts.status === "fulfilled" && ts.value) setTaskStats(ts.value as any);

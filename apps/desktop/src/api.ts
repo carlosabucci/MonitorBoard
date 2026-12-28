@@ -940,14 +940,21 @@ export interface ReportOverview {
   kpis: {
     mrr: number; arr: number; expenses: number; profit: number; profitMargin: number;
     activeUsers: number; tasksDone: number; tasksTotal: number; messagesSent: number;
-    npsScore: number; churnRate: number; openTickets: number; uptime: number;
+    /** `null` = não existe fonte no banco; a tela mostra "indisponível". */
+    npsScore: number | null; churnRate: number | null; openTickets: number | null; uptime: number | null;
   };
   period: string;
 }
 
 export interface TeamPerformanceMember {
   id: string; name: string; initials: string; dept: string; roleName: string;
-  avatarGradient: string; score: number; tasks: number; messages: number; commits: number;
+  avatarGradient: string;
+  /** Fatia das tarefas da pessoa que está concluída. `null` quando ela não tem tarefa. */
+  score: number | null;
+  tasks: number; tasksDone?: number; tasksOpen?: number; tasksOverdue?: number;
+  messages: number;
+  /** Não há fonte de commit no banco: sempre `null`. */
+  commits: number | null;
 }
 
 export interface FinancialTrendPoint {
@@ -959,17 +966,24 @@ export interface ExpenseBreakdownItem {
 }
 
 export interface WeeklyActivityDay {
-  day: string; tasks: number; messages: number; commits: number;
+  day: string; tasks: number; messages: number;
+  completed?: number;
+  /** Sem fonte de commit: `null`. */
+  commits: number | null;
 }
 
 export interface NpsBreakdown {
-  score: number; respondents: number;
-  distribution: { label: string; pct: number; count: number }[];
+  /** Tudo `null` quando não há pesquisa de pulse respondida. */
+  score: number | null; respondents: number | null;
+  expected?: number | null; week?: number | null; year?: number | null;
+  distribution: { label: string; pct: number; count: number }[] | null;
 }
 
 export interface OperationsStatus {
-  uptime: number; mttr: number; incidentsThisMonth: number; deployFrequency: number;
-  systems: { name: string; status: string; uptime: string }[];
+  /** Sem fonte no banco: todos `null`, e a tela mostra "indisponível". */
+  uptime: number | null; mttr: number | null;
+  incidentsThisMonth: number | null; deployFrequency: number | null;
+  systems: { name: string; status: string; uptime: string }[] | null;
 }
 
 export interface FullReport {

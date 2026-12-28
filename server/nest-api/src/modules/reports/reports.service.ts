@@ -8,20 +8,21 @@ export class ReportsService {
   // ─── OVERVIEW KPIs ──────────────────────────────────────────────────────────
 
   async getOverview(period?: string) {
-    const [txs, users, tasks, messages] = await Promise.all([
+    const [txs, users, tasks, messages, survey, openFeedback] = await Promise.all([
       this.prisma.financeTransaction.findMany({ orderBy: { date: 'desc' } }),
       this.prisma.user.findMany({ where: { accountStatus: 'active' } }),
-      (this.prisma as any).task?.findMany?.() ?? Promise.resolve([]),
-      (this.prisma as any).message?.findMany?.() ?? Promise.resolve([]),
+      this.prisma.task.findMany({ where: { deletedAt: null } }),
+      this.prisma.message.findMany({ where: { deletedAt: null } }),
+      this.prisma.pulseSurvey.findFirst({ orderBy: { createdAt: 'desc' } }),
+      this.prisma.feedback.count({ where: { status: { in: ['open', 'in_progress'] } } }),
     ]);
 
     const revenue  = txs.filter(t => t.type === 'revenue').reduce((s, t) => s + Number(t.amount), 0);
     const expenses = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
     const profit   = revenue - expenses;
 
-    const doneTasks   = (tasks as any[]).filter((t: any) => t.done || t.status === 'done').length;
-    const totalTasks  = (tasks as any[]).length;
-    const sentMsgs    = (messages as any[]).length;
+    const doneTasks  = tasks.filter(t => t.status === 'done' || t.completedAt).length;
+    const totalTasks = tasks.length;
 
     return {
       kpis: {
@@ -33,11 +34,16 @@ export class ReportsService {
         activeUsers:   users.length,
         tasksDone:     doneTasks,
         tasksTotal:    totalTasks,
-        messagesSent:  sentMsgs,
-        npsScore:      74,      // placeholder — integrate your NPS source
-        churnRate:     2.1,
-        openTickets:   38,
-        uptime:        99.8,
+        messagesSent:  messages.length,
+        // NPS vem da última pesquisa de pulse; sem pesquisa, é null — a tela
+        // mostra "indisponível" em vez de 74 fixo.
+        npsScore:      survey?.satisfaction ?? null,
+        // Sem fonte de churn no banco: null, não 2.1.
+        churnRate:     null,
+        // Ticket aberto é feedback em aberto ou em andamento: isso existe.
+        openTickets:   openFeedback,
+        // Sem fonte de uptime no banco: null, não 99.8.
+        uptime:        null,
       },
       period: period ?? 'current',
     };
@@ -46,23 +52,44 @@ export class ReportsService {
   // ─── TEAM PERFORMANCE ───────────────────────────────────────────────────────
 
   async getTeamPerformance() {
-    const users = await this.prisma.user.findMany({
-      where: { accountStatus: 'active' },
-      select: {
-        id: true, name: true, initials: true,
-        dept: true, roleName: true, avatarGradient: true,
-      },
-    });
+    const [users, tasks, messages] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { accountStatus: 'active' },
+        select: {
+          id: true, name: true, initials: true,
+          dept: true, roleName: true, avatarGradient: true,
+        },
+      }),
+      this.prisma.task.findMany({
+        where: { deletedAt: null },
+        select: { assigneeId: true, status: true, dueDate: true, completedAt: true },
+      }),
+      this.prisma.message.findMany({ where: { deletedAt: null }, select: { senderId: true } }),
+    ]);
 
-    // In a real system you'd join with task completions, message counts, etc.
-    // Here we attach computed metrics per user.
-    return users.map(u => ({
-      ...u,
-      score:   Math.floor(Math.random() * 20) + 75,   // replace with real metric
-      tasks:   Math.floor(Math.random() * 30) + 10,
-      messages:Math.floor(Math.random() * 120) + 40,
-      commits: Math.floor(Math.random() * 60),
-    }));
+    const agora = new Date();
+
+    return users.map(u => {
+      const minhas   = tasks.filter(t => t.assigneeId === u.id);
+      const done     = minhas.filter(t => t.status === 'done' || t.completedAt).length;
+      const abertas  = minhas.filter(t => !(t.status === 'done' || t.completedAt));
+      const atrasadas = abertas.filter(t => t.dueDate && t.dueDate < agora).length;
+
+      return {
+        ...u,
+        tasks:         minhas.length,
+        tasksDone:     done,
+        tasksOpen:     abertas.length,
+        tasksOverdue:  atrasadas,
+        // Era `Math.floor(Math.random() * 20) + 75`. Agora é a fatia das
+        // tarefas da pessoa que estão concluídas; sem tarefa nenhuma é null,
+        // porque não há o que medir (e 0 seria mentira).
+        score:         minhas.length ? Math.round((done / minhas.length) * 100) : null,
+        messages:      messages.filter(m => m.senderId === u.id).length,
+        // Não existe fonte de commit no banco: null em vez de número inventado.
+        commits:       null,
+      };
+    });
   }
 
   // ─── FINANCIAL TREND ────────────────────────────────────────────────────────
@@ -118,46 +145,68 @@ export class ReportsService {
   // ─── ACTIVITY CHART ─────────────────────────────────────────────────────────
 
   async getWeeklyActivity() {
-    // Returns a 7-day activity breakdown
-    const days = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-    return days.map((day, i) => ({
-      day,
-      tasks:   [20, 65, 78, 90, 60, 85, 30][i],
-      messages:[12, 40, 55, 70, 45, 65, 20][i],
-      commits: [1,  12, 18, 22,  9, 20,  3][i],
-    }));
+    // Últimos 7 dias, contados do banco: tarefas criadas, tarefas concluídas e
+    // mensagens enviadas. Antes eram três arrays fixos.
+    const inicio = new Date();
+    inicio.setHours(0, 0, 0, 0);
+    inicio.setDate(inicio.getDate() - 6);
+
+    const [tasks, messages] = await Promise.all([
+      this.prisma.task.findMany({
+        where: { OR: [{ createdAt: { gte: inicio } }, { completedAt: { gte: inicio } }] },
+        select: { createdAt: true, completedAt: true },
+      }),
+      this.prisma.message.findMany({ where: { createdAt: { gte: inicio } }, select: { createdAt: true } }),
+    ]);
+
+    const rotulos = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    const mesmoDia = (a: Date, b: Date) =>
+      a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+    return Array.from({ length: 7 }, (_, i) => {
+      const dia = new Date(inicio);
+      dia.setDate(inicio.getDate() + i);
+      return {
+        day:      rotulos[dia.getDay()],
+        tasks:    tasks.filter(t => mesmoDia(t.createdAt, dia)).length,
+        completed: tasks.filter(t => t.completedAt && mesmoDia(t.completedAt, dia)).length,
+        messages: messages.filter(m => mesmoDia(m.createdAt, dia)).length,
+        // Sem fonte de commit: null, e a tela mostra "indisponível".
+        commits:  null,
+      };
+    });
   }
 
   // ─── NPS BREAKDOWN ──────────────────────────────────────────────────────────
 
   async getNpsBreakdown() {
+    const survey = await this.prisma.pulseSurvey.findFirst({ orderBy: { createdAt: 'desc' } });
+    if (!survey) {
+      // Sem pesquisa respondida não existe NPS: null é a resposta honesta.
+      return { score: null, respondents: null, expected: null, week: null, year: null, distribution: null };
+    }
     return {
-      score: 74,
-      respondents: 400,
-      distribution: [
-        { label: 'Promotores',  pct: 62, count: 248 },
-        { label: 'Neutros',     pct: 24, count: 96  },
-        { label: 'Detratores',  pct: 14, count: 56  },
-      ],
+      score:        survey.satisfaction,
+      respondents:  survey.responseCount,
+      expected:     survey.totalExpected,
+      week:         survey.week,
+      year:         survey.year,
+      // A distribuição (promotor/neutro/detrator) não é guardada por pesquisa.
+      distribution: null,
     };
   }
 
   // ─── OPERATIONS STATUS ──────────────────────────────────────────────────────
 
   async getOperationsStatus() {
+    // Não existe fonte de uptime, MTTR, incidente nem frequência de deploy no
+    // banco. Devolver 99,8% aqui era inventar número com cara de SLA.
     return {
-      uptime: 99.8,
-      mttr: 1.2,
-      incidentsThisMonth: 4,
-      deployFrequency: 12,
-      systems: [
-        { name: 'API Principal',        status: 'operational', uptime: '99,9%' },
-        { name: 'Banco de Dados',        status: 'operational', uptime: '99,8%' },
-        { name: 'CDN / Storage',         status: 'operational', uptime: '100%'  },
-        { name: 'Auth Service',          status: 'degraded',    uptime: '98,4%' },
-        { name: 'Email / Notificações',  status: 'operational', uptime: '99,6%' },
-        { name: 'Background Jobs',       status: 'operational', uptime: '99,2%' },
-      ],
+      uptime:            null,
+      mttr:              null,
+      incidentsThisMonth: null,
+      deployFrequency:   null,
+      systems:           null,
     };
   }
 
