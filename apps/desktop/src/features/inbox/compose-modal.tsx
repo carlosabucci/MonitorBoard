@@ -19,13 +19,26 @@ export type ComposeModalProps = {
   podeTransmitir?: boolean;
   /** Avisa a caixa de entrada para recarregar. */
   aoEnviar?: () => void;
+  /** Para responder: o compositor abre já endereçado. */
+  destinatarioInicial?: string;
+  assuntoInicial?: string;
+  corpoInicial?: string;
 };
 
-export function ComposeModal({ aberto, aoFechar, pessoas, podeTransmitir = false, aoEnviar }: ComposeModalProps) {
-  const [destinatario, setDestinatario] = useState("");
+export function ComposeModal({
+  aberto,
+  aoFechar,
+  pessoas,
+  podeTransmitir = false,
+  aoEnviar,
+  destinatarioInicial = "",
+  assuntoInicial = "",
+  corpoInicial = "",
+}: ComposeModalProps) {
+  const [destinatario, setDestinatario] = useState(destinatarioInicial);
   const [transmitir, setTransmitir] = useState(false);
-  const [assunto, setAssunto] = useState("");
-  const [corpo, setCorpo] = useState("");
+  const [assunto, setAssunto] = useState(assuntoInicial);
+  const [corpo, setCorpo] = useState(corpoInicial);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
