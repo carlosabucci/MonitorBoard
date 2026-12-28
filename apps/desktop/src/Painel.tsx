@@ -80,8 +80,8 @@ function Faisca({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma: keyof type
 
 function CartaoNumero({ titulo, valor, forma }: { titulo: string; valor: string; forma: keyof typeof FAISCAS }) {
   return (
-    <div style={{ ...cartao, padding: "0 18px 0 25px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <div style={{ minWidth: 0, flex: 1 }}>
+    <div style={{ ...cartao, padding: "0 18px 0 23px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <div style={{ minWidth: 0, flex: 1, position: "relative", top: -2 }}>
         <div style={{
           width: "fit-content", fontSize: 18.6, fontWeight: 500, color: T.texto, letterSpacing: "-0.005em",
           borderBottom: "1px dotted var(--p-pontilhado, #cfcfd4)", paddingBottom: 0, whiteSpace: "nowrap",
@@ -398,7 +398,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={{ ...cartao, paddingTop: 22 }}>
+        <div style={{ ...cartao, paddingTop: 18 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={rotulo}>Carga da equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
