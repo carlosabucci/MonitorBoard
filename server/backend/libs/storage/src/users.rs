@@ -8,8 +8,8 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, CurrentSession, LoginHistoryEntry, RoleName,
-    SessionsFuture, User, UserProfile, UserRepository, UserStoreError,
+    Account, AccountStatus, AuditEntry, CurrentSession, Invite, LoginHistoryEntry, NewUser,
+    RoleName, SessionsFuture, User, UserProfile, UserRepository, UserStoreError,
 };
 use sqlx::{FromRow, PgPool};
 use time::{OffsetDateTime, PrimitiveDateTime};
@@ -564,6 +564,88 @@ impl UserRepository for UserStore {
             .bind(entry.resource_id)
             .bind(entry.ip)
             .bind(entry.metadata)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
+        })
+    }
+
+    fn find_invite(
+        &self,
+        code: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Invite>, UserStoreError>> + Send + '_>> {
+        let code = code.to_owned();
+
+        Box::pin(async move {
+            let row: Option<(
+                String,
+                Option<PrimitiveDateTime>,
+                Option<PrimitiveDateTime>,
+                Option<PrimitiveDateTime>,
+            )> = sqlx::query_as(
+                r#"SELECT "code", "expiresAt", "usedAt", "revokedAt"
+                       FROM "InviteCode"
+                       WHERE "code" = $1"#,
+            )
+            .bind(code)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(row.map(|(code, expires_at, used_at, revoked_at)| Invite {
+                code,
+                expires_at: expires_at.map(|value| value.assume_utc()),
+                used_at: used_at.map(|value| value.assume_utc()),
+                revoked_at: revoked_at.map(|value| value.assume_utc()),
+            }))
+        })
+    }
+
+    fn consume_invite(
+        &self,
+        code: &str,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let code = code.to_owned();
+        let user_id = user_id.to_owned();
+
+        Box::pin(async move {
+            sqlx::query(
+                r#"UPDATE "InviteCode"
+                   SET "usedAt" = now(),
+                       "usedById" = $2
+                   WHERE "code" = $1"#,
+            )
+            .bind(code)
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
+        })
+    }
+
+    fn create_user(
+        &self,
+        draft: NewUser,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        Box::pin(async move {
+            sqlx::query(
+                r#"INSERT INTO "User" (
+                       "id", "name", "initials", "avatarGradient", "email", "passwordHash",
+                       "roleName", "accountStatus", "emailVerified"
+                   )
+                   VALUES ($1, $2, $3, $4, $5, $6, 'pending', 'active', true)"#,
+            )
+            .bind(draft.id)
+            .bind(draft.name)
+            .bind(draft.initials)
+            .bind(draft.avatar_gradient)
+            .bind(draft.email)
+            .bind(draft.password_hash)
             .execute(&self.pool)
             .await
             .map_err(|error| unavailable(&error))?;

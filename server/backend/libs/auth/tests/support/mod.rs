@@ -7,7 +7,8 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, RoleName, User, UserProfile, UserRepository, UserStoreError,
+    Account, AccountStatus, AuditEntry, Invite, NewUser, RoleName, User, UserProfile,
+    UserRepository, UserStoreError,
 };
 use time::OffsetDateTime;
 
@@ -22,6 +23,10 @@ pub struct Estado {
     pub auditoria: Vec<AuditEntry>,
     /// Quantas vezes o refresh foi zerado.
     pub refresh_zerado: usize,
+    /// Convites que o teste plantou.
+    pub convites: Vec<Invite>,
+    /// Contas que o registro pediu para criar.
+    pub criadas: Vec<NewUser>,
 }
 
 /// Repositório de mentira.
@@ -344,6 +349,49 @@ impl UserRepository for Contas {
                 conta.user.deleted_at = Some(now);
                 conta.refresh_token = None;
             }
+            Ok(())
+        })
+    }
+
+    fn find_invite(&self, code: &str) -> Resposta<Option<Invite>> {
+        let code = code.to_owned();
+        let estado = Arc::clone(&self.estado);
+
+        Box::pin(async move {
+            let guarda = estado.lock().unwrap();
+
+            Ok(guarda
+                .convites
+                .iter()
+                .find(|convite| convite.code == code)
+                .cloned())
+        })
+    }
+
+    fn consume_invite(&self, code: &str, _user_id: &str) -> Resposta<()> {
+        let code = code.to_owned();
+        let estado = Arc::clone(&self.estado);
+
+        Box::pin(async move {
+            let mut guarda = estado.lock().unwrap();
+            if let Some(convite) = guarda
+                .convites
+                .iter_mut()
+                .find(|convite| convite.code == code)
+            {
+                convite.used_at = Some(OffsetDateTime::now_utc());
+            }
+
+            Ok(())
+        })
+    }
+
+    fn create_user(&self, draft: NewUser) -> Resposta<()> {
+        let estado = Arc::clone(&self.estado);
+
+        Box::pin(async move {
+            estado.lock().unwrap().criadas.push(draft);
+
             Ok(())
         })
     }

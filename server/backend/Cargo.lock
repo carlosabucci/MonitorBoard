@@ -1037,6 +1037,7 @@ dependencies = [
  "monitorboard-config",
  "monitorboard-domain",
  "monitorboard-http",
+ "monitorboard-mail",
  "monitorboard-observability",
  "monitorboard-storage",
  "monitorboard-system",
@@ -1074,12 +1075,14 @@ dependencies = [
  "monitorboard-auth",
  "monitorboard-domain",
  "monitorboard-http",
+ "monitorboard-mail",
  "serde",
  "serde_json",
  "time",
  "tokio",
  "tower",
  "tracing",
+ "uuid",
 ]
 
 [[package]]

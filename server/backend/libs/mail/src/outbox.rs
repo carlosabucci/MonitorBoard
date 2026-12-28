@@ -42,19 +42,20 @@ impl OutboxMailer {
 }
 
 impl MailTransport for OutboxMailer {
-    fn send(
-        &self,
-        to: &str,
-        subject: &str,
-        body: &str,
-    ) -> impl std::future::Future<Output = Result<(), MailError>> + Send {
+    fn send<'a>(
+        &'a self,
+        to: &'a str,
+        subject: &'a str,
+        body: &'a str,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), MailError>> + Send + 'a>>
+    {
         let to = to.to_owned();
         let subject = subject.to_owned();
         let body = body.to_owned();
         let dir = self.dir.clone();
         let nome = self.nome();
 
-        async move {
+        Box::pin(async move {
             tokio::fs::create_dir_all(&dir)
                 .await
                 .map_err(|error| MailError::Transport(error.to_string()))?;
@@ -69,6 +70,6 @@ impl MailTransport for OutboxMailer {
             tracing::info!(para = %to, assunto = %subject, arquivo = %caminho.display(), "email gravado no outbox (sem entrega)");
 
             Ok(())
-        }
+        })
     }
 }

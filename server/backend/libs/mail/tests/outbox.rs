@@ -38,8 +38,16 @@ async fn each_message_lands_in_its_own_file() {
         .collect();
     arquivos.sort();
 
-    assert_eq!(arquivos.len(), 2, "duas mensagens, dois arquivos: {arquivos:?}");
-    assert!(arquivos.iter().all(|nome| nome.ends_with(".eml")));
+    assert_eq!(
+        arquivos.len(),
+        2,
+        "duas mensagens, dois arquivos: {arquivos:?}"
+    );
+    assert!(
+        arquivos
+            .iter()
+            .all(|nome| std::path::Path::new(nome).extension() == Some(std::ffi::OsStr::new("eml")))
+    );
 
     let conteudo = std::fs::read_to_string(dir.join(&arquivos[0])).unwrap();
     assert!(conteudo.contains("To: "));

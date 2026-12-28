@@ -141,29 +141,7 @@ impl SessionService {
     }
 }
 
-/// A regra do `strongPassword` do `auth.schema.ts`, com o mesmo texto.
+/// A regra compartilhada do `strongPassword`, com o erro de perfil.
 fn strong_password(senha: &str) -> Result<(), ProfileError> {
-    if senha.len() < 8 {
-        return Err(ProfileError::WeakPassword("Minimo 8 caracteres"));
-    }
-    if senha.len() > 128 {
-        return Err(ProfileError::WeakPassword("Maximo 128 caracteres"));
-    }
-    if senha.contains(char::is_whitespace) {
-        return Err(ProfileError::WeakPassword("Senha nao pode conter espacos"));
-    }
-    if !senha.chars().any(char::is_uppercase) {
-        return Err(ProfileError::WeakPassword("Necessario letra maiuscula"));
-    }
-    if !senha.chars().any(char::is_lowercase) {
-        return Err(ProfileError::WeakPassword("Necessario letra minuscula"));
-    }
-    if !senha.chars().any(|c| c.is_ascii_digit()) {
-        return Err(ProfileError::WeakPassword("Necessario numero"));
-    }
-    if !senha.chars().any(|c| !c.is_alphanumeric()) {
-        return Err(ProfileError::WeakPassword("Necessario caractere especial"));
-    }
-
-    Ok(())
+    password::strong_password(senha).map_err(ProfileError::WeakPassword)
 }
