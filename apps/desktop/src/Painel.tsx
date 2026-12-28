@@ -33,17 +33,17 @@ export type PainelTarefa = {
 };
 
 const T = {
-  texto: "#1d1d1f",
-  suave: "#6e6e73",
-  fraco: "#9a9aa0",
-  linha: "#ececef",
+  texto: "var(--p-texto, #1d1d1f)",
+  suave: "var(--p-suave, #6e6e73)",
+  fraco: "var(--p-fraco, #9a9aa0)",
+  linha: "var(--p-linha, #ececef)",
   verde: "#0f7a4f",
   verdeClaro: "#e8f3ee",
-  fundo: "#fbfbfc",
+  fundo: "var(--p-painel, #fbfbfc)",
 };
 
 const cartao: React.CSSProperties = {
-  background: "#fff",
+  background: "var(--p-painel, #fff)",
   border: `1px solid ${T.linha}`,
   borderRadius: 12,
   padding: 18,
@@ -99,7 +99,7 @@ function Etiqueta({ children, icone, contorno, seta }: {
     <span style={{
       display: "inline-flex", alignItems: "center", gap: 7, height: 34, padding: "0 12px",
       borderRadius: 9, fontSize: 13, color: T.texto,
-      background: contorno ? "#fff" : "#f4f4f5",
+      background: contorno ? "#fff" : "var(--p-inset, #f4f4f5)",
       border: contorno ? `1px solid ${T.linha}` : "none",
     }}>
       {icone}{children}
@@ -112,9 +112,9 @@ function Etiqueta({ children, icone, contorno, seta }: {
   );
 }
 
-const dias = ["seg", "ter", "qua", "qui", "sex", "sáb"];
-const estaSemana = [5, 7.5, 7, 10.5, 8.5, 5.5];
-const semanaPassada = [4, 6, 6.5, 8, 7.5, 5];
+const dias = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+const estaSemana = [5, 8, 7, 11, 9, 6, 16];
+const semanaPassada = [4, 6, 6, 8, 7, 5, 11];
 
 function Grafico() {
   const larg = 560, alt = 190, max = 20;
@@ -269,10 +269,10 @@ export function Painel(_props: Record<string, unknown>) {
               <div key={k} style={{
                 display: "flex", alignItems: "center", justifyContent: "space-between",
                 height: 34, padding: "0 8px", margin: "0 -8px 1px", borderRadius: 6, fontSize: 12.5,
-                background: i % 2 === 0 ? "#f6f6f7" : "transparent",
+                background: i % 2 === 0 ? "var(--p-inset, #f6f6f7)" : "transparent",
               }}>
-                <span style={{ color: T.suave }}>{k}</span>
-                <span style={{ color: T.texto, fontWeight: 500 }}>{v}</span>
+                <span style={{ color: i === resumo.length - 1 ? T.texto : T.suave, fontWeight: i === resumo.length - 1 ? 600 : 400 }}>{k}</span>
+                <span style={{ color: T.texto, fontWeight: i === resumo.length - 1 ? 600 : 500 }}>{v}</span>
               </div>
             ))}
           </div>
@@ -326,7 +326,7 @@ export function Painel(_props: Record<string, unknown>) {
             {equipe.map(p => (
               <div key={p.nome} style={{ display: "flex", alignItems: "center", gap: 9 }}>
                 <div style={{
-                  width: 26, height: 26, borderRadius: 999, background: "#f0f0f2", color: T.suave,
+                  width: 26, height: 26, borderRadius: 999, background: "var(--p-avatar, #f0f0f2)", color: T.suave,
                   display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 600, flex: "0 0 auto",
                 }}>{p.ini}</div>
                 <div style={{ minWidth: 0, flex: 1 }}>
@@ -351,7 +351,7 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
           </div>
           <div style={{ marginTop: 8 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11, color: T.fraco, padding: "7px 8px", margin: "0 -8px", borderRadius: 6, background: "#f6f6f7" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11, color: T.fraco, padding: "7px 8px", margin: "0 -8px", borderRadius: 6, background: "var(--p-inset, #f6f6f7)" }}>
               <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
             {recentes.map((t, i) => (
@@ -366,19 +366,26 @@ export function Painel(_props: Record<string, unknown>) {
                     width: 13, height: 13, borderRadius: 4, flex: "0 0 auto",
                     border: `1px solid ${t.feito ? T.verde : "#d6d6da"}`,
                     background: t.feito ? T.verde : "transparent",
-                  }} />
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                  }}>
+                    {t.feito && (
+                      <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
+                        <path d="M1.6 5.2 3.9 7.5 8.4 2.6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </i>
                   {t.titulo}
                 </span>
                 <span style={{ justifySelf: "start", color: T.suave, fontSize: 11, padding: "2px 8px", borderRadius: 999, border: "1px solid #e8e8ec" }}>{t.projeto}</span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.suave, fontSize: 12 }}>
-                  <i style={{ width: 18, height: 18, borderRadius: 999, background: "#f0f0f2", color: T.suave, fontSize: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>{t.ini}</i>
+                  <i style={{ width: 18, height: 18, borderRadius: 999, background: "var(--p-avatar, #f0f0f2)", color: T.suave, fontSize: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>{t.ini}</i>
                   {t.dono}
                 </span>
                 <span style={{ color: T.suave, fontSize: 12 }}>{t.prazo}</span>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 5,
                   fontSize: 11, padding: "3px 8px", borderRadius: 999, justifySelf: "start",
-                  background: "#f2f2f4", color: T.texto,
+                  background: "var(--p-pill, #f2f2f4)", color: T.texto,
                 }}>
                   <i style={{
                     width: 5, height: 5, borderRadius: 999,

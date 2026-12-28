@@ -305,3 +305,36 @@ html, body { box-shadow: none; }
 /* a sidebar é escura nos dois temas, então a marca é sempre a clara */
 .sidebar .logo-mark .splash-logo-light { display: none !important; }
 .sidebar .logo-mark .splash-logo-dark  { display: block !important; opacity: 1 !important; }
+
+/* Tokens do painel: claros no tema claro (iguais ao mockup) e escuros nos temas escuros */
+:root {
+  --p-painel: #ffffff;
+  --p-texto: #1d1d1f;
+  --p-suave: #6e6e73;
+  --p-fraco: #9a9aa0;
+  --p-linha: #ececef;
+  --p-inset: #f6f6f7;
+  --p-chip: #e8e8ec;
+  --p-pill: #f2f2f4;
+  --p-avatar: #f0f0f2;
+}
+[data-theme="dark"],
+[data-theme="midnight"],
+[data-theme="nord"],
+[data-theme="ocean"],
+[data-theme="forest"],
+[data-theme="rose"],
+[data-theme="glass"],
+[data-theme="aurora"],
+[data-theme="carbon"],
+[data-theme="crimson"] {
+  --p-painel: #1c1c1e;
+  --p-texto: #f5f5f7;
+  --p-suave: #a1a1a6;
+  --p-fraco: #8e8e93;
+  --p-linha: rgba(255, 255, 255, 0.10);
+  --p-inset: rgba(255, 255, 255, 0.06);
+  --p-chip: rgba(255, 255, 255, 0.14);
+  --p-pill: rgba(255, 255, 255, 0.08);
+  --p-avatar: rgba(255, 255, 255, 0.10);
+}
