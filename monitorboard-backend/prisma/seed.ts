@@ -8,6 +8,14 @@ async function main() {
 
   const hash = (p: string) => bcrypt.hashSync(p, 12);
 
+  // Senha dos usuários de demonstração: vem do ambiente, nunca do código.
+  // Ex.: SEED_PASSWORD=minha-senha npm run prisma:seed
+  const seedPassword = process.env.SEED_PASSWORD;
+  if (!seedPassword) {
+    console.error('Defina SEED_PASSWORD no ambiente antes de rodar o seed.');
+    process.exit(1);
+  }
+
   const usersData = [
     { email: 'rafael@inserth.com',   name: 'Rafael Alves',    initials: 'RA', dept: 'Gestão · Admin',           roleName: RoleName.admin,           avatarGradient: 'linear-gradient(135deg,#0071e3,#5856d6)', status: UserStatus.online },
     { email: 'ana@inserth.com',      name: 'Ana Beatriz',     initials: 'AB', dept: 'Design · UI/UX',            roleName: RoleName.senior_designer,  avatarGradient: 'linear-gradient(135deg,#28cd41,#0071e3)', status: UserStatus.online },
@@ -26,7 +34,7 @@ async function main() {
       update: {},
       create: {
         ...u,
-        passwordHash: hash('troque-esta-senha'),
+        passwordHash: hash(seedPassword),
         emailVerified: true,
         accountStatus: AccountStatus.active,
         lastLoginAt: new Date(),
@@ -129,8 +137,9 @@ async function main() {
 
   console.log('\n✅ Seed complete!');
   console.log('\nCredenciais de acesso:');
-  console.log('  Email: rafael@inserth.com | Senha: troque-esta-senha (admin)');
-  console.log('  Email: ana@inserth.com    | Senha: troque-esta-senha (designer)');
+  console.log('  Email: rafael@inserth.com (admin)');
+  console.log('  Email: ana@inserth.com    (designer)');
+  console.log('  Senha: a definida em SEED_PASSWORD');
 }
 
 main()

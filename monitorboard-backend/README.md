@@ -171,7 +171,7 @@ Swagger em **http://localhost:3000/api/docs**.
 | `npm run prisma:migrate` | aplica migrations em dev |
 | `npm run prisma:migrate:prod` | aplica migrations em produção |
 | `npm run prisma:studio` | abre o Prisma Studio |
-| `npm run prisma:seed` | popula dados de exemplo |
+| `npm run prisma:seed` | popula dados de exemplo (exige `SEED_PASSWORD` no ambiente) |
 
 ### Docker
 
