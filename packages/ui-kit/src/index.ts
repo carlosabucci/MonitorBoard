@@ -28,3 +28,6 @@ export type { FieldProps } from "./Field";
 
 export { Table } from "./Table";
 export type { TableProps, Coluna, Ordenacao } from "./Table";
+
+export { Card } from "./Card";
+export type { CardProps } from "./Card";
