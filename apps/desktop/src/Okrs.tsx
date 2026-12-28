@@ -184,6 +184,11 @@ export function Okrs({ objetivos = OBJETIVOS_DEMO, trimestreAtual = "Q4 2026", a
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, alignItems: "start" }}>
+        {visiveis.length === 0 ? (
+          <div style={{ padding: "24px 0", fontSize: 13, color: "var(--mb-text-3)" }}>
+            {texto("okrs.vazio")}
+          </div>
+        ) : null}
         {visiveis.map((o) => (
           <Card
             key={o.id}
