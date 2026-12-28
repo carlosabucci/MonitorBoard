@@ -11,7 +11,8 @@ describe("formatarMoeda", () => {
   });
 
   it("muda o separador com o idioma", () => {
-    expect(semNbsp(formatarMoeda(128400, { idioma: "en" }))).toBe("R$ 128,400");
+    // Em inglês o `Intl` não separa símbolo e número com espaço.
+    expect(semNbsp(formatarMoeda(128400, { idioma: "en" }))).toBe("R$128,400");
   });
 
   it("aceita outra moeda e centavos", () => {
