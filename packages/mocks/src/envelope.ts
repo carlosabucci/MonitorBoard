@@ -10,16 +10,25 @@ export function ok<T>(data: T, status = 200): Resposta {
   return { status, body: { success: true, timestamp: new Date().toISOString(), data: data as unknown } };
 }
 
-export function falha(message: string, status = 400): Resposta {
+/**
+ * Erro no formato da produção.
+ *
+ * O Nest responde com `HttpExceptionsFilter`: o corpo é **só** `{ message }`, e
+ * `{ message, errors }` quando a validação aponta campos. O corpo rico que
+ * víamos antes (`statusCode`, `error`, `path`, `timestamp`) é do
+ * `all-exceptions.filter.ts`, que não roda — foi medido no teste de contrato
+ * Nest × Rust (#380) e virou o item 8 de `docs/contract-divergences.md`.
+ *
+ * O mock responde igual à produção: se uma tela depender de um campo que não
+ * existe na API real, o dev quebra aqui, não em produção.
+ */
+export function falha(
+  message: string,
+  status = 400,
+  errors?: { field: string; message: string }[],
+): Resposta {
   return {
     status,
-    body: {
-      success: false,
-      statusCode: status,
-      error: status === 401 ? "Unauthorized" : status === 404 ? "Not Found" : "Bad Request",
-      message,
-      path: "",
-      timestamp: new Date().toISOString(),
-    },
+    body: errors && errors.length > 0 ? { message, errors } : { message },
   };
 }

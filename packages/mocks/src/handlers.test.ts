@@ -30,7 +30,7 @@ describe("handlers de mock", () => {
       body: JSON.stringify({ email: "ana@inserth.com" }),
     });
     expect(res.status).toBe(401);
-    expect((await res.json()).message).toBe("Email ou senha incorretos");
+    expect(await res.json()).toEqual({ message: "Email ou senha incorretos" });
   });
 
   it("me devolve o usuário demo", async () => {
@@ -63,7 +63,9 @@ describe("handlers de mock", () => {
     const res = await fetch(`${API}/nao-existe`);
     expect(res.status).toBe(404);
     const json = await res.json();
-    expect(json.success).toBe(false);
+    // Corpo de erro é só `{ message }`: nada de statusCode/error/path, que a
+    // produção não manda (#380, item 8 do contract-divergences).
+    expect(Object.keys(json)).toEqual(["message"]);
     expect(json.message).toContain("/nao-existe");
   });
 });
