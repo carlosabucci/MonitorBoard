@@ -30,8 +30,8 @@
 .mb-iconbtn:active:not(:disabled) { transform: scale(0.94); }
 
 .mb-iconbtn:focus-visible {
-  outline: 2px solid var(--mb-accent);
-  outline-offset: 2px;
+  outline: var(--mb-focus-ring);
+  outline-offset: var(--mb-focus-offset);
 }
 
 .mb-iconbtn:disabled {
