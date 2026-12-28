@@ -234,6 +234,16 @@ function IconeAlternarSidebar({ aberto, size = 16 }: { aberto: boolean; size?: n
 }
 
 
+// Quatro glifos do menu desenhados a partir do mockup: caixa de entrada, as
+// quatro barras dos relatórios, o cartão do financeiro e a maleta da gestão.
+// Entram antes dos ícones de biblioteca, só na navegação (filled).
+const ICONES_MENU: Record<string, React.ReactElement> = {
+  "mail": <><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></>,
+  "bar-chart-2": <><path d="M4.6 20v-5.6" strokeWidth={2.4}/><path d="M9.5 20V9" strokeWidth={2.4}/><path d="M14.5 20v-7.6" strokeWidth={2.4}/><path d="M19.4 20V6.4" strokeWidth={2.4}/></>,
+  "briefcase": <><rect x="3" y="6.4" width="18" height="12.6" rx="3.2"/><path d="M7.2 12.6h3.2"/></>,
+  "ticket": <><rect x="2.8" y="8.8" width="18.4" height="10.4" rx="3"/><path d="M8.4 8.8V7.6a2.6 2.6 0 0 1 2.6-2.6h2a2.6 2.6 0 0 1 2.6 2.6v1.2"/></>,
+};
+
 // Conjunto da navegação: glifos preenchidos e arredondados, no estilo do mockup.
 const ICONES_NAV: Record<string, LucideIcon> = {
   "layout-grid": LayoutGrid,
@@ -335,6 +345,14 @@ function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; siz
     "webhook":          <><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></>,
     "image":            <><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></>,
   };
+  const MenuIcon = filled ? ICONES_MENU[name] : undefined;
+  if (MenuIcon) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+        {MenuIcon}
+      </svg>
+    );
+  }
   const NavIcon = filled ? ICONES_NAV[name] : undefined;
   if (NavIcon) return <NavIcon size={size} strokeWidth={1.6} />;
   const cheio = filled ? ICONES_CHEIOS[name] : undefined;
@@ -5410,7 +5428,7 @@ export default function App() {
             <div className="nav-group">
               {navLinks.map(l => (
                 <div key={l.page} className={`nav-link${page === l.page ? " active" : ""}`} onClick={() => nav(l.page)}>
-                  <div className="nav-icon"><Icon name={l.icon} size={17} sw={1.6} filled /></div>
+                  <div className="nav-icon"><Icon name={l.icon} size={18} sw={1.6} filled /></div>
                   <span className="nav-link-label">{l.label}</span>
                   {l.count != null && l.count > 0 && <span className={`nav-count${l.countClass ? " " + l.countClass : ""}`}>{l.count}</span>}
                 </div>
