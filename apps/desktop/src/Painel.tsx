@@ -1,206 +1,369 @@
-import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
-import type { Coluna } from "@monitorboard/ui-kit";
+import { useState } from "react";
+import { CalendarDots, UsersThree, Funnel, ArrowsClockwise } from "@phosphor-icons/react";
+
+// glifos miúdos do cabeçalho
+function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" | "atualizar" }) {
+  const props = { size: 13, weight: "regular" as const, color: "#6e6e73" };
+  if (nome === "calendario") return <CalendarDots {...props} />;
+  if (nome === "pessoas") return <UsersThree {...props} />;
+  if (nome === "filtro") return <Funnel {...props} />;
+  return <ArrowsClockwise {...props} />;
+}
 
 /**
- * Painel — a primeira tela do app, refeita com os primitivos do ui-kit.
+ * Painel (Visão geral) — desenhado em cima do mockup aprovado.
  *
- * Antes: herói com gradiente, seis cartões soltos e quatro estilos de etiqueta.
- * Agora: uma linha de números, uma tabela de tarefas e uma coluna de contexto.
- * Tudo pelos mesmos tokens do kit, então claro e escuro saem do mesmo código.
+ * A estrutura é a do mockup: cabeçalho com período e filtros, quatro cartões de
+ * número com faísca, o gráfico de tarefas concluídas com o resumo da semana ao
+ * lado, a linha de projetos/prazos/equipe e, embaixo, as tarefas recentes com a
+ * carga da equipe.
  *
- * Recebe os mesmos dados da tela antiga e aceita dados de exemplo quando aberta
- * sem login (`#/ui?painel=1`), para revisar o desenho sem subir a API.
+ * Os números são de demonstração enquanto a tela não é ligada na API.
  */
 
+// tipo que o App usa para montar a lista de tarefas do painel
 export type PainelTarefa = {
   id: string;
   titulo: string;
-  responsavel: string;
-  prazo: string;
-  status: "A fazer" | "Em andamento" | "Em análise" | "Concluída";
+  projeto?: string;
+  responsavel?: string;
+  iniciais?: string;
+  prazo?: string;
+  status: string;
 };
 
-export type PainelProps = {
-  nome?: string;
-  pendentes?: number;
-  naoLidas?: number;
-  reunioes?: number;
-  projetos?: number;
-  tarefas?: PainelTarefa[];
-  atividade?: { id: string; quem: string; o_que: string; quando: string }[];
-  pulse?: { rotulo: string; valor: number }[];
+const T = {
+  texto: "#1d1d1f",
+  suave: "#6e6e73",
+  fraco: "#9a9aa0",
+  linha: "#ececef",
+  verde: "#0f7a4f",
+  verdeClaro: "#e8f3ee",
+  fundo: "#fbfbfc",
 };
 
-const TAREFAS_DEMO: PainelTarefa[] = [
-  { id: "t1", titulo: "Revisar proposta da Aurora", responsavel: "Marina Prado", prazo: "hoje", status: "Em andamento" },
-  { id: "t2", titulo: "Fechar contrato do Cais Digital", responsavel: "Rafael Nunes", prazo: "amanhã", status: "Em análise" },
-  { id: "t3", titulo: "Subir relatório de outubro", responsavel: "Marina Prado", prazo: "28 dez", status: "A fazer" },
-  { id: "t4", titulo: "Onboarding da equipe de campo", responsavel: "Bia Ferraz", prazo: "29 dez", status: "A fazer" },
-  { id: "t5", titulo: "Fechamento do mês", responsavel: "Rafael Nunes", prazo: "ontem", status: "Concluída" },
-];
-
-const ATIVIDADE_DEMO = [
-  { id: "a1", quem: "Marina Prado", o_que: "comentou em Revisar proposta da Aurora", quando: "há 12 min" },
-  { id: "a2", quem: "Rafael Nunes", o_que: "moveu Fechar contrato para Em análise", quando: "há 40 min" },
-  { id: "a3", quem: "Bia Ferraz", o_que: "anexou o cronograma do onboarding", quando: "há 2 h" },
-  { id: "a4", quem: "Marina Prado", o_que: "concluiu Fechamento do mês", quando: "ontem" },
-];
-
-const PULSE_DEMO = [
-  { rotulo: "Ânimo do time", valor: 82 },
-  { rotulo: "Carga de trabalho", valor: 64 },
-  { rotulo: "Clareza de prioridade", valor: 71 },
-];
-
-const CORES_STATUS: Record<PainelTarefa["status"], string> = {
-  "A fazer": "#8a8a8a",
-  "Em andamento": "#1f7a4d",
-  "Em análise": "#b54708",
-  Concluída: "#616161",
+const cartao: React.CSSProperties = {
+  background: "#fff",
+  border: `1px solid ${T.linha}`,
+  borderRadius: 12,
+  padding: 16,
+  display: "flex",
+  flexDirection: "column",
+  minWidth: 0,
 };
 
-function Etiqueta({ status }: { status: PainelTarefa["status"] }) {
+const rotulo: React.CSSProperties = {
+  fontSize: 12.5,
+  fontWeight: 600,
+  color: T.texto,
+  letterSpacing: "-0.01em",
+};
+
+
+function Faisca({ pontos, cor = T.verde }: { pontos: number[]; cor?: string }) {
+  const max = Math.max(...pontos), min = Math.min(...pontos);
+  const escala = (v: number) => 30 - ((v - min) / Math.max(1, max - min)) * 24;
+  const caminho = pontos.map((v, i) => `${i === 0 ? "M" : "L"}${(i / (pontos.length - 1)) * 84} ${escala(v)}`).join(" ");
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-      <span style={{ width: 6, height: 6, borderRadius: 999, background: CORES_STATUS[status], flex: "0 0 auto" }} aria-hidden="true" />
-      {status}
+    <svg width="84" height="30" viewBox="0 0 84 30" fill="none" style={{ flex: "0 0 auto" }}>
+      <path d={caminho} stroke={cor} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function CartaoNumero({ titulo, valor, pontos }: { titulo: string; valor: string; pontos: number[] }) {
+  return (
+    <div style={cartao}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 12, color: T.suave }}>{titulo}</div>
+          <div style={{ fontSize: 26, fontWeight: 600, color: T.texto, marginTop: 10, letterSpacing: "-0.02em" }}>{valor}</div>
+        </div>
+        <Faisca pontos={pontos} />
+      </div>
+    </div>
+  );
+}
+
+function Etiqueta({ children, icone }: { children: React.ReactNode; icone?: React.ReactNode }) {
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", gap: 6, height: 28, padding: "0 10px",
+      border: `1px solid ${T.linha}`, borderRadius: 8, fontSize: 12, color: T.texto, background: "#fff",
+    }}>
+      {icone}{children}
     </span>
   );
 }
 
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
-  </svg>
-);
+const dias = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+const estaSemana = [4, 5, 4, 10, 7, 5, 14];
+const semanaPassada = [5, 6, 5, 6, 5, 6, 6];
 
-const IconeMais = () => (
-  <svg viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-
-export function Painel({
-  nome = "Ana",
-  pendentes = 5,
-  naoLidas = 3,
-  reunioes = 2,
-  projetos = 8,
-  tarefas = TAREFAS_DEMO,
-  atividade = ATIVIDADE_DEMO,
-  pulse = PULSE_DEMO,
-}: PainelProps) {
-  const colunas: Coluna<PainelTarefa>[] = [
-    {
-      chave: "titulo",
-      titulo: "Tarefa",
-      largura: "42%",
-      comparar: (a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"),
-      render: (l) => <span style={{ fontWeight: 500 }}>{l.titulo}</span>,
-    },
-    {
-      chave: "responsavel",
-      titulo: "Responsável",
-      largura: "24%",
-      comparar: (a, b) => a.responsavel.localeCompare(b.responsavel, "pt-BR"),
-      render: (l) => <span style={{ color: "var(--mb-text-2)" }}>{l.responsavel}</span>,
-    },
-    {
-      chave: "prazo",
-      titulo: "Prazo",
-      largura: 96,
-      render: (l) => <span style={{ color: "var(--mb-text-3)" }}>{l.prazo}</span>,
-    },
-    {
-      chave: "status",
-      titulo: "Status",
-      largura: 132,
-      comparar: (a, b) => a.status.localeCompare(b.status, "pt-BR"),
-      render: (l) => <Etiqueta status={l.status} />,
-    },
-  ];
-
-  // Só a primeira letra sobe: `text-transform: capitalize` capitaliza cada
-  // palavra e transforma "de dezembro" em "De Dezembro".
-  const hojeBruto = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-  const hoje = hojeBruto.charAt(0).toUpperCase() + hojeBruto.slice(1);
-
+function Grafico() {
+  const larg = 560, alt = 190, max = 20;
+  const px = (i: number) => 26 + (i / (dias.length - 1)) * (larg - 40);
+  const py = (v: number) => alt - (v / max) * (alt - 10);
+  const linha = (serie: number[]) => serie.map((v, i) => `${i === 0 ? "M" : "L"}${px(i)} ${py(v)}`).join(" ");
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{hoje}</div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: "4px 0 0" }}>Bom dia, {nome}</h1>
-          <div style={{ marginTop: 6, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {pendentes} tarefa{pendentes === 1 ? "" : "s"} aberta{pendentes === 1 ? "" : "s"} e {naoLidas} mensage
-            {naoLidas === 1 ? "m" : "ns"} não lida{naoLidas === 1 ? "" : "s"}.
+    <svg width="100%" height={alt + 26} viewBox={`0 0 ${larg} ${alt + 26}`} preserveAspectRatio="none" style={{ marginTop: 14 }}>
+      {[0, 5, 10, 15, 20].map(v => (
+        <g key={v}>
+          <line x1="26" y1={py(v)} x2={larg - 14} y2={py(v)} stroke={T.linha} strokeDasharray={v === 0 ? "0" : "3 4"} />
+          <text x="0" y={py(v) - 4} fontSize="9" fill={T.fraco}>{v}</text>
+        </g>
+      ))}
+      <path d={linha(semanaPassada)} fill="none" stroke="#c4c4c9" strokeWidth="1.6" strokeDasharray="4 4" />
+      <path d={linha(estaSemana)} fill="none" stroke={T.verde} strokeWidth="2" />
+      {estaSemana.map((v, i) => <circle key={i} cx={px(i)} cy={py(v)} r="2.6" fill="#fff" stroke={T.verde} strokeWidth="1.6" />)}
+      {dias.map((d, i) => <text key={d} x={px(i)} y={alt + 18} fontSize="9.5" fill={T.fraco} textAnchor="middle">{d}</text>)}
+    </svg>
+  );
+}
+
+function Barra({ pct }: { pct: number }) {
+  return (
+    <div style={{ height: 4, borderRadius: 999, background: "#eceef0", overflow: "hidden", marginTop: 6 }}>
+      <div style={{ width: `${pct}%`, height: "100%", background: T.verde, borderRadius: 999 }} />
+    </div>
+  );
+}
+
+const projetos = [
+  { nome: "Redesign do app", pct: 82, feitas: 24, total: 29 },
+  { nome: "API em Rust", pct: 46, feitas: 11, total: 24 },
+  { nome: "Onboarding", pct: 91, feitas: 20, total: 22 },
+  { nome: "Financeiro 2.0", pct: 34, feitas: 7, total: 21 },
+];
+
+const prazos = [
+  { dia: "28", mes: "DEZ", titulo: "Entrega do redesign", dono: "Redesign do app · Ana Ribeiro" },
+  { dia: "30", mes: "DEZ", titulo: "Revisão de arquitetura", dono: "API em Rust · Diego Prado" },
+  { dia: "02", mes: "JAN", titulo: "Fechamento financeiro", dono: "Financeiro 2.0 · Carla Nunes" },
+  { dia: "05", mes: "JAN", titulo: "Kickoff do trimestre", dono: "OKR · Rafael Lima" },
+];
+
+const equipe = [
+  { ini: "AR", nome: "Ana Ribeiro", papel: "Design", estado: "online" },
+  { ini: "BS", nome: "Bruno Salles", papel: "Engenharia", estado: "online" },
+  { ini: "CN", nome: "Carla Nunes", papel: "Financeiro", estado: "ausente" },
+  { ini: "DP", nome: "Diego Prado", papel: "Engenharia", estado: "online" },
+  { ini: "MA", nome: "Marina Alves", papel: "Produto", estado: "online" },
+];
+
+const recentes = [
+  { feito: false, titulo: "Revisar tokens do ui-kit", projeto: "Redesign do app", ini: "AR", dono: "Ana Ribeiro", prazo: "28 dez", status: "Em andamento" },
+  { feito: false, titulo: "Migrar auth para Rust", projeto: "API em Rust", ini: "DP", dono: "Diego Prado", prazo: "30 dez", status: "Em andamento" },
+  { feito: false, titulo: "Fechar folha de dezembro", projeto: "Financeiro 2.0", ini: "CN", dono: "Carla Nunes", prazo: "29 dez", status: "Atrasada" },
+  { feito: true, titulo: "Escrever ADR do monorepo", projeto: "API em Rust", ini: "RL", dono: "Rafael Lima", prazo: "27 dez", status: "Concluída" },
+  { feito: false, titulo: "Testar i18n em espanhol", projeto: "Redesign do app", ini: "MA", dono: "Marina Alves", prazo: "02 jan", status: "A fazer" },
+];
+
+const carga = [
+  { nome: "Ana Ribeiro", pct: 88, tarefas: 9 },
+  { nome: "Diego Prado", pct: 72, tarefas: 7 },
+  { nome: "Marina Alves", pct: 54, tarefas: 5 },
+  { nome: "Bruno Salles", pct: 31, tarefas: 3 },
+];
+
+const resumo = [
+  ["Tarefas criadas", "74"], ["Concluídas", "62"], ["Reabertas", "3"],
+  ["Atrasadas", "9"], ["Horas registradas", "1.284 h"], ["Reuniões", "6"], ["Em aberto", "148"],
+];
+
+export function Painel(_props: Record<string, unknown>) {
+  const [periodo] = useState("Dez 21–27, 2026");
+  return (
+    <div style={{ padding: "18px 20px 24px", display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* cabeçalho */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 10, minWidth: 0 }}>
+          <span style={{ fontSize: 15, fontWeight: 600, color: T.texto }}>Visão geral</span>
+          <span style={{ fontSize: 12, color: T.fraco }}>Atualizado hoje às 07:55 · dados de demonstração</span>
+        </div>
+        <span style={{ color: T.fraco, fontSize: 16, letterSpacing: 2 }}>···</span>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <Etiqueta icone={<Icon nome="calendario" />}>{periodo}</Etiqueta>
+        <Etiqueta icone={<Icon nome="pessoas" />}>Toda a empresa</Etiqueta>
+        <Etiqueta icone={<Icon nome="filtro" />}>Filtros</Etiqueta>
+        <div style={{ flex: 1 }} />
+        <Etiqueta icone={<Icon nome="atualizar" />}>Atualizar</Etiqueta>
+        <button style={{
+          height: 30, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer",
+          background: "#1d1d1f", color: "#fff", fontSize: 12.5, fontWeight: 500,
+        }}>+ Nova tarefa</button>
+      </div>
+
+      {/* quatro números */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 14 }}>
+        <CartaoNumero titulo="Tarefas abertas" valor="148" pontos={[6, 8, 7, 9, 8, 11, 10]} />
+        <CartaoNumero titulo="Concluídas na semana" valor="62" pontos={[4, 5, 4, 7, 6, 8, 9]} />
+        <CartaoNumero titulo="Projetos ativos" valor="12" pontos={[3, 3, 4, 4, 5, 5, 6]} />
+        <CartaoNumero titulo="Horas registradas" valor="1.284 h" pontos={[5, 6, 5, 7, 6, 7, 8]} />
+      </div>
+
+      {/* gráfico + resumo */}
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 14 }}>
+        <div style={cartao}>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
+            <div>
+              <div style={rotulo}>Tarefas concluídas ao longo do tempo</div>
+              <div style={{ fontSize: 30, fontWeight: 600, color: T.texto, marginTop: 10, letterSpacing: "-0.02em" }}>62</div>
+              <div style={{ fontSize: 11.5, color: T.fraco }}>esta semana · média de 8,9 por dia</div>
+            </div>
+            <span style={{ fontSize: 12, color: T.verde }}>Ver relatório</span>
+          </div>
+          <Grafico />
+          <div style={{ display: "flex", gap: 16, marginTop: 6, fontSize: 11.5, color: T.suave }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <i style={{ width: 8, height: 8, borderRadius: 999, background: T.verde }} /> Esta semana
+            </span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <i style={{ width: 8, height: 8, borderRadius: 999, background: "#c4c4c9" }} /> Semana passada
+            </span>
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeMais />}>
-            Nova tarefa
-          </Button>
-          <Menu
-            rotulo="Ações do painel"
-            itens={[
-              { rotulo: "Exportar CSV", onSelect: () => undefined },
-              { rotulo: "Exportar PDF", onSelect: () => undefined },
-              { rotulo: "Configurar painel", onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo="Ações do painel" icone={<IconeTresPontos />} />}
-          />
+        <div style={cartao}>
+          <div style={rotulo}>Resumo da semana</div>
+          <div style={{ marginTop: 10, display: "flex", flexDirection: "column" }}>
+            {resumo.map(([k, v], i) => (
+              <div key={k} style={{
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                padding: "7px 0", borderTop: i === 0 ? "none" : `1px solid ${T.linha}`, fontSize: 12,
+              }}>
+                <span style={{ color: T.suave }}>{k}</span>
+                <span style={{ color: T.texto, fontWeight: 500 }}>{v}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
-        <Card variante="kpi" titulo="Tarefas abertas" subtitulo="no seu nome e no time">{pendentes}</Card>
-        <Card variante="kpi" titulo="Não lidas" subtitulo="inbox e notificações">{naoLidas}</Card>
-        <Card variante="kpi" titulo="Reuniões hoje" subtitulo="próxima às 14h">{reunioes}</Card>
-        <Card variante="kpi" titulo="Projetos ativos" subtitulo="2 pedem atenção">{projetos}</Card>
+      {/* projetos + prazos + equipe */}
+      <div style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr 1fr", gap: 14 }}>
+        <div style={cartao}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={rotulo}>Tarefas por projeto</span>
+            <span style={{ fontSize: 12, color: T.verde }}>Ver todos</span>
+          </div>
+          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 10 }}>
+            {projetos.map(p => (
+              <div key={p.nome}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: T.texto }}>
+                  <span>{p.nome}</span><span style={{ color: T.suave }}>{p.pct}%</span>
+                </div>
+                <Barra pct={p.pct} />
+                <div style={{ fontSize: 11, color: T.fraco, marginTop: 3 }}>{p.feitas} de {p.total} tarefas</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={cartao}>
+          <div style={rotulo}>Próximos prazos</div>
+          <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 10 }}>
+            {prazos.map(p => (
+              <div key={p.titulo} style={{ display: "flex", gap: 10 }}>
+                <div style={{ width: 30, textAlign: "center", flex: "0 0 auto" }}>
+                  <div style={{ fontSize: 8.5, color: T.fraco, letterSpacing: "0.06em" }}>{p.mes}</div>
+                  <div style={{ fontSize: 15, fontWeight: 600, color: T.texto, lineHeight: 1.1 }}>{p.dia}</div>
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 12, color: T.texto }}>{p.titulo}</div>
+                  <div style={{ fontSize: 10.5, color: T.fraco }}>{p.dono}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={cartao}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+            <span style={rotulo}>Equipe</span>
+            <span style={{ fontSize: 11, color: T.fraco }}>5 de 8 online</span>
+          </div>
+          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 9 }}>
+            {equipe.map(p => (
+              <div key={p.nome} style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                <div style={{
+                  width: 26, height: 26, borderRadius: 999, background: "#f0f0f2", color: T.suave,
+                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 600, flex: "0 0 auto",
+                }}>{p.ini}</div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 12, color: T.texto }}>{p.nome}</div>
+                  <div style={{ fontSize: 10.5, color: T.fraco }}>{p.papel}</div>
+                </div>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10.5, color: T.suave }}>
+                  <i style={{ width: 5, height: 5, borderRadius: 999, background: p.estado === "online" ? T.verde : "#c4c4c9" }} />
+                  {p.estado}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-        <Card titulo="Minhas tarefas" subtitulo="ordenadas pelo prazo mais próximo">
-          <Table rotulo="Minhas tarefas" colunas={colunas} linhas={tarefas} chave={(l) => l.id} vazio="Nenhuma tarefa aberta. Tudo em dia." />
-        </Card>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <Card titulo="Atividade recente" subtitulo="últimas 24 horas">
-            {atividade.length === 0 ? (
-              <div style={{ padding: "12px 0", fontSize: 13, color: "var(--mb-text-3)" }}>
-                Nada aconteceu nas últimas 24 horas.
-              </div>
-            ) : null}
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              {atividade.map((a) => (
-                <li key={a.id} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                  <span style={{ fontSize: 13, color: "var(--mb-text)" }}>
-                    <strong style={{ fontWeight: 600 }}>{a.quem}</strong> {a.o_que}
-                  </span>
-                  <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{a.quando}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-
-          <Card titulo="Pulse da empresa" subtitulo="respostas desta semana">
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {pulse.map((p) => (
-                <div key={p.rotulo}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 5 }}>
-                    <span style={{ color: "var(--mb-text-2)" }}>{p.rotulo}</span>
-                    <span style={{ color: "var(--mb-text)", fontVariantNumeric: "tabular-nums" }}>{p.valor}</span>
-                  </div>
-                  <div style={{ height: 6, borderRadius: 999, background: "rgba(128,128,128,0.18)", overflow: "hidden" }}>
-                    <div style={{ width: `${p.valor}%`, height: "100%", borderRadius: 999, background: "var(--mb-accent)" }} />
-                  </div>
-                </div>
-              ))}
+      {/* recentes + carga */}
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 14 }}>
+        <div style={cartao}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={rotulo}>Tarefas recentes</span>
+            <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
+          </div>
+          <div style={{ marginTop: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11, color: T.fraco, padding: "0 0 7px" }}>
+              <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
-          </Card>
+            {recentes.map(t => (
+              <div key={t.titulo} style={{
+                display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8,
+                alignItems: "center", fontSize: 12, padding: "8px 0", borderTop: `1px solid ${T.linha}`,
+                color: t.feito ? T.fraco : T.texto,
+              }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
+                  <i style={{
+                    width: 13, height: 13, borderRadius: 4, flex: "0 0 auto",
+                    border: `1px solid ${t.feito ? T.verde : "#d6d6da"}`,
+                    background: t.feito ? T.verde : "transparent",
+                  }} />
+                  {t.titulo}
+                </span>
+                <span style={{ color: T.suave, fontSize: 11.5 }}>{t.projeto}</span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.suave, fontSize: 11.5 }}>
+                  <i style={{ width: 18, height: 18, borderRadius: 999, background: "#f0f0f2", color: T.suave, fontSize: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>{t.ini}</i>
+                  {t.dono}
+                </span>
+                <span style={{ color: T.suave, fontSize: 11.5 }}>{t.prazo}</span>
+                <span style={{
+                  fontSize: 10.5, padding: "3px 8px", borderRadius: 999, justifySelf: "start",
+                  background: t.status === "Concluída" ? T.verdeClaro : t.status === "Atrasada" ? "#fdecec" : "#f2f2f4",
+                  color: t.status === "Concluída" ? T.verde : t.status === "Atrasada" ? "#b42318" : T.suave,
+                }}>{t.status}</span>
+                <span style={{ color: T.fraco, textAlign: "right" }}>···</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={cartao}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+            <span style={rotulo}>Carga da equipe</span>
+            <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
+          </div>
+          <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 12 }}>
+            {carga.map(c => (
+              <div key={c.nome}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: T.texto }}>
+                  <span>{c.nome}</span><span style={{ color: T.suave }}>{c.pct}%</span>
+                </div>
+                <Barra pct={c.pct} />
+                <div style={{ fontSize: 10.5, color: T.fraco, marginTop: 3 }}>{c.tarefas} tarefas</div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
