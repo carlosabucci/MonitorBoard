@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { Button, Card, Field, IconButton, Menu, Modal, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
@@ -30,6 +30,10 @@ export type TarefaItem = {
 export type TarefasProps = {
   tarefas?: TarefaItem[];
   aoCriar?: () => void;
+  /** Concluir / reabrir / excluir. Sem eles, a coluna de ações não aparece. */
+  aoConcluir?: (tarefa: TarefaItem) => void | Promise<void>;
+  aoReabrir?: (tarefa: TarefaItem) => void | Promise<void>;
+  aoExcluir?: (tarefa: TarefaItem) => void | Promise<void>;
 };
 
 const TAREFAS_DEMO: TarefaItem[] = [
@@ -104,10 +108,32 @@ const IconeBusca = () => (
 
 type Filtro = "todas" | StatusTarefa;
 
-export function TodoPage({ tarefas = TAREFAS_DEMO, aoCriar }: TarefasProps) {
+export function TodoPage({ tarefas = TAREFAS_DEMO, aoCriar, aoConcluir, aoReabrir, aoExcluir }: TarefasProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
+  const [ocupada, setOcupada] = useState<string | null>(null);
+  const [confirmando, setConfirmando] = useState<TarefaItem | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function executar(tarefa: TarefaItem, acao: (t: TarefaItem) => void | Promise<void>) {
+    setOcupada(tarefa.id);
+    setErro(null);
+    try {
+      await acao(tarefa);
+    } catch (e) {
+      setErro(e instanceof Error && e.message ? e.message : "Não foi possível concluir a ação.");
+    } finally {
+      setOcupada(null);
+    }
+  }
+
+  async function excluirConfirmado() {
+    if (!confirmando || !aoExcluir) return;
+    const alvo = confirmando;
+    setConfirmando(null);
+    await executar(alvo, aoExcluir);
+  }
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -170,6 +196,39 @@ export function TodoPage({ tarefas = TAREFAS_DEMO, aoCriar }: TarefasProps) {
       render: (l) => <Ponto cor={COR_STATUS[l.status]}>{texto(CHAVE_STATUS[l.status])}</Ponto>,
     },
   ];
+
+  if (aoConcluir || aoReabrir || aoExcluir) {
+    colunas.push({
+      chave: "acoes",
+      titulo: "Ações",
+      largura: 168,
+      alinhar: "direita",
+      render: (l) => (
+        <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}>
+          {l.status === "concluida"
+            ? aoReabrir
+              ? (
+                <Button tamanho="sm" variante="secundaria" carregando={ocupada === l.id} onClick={() => void executar(l, aoReabrir)}>
+                  Reabrir
+                </Button>
+              )
+              : null
+            : aoConcluir
+              ? (
+                <Button tamanho="sm" variante="secundaria" carregando={ocupada === l.id} onClick={() => void executar(l, aoConcluir)}>
+                  Concluir
+                </Button>
+              )
+              : null}
+          {aoExcluir ? (
+            <Button tamanho="sm" variante="fantasma" disabled={ocupada === l.id} onClick={() => setConfirmando(l)}>
+              Excluir
+            </Button>
+          ) : null}
+        </span>
+      ),
+    });
+  }
 
   const pilulas: { valor: Filtro; chave: ChaveSemVariaveis }[] = [
     { valor: "todas", chave: "tarefas.filtro.todas" },
@@ -243,7 +302,32 @@ export function TodoPage({ tarefas = TAREFAS_DEMO, aoCriar }: TarefasProps) {
           <span>{texto("tarefas.rodape", "pt", { visiveis: visiveis.length, total: tarefas.length })}</span>
           {selecionadas.length > 0 ? <span>{texto("tarefas.selecionadas", "pt", { n: selecionadas.length })}</span> : null}
         </div>
+        {erro ? (
+          <p role="alert" style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--mb-danger)" }}>
+            {erro}
+          </p>
+        ) : null}
       </Card>
+
+      <Modal
+        aberto={confirmando !== null}
+        onFechar={() => setConfirmando(null)}
+        titulo="Excluir tarefa"
+        descricao={confirmando ? `"${confirmando.titulo}" sai da lista para todo mundo.` : undefined}
+        tamanho="sm"
+        acoes={
+          <>
+            <Button variante="fantasma" onClick={() => setConfirmando(null)}>
+              Cancelar
+            </Button>
+            <Button variante="primaria" onClick={() => void excluirConfirmado()}>
+              Excluir
+            </Button>
+          </>
+        }
+      >
+        <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>Não dá para desfazer.</p>
+      </Modal>
     </div>
   );
 }
