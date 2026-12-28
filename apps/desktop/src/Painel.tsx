@@ -344,7 +344,7 @@ export function Painel(_props: Record<string, unknown>) {
 
       {/* recentes + carga */}
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13 }}>
-        <div style={{ ...cartao, paddingTop: 10, paddingBottom: 26 }}>
+        <div style={{ ...cartao, paddingTop: 10, paddingBottom: 34 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={{ ...rotulo, fontSize: 14 }}>Tarefas recentes</span>
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
@@ -398,7 +398,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={{ ...cartao, paddingTop: 18, paddingBottom: 26 }}>
+        <div style={{ ...cartao, paddingTop: 18, paddingBottom: 34 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={rotulo}>Carga da equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
@@ -409,7 +409,7 @@ export function Painel(_props: Record<string, unknown>) {
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--p-carga-nome, #141418)" }}>
                   <span>{c.nome}</span><span style={{ color: T.suave }}>{c.pct}%</span>
                 </div>
-                <Barra pct={c.pct} mt={9} cor={c.cor} altura={4} />
+                <Barra pct={c.pct} mt={9} cor={c.cor} />
                 <div style={{ fontSize: 12, color: "var(--p-carga-sub, #6e6e75)", marginTop: 8 }}>{c.tarefas} tarefas</div>
               </div>
             ))}
