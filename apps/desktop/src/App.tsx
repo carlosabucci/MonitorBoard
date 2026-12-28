@@ -67,6 +67,7 @@ import { Pulse } from "./Pulse";
 import { Comunicados } from "./Comunicados";
 import { Preferencias } from "./Preferencias";
 import { Gestao } from "./Gestao";
+import { Feedback as TelaFeedback } from "./Feedback";
 import { Recrutamento } from "./Recrutamento";
 
 /**
@@ -5133,7 +5134,9 @@ export default function App() {
             <div className={`page${page === "management"    ? " active" : ""}`}>
               {TELAS_NOVAS ? <Gestao /> : <PageManagement currentUserRoleName={safeRoleName} />}
             </div>
-            <div className={`page${page === "feedback"      ? " active" : ""}`}><PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} /></div>
+            <div className={`page${page === "feedback"      ? " active" : ""}`}>
+              {TELAS_NOVAS ? <TelaFeedback /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
+            </div>
             <div className={`page${page === "settings"      ? " active" : ""}`}>
               {TELAS_NOVAS ? <Preferencias /> : (
               <PageSettings user={user} dark={dark} onToggleDark={() => setDark(v => !v)} onLogout={handleLogout} onDeleteAccount={handleDeleteAccount} onUpdateUser={handleUpdateUser} roleName={safeRoleName} onUserUpdate={(updates) => setUser(u => u ? { ...u, ...updates } : u)} onNav={setPage} avatarPhoto={avatarPhoto} onAvatarChange={handleAvatarPhoto} updaterState={updaterState} onCheckUpdates={checkForUpdates} onInstallUpdate={downloadAndInstall} />
