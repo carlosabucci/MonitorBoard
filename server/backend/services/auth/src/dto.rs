@@ -34,6 +34,40 @@ pub struct MessageResponse {
     pub message: String,
 }
 
+/// Corpo do `POST /auth/register`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RegisterRequest {
+    /// Nome exibido.
+    pub name: String,
+    /// E-mail, comparado em minúsculas.
+    pub email: String,
+    /// Senha nova, na regra do `strongPassword`.
+    pub password: String,
+    /// Código de convite, no formato `ABCD-1234`.
+    #[serde(rename = "inviteCode")]
+    pub invite_code: String,
+}
+
+/// Corpo do `POST /auth/register/verify`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct VerifyRegisterRequest {
+    /// Token devolvido pela etapa 1.
+    #[serde(rename = "pendingToken")]
+    pub pending_token: String,
+    /// Código de seis dígitos recebido por e-mail.
+    pub code: String,
+}
+
+/// Resposta da etapa 1 do registro.
+#[derive(Debug, Clone, Serialize)]
+pub struct RegisterResponse {
+    /// Mensagem para o cliente.
+    pub message: String,
+    /// Token da etapa 2.
+    #[serde(rename = "pendingToken")]
+    pub pending_token: String,
+}
+
 /// Corpo do `PATCH /auth/change-password`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ChangePasswordRequest {

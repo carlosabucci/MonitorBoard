@@ -8,19 +8,21 @@ use axum::extract::{FromRef, Json, State};
 use axum::http::HeaderMap;
 use axum::routing::{delete, get, patch, post};
 use monitorboard_auth::{
-    Authenticator, LoginError, LoginOutcome, ProfileError, RefreshError, SessionService,
-    TwoFactorError,
+    Authenticator, LoginError, LoginOutcome, ProfileError, RefreshError, RegistrationError,
+    SessionService, TwoFactorError,
 };
+use monitorboard_domain::MailTransport;
 use monitorboard_http::auth::CurrentUser;
-use monitorboard_http::envelope::ApiResponse;
+use monitorboard_http::envelope::{ApiResponse, Created};
 use monitorboard_http::error::ApiError;
 use serde_json::{Value, json};
 use time::OffsetDateTime;
 
 use crate::dto::{
     AccessTokenResponse, ChangePasswordRequest, LoginRequest, MessageResponse, RefreshRequest,
-    VerifyCodeRequest,
+    RegisterRequest, RegisterResponse, VerifyCodeRequest, VerifyRegisterRequest,
 };
+use crate::modules::registration;
 use crate::modules::session::{self, CorpoInvalido};
 
 /// Estado das rotas de sessão: as regras e quem sabe ler o token.
@@ -29,6 +31,8 @@ pub struct AuthState {
     sessions: Arc<SessionService>,
     authenticator: Authenticator,
     totp_issuer: String,
+    mail: Option<Arc<dyn MailTransport>>,
+    master_invite: Option<String>,
 }
 
 impl AuthState {
@@ -43,7 +47,23 @@ impl AuthState {
             sessions,
             authenticator,
             totp_issuer,
+            mail: None,
+            master_invite: None,
         }
+    }
+
+    /// Liga o transporte de e-mail: sem ele o código não sai, e o registro não fecha.
+    #[must_use]
+    pub fn with_mail(mut self, mail: Arc<dyn MailTransport>) -> Self {
+        self.mail = Some(mail);
+        self
+    }
+
+    /// Define o `COMPANY_INVITE_CODE`: o convite do ambiente que dispensa linha no banco.
+    #[must_use]
+    pub fn with_master_invite(mut self, code: String) -> Self {
+        self.master_invite = Some(code);
+        self
     }
 }
 
@@ -68,6 +88,8 @@ impl FromRef<AuthState> for Arc<SessionService> {
 /// Routes of the service, ready to be nested under `/api/v1`.
 pub fn router(state: AuthState) -> Router {
     Router::new()
+        .route("/auth/register", post(register))
+        .route("/auth/register/verify", post(verify_register))
         .route("/auth/login", post(login))
         .route("/auth/refresh", post(refresh))
         .route("/auth/logout", post(logout))
@@ -390,6 +412,78 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
 }
 
 /// IP de quem chamou, do jeito que o `@IpAddress()` do Nest lê.
+async fn register(
+    State(state): State<AuthState>,
+    corpo: Result<Json<RegisterRequest>, JsonRejection>,
+) -> Result<Created<RegisterResponse>, ApiError> {
+    let pedido = registration::register_request(corpo).map_err(CorpoInvalido::into_api)?;
+    let agora = OffsetDateTime::now_utc();
+
+    let pendente = state
+        .sessions
+        .register(
+            &pedido.email,
+            &pedido.name,
+            &pedido.password,
+            &pedido.invite_code,
+            state.master_invite.as_deref(),
+            agora,
+        )
+        .await
+        .map_err(|erro| registration_error(&erro))?;
+
+    // O código sai por e-mail; a falha do envio não desfaz o pedido, como no Nest.
+    if let Some(mail) = state.mail.as_ref() {
+        let (assunto, corpo) =
+            monitorboard_mail::templates::verification_code(&pendente.name, &pendente.code);
+
+        if let Err(erro) = mail.send(&pendente.email, &assunto, &corpo).await {
+            tracing::error!(%erro, "falha ao enviar o codigo de verificacao");
+        }
+    }
+
+    Ok(Created::new(RegisterResponse {
+        message: "Código de verificação enviado para o seu email. Válido por 10 minutos."
+            .to_owned(),
+        pending_token: pendente.pending_token,
+    }))
+}
+
+async fn verify_register(
+    State(state): State<AuthState>,
+    headers: HeaderMap,
+    corpo: Result<Json<VerifyRegisterRequest>, JsonRejection>,
+) -> Result<Created<MessageResponse>, ApiError> {
+    let pedido = registration::verify_register_request(corpo).map_err(CorpoInvalido::into_api)?;
+    let ip = ip(&headers);
+    let agora = OffsetDateTime::now_utc();
+
+    let conta = state
+        .sessions
+        .verify_registration(
+            &pedido.pending_token,
+            &pedido.code,
+            state.master_invite.as_deref(),
+            ip.as_deref(),
+            agora,
+        )
+        .await
+        .map_err(|erro| registration_error(&erro))?;
+
+    if let Some(mail) = state.mail.as_ref() {
+        let (assunto, corpo) = monitorboard_mail::templates::welcome(&conta.name);
+
+        if let Err(erro) = mail.send(&conta.email, &assunto, &corpo).await {
+            tracing::error!(%erro, "falha ao enviar as boas-vindas");
+        }
+    }
+
+    Ok(Created::new(MessageResponse {
+        message: "Conta criada com sucesso! Aguarde atribuição de cargo pelo administrador."
+            .to_owned(),
+    }))
+}
+
 fn ip(headers: &HeaderMap) -> Option<String> {
     headers
         .get("x-forwarded-for")
@@ -397,6 +491,25 @@ fn ip(headers: &HeaderMap) -> Option<String> {
         .and_then(|valor| valor.split(',').next())
         .map(|valor| valor.trim().to_owned())
         .filter(|valor| !valor.is_empty())
+}
+
+/// Falha de registro virando resposta: 400 para corpo e convite, 409 para e-mail, 503 para banco.
+fn registration_error(error: &RegistrationError) -> ApiError {
+    match error {
+        RegistrationError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
+        RegistrationError::EmailTaken => {
+            ApiError::new(axum::http::StatusCode::CONFLICT, error.to_string())
+        }
+        RegistrationError::InvalidInvite
+        | RegistrationError::InviteUsed
+        | RegistrationError::InviteRevoked
+        | RegistrationError::InviteExpired
+        | RegistrationError::WeakPassword(_)
+        | RegistrationError::InvalidPendingToken
+        | RegistrationError::WrongCode => {
+            ApiError::new(axum::http::StatusCode::BAD_REQUEST, error.to_string())
+        }
+    }
 }
 
 /// Falha de login virando resposta: 401 para credencial, 403 para conta, 503 para banco.

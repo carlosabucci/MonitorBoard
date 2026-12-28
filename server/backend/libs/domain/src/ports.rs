@@ -27,12 +27,12 @@ pub trait MailTransport: Send + Sync {
     /// # Errors
     ///
     /// Returns [`MailError::Transport`] when the edge cannot hand the message over.
-    fn send(
-        &self,
-        to: &str,
-        subject: &str,
-        body: &str,
-    ) -> impl Future<Output = Result<(), MailError>> + Send;
+    fn send<'a>(
+        &'a self,
+        to: &'a str,
+        subject: &'a str,
+        body: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), MailError>> + Send + 'a>>;
 }
 
 /// Failure while reading tasks.

@@ -31,6 +31,24 @@ impl<T> ApiResponse<T> {
     }
 }
 
+/// O mesmo envelope, com `201 Created`: o status que o `@Post` do Nest responde.
+#[derive(Debug, Clone)]
+pub struct Created<T>(pub ApiResponse<T>);
+
+impl<T> Created<T> {
+    /// Embrulha o corpo como o `ApiResponse`, mas respondendo 201.
+    #[must_use]
+    pub fn new(data: T) -> Self {
+        Self(ApiResponse::new(data))
+    }
+}
+
+impl<T: Serialize> IntoResponse for Created<T> {
+    fn into_response(self) -> Response {
+        (StatusCode::CREATED, Json(self.0)).into_response()
+    }
+}
+
 impl<T: Serialize> IntoResponse for ApiResponse<T> {
     fn into_response(self) -> Response {
         (StatusCode::OK, Json(self)).into_response()

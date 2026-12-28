@@ -144,6 +144,16 @@ fn auth_service(users: &Arc<UserStore>) -> Option<AuthService> {
     let users: Arc<dyn monitorboard_domain::UserRepository> = Arc::clone(users) as _;
 
     let servico = AuthService::new(users, Arc::new(access), Arc::new(refresh));
+
+    // O e-mail sai pelo outbox enquanto nao ha credencial de provedor: a mensagem e
+    // gravada, nao entregue. O adapter SMTP entra atras da mesma porta.
+    let outbox = std::env::var("MAIL_OUTBOX_DIR").unwrap_or_else(|_error| "outbox".to_owned());
+    let servico = servico.with_mail(Arc::new(monitorboard_mail::OutboxMailer::new(outbox)));
+    let servico = match std::env::var("COMPANY_INVITE_CODE") {
+        Ok(codigo) => servico.with_master_invite(codigo),
+        Err(_error) => servico,
+    };
+
     let emissor = std::env::var("TOTP_ISSUER")
         .or_else(|_error| std::env::var("APP_NAME"))
         .unwrap_or_else(|_error| "Inserth".to_owned());

@@ -9,6 +9,7 @@ mod handler;
 mod service;
 
 use std::future::Future;
+use std::pin::Pin;
 use std::process::ExitCode;
 
 use monitorboard_domain::{MailError, MailTransport};
@@ -18,14 +19,15 @@ use monitorboard_domain::{MailError, MailTransport};
 struct LogTransport;
 
 impl MailTransport for LogTransport {
-    fn send(
-        &self,
-        to: &str,
-        subject: &str,
-        body: &str,
-    ) -> impl Future<Output = Result<(), MailError>> + Send {
+    fn send<'a>(
+        &'a self,
+        to: &'a str,
+        subject: &'a str,
+        body: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), MailError>> + Send + 'a>> {
         println!("to={to} subject={subject} bytes={}", body.len());
-        std::future::ready(Ok(()))
+
+        Box::pin(std::future::ready(Ok(())))
     }
 }
 
