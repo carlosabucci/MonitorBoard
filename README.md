@@ -58,11 +58,12 @@ MonitorBoard/
 │       ├── src-tauri/       # core em Rust: bandeja, autostart, store, updater
 │       └── docs/screenshots/  # prints usados nos READMEs
 ├── server/
-│   ├── backend/             # API de produção (NestJS + Prisma + PostgreSQL + Redis)
-│   │   ├── src/modules/     # 21 domínios: auth, tasks, projects, finance, hr…
-│   │   ├── src/shared/      # guards, interceptors, filters, mail
-│   │   ├── prisma/          # schema, migrations e seed
-│   │   └── docker-compose.yml  # api + postgres + redis
+│   ├── backend/             # API em Rust + axum: cmd/, services/, lambdas/, libs/
+│   │   ├── cmd/api/         # raiz de composição do processo
+│   │   ├── services/        # um crate por domínio (system hoje)
+│   │   ├── lambdas/         # workers de fila (mailer hoje)
+│   │   └── libs/            # domain, http, config, observability
+│   └── nest-api/            # API NestJS, em produção até o Rust ter paridade
 │   └── api/                 # API em Rust + axum, em migração: cmd/, services/, lambdas/, libs/
 ├── packages/
 │   ├── config/              # tsconfig base compartilhado
@@ -86,20 +87,22 @@ A raiz não guarda código de produto: só o necessário para rodar tudo de um l
 Cada pasta tem o seu próprio README com o detalhe de arquitetura, scripts e decisões:
 
 - [`apps/desktop/README.md`](apps/desktop/README.md)
-- [`server/backend/README.md`](server/backend/README.md)
+- [`server/backend/README.md`](server/backend/README.md) — API em Rust
+- [`server/nest-api/README.md`](server/nest-api/README.md) — API NestJS, em produção até a paridade
 - [`server/api/README.md`](server/api/README.md)
 
 Cada pasta tem o seu próprio README com o detalhe de arquitetura, scripts e decisões:
 
 - [`apps/desktop/README.md`](apps/desktop/README.md)
-- [`server/backend/README.md`](server/backend/README.md)
+- [`server/backend/README.md`](server/backend/README.md) — API em Rust
+- [`server/nest-api/README.md`](server/nest-api/README.md) — API NestJS, em produção até a paridade
 - [`server/api/README.md`](server/api/README.md)
 
 ## Como rodar
 
 ```bash
-# 1. API — banco, cache e schema
-cd server/backend
+# 1. API NestJS (a que o app consome hoje) — banco, cache e schema
+cd server/nest-api
 npm install
 cp .env.example .env          # preencha JWT_SECRET, JWT_REFRESH_SECRET e UPDATER_SECRET
 docker compose up -d postgres redis

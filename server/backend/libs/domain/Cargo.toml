@@ -1,0 +1,13 @@
+[package]
+name = "monitorboard-domain"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Núcleo hexagonal: tipos e portas compartilhados. Zero I/O, zero framework"
+
+[dependencies]
+thiserror.workspace = true
+
+[lints]
+workspace = true

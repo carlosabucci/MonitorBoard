@@ -1,193 +1,59 @@
-<div align="center">
-
 # Backend do MonitorBoard
 
-**A API que sustenta o [MonitorBoard](../../apps/desktop).**
+API em Rust + axum, na anatomia do backend do Cadence: **um processo HTTP** (`cmd/api`)
+que compõe os serviços, **lambdas** para o trabalho de fila e **libs** compartilhadas.
 
-Monólito modular em NestJS: 21 módulos, um contrato HTTP versionado em `/api/v1`, autenticação com JWT + 2FA,
-RBAC por cargo e documentação Swagger gerada a partir do código.
+A API de produção continua sendo o NestJS, em [`server/nest-api/`](../nest-api/README.md).
+O Rust substitui o Nest quando produzir a mesma resposta, com os mesmos status e as mesmas
+mensagens, para as mesmas entradas — medido por teste de contrato (#19, #90, #164).
 
-<img alt="NestJS" src="https://img.shields.io/badge/NestJS_10-E0234E?logo=nestjs&logoColor=white">
-<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript_5-3178C6?logo=typescript&logoColor=white">
-<img alt="Prisma" src="https://img.shields.io/badge/Prisma_5-2D3748?logo=prisma&logoColor=white">
-<img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL_16-4169E1?logo=postgresql&logoColor=white">
-<img alt="Redis" src="https://img.shields.io/badge/Redis_7-DC382D?logo=redis&logoColor=white">
-<img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
-<img alt="Swagger" src="https://img.shields.io/badge/OpenAPI_3-85EA2D?logo=swagger&logoColor=black">
-
-</div>
-
----
-
-## Sobre
-
-A API é o cérebro do MonitorBoard: guarda o estado de tudo (tarefas, projetos, calendário, financeiro, RH, metas,
-mensagens), valida cada entrada e decide quem pode ver o quê. O cliente desktop não tem regra de negócio — ele pede,
-a API responde.
-
-Duas escolhas estruturais:
-
-- **Monólito modular, não microsserviços.** Cada domínio é um módulo NestJS com controller, service, DTOs e seu
-  próprio acesso a dados. Um deploy só, domínios separados, e a possibilidade de extrair um módulo depois sem
-  reescrever o resto.
-- **Um contrato versionado.** Tudo vive sob `/api/v1`, documentado no Swagger, com envelope de resposta único
-  (`{ data, message }`) e um filtro global que traduz exceções em erros previsíveis.
-
-## Arquitetura
-
-```mermaid
-flowchart TB
-  Client["MonitorBoard (Tauri)"] -->|HTTPS · /api/v1| Pipe
-
-  subgraph API["server/backend · NestJS"]
-    direction TB
-    Pipe["ValidationPipe · DTOs (class-validator)"]
-    Pipe --> Guard["Guards<br/>JWT · 2FA · RBAC · Throttler"]
-    Guard --> Modules
-
-    subgraph Modules["21 módulos de domínio"]
-      direction LR
-      M1["auth · users · invites"]
-      M2["tasks · projects · okr · calendar"]
-      M3["team · hr · hiring · feedback"]
-      M4["finance · reports · stats"]
-      M5["messages · notifications · announcements"]
-      M6["activity · audit · updates"]
-    end
-
-    Modules --> Interceptor["Interceptors<br/>resposta · logging · auditoria"]
-  end
-
-  Interceptor --> Prisma[("PostgreSQL · Prisma")]
-  Interceptor --> Redis[("Redis · cache")]
-  Modules --> Mail["E-mail<br/>SMTP + Resend"]
-```
-
-### Ciclo de uma requisição
-
-```mermaid
-sequenceDiagram
-  participant C as Cliente
-  participant V as ValidationPipe
-  participant G as Guards
-  participant S as Service
-  participant P as Prisma
-  C->>V: requisição + DTO
-  V->>G: payload validado
-  G->>S: usuário autorizado (role + escopo)
-  S->>P: leitura/escrita
-  P-->>S: entidades
-  S-->>C: { data } com envelope padrão
-  Note over G,C: 401 sem token · 403 sem permissão · 429 acima do limite
-```
-
-## Domínios
-
-| Módulo | Rotas | O que faz |
-| --- | --- | --- |
-| `auth` | `/auth/*` | login, refresh, 2FA (setup, verify, enable, disable), troca e reset de senha, sessões, cadastro com convite |
-| `users` | `/users/*` | perfil, preferências, listagem administrativa, exclusão de conta |
-| `invites` | `/invites/*` | convites de acesso com expiração, revogação e estatísticas |
-| `roles` | `/roles/*` | cargos e o que cada um pode fazer |
-| `tasks` | `/tasks/*` | CRUD, filtros, estatísticas e série por dia |
-| `projects` | `/projects/*` | projetos, membros, progresso e prazo |
-| `okr` | `/okr/*` | objetivos e metas por trimestre |
-| `calendar` | `/calendar/events` | eventos e reuniões com participantes e notificação |
-| `team` | `/team/*` | diretório, presença e status |
-| `hr` | `/hr/*` | pulse surveys, kudos, notas de RH e vagas com etapas de recrutamento |
-| `finance` | `/finances/*` | transações, visão geral, folha e saúde financeira |
-| `reports` | `/reports/*` | KPIs, tendência, despesas, atividade, NPS e operação |
-| `stats` | `/stats` | números do painel inicial |
-| `events` | `/events` | feed de eventos do sistema |
-| `messages` | `/messages/*` | caixa de entrada interna, envio, broadcast, pastas e busca |
-| `notifications` | `/notifications/*` | notificações por evento, leitura individual e em lote |
-| `announcements` | `/announcements/*` | comunicados fixados para toda a empresa |
-| `activity` | `/activity` | feed de atividade do time |
-| `audit` | `/audit` | log de auditoria das ações sensíveis |
-| `feedback` | `/feedback/*` | bugs e sugestões, com controle de acesso por usuário |
-| `updates` | `/updates/*` | manifesto e pacotes do updater do app desktop |
-
-## Segurança
-
-- **JWT** de acesso curto (15 min por padrão) + refresh token de 7 dias, com rotação e revogação por sessão
-- **2FA por TOTP**: segredo, QR code e verificação em duas etapas no login
-- **RBAC** por cargo, com guard global e escopo por recurso (o usuário só alcança o que é dele)
-- **Rate limiting** por rota e por IP, com limite mais duro nas rotas de autenticação
-- **Proteção contra força bruta**: contador de falhas e bloqueio progressivo por conta
-- **Helmet** com CSP em produção, HSTS, `noSniff`, `frameguard` e política de referência
-- **CORS por allowlist**, incluindo as origens nativas do Tauri
-- **Validação de tudo que entra** com `class-validator` + schema de ambiente em Zod (a API não sobe com env inválida)
-- **Log de auditoria** e interceptor de logging com request id
-
-## Estrutura
-
-```
-server/backend/
-├── prisma/
-│   └── schema.prisma        # ~20 modelos e enums do domínio
-├── src/
-│   ├── main.ts              # bootstrap, Helmet, CORS, versionamento, Swagger
-│   ├── app.module.ts        # composição dos módulos
-│   ├── config/              # validação de ambiente (Zod)
-│   ├── modules/             # 21 domínios, cada um com controller/service/dto
-│   └── shared/              # guards, interceptors, filters, pipes, mail, utils
-├── tests/                   # e2e (auth, RBAC)
-├── Dockerfile               # build multi-stage
-└── docker-compose.yml       # api + postgres + redis
-```
-
-## Rodando localmente
-
-```bash
-# 1. dependências
-npm install
-
-# 2. ambiente
-cp .env.example .env        # preencha JWT_SECRET, JWT_REFRESH_SECRET e UPDATER_SECRET
-
-# 3. banco e cache
-docker compose up -d postgres redis
-
-# 4. schema e cliente
-npm run prisma:generate
-npm run prisma:migrate
-
-# 5. API em modo watch (http://localhost:3000/api/v1)
-npm run start:dev
-```
-
-Swagger em **http://localhost:3000/api/docs**.
-
-### Scripts
-
-| Comando | O que faz |
+| Caminho | Responsabilidade |
 | --- | --- |
-| `npm run start:dev` | sobe a API em watch |
-| `npm run build` | compila para `dist/` |
-| `npm run start:prod` | roda o build |
-| `npm run lint` | ESLint com fix |
-| `npm test` | testes unitários |
-| `npm run test:e2e` | testes de integração |
-| `npm run prisma:migrate` | aplica migrations em dev |
-| `npm run prisma:migrate:prod` | aplica migrations em produção |
-| `npm run prisma:studio` | abre o Prisma Studio |
-| `npm run prisma:seed` | popula dados de exemplo (exige `SEED_PASSWORD` no ambiente) |
+| `cmd/api` | raiz de composição: lê o ambiente, monta estado, middlewares e routers, serve e encerra |
+| `services/` | um crate por domínio, dono das próprias rotas (`system` hoje; `auth`, `tasks`… depois) |
+| `lambdas/` | um crate por worker (`mailer` hoje) |
+| `libs/` | `domain` (tipos e portas, zero I/O), `http` (envelope, erro, paginação), `config`, `observability` |
+| `migrations/` | área das migrations; uma por serviço, runner único na subida |
+| `tests/` | e2e e carga, quando existirem fluxo e rota para isso |
 
-### Docker
+## Rodar
 
 ```bash
-docker compose up --build      # api + postgres + redis
+cargo run -p monitorboard-api
+# GET http://127.0.0.1:8080/api/v1/health
+# GET http://127.0.0.1:8080/api/v1/version
+
+cargo run -p monitorboard-mailer -- lambdas/mailer/events/verify-email.json
 ```
 
-O `Dockerfile` é multi-stage (build com `npm ci`, runtime enxuto, usuário sem privilégio) e roda como
-`node dist/main`.
+Variáveis em `.env.example`: `APP_ENV`, `HOST`, `PORT`, `APP_NAME`, `ALLOW_SERVERS`,
+`TLS`, `ALLOW_PLAINTEXT`, `RUST_LOG`. Em produção o processo **não sobe** sem `TLS=proxy`
+declarado, e request claro atrás do proxy volta 308 (ver `docs/architecture/ARCHITECTURE.md`).
 
-## Reset de senha (administrativo)
+## Gates
 
 ```bash
-node node-reset.password.js pessoa@empresa.com "nova-senha"
+just check        # fmt + clippy + test + structure
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+node scripts/check-structure.mjs
 ```
 
-## Autor
+Rodam no workflow `Rust` do CI.
 
-**Carlos Abucci** · [GitHub](https://github.com/carlosabucci) · [Portfólio](https://carlos-abucci.vercel.app)
+## Estado da migração
+
+| item | estado |
+| --- | --- |
+| esqueleto, health, versão | feito (#19 fatia 1) |
+| envelope, erro, paginação, request id | feito |
+| HTTPS sempre (falha na subida sem TLS declarado, 308 atrás do proxy) | feito (#317 parcial) |
+| banco, migrations, `schema_parity` | falta (#19 fatia 2) |
+| `tasks` (5 rotas) e autorização | falta (#19 fatias 3 e 4) |
+| contrato Nest ↔ Rust no CI | falta (#19 fatia 5, #90, #164) |
+| auth e RBAC | falta (#20) |
+| demais domínios | falta (#150 a #161) |
+| SSE, TLS no processo, métricas | falta (#317) |
+
+Enquanto a coluna da direita tiver item, o NestJS é a API que o app consome.
