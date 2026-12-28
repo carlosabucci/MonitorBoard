@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
  * Tarefas — a tela de To-Do refeita com os primitivos do kit.
@@ -104,7 +104,7 @@ const IconeBusca = () => (
 
 type Filtro = "todas" | StatusTarefa;
 
-export function Tarefas({ tarefas = TAREFAS_DEMO, aoCriar }: TarefasProps) {
+export function TodoPage({ tarefas = TAREFAS_DEMO, aoCriar }: TarefasProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
