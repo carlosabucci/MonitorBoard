@@ -144,4 +144,24 @@ describe("SettingsPage", () => {
     render(<SettingsPage />);
     expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
   });
+
+  it("Alterar abre o modal de senha e entrega para o handler da tela", async () => {
+    const alterarSenha = vi.fn().mockResolvedValue(undefined);
+    render(<SettingsPage aoAlterarSenha={alterarSenha} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Alterar senha" }));
+    const modal = within(await screen.findByRole("dialog"));
+    await userEvent.type(modal.getByLabelText(/Senha atual/), "senha-velha");
+    await userEvent.type(modal.getByLabelText(/Nova senha/), "senha-nova-1");
+    await userEvent.type(modal.getByLabelText(/Confirmar nova senha/), "senha-nova-1");
+    await userEvent.click(modal.getByRole("button", { name: "Alterar senha" }));
+
+    await waitFor(() => expect(alterarSenha).toHaveBeenCalledTimes(1));
+    expect(alterarSenha.mock.calls[0][0]).toEqual({ senhaAtual: "senha-velha", novaSenha: "senha-nova-1" });
+  });
+
+  it("sem handler de senha, o botão Alterar fica desligado", () => {
+    render(<SettingsPage />);
+    expect(screen.getByRole("button", { name: "Alterar senha" })).toBeDisabled();
+  });
 });
