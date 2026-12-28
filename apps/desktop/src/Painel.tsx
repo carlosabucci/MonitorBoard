@@ -101,6 +101,7 @@ function Etiqueta({ children, icone, contorno, seta }: {
       borderRadius: 9, fontSize: 13, color: T.texto,
       background: contorno ? "var(--p-btn, #fff)" : "var(--p-inset, #f4f4f5)",
       border: contorno ? `1px solid ${T.linha}` : "none",
+      boxShadow: contorno ? "0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.9)" : "none",
     }}>
       {icone}{children}
       {seta && (
@@ -229,6 +230,7 @@ export function Painel(_props: Record<string, unknown>) {
         <button style={{
           height: 30, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer",
           background: "var(--p-primario, #1d1d1f)", color: "var(--p-primario-texto, #fff)", fontSize: 12.5, fontWeight: 500,
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(0,0,0,0.28)",
         }}>+ Nova tarefa</button>
       </div>
 
