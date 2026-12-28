@@ -134,7 +134,7 @@ function Grafico() {
       <path d={linha(semanaPassada)} fill="none" stroke="#c4c4c9" strokeWidth="1.6" strokeDasharray="4 4" />
       <path d={linha(estaSemana)} fill="none" stroke={T.verde} strokeWidth="2" />
       {estaSemana.map((v, i) => <circle key={i} cx={px(i)} cy={py(v)} r="2.6" fill="#fff" stroke={T.verde} strokeWidth="1.6" />)}
-      {dias.map((d, i) => <text key={d} x={px(i)} y={alt + 18} fontSize="9.5" fill={T.fraco} textAnchor="middle">{d}</text>)}
+      {dias.map((d, i) => <text key={d} x={px(i)} y={alt + 12} fontSize="9.5" fill={T.fraco} textAnchor="middle">{d}</text>)}
     </svg>
   );
 }
@@ -259,7 +259,8 @@ export function Painel(_props: Record<string, unknown>) {
             {resumo.map(([k, v], i) => (
               <div key={k} style={{
                 display: "flex", alignItems: "center", justifyContent: "space-between",
-                padding: "7px 0", borderTop: i === 0 ? "none" : `1px solid ${T.linha}`, fontSize: 12,
+                padding: "10px 8px", margin: "0 -8px", borderRadius: 6, fontSize: 12.5,
+                background: i % 2 === 0 ? "#f6f6f7" : "transparent",
               }}>
                 <span style={{ color: T.suave }}>{k}</span>
                 <span style={{ color: T.texto, fontWeight: 500 }}>{v}</span>
