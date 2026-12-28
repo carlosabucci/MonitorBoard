@@ -6,7 +6,7 @@ use axum::Router;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{FromRef, Json, State};
 use axum::http::HeaderMap;
-use axum::routing::{get, patch, post};
+use axum::routing::{delete, get, patch, post};
 use monitorboard_auth::{
     Authenticator, LoginError, LoginOutcome, ProfileError, RefreshError, SessionService,
 };
@@ -59,6 +59,8 @@ pub fn router(state: AuthState) -> Router {
         .route("/auth/logout", post(logout))
         .route("/auth/me", get(me))
         .route("/auth/change-password", patch(change_password))
+        .route("/auth/sessions", get(sessions))
+        .route("/auth/sessions/all", delete(revoke_all_sessions))
         .with_state(state)
 }
 
@@ -176,6 +178,56 @@ async fn change_password(
 
     Ok(ApiResponse::new(MessageResponse {
         message: "Senha alterada com sucesso. Faça login novamente.".to_owned(),
+    }))
+}
+
+async fn sessions(
+    State(sessions): State<Arc<SessionService>>,
+    CurrentUser(user): CurrentUser,
+) -> Result<ApiResponse<Value>, ApiError> {
+    let (atual, historico) = sessions
+        .sessions(&user.id)
+        .await
+        .map_err(|erro| profile_error(&erro))?;
+
+    let logins: Vec<Value> = historico
+        .into_iter()
+        .map(|linha| {
+            json!({
+                "id": linha.id,
+                "ipAddress": linha.ip_address.unwrap_or_else(|| "Desconhecido".to_owned()),
+                "userAgent": linha.user_agent.unwrap_or_else(|| "Desconhecido".to_owned()),
+                "createdAt": linha.created_at.map(time::OffsetDateTime::unix_timestamp),
+                "failed": linha.failed,
+            })
+        })
+        .collect();
+
+    Ok(ApiResponse::new(json!({
+        "currentSession": {
+            "ipAddress": atual.ip_address.unwrap_or_else(|| "Desconhecido".to_owned()),
+            "lastSeenAt": atual.last_seen_at.map(time::OffsetDateTime::unix_timestamp),
+            "expiresAt": atual.expires_at.map(time::OffsetDateTime::unix_timestamp),
+            "isActive": atual.is_active,
+        },
+        "loginHistory": logins,
+    })))
+}
+
+async fn revoke_all_sessions(
+    State(sessions): State<Arc<SessionService>>,
+    CurrentUser(user): CurrentUser,
+    headers: HeaderMap,
+) -> Result<ApiResponse<MessageResponse>, ApiError> {
+    let ip = ip(&headers);
+
+    sessions
+        .revoke_all_sessions(&user.id, ip.as_deref())
+        .await
+        .map_err(|erro| profile_error(&erro))?;
+
+    Ok(ApiResponse::new(MessageResponse {
+        message: "Todas as sessões foram revogadas".to_owned(),
     }))
 }
 

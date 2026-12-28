@@ -25,4 +25,7 @@ pub use task_input::{
     CompletedAtChange, DEFAULT_TAG, DEFAULT_TAG_CLASS, TaskChanges, TaskDraft, TaskInputError,
     TaskUpdate, sanitize, uuid_like,
 };
-pub use user::{Account, AuditEntry, User, UserProfile, UserRepository, UserStoreError};
+pub use user::{
+    Account, AuditEntry, CurrentSession, LoginHistoryEntry, Sessions, SessionsFuture, User,
+    UserProfile, UserRepository, UserStoreError,
+};
