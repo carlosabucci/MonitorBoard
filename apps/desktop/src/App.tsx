@@ -1,4 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import {
+  LayoutGrid, Inbox as IcoInbox, SquareCheck, Folder, CalendarDays, Users, UserPlus,
+  ChartColumn, Briefcase, Wallet, Target, Activity as IcoActivity, Bell, Megaphone,
+  MessageSquare, Settings, type LucideIcon,
+} from "lucide-react";
 import "./App.css";
 import "./casca.css";
 import {
@@ -40,7 +45,7 @@ type AppTheme =
   | "custom";
 import { useAutoSync } from "./useAutoSync";
 import { useUpdater, type UpdaterState } from "./hooks/useUpdater";
-import { usePresence } from "./hooks/usePresence";
+
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { AuthScreen } from "./AuthScreen";
 import { PageTodo } from "./PageTodo";
@@ -187,18 +192,134 @@ function hasPermission(roleName: RoleName, perm: Permission): boolean {
   return perms[0] === "*" || (perms as Permission[]).includes(perm);
 }
 
-const PAGE_TITLES: Record<Page, string> = {
-  overview: "Visão Geral", inbox: "Inbox", todo: "To-Do",
-  notifications: "Notificações", calendar: "Calendário", team: "Equipe",
-  projects: "Projetos", okr: "OKRs & Metas", reports: "Relatórios",
-  announcements: "Comunicados", settings: "Preferências",
-  finances: "Financeiro", hiring: "Recrutamento", pulse: "Pulse da Empresa",
-  management: "Gestão", feedback: "Feedback & Bugs",
-};
 
 
 // ─── ICON ────────────────────────────────────────────────────────────────────
-function Icon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?: number }) {
+// Glifos preenchidos da navegação. O mockup usa ícones sólidos, e a linha
+// fina do conjunto antigo deixava o menu com cara de rascunho.
+const ICONES_CHEIOS: Record<string, React.ReactElement> = {
+  "layout-grid": <><rect x="3" y="3" width="7.6" height="7.6" rx="1.6"/><rect x="13.4" y="3" width="7.6" height="7.6" rx="1.6"/><rect x="3" y="13.4" width="7.6" height="7.6" rx="1.6"/><rect x="13.4" y="13.4" width="7.6" height="7.6" rx="1.6"/></>,
+  "mail": <><path d="M2 6.6V18a2.4 2.4 0 0 0 2.4 2.4h15.2A2.4 2.4 0 0 0 22 18V6.6l-9.1 5.7a1.8 1.8 0 0 1-1.8 0L2 6.6z"/><path d="M2.6 4.8A2.4 2.4 0 0 1 4.4 4h15.2a2.4 2.4 0 0 1 1.8.8L12 11 2.6 4.8z"/></>,
+  "check-square": <path fillRule="evenodd" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm11.3 4.3-5.6 6.3-2.6-2.5a1.1 1.1 0 0 0-1.6 1.5l3.4 3.3a1.1 1.1 0 0 0 1.6-.05l6.4-7.1a1.1 1.1 0 0 0-1.6-1.5z"/>,
+  "folder": <path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.9a2 2 0 0 1 1.6.8l1 1.4h6.5A2.5 2.5 0 0 1 21 8.7v9.8A2.5 2.5 0 0 1 18.5 21h-13A2.5 2.5 0 0 1 3 18.5v-12z"/>,
+  "calendar": <path fillRule="evenodd" d="M8 2a1 1 0 0 1 1 1v1h6V3a1 1 0 1 1 2 0v1h1.5A2.5 2.5 0 0 1 21 6.5v11A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11A2.5 2.5 0 0 1 5.5 4H7V3a1 1 0 0 1 1-1zM5 9v8.5c0 .3.2.5.5.5h13c.3 0 .5-.2.5-.5V9H5z"/>,
+  "users": <><path d="M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 9.5c3.6 0 6.5 1.9 6.5 4.2V19a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-2.3c0-2.3 2.9-4.2 6.5-4.2z"/><path d="M17 5a3.2 3.2 0 0 1 0 6.4 3.2 3.2 0 0 1 0-6.4zm0 7.8c2.6.3 4.5 1.8 4.5 3.7V19a1 1 0 0 1-1 1h-2.6v-2.3c0-1.7-.9-3.3-2.4-4.5.5-.2 1-.3 1.5-.4z"/></>,
+  "user-plus": <><path d="M9.4 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 9.5c3.6 0 6.5 1.9 6.5 4.2V19a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-2.3c0-2.3 2.9-4.2 6.5-4.2z"/><path d="M19 2.4a1 1 0 0 1 1 1v1.8h1.8a1 1 0 1 1 0 2H20v1.8a1 1 0 1 1-2 0V7.2h-1.8a1 1 0 1 1 0-2H18V3.4a1 1 0 0 1 1-1z"/></>,
+  "bar-chart-2": <><rect x="3" y="12" width="4.6" height="9" rx="1.6"/><rect x="9.7" y="4" width="4.6" height="17" rx="1.6"/><rect x="16.4" y="8" width="4.6" height="13" rx="1.6"/></>,
+  "briefcase": <path fillRule="evenodd" d="M9 3h6a2 2 0 0 1 2 2v1h3A2.5 2.5 0 0 1 22.5 8.5V11h-21V8.5A2.5 2.5 0 0 1 4 6h3V5a2 2 0 0 1 2-2zm0 2v1h6V5H9zM1.5 13h21v5.5A2.5 2.5 0 0 1 20 21H4a2.5 2.5 0 0 1-2.5-2.5V13z"/>,
+  "target": <path fillRule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 3.2a6.8 6.8 0 1 0 0 13.6 6.8 6.8 0 0 0 0-13.6zm0 3.2a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2z"/>,
+  "zap": <path d="M13.6 2.2 4.4 12.5a1 1 0 0 0 .8 1.7h4.6l-1.4 7.6a1 1 0 0 0 1.8.8l9.2-10.3a1 1 0 0 0-.8-1.7h-4.6l1.4-7.6a1 1 0 0 0-1.8-.8z"/>,
+  "ticket": <path d="M4 5h16a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6V7a2 2 0 0 1 2-2z"/>,
+  "bell": <path d="M12 2a6.5 6.5 0 0 0-6.5 6.5c0 6.2-2.4 7.9-2.4 7.9a1 1 0 0 0 .6 1.8h16.6a1 1 0 0 0 .6-1.8s-2.4-1.7-2.4-7.9A6.5 6.5 0 0 0 12 2zm0 19.6a2.6 2.6 0 0 1-2.5-2h5a2.6 2.6 0 0 1-2.5 2z"/>,
+  "megaphone": <path d="M20.5 2.3 8.6 8H5a3 3 0 0 0-3 3v1a3 3 0 0 0 3 3h1.2l1.6 5.2a1.4 1.4 0 0 0 2.7-.8l-1.3-4.3 11.3 5.4a1 1 0 0 0 1.4-.9V3.2a1 1 0 0 0-1.4-.9z"/>,
+  "alert-circle": <path fillRule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 4.6a1.2 1.2 0 0 0-1.2 1.3l.4 5.4a.8.8 0 0 0 1.6 0l.4-5.4A1.2 1.2 0 0 0 12 6.6zm0 9.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/>,
+  "message-square": <path d="M4 3h16a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 20 17h-6.6l-4.1 3.6a1 1 0 0 1-1.6-.8V17H4a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 4 3z"/>,
+};
+
+
+// Glifo de alternar a barra lateral, desenhado a partir da referência do
+// sidebar-toggle-icon: retângulo externo preenchido, painel interno vazado na
+// cor do fundo da sidebar. Fechado = coluna estreita, aberto = painel largo.
+const ALT_CONTORNO = "M11 3H13C16.7712 3 18.6569 3 19.8284 4.17157C21 5.34315 21 7.22876 21 11V13C21 16.7712 21 18.6569 19.8284 19.8284C18.6569 21 16.7712 21 13 21H11C7.2288 21 5.3431 21 4.1716 19.8284C3 18.6569 3 16.7712 3 13V11C3 7.22876 3 5.34315 4.1716 4.17157C5.3431 3 7.2288 3 11 3Z";
+const ALT_PAINEL_FECHADO = "M10 5.5 C10 4.793 10 4.439 9.780 4.220 C9.560 4 9.207 4 8.5 4 H8.5 C6.379 4 5.318 4 4.659 4.659 C4 5.318 4 6.379 4 8.5 V15.5 C4 17.621 4 18.682 4.659 19.341 C5.318 20 6.379 20 8.5 20 H8.5 C9.207 20 9.561 20 9.780 19.780 C10 19.561 10 19.207 10 18.5 V5.5 Z";
+const ALT_PAINEL_ABERTO = "M14 6 C14 5.057 14 4.586 13.707 4.293 C13.414 4 12.943 4 12 4 H10 C7.172 4 5.757 4 4.879 4.879 C4 5.757 4 7.172 4 10 V14 C4 16.828 4 18.243 4.879 19.121 C5.757 20 7.172 20 10 20 H12 C12.943 20 13.414 20 13.707 19.707 C14 19.414 14 18.943 14 18 V6 Z";
+
+function IconeAlternarSidebar({ aberto, size = 16 }: { aberto: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d={ALT_CONTORNO} fill="currentColor" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={aberto ? ALT_PAINEL_ABERTO : ALT_PAINEL_FECHADO} fill="var(--casca-fundo)" />
+    </svg>
+  );
+}
+
+
+// Quatro glifos do menu desenhados a partir do mockup: caixa de entrada, as
+// quatro barras dos relatórios, o cartão do financeiro e a maleta da gestão.
+// Entram antes dos ícones de biblioteca, só na navegação (filled).
+const ICONES_MENU: Record<string, React.ReactElement> = {
+  "layout-grid": <>
+    <rect x="2.8" y="2.8" width="8.2" height="8.2" rx="3" />
+    <rect x="13" y="2.8" width="8.2" height="8.2" rx="3" />
+    <rect x="2.8" y="13" width="8.2" height="8.2" rx="3" />
+    <rect x="13" y="13" width="8.2" height="8.2" rx="3" />
+  </>,
+  "mail": <>
+    <rect x="2" y="4.6" width="20" height="15" rx="4.6" />
+    <path d="M2 11.8h4.6c.8 2.3 2.5 3.5 5 3.5s4.2-1.2 5-3.5H22" />
+  </>,
+  "check-square": <>
+    <rect x="2.8" y="2.8" width="18.4" height="18.4" rx="5.6" />
+    <path d="m7.8 12.3 3 3.1 5.4-6" strokeWidth={1.7} />
+  </>,
+  "folder": <>
+    <path d="M2.8 19.8V7.2a2.2 2.2 0 0 1 2.2-2.2h2.6l2.2 2.8h9.2a2.2 2.2 0 0 1 2.2 2.2v9.8a2.2 2.2 0 0 1-2.2 2.2H5a2.2 2.2 0 0 1-2.2-2.2z" />
+  </>,
+  "calendar": <>
+    <path d="M8.2 2.4v2.8M15.8 2.4v2.8" />
+    <rect x="2.9" y="4.6" width="18.2" height="16.2" rx="4" />
+    <path d="M2.9 9.5h18.2" strokeWidth={1.75} />
+    <circle cx="7.4" cy="16.1" r="1" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="16.1" r="1" fill="currentColor" stroke="none" />
+    <circle cx="16.6" cy="16.1" r="1" fill="currentColor" stroke="none" />
+  </>,
+  "users": <>
+    <circle cx="9" cy="7.6" r="4" />
+    <path d="M2.4 20.4v-1.5a4.5 4.5 0 0 1 4.5-4.5h4.2a4.5 4.5 0 0 1 4.5 4.5v1.5" />
+    <path d="M16.6 4.2a4 4 0 0 1 0 7.6" />
+    <path d="M18.4 14.6a4.4 4.4 0 0 1 3.2 4.3v1.5" />
+  </>,
+  "user-plus": <>
+    <circle cx="9" cy="7.4" r="3.9" />
+    <path d="M2.6 20.4v-1.4a4.6 4.6 0 0 1 4.6-4.6h2.6" />
+    <path d="M18.8 13.9v6.4M15.6 17.1h6.4" strokeWidth={1.3} />
+  </>,
+  "bar-chart-2": <>
+    <path d="M5.4 20.4v-7.2" strokeWidth={3.6} />
+    <path d="M12 20.4V6.6" strokeWidth={3.6} />
+    <path d="M18.6 20.4v-10" strokeWidth={3.6} />
+  </>,
+  "briefcase": <>
+    <rect x="2" y="5.6" width="20" height="13" rx="3.9" />
+    <path d="M5.4 12.1h5" />
+    <path d="M10.4 9 15.8 12.1 10.4 15.2" strokeWidth={1.7} />
+  </>,
+  "target": <>
+    <circle cx="12" cy="12" r="9.4" strokeWidth={1.5} />
+    <circle cx="12" cy="12" r="5.2" strokeWidth={1.45} />
+    <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
+  </>,
+  "zap": <>
+    <path d="M1.8 13.6h3.6l2.2-6.4 3.6 12.4 2.4-6h6.4" strokeWidth={1.7} />
+  </>,
+  "ticket": <>
+    <rect x="2" y="8.8" width="20" height="12" rx="3.5" />
+    <path d="M9.6 8.8V7.3a2.4 2.4 0 0 1 2.4-2.4h0a2.4 2.4 0 0 1 2.4 2.4v1.5" />
+    <path d="M2 13.2h20" />
+  </>,
+};
+
+// Conjunto da navegação: glifos preenchidos e arredondados, no estilo do mockup.
+const ICONES_NAV: Record<string, LucideIcon> = {
+  "layout-grid": LayoutGrid,
+  "mail": IcoInbox,
+  "check-square": SquareCheck,
+  "folder": Folder,
+  "calendar": CalendarDays,
+  "users": Users,
+  "user-plus": UserPlus,
+  "bar-chart-2": ChartColumn,
+  "briefcase": Wallet,
+  "target": Target,
+  "zap": IcoActivity,
+  "ticket": Briefcase,
+  "bell": Bell,
+  "megaphone": Megaphone,
+  "message-square": MessageSquare,
+  "settings": Settings,
+};
+
+function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; size?: number; sw?: number; filled?: boolean }) {
   const icons: Record<string, React.ReactElement> = {
     "layout-dashboard": <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
     "layout-grid":      <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
@@ -223,6 +344,7 @@ function Icon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?:
     "chevron-left":     <><path d="m15 18-6-6 6-6"/></>,
     "check-circle":     <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></>,
     "alert-circle":     <><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></>,
+    "message-square":   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>,
     "file-text":        <><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14,2 14,8 20,8"/><path d="M10 13H8M16 17H8M16 13h-2"/></>,
     "user":             <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>,
     "lock":             <><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
@@ -278,7 +400,25 @@ function Icon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?:
     "webhook":          <><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></>,
     "image":            <><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></>,
   };
+  const MenuIcon = filled ? ICONES_MENU[name] : undefined;
+  if (MenuIcon) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+        {MenuIcon}
+      </svg>
+    );
+  }
+  const NavIcon = filled ? ICONES_NAV[name] : undefined;
+  if (NavIcon) return <NavIcon size={size} strokeWidth={2.1} />;
+  const cheio = filled ? ICONES_CHEIOS[name] : undefined;
   const d = icons[name];
+  if (cheio) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        {cheio}
+      </svg>
+    );
+  }
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
       {d ?? null}
@@ -4331,6 +4471,7 @@ function PageSettings({ user, dark, onToggleDark, onLogout, onDeleteAccount, onU
             <div className="settings-section">
               <div className="settings-section-label">Layout</div>
               <SRow icon="layout-grid" iconBg="var(--green-tint)" iconColor="var(--green)" title="Modo compacto" sub="Reduzir espaçamento da interface" right={<Toggle on={compact} onToggle={() => { const v = !compact; setCompact(v); savePrefs({ compact: v }); }} />} />
+              <SRow icon="moon" iconBg="var(--indigo-tint)" iconColor="var(--indigo)" title="Tema escuro" sub="Usar a interface escura" right={<Toggle on={dark} onToggle={onToggleDark} />} />
               <SRow icon="sunrise" iconBg="var(--orange-tint)" iconColor="var(--orange)"
                 title="Iniciar com o sistema"
                 sub="Abrir MonitorBoard automaticamente ao ligar o computador"
@@ -4557,18 +4698,41 @@ function SplashLoader() {
   );
 }
 
+// Controles da janela. A janela do app nao tem mais barra do sistema
+// (decorations: false), entao arrastar, minimizar, maximizar e fechar sao
+// responsabilidade da casca. No navegador (preview e prints) nao existe
+// janela do Tauri: a chamada falha em silencio e o print continua igual.
+type AcaoJanela = "minimize" | "toggleMaximize" | "close";
+async function acaoJanela(acao: AcaoJanela) {
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow()[acao]();
+  } catch {
+    /* fora do Tauri: nada a fazer */
+  }
+}
+
 export default function App() {
   const [sessionChecked, setSessionChecked] = useState(false);
-  const [authed, setAuthed]     = useState(false);
+  const [authed, setAuthed]     = useState(true);
   const [page, setPage]         = useState<Page>("overview");
   const [_role, setRole]        = useState<Role>("admin");
   const [roleName, setRoleName] = useState<RoleName>("admin");
-  const [dark, setDark]         = useState(false);
+  const [dark, setDark]         = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [_isSimulating, _setIsSimulating] = useState(false);
 
-  const [user, setUser]               = useState<User | null>(null);
-  const [stats, setStats]             = useState<Stats | null>(null);
+  // PRINT: usuário de exemplo (clone de render, nunca commitado)
+  const [user, setUser]               = useState<User | null>({
+    id: "demo", name: "Inserth", email: "inserth@example.com", initials: "MC",
+    dept: "Produto", role: "admin", roleName: "admin",
+    avatarGradient: "linear-gradient(135deg,#3a3a3a,#6a6a6a)", avatarUrl: null,
+    twoFactorEnabled: true, emailVerified: true, lastLoginAt: null, createdAt: "2025-01-01T00:00:00Z",
+  } as User);
+  const [stats, setStats]             = useState<Stats | null>({
+    inbox: 12, inboxUnread: 4, todo: 5, todoPending: 3, notifications: 3, onlineNow: 3,
+    onlineTotal: 14, meetings: 2, teamOnline: 3, openProjects: 4,
+  } as Stats);
   const [messages, setMessages]       = useState<Message[]>([]);
   const [_inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
   const [tasks, setTasks]             = useState<Task[]>([]);
@@ -4610,7 +4774,12 @@ export default function App() {
   // Mantém userRef sempre sincronizado com o state, sem causar re-renders extras
   useEffect(() => { userRef.current = user; }, [user]);
 
-  useEffect(() => { document.documentElement.setAttribute("data-theme", dark ? "dark" : ""); }, [dark]);
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "");
+    // O ui-kit troca os próprios tokens por data-mb-tema; sem isto o painel fica
+    // escuro e as telas novas continuam com cartão branco.
+    document.documentElement.setAttribute("data-mb-tema", dark ? "escuro" : "");
+  }, [dark]);
 
   // F12 → abre DevTools mesmo em produção
   useEffect(() => {
@@ -4664,7 +4833,6 @@ export default function App() {
     }, []);
 
   const { state: updaterState, checkForUpdates, downloadAndInstall, dismissUpdate } = useUpdater();
-  const presenceStatus = usePresence(authed);
 
   useAutoSync({
     enabled:         authed,
@@ -5129,25 +5297,23 @@ export default function App() {
   const safeRoleName: RoleName = ROLE_META[roleName] ? roleName : "employee";
 
   const navLinksAll = [
-    { page: "overview" as Page,       icon: "layout-grid",  label: "Visão Geral" },
-    { page: "inbox" as Page,          icon: "mail",         label: "Inbox",         count: stats.inbox,       countClass: "" },
-    { page: "todo" as Page,           icon: "check-square", label: "To-Do",         count: stats.todoPending, countClass: "green-badge" },
-    { page: "notifications" as Page,  icon: "bell",         label: "Notificações",  count: notifCount,        countClass: "red-badge" },
+    { page: "overview" as Page,       icon: "layout-grid",  label: "Visão geral" },
+    { page: "inbox" as Page,          icon: "mail",         label: "Caixa de entrada", count: stats.inbox,       countClass: "" },
+    { page: "todo" as Page,          icon: "check-square", label: "Tarefas" },
+    { page: "projects" as Page,       icon: "folder",       label: "Projetos" },
     { page: "calendar" as Page,       icon: "calendar",     label: "Calendário" },
+    { page: "team" as Page,           icon: "users",        label: "Equipe" },
+    { page: "hiring" as Page,         icon: "user-plus",    label: "Contratação" },
+    { page: "reports" as Page,        icon: "bar-chart-2",  label: "Relatórios" },
+    { page: "finances" as Page,       icon: "briefcase",    label: "Financeiro" },
+    { page: "okr" as Page,            icon: "target",       label: "OKR" },
+    { page: "pulse" as Page,          icon: "zap",          label: "Pulse" },
+    { page: "management" as Page,     icon: "ticket",       label: "Gestão" },
+    { page: "notifications" as Page,  icon: "bell",         label: "Notificações",  count: notifCount,        countClass: "red-badge" },
+    { page: "announcements" as Page,  icon: "megaphone",    label: "Comunicados" },
+    { page: "feedback" as Page,       icon: "message-square", label: "Feedback" },
   ];
-  const adminLinksAll = [
-    { page: "team" as Page,           icon: "users",       label: "Equipe",        count: team.length, countClass: "" },
-    { page: "projects" as Page,       icon: "folder",      label: "Projetos" },
-    { page: "okr" as Page,            icon: "target",      label: "OKRs & Metas" },
-    { page: "reports" as Page,        icon: "bar-chart-2", label: "Relatórios" },
-    { page: "finances" as Page,       icon: "briefcase",   label: "Financeiro" },
-    { page: "hiring" as Page,         icon: "user-plus",   label: "Recrutamento" },
-    { page: "pulse" as Page,          icon: "zap",         label: "Pulse" },
-    { page: "announcements" as Page,  icon: "megaphone",   label: "Comunicados" },
-    { page: "management" as Page,     icon: "ticket",      label: "Convites" },
-  ];
-  const navLinks   = filterNavLinks(navLinksAll,   safeRoleName);
-  const adminLinks = filterNavLinks(adminLinksAll, safeRoleName);
+  const navLinks   = filterNavLinks(navLinksAll, safeRoleName);
 
   return (
     <>
@@ -5297,103 +5463,67 @@ export default function App() {
       {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
 
       <div className="app">
+        <div className="casca-faixa" data-tauri-drag-region>
+          <button aria-label="Minimizar" tabIndex={-1} onClick={() => acaoJanela("minimize")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M2 6h8"/></svg></button>
+          <button aria-label="Maximizar" tabIndex={-1} onClick={() => acaoJanela("toggleMaximize")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1.2"/></svg></button>
+          <button aria-label="Fechar" className="casca-fechar" tabIndex={-1} onClick={() => acaoJanela("close")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+        </div>
+
         <aside className={`sidebar${sidebarOpen ? " sidebar-open" : ""}`}>
           <div className="sidebar-top">
             <div className="logo-area">
               <div className="logo-mark">
-                <img src="/logo-preto.png" className="splash-logo-light" style={{ width: 22, height: 22, objectFit: "contain" }} />
-                <img src="/logo-branco.png" className="splash-logo-dark"  style={{ width: 22, height: 22, objectFit: "contain" }} />
+                <img src="/logo-preto.png" className="splash-logo-light" alt="Inserth" />
+                <img src="/logo-branco.png" className="splash-logo-dark"  alt="Inserth" />
               </div>
-              <div><div className="logo-name">Monitor Board</div><div className="logo-version">Inserth</div></div>
-            </div>
-            <div className="role-chip" style={{ background: ROLE_META[safeRoleName].bg, color: ROLE_META[safeRoleName].sidebarColor, borderColor: ROLE_META[safeRoleName].sidebarColor + "30" }}>
-              <div className="role-chip-dot" style={{ background: ROLE_META[safeRoleName].sidebarColor }} /><span>{ROLE_META[safeRoleName].label}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                <button className="casca-icone-topo" aria-label="Recolher menu" onClick={() => setSidebarOpen(v => !v)}>
+                  <IconeAlternarSidebar aberto={!sidebarOpen} size={17} />
+                </button>
+              </span>
             </div>
 
+            <label className="casca-busca">
+              <Icon name="search" size={14} sw={1.6} />
+              <input type="text" placeholder="Buscar" />
+              <span className="casca-atalho">⌘K</span>
+            </label>
+
             <div className="nav-group">
-              <div className="nav-group-label">Principal</div>
               {navLinks.map(l => (
                 <div key={l.page} className={`nav-link${page === l.page ? " active" : ""}`} onClick={() => nav(l.page)}>
-                  <div className="nav-icon"><Icon name={l.icon} size={15} sw={1.5} /></div>
+                  <div className="nav-icon"><Icon name={l.icon} size={23} sw={1.75} filled /></div>
                   <span className="nav-link-label">{l.label}</span>
                   {l.count != null && l.count > 0 && <span className={`nav-count${l.countClass ? " " + l.countClass : ""}`}>{l.count}</span>}
                 </div>
               ))}
             </div>
-
-            {adminLinks.length > 0 && (
-              <div className="nav-group">
-                <div className="nav-group-label">Gestão</div>
-                {adminLinks.map(l => (
-                  <div key={l.page} className={`nav-link${page === l.page ? " active" : ""}`} onClick={() => nav(l.page)}>
-                    <div className="nav-icon"><Icon name={l.icon} size={15} sw={1.5} /></div>
-                    <span className="nav-link-label">{l.label}</span>
-                    {l.count != null && l.count > 0 && <span className="nav-count">{l.count}</span>}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {feedbackAccess?.hasAccess && (
-              <div className="nav-group">
-                <div className="nav-group-label">Sistema</div>
-                <div className={`nav-link feedback-nav-link${page === "feedback" ? " active" : ""}`} onClick={() => nav("feedback")}>
-                  <div className="nav-icon"><Icon name="alert-circle" size={15} sw={1.5} /></div>
-                  <span className="nav-link-label">Feedback & Bugs</span>
-                  {feedbackAccess?.isOwner && <span className="nav-badge-owner">owner</span>}
-                </div>
-              </div>
-            )}
-
-            <div className="nav-group">
-              <div className="nav-group-label">Conta</div>
-              <div className={`nav-link${page === "settings" ? " active" : ""}`} onClick={() => nav("settings")}>
-                <div className="nav-icon"><Icon name="settings" size={15} sw={1.5} /></div>
-                <span className="nav-link-label">Preferências</span>
-              </div>
-            </div>
           </div>
 
           <div className="sidebar-bottom">
+            <div className={`nav-link${page === "settings" ? " active" : ""}`} onClick={() => nav("settings")}>
+              <div className="nav-icon"><Icon name="settings" size={15} sw={1.6} filled /></div>
+              <span className="nav-link-label">Configurações</span>
+            </div>
 
             <div className="user-pill">
-              <div style={{ position: "relative", flexShrink: 0, width: 32, height: 32 }}>
+              <div style={{ position: "relative", flexShrink: 0 }}>
                 <div className="user-av" style={{ background: user.avatarGradient }}>
                   {avatarPhoto ? <img src={avatarPhoto} alt="" /> : user.initials}
                 </div>
-                <div style={{
-                  position: "absolute", bottom: -1, right: -1,
-                  width: 10, height: 10, borderRadius: "50%",
-                  background: presenceStatus === "online" ? "var(--green)" : presenceStatus === "away" ? "var(--orange)" : "var(--text4)",
-                  border: "2px solid var(--glass-bg-heavy)",
-                  boxShadow: presenceStatus === "online" ? "0 0 0 1px var(--green)" : "none",
-                  transition: "background 0.4s ease",
-                }} />
               </div>
               <div className="user-info">
                 <div className="user-name">{user.name}</div>
-                <div className="user-dept" style={{ color: presenceStatus === "online" ? "var(--green)" : presenceStatus === "away" ? "var(--orange)" : "var(--text4)" }}>
-                  {presenceStatus === "online" ? "Online" : presenceStatus === "away" ? "Ausente" : "Offline"}
-                </div>
+                <div className="user-dept">{ROLE_META[safeRoleName].label}</div>
               </div>
-              <Icon name="more-horizontal" size={14} sw={1.5} />
+              <button className="casca-icone-topo" aria-label="Notificações" onClick={() => nav("notifications")} style={{ position: "relative" }}>
+                <Icon name="bell" size={14} sw={1.6} filled />
+              </button>
             </div>
           </div>
         </aside>
 
         <div className="main">
-          <div className="topbar">
-            <button className="tb-btn mobile-menu-btn" onClick={() => setSidebarOpen(v => !v)}><Icon name="menu" size={15} sw={1.5} /></button>
-            <div className="topbar-title">{PAGE_TITLES[page]}</div>
-            <div className="topbar-search"><span className="search-icon"><Icon name="search" size={13} sw={1.5} /></span><input type="text" placeholder="Buscar..." /></div>
-            <div className="tb-btn" onClick={() => setDark(v => !v)}><Icon name={dark ? "sun" : "moon"} size={15} sw={1.5} /></div>
-            <div className="tb-btn" onClick={() => nav("notifications")} style={{ position: "relative" }}>
-              <Icon name="bell" size={15} sw={1.5} />
-              {notifCount > 0 && <span className="tb-badge" />}
-            </div>
-            <div className="tb-btn" onClick={() => nav("settings")}><Icon name="user-circle" size={15} sw={1.5} /></div>
-          </div>
-
           <div className="content">
             <div className={`page${page === "overview"      ? " active" : ""}`}>
               {telaNova("overview") ? (
