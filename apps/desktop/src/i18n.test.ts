@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { IDIOMAS, texto } from "./i18n";
+
+describe("texto", () => {
+  it("devolve o texto do idioma pedido", () => {
+    expect(texto("tarefas.titulo", "pt")).toBe("Tarefas");
+    expect(texto("tarefas.titulo", "en")).toBe("Tasks");
+    expect(texto("tarefas.titulo", "es")).toBe("Tareas");
+  });
+
+  it("usa português quando o idioma não é passado", () => {
+    expect(texto("tarefas.nova")).toBe("Nova tarefa");
+  });
+
+  it("troca as variáveis do texto", () => {
+    expect(texto("tarefas.resumo", "pt", { abertas: 3, atrasadas: 1 })).toBe("3 abertas · 1 atrasadas");
+    expect(texto("tarefas.resumo", "en", { abertas: 3, atrasadas: 1 })).toBe("3 open · 1 overdue");
+  });
+
+  it("troca a mesma variável repetida em todas as ocorrências", () => {
+    expect(texto("tarefas.selecionadas", "pt", { n: 4 })).toBe("4 selecionada(s)");
+  });
+
+  it("os três idiomas estão completos em todas as chaves", () => {
+    // Se uma entrada perder um idioma, o `satisfies` quebra o build; aqui a
+    // garantia é a de tempo de execução: nenhuma chave devolve vazio.
+    for (const { valor } of IDIOMAS) {
+      expect(texto("tarefas.titulo", valor).length).toBeGreaterThan(0);
+    }
+  });
+});

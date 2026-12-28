@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Equipe — a tela de equipe refeita com os primitivos do kit.
@@ -130,7 +130,7 @@ const MEMBROS_DEMO: MembroEquipe[] = [
   },
 ];
 
-const CHAVE_PAPEL: Record<PapelEquipe, ChaveTexto> = {
+const CHAVE_PAPEL: Record<PapelEquipe, ChaveSemVariaveis> = {
   owner: "equipe.papel.owner",
   admin: "equipe.papel.admin",
   manager: "equipe.papel.manager",
@@ -141,7 +141,7 @@ const CHAVE_PAPEL: Record<PapelEquipe, ChaveTexto> = {
   membro: "equipe.papel.membro",
 };
 
-const CHAVE_SITUACAO: Record<SituacaoConta, ChaveTexto> = {
+const CHAVE_SITUACAO: Record<SituacaoConta, ChaveSemVariaveis> = {
   ativo: "equipe.situacao.ativo",
   suspenso: "equipe.situacao.suspenso",
   pendente: "equipe.situacao.pendente",
@@ -155,7 +155,7 @@ const COR_SITUACAO: Record<SituacaoConta, string> = {
 
 type Filtro = "todos" | "admins" | "suspensos" | "pendentes";
 
-const CHAVE_FILTRO: Record<Filtro, ChaveTexto> = {
+const CHAVE_FILTRO: Record<Filtro, ChaveSemVariaveis> = {
   todos: "equipe.filtro.todos",
   admins: "equipe.filtro.admins",
   suspensos: "equipe.filtro.suspensos",

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Recrutamento — a tela refeita com os primitivos do kit.
@@ -72,7 +72,7 @@ const ENTREVISTAS_DEMO: Entrevista[] = [
   { id: "e3", candidato: "C. Nogueira", vaga: "Designer de produto", quando: "Amanhã, 16:00", entrevistador: "L. Prado" },
 ];
 
-const CHAVE_SEVERIDADE: Record<Severidade, ChaveTexto> = {
+const CHAVE_SEVERIDADE: Record<Severidade, ChaveSemVariaveis> = {
   alta: "recrutamento.severidade.alta",
   media: "recrutamento.severidade.media",
   baixa: "recrutamento.severidade.baixa",
@@ -84,7 +84,7 @@ const COR_SEVERIDADE: Record<Severidade, string> = {
   baixa: "var(--mb-text-3)",
 };
 
-const CHAVE_ETAPA: Record<EtapaVaga, ChaveTexto> = {
+const CHAVE_ETAPA: Record<EtapaVaga, ChaveSemVariaveis> = {
   aberta: "recrutamento.etapa.aberta",
   triagem: "recrutamento.etapa.triagem",
   entrevista: "recrutamento.etapa.entrevista",
