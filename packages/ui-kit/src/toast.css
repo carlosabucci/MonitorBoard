@@ -75,6 +75,19 @@
   outline-offset: 1px;
 }
 
+/* Saída por cima: 140ms, e o item só deixa a fila depois dela (Toast.tsx). */
+.mb-toast--saindo {
+  animation: mb-toast-sai 140ms var(--mb-ease-in) both;
+  pointer-events: none;
+}
+
+@keyframes mb-toast-sai {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
 @keyframes mb-toast-entra {
   from {
     opacity: 0;
@@ -86,8 +99,10 @@
   }
 }
 
+/* Quem pediu menos movimento: o aviso aparece e sai na hora, sem deslizar. */
 @media (prefers-reduced-motion: reduce) {
-  .mb-toast {
+  .mb-toast,
+  .mb-toast--saindo {
     animation: none;
   }
 }

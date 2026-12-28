@@ -21,7 +21,10 @@ export type ToastEntrada = {
   duration?: number;
 };
 
-type ToastNaFila = ToastEntrada & { id: number };
+type ToastNaFila = ToastEntrada & { id: number; saindo?: boolean };
+
+/** Tempo da animação de saída. O item só sai da fila depois dela. */
+const SAIDA_MS = 140;
 
 type ContextoToast = { show: (t: ToastEntrada) => void; fechar: (id: number) => void };
 
@@ -45,7 +48,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [fila, setFila] = useState<ToastNaFila[]>([]);
   const proximoId = useRef(1);
 
+  /** Marca para sair: a animação roda e só então o item deixa a fila. */
   const fechar = useCallback((id: number) => {
+    setFila((atual) => atual.map((t) => (t.id === id ? { ...t, saindo: true } : t)));
+  }, []);
+
+  const remover = useCallback((id: number) => {
     setFila((atual) => atual.filter((t) => t.id !== id));
   }, []);
 
@@ -60,38 +68,64 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Contexto.Provider value={valor}>
       {children}
-      <ToastViewport visiveis={visiveis} fechar={fechar} />
+      <ToastViewport visiveis={visiveis} fechar={fechar} remover={remover} />
     </Contexto.Provider>
   );
 }
 
-function ToastViewport({ visiveis, fechar }: { visiveis: ToastNaFila[]; fechar: (id: number) => void }) {
+function ToastViewport({
+  visiveis,
+  fechar,
+  remover,
+}: {
+  visiveis: ToastNaFila[];
+  fechar: (id: number) => void;
+  remover: (id: number) => void;
+}) {
   if (typeof document === "undefined") return null;
   return createPortal(
     <div className="mb-toast-porto" role="region" aria-label="Avisos" aria-live="polite">
       {visiveis.map((t) => (
-        <ToastItem key={t.id} toast={t} fechar={fechar} />
+        <ToastItem key={t.id} toast={t} fechar={fechar} remover={remover} />
       ))}
     </div>,
     document.body,
   );
 }
 
-function ToastItem({ toast, fechar }: { toast: ToastNaFila; fechar: (id: number) => void }) {
+function ToastItem({
+  toast,
+  fechar,
+  remover,
+}: {
+  toast: ToastNaFila;
+  fechar: (id: number) => void;
+  remover: (id: number) => void;
+}) {
   const [pausado, setPausado] = useState(false);
   const tom = toast.tone ?? "info";
   const semSaidaAutomatica = tom === "danger";
   const duracao = toast.duration ?? DURACAO_PADRAO;
 
+  // Permanência: o relógio só corre com o aviso parado, visível e fora da saída.
   useEffect(() => {
-    if (semSaidaAutomatica || pausado) return;
+    if (semSaidaAutomatica || pausado || toast.saindo) return;
     const t = window.setTimeout(() => fechar(toast.id), duracao);
     return () => window.clearTimeout(t);
-  }, [semSaidaAutomatica, pausado, duracao, fechar, toast.id]);
+  }, [semSaidaAutomatica, pausado, duracao, fechar, toast.id, toast.saindo]);
+
+  // Saída: tira da fila depois da animação, para o aviso não desaparecer no corte.
+  useEffect(() => {
+    if (!toast.saindo) return;
+    const t = window.setTimeout(() => remover(toast.id), SAIDA_MS);
+    return () => window.clearTimeout(t);
+  }, [toast.saindo, remover, toast.id]);
 
   return (
     <div
-      className={`mb-toast mb-toast--${tom}`}
+      className={`mb-toast mb-toast--${tom}${toast.saindo ? " mb-toast--saindo" : ""}`}
+      data-saindo={toast.saindo ? "true" : undefined}
+      aria-hidden={toast.saindo ? true : undefined}
       onMouseEnter={() => setPausado(true)}
       onMouseLeave={() => setPausado(false)}
       role={tom === "danger" ? "alert" : "status"}

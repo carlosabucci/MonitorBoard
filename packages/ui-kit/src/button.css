@@ -124,3 +124,12 @@
 }
 
 [data-mb-tema="escuro"] .mb-btn--primaria .mb-btn__icon { color: #18181b; }
+
+/* Botão aparece dentro de modal, que vive em portal e escapa da regra global
+   de `.mb-ui`: por isso a regra local. */
+@media (prefers-reduced-motion: reduce) {
+  .mb-button {
+    animation: none;
+    transition: none;
+  }
+}
