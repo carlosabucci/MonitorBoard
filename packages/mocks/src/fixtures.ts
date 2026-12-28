@@ -1,0 +1,140 @@
+/**
+ * Dados de demonstração do MonitorBoard.
+ *
+ * São os mesmos nomes, cargos e números que aparecem no mockup aprovado: serve
+ * para desenvolver e revisar tela sem depender da API, e para o print sair com
+ * conteúdo de verdade em vez de "Lorem ipsum".
+ *
+ * Regra: nada aqui chama a API. São objetos puros; quem monta resposta é o
+ * `handlers.ts`.
+ */
+
+const hoje = "2026-12-28";
+
+export const usuarioDemo = {
+  id: "u-001",
+  name: "Ana Ribeiro",
+  email: "ana@inserth.com",
+  initials: "AR",
+  dept: "Produto",
+  role: "admin" as const,
+  roleName: "owner",
+  avatarGradient: "linear-gradient(135deg, #6d5efc, #b18cff)",
+  avatarUrl: null,
+  twoFactorEnabled: false,
+  emailVerified: true,
+  lastLoginAt: `${hoje}T09:12:00.000Z`,
+  createdAt: "2025-03-02T12:00:00.000Z",
+};
+
+export const membros = [
+  { id: "u-001", name: "Ana Ribeiro", initials: "AR", role: "Owner", roleBg: "#efe9ff", roleColor: "#5b3df5", dept: "Produto", status: "online" as const, avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)" },
+  { id: "u-002", name: "Bruno Salles", initials: "BS", role: "Tech Lead", roleBg: "#e6f4ff", roleColor: "#0b62d6", dept: "Engenharia", status: "online" as const, avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)" },
+  { id: "u-003", name: "Carla Nunes", initials: "CN", role: "Designer", roleBg: "#ffe9f2", roleColor: "#c11574", dept: "Design", status: "away" as const, avatarGradient: "linear-gradient(135deg,#f857a6,#ff5858)" },
+  { id: "u-004", name: "Diego Matos", initials: "DM", role: "Backend", roleBg: "#e7f8ef", roleColor: "#0a7d4f", dept: "Engenharia", status: "online" as const, avatarGradient: "linear-gradient(135deg,#11998e,#38ef7d)" },
+  { id: "u-005", name: "Elisa Prado", initials: "EP", role: "People", roleBg: "#fff4e5", roleColor: "#b25e09", dept: "Pessoas", status: "offline" as const, avatarGradient: "linear-gradient(135deg,#f2994a,#f2c94c)" },
+  { id: "u-006", name: "Felipe Souza", initials: "FS", role: "Frontend", roleBg: "#eef0ff", roleColor: "#3b3bd6", dept: "Engenharia", status: "online" as const, avatarGradient: "linear-gradient(135deg,#4b6cb7,#182848)" },
+  { id: "u-007", name: "Gabi Lima", initials: "GL", role: "QA", roleBg: "#fdeaf1", roleColor: "#a0104f", dept: "Engenharia", status: "online" as const, avatarGradient: "linear-gradient(135deg,#ee9ca7,#ffdde1)" },
+  { id: "u-008", name: "Hugo Alves", initials: "HA", role: "Financeiro", roleBg: "#e9f7f1", roleColor: "#086b46", dept: "Financeiro", status: "offline" as const, avatarGradient: "linear-gradient(135deg,#43cea2,#185a9d)" },
+];
+
+export const stats = {
+  inbox: 12, inboxUnread: 4, todo: 18, todoPending: 7,
+  notifications: 5, onlineNow: 5, onlineTotal: 8, meetings: 3,
+  teamOnline: 5, openProjects: 6,
+};
+
+export type TarefaFixture = {
+  id: string;
+  title: string;
+  tag: string;
+  tagClass: string;
+  date: string;
+  assigneeInitials: string;
+  assigneeColor: string;
+  done: boolean;
+  priority: "low" | "medium" | "high" | "urgent";
+  status: "todo" | "in_progress" | "review" | "done" | "cancelled";
+  dueDate: string | null;
+  projectId: string | null;
+  projectName: string | null;
+  assigneeName: string;
+};
+
+export const tarefas: TarefaFixture[] = [
+  { id: "t-001", title: "Fechar contrato com a Vitta", tag: "Vendas", tagClass: "tag-vendas", date: "Hoje", assigneeInitials: "BS", assigneeColor: "#2f80ed", done: false, priority: "high", status: "in_progress", dueDate: "2026-12-29", projectId: "p-001", projectName: "Expansão Sul", assigneeName: "Bruno Salles" },
+  { id: "t-002", title: "Revisar proposta do plano anual", tag: "Financeiro", tagClass: "tag-fin", date: "Amanhã", assigneeInitials: "HA", assigneeColor: "#43cea2", done: false, priority: "medium", status: "todo", dueDate: "2026-12-30", projectId: "p-002", projectName: "Plano 2027", assigneeName: "Hugo Alves" },
+  { id: "t-003", title: "Publicar release 3.2", tag: "Engenharia", tagClass: "tag-eng", date: "Hoje", assigneeInitials: "DM", assigneeColor: "#11998e", done: false, priority: "urgent", status: "review", dueDate: "2026-12-28", projectId: "p-003", projectName: "Plataforma", assigneeName: "Diego Matos" },
+  { id: "t-004", title: "Onboarding da nova QA", tag: "Pessoas", tagClass: "tag-pes", date: "26 dez", assigneeInitials: "EP", assigneeColor: "#f2994a", done: true, priority: "low", status: "done", dueDate: "2026-12-26", projectId: null, projectName: null, assigneeName: "Elisa Prado" },
+  { id: "t-005", title: "Testes do quadro de tarefas", tag: "Engenharia", tagClass: "tag-eng", date: "Hoje", assigneeInitials: "GL", assigneeColor: "#ee9ca7", done: false, priority: "medium", status: "in_progress", dueDate: "2026-12-28", projectId: "p-003", projectName: "Plataforma", assigneeName: "Gabi Lima" },
+];
+
+export const projetos = [
+  { id: "p-001", name: "Expansão Sul", color: "#6d5efc", progress: 62, team: ["BS", "CN", "FS"], deadline: "2027-02-15", status: "Em dia", statusBg: "#e7f8ef", statusColor: "#0a7d4f" },
+  { id: "p-002", name: "Plano 2027", color: "#2f80ed", progress: 38, team: ["AR", "HA"], deadline: "2027-01-10", status: "Atenção", statusBg: "#fff4e5", statusColor: "#b25e09" },
+  { id: "p-003", name: "Plataforma", color: "#11998e", progress: 81, team: ["DM", "FS", "GL"], deadline: "2026-12-31", status: "Em dia", statusBg: "#e7f8ef", statusColor: "#0a7d4f" },
+  { id: "p-004", name: "Marca 2027", color: "#f857a6", progress: 24, team: ["CN"], deadline: "2027-03-01", status: "Atrasado", statusBg: "#fdeaf1", statusColor: "#a0104f" },
+  { id: "p-005", name: "Operação", color: "#f2994a", progress: 55, team: ["EP", "HA"], deadline: "2027-01-20", status: "Em dia", statusBg: "#e7f8ef", statusColor: "#0a7d4f" },
+  { id: "p-006", name: "Dados", color: "#43cea2", progress: 47, team: ["DM", "GL"], deadline: "2027-02-01", status: "Em dia", statusBg: "#e7f8ef", statusColor: "#0a7d4f" },
+];
+
+export const mensagens = [
+  { id: "m-001", subject: "Fechamento do trimestre", body: "Pessoal, o fechamento fecha dia 30. Quem tiver nota pendente, manda até sexta.", isBroadcast: true, unread: true, starred: false, archived: false, deleted: false, time: "09:12", createdAt: `${hoje}T12:12:00.000Z`, folder: "inbox", sender: { id: "u-001", name: "Ana Ribeiro", initials: "AR", avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)", roleName: "owner", dept: "Produto" } },
+  { id: "m-002", subject: "Revisão do contrato Vitta", body: "Anexei a minuta revisada. Falta só a cláusula de renovação.", isBroadcast: false, unread: true, starred: true, archived: false, deleted: false, time: "08:40", createdAt: `${hoje}T11:40:00.000Z`, folder: "inbox", sender: { id: "u-002", name: "Bruno Salles", initials: "BS", avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)", roleName: "Tech Lead", dept: "Engenharia" } },
+  { id: "m-003", subject: "Novo componente no ui-kit", body: "Subi o Card com variante kpi, dá uma olhada quando puder.", isBroadcast: false, unread: false, starred: false, archived: false, deleted: false, time: "Ontem", createdAt: "2026-12-27T15:00:00.000Z", folder: "inbox", sender: { id: "u-006", name: "Felipe Souza", initials: "FS", avatarGradient: "linear-gradient(135deg,#4b6cb7,#182848)", roleName: "Frontend", dept: "Engenharia" } },
+];
+
+export const notificacoes = [
+  { id: "n-001", icon: "✓", iconBg: "#e7f8ef", iconColor: "#0a7d4f", title: "Tarefa concluída", body: "Bruno concluiu “Revisar contrato Vitta”.", time: "há 12 min", isNew: true },
+  { id: "n-002", icon: "!", iconBg: "#fff4e5", iconColor: "#b25e09", title: "Prazo próximo", body: "“Publicar release 3.2” vence hoje.", time: "há 1 h", isNew: true },
+  { id: "n-003", icon: "★", iconBg: "#efe9ff", iconColor: "#5b3df5", title: "Elogio novo", body: "Carla mandou um kudos para você.", time: "ontem", isNew: false },
+];
+
+export const eventos = [
+  { id: "e-001", title: "Daily de produto", description: "Sincronizar a semana", date: hoje, time: "09:30", endTime: "09:45", color: "#6d5efc", type: "meeting", createdAt: `${hoje}T08:00:00.000Z`, updatedAt: `${hoje}T08:00:00.000Z`, creator: { id: "u-001", name: "Ana Ribeiro", initials: "AR" }, attendees: [{ id: "u-002", name: "Bruno Salles", initials: "BS", avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)" }] },
+  { id: "e-002", title: "Revisão do plano 2027", description: null, date: "2026-12-30", time: "14:00", endTime: "15:30", color: "#2f80ed", type: "event", createdAt: `${hoje}T08:00:00.000Z`, updatedAt: `${hoje}T08:00:00.000Z`, creator: { id: "u-001", name: "Ana Ribeiro", initials: "AR" }, attendees: [] },
+];
+
+export const okrs = [
+  { id: "o-001", title: "Chegar a 40 clientes ativos", description: "Expansão Sul + inbound", progress: 62, colorClass: "okr-roxo", quarter: "Q4", year: 2026, projectId: "p-001" },
+  { id: "o-002", title: "Reduzir churn para 2%", description: "Onboarding e suporte", progress: 44, colorClass: "okr-azul", quarter: "Q4", year: 2026, projectId: "p-003" },
+  { id: "o-003", title: "Publicar o app desktop", description: "Tauri, updater e assinatura", progress: 81, colorClass: "okr-verde", quarter: "Q4", year: 2026, projectId: "p-003" },
+];
+
+export const financeiro = {
+  kpis: { mrr: 48250, arr: 579000, expenses: 31400, profit: 16850, profitMargin: 34.9 },
+  trend: [
+    { mes: "jul", receita: 38200, despesa: 27900 },
+    { mes: "ago", receita: 40100, despesa: 28400 },
+    { mes: "set", receita: 42600, despesa: 29100 },
+    { mes: "out", receita: 44900, despesa: 30200 },
+    { mes: "nov", receita: 46300, despesa: 30800 },
+    { mes: "dez", receita: 48250, despesa: 31400 },
+  ],
+  transactions: [
+    { id: "tr-001", description: "Assinaturas recorrentes", category: "Receita", value: 48250, date: hoje, type: "entrada" },
+    { id: "tr-002", description: "Folha de dezembro", category: "Pessoal", value: -18600, date: "2026-12-20", type: "saida" },
+    { id: "tr-003", description: "Infra e ferramentas", category: "Infra", value: -2400, date: "2026-12-18", type: "saida" },
+  ],
+  byCategory: [
+    { category: "Pessoal", val: 18600, pct: 59 },
+    { category: "Infra", val: 5400, pct: 17 },
+    { category: "Marketing", val: 4900, pct: 16 },
+    { category: "Outros", val: 2500, pct: 8 },
+  ],
+};
+
+export const atividade = [
+  { id: "a-001", tipo: "task.done", texto: "Bruno concluiu “Revisar contrato Vitta”", quando: "há 12 min" },
+  { id: "a-002", tipo: "message.sent", texto: "Ana enviou um comunicado para 8 pessoas", quando: "há 40 min" },
+  { id: "a-003", tipo: "member.joined", texto: "Gabi entrou no time de Engenharia", quando: "ontem" },
+];
+
+export const convites = { total: 12, usados: 7, pendentes: 4, expirados: 1, revogados: 0 };
+
+export const pulse = {
+  media: 8.1,
+  respostas: 6,
+  distribuicao: [0, 0, 1, 0, 2, 1, 1, 0, 1, 0],
+  comentarios: [{ id: "pu-001", nota: 9, texto: "Semana pesada, mas o time ajudou muito.", anonimo: true }],
+};
