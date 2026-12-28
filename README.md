@@ -1,0 +1,109 @@
+<div align="center">
+
+<img src="monitorboard-frontend/public/logo-preto.png" width="76" alt="MonitorBoard" />
+
+# MonitorBoard
+
+**Plataforma de gestão empresarial em um app desktop, com a API que a sustenta no mesmo repositório.**
+
+App em **Tauri 2 + React 19**, API em **NestJS + Prisma**: tarefas, projetos, calendário, equipe, financeiro,
+relatórios e comunicação interna de uma empresa pequena, do banco ao botão.
+
+<img alt="Tauri" src="https://img.shields.io/badge/Tauri_2-24C8DB?logo=tauri&logoColor=white">
+<img alt="React" src="https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB">
+<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+<img alt="Rust" src="https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white">
+<img alt="NestJS" src="https://img.shields.io/badge/NestJS-E0234E?logo=nestjs&logoColor=white">
+<img alt="Prisma" src="https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white">
+<img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white">
+<img alt="Redis" src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white">
+<img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
+
+<img src="monitorboard-frontend/docs/screenshots/overview.jpg" width="900" alt="Visão geral do MonitorBoard" />
+
+</div>
+
+> As imagens são da interface real, rodando com **dados de demonstração**.
+
+## Sobre
+
+O MonitorBoard começou como um quadro de tarefas e cresceu para ser o sistema operacional de uma empresa pequena:
+cada área tem seu módulo, todo mundo entra pelo mesmo app, e o que acontece no dia a dia (tarefa concluída, despesa
+lançada, pessoa contratada, meta batida) vira dado no painel.
+
+Duas decisões guiaram o projeto:
+
+- **Desktop primeiro.** É um app que fica aberto o dia inteiro, com ícone na bandeja, início automático e atualização
+  silenciosa. Tauri entrega isso com um binário leve, em vez de um Electron de 150 MB.
+- **Cliente e API separados por contrato.** Tudo passa por `/api/v1`, documentado no Swagger. O app não guarda regra
+  de negócio: ele pede, a API valida, autoriza e persiste.
+
+### Também é um projeto de aprendizado
+
+Este repositório é, além de um produto, o lugar onde eu aprendo na prática: arquitetura em módulos, Rust no core do
+app, autenticação com 2FA, RBAC, filas de e-mail, migrations, Docker e o ciclo inteiro de release com atualização
+automática assinada. Por isso o histórico é real — inclusive os commits em que eu errei e refiz.
+
+## Estrutura
+
+```
+MonitorBoard/
+├── monitorboard-frontend/   # app desktop (Tauri 2 + React 19 + Vite)
+│   ├── src/                 # 16 telas, cliente da API, permissões, auto-sync
+│   ├── src-tauri/           # core em Rust: bandeja, autostart, store, updater
+│   └── docs/screenshots/    # prints usados nos READMEs
+└── monitorboard-backend/    # API (NestJS + Prisma + PostgreSQL + Redis)
+    ├── src/modules/         # 21 domínios: auth, tasks, projects, finance, hr…
+    ├── src/shared/          # guards, interceptors, filters, mail
+    ├── prisma/              # schema, migrations e seed
+    └── docker-compose.yml   # api + postgres + redis
+```
+
+Cada pasta tem o seu próprio README com o detalhe de arquitetura, scripts e decisões:
+
+- [`monitorboard-frontend/README.md`](monitorboard-frontend/README.md)
+- [`monitorboard-backend/README.md`](monitorboard-backend/README.md)
+
+## Como rodar
+
+```bash
+# 1. API — banco, cache e schema
+cd monitorboard-backend
+npm install
+cp .env.example .env          # preencha JWT_SECRET, JWT_REFRESH_SECRET e UPDATER_SECRET
+docker compose up -d postgres redis
+npm run prisma:generate && npm run prisma:migrate
+npm run start:dev             # http://localhost:3000/api/v1 · Swagger em /api/docs
+
+# 2. App — em outra janela
+cd monitorboard-frontend
+npm install
+npm run dev                   # http://localhost:1573
+# ou
+npm run tauri dev             # janela nativa com hot reload
+```
+
+## Stack
+
+| Camada | Escolha |
+| --- | --- |
+| Shell desktop | Tauri 2 (bandeja, autostart, updater assinado) |
+| Interface | React 19 + TypeScript + Vite 7 |
+| Core | Rust |
+| API | NestJS 10 (21 módulos) + Prisma 5 |
+| Dados | PostgreSQL 16 + Redis 7 |
+| Infra | Docker multi-stage + docker compose |
+
+## Segurança
+
+- JWT de acesso curto + refresh rotativo, renovado de forma transparente no cliente
+- 2FA por TOTP com QR code
+- RBAC por cargo (21 perfis), aplicado na API e refletido na interface
+- Rate limiting, proteção contra força bruta, Helmet e CORS por allowlist (incluindo as origens nativas do Tauri)
+- Validação de payload e de ambiente (a API não sobe com configuração inválida)
+- Log de auditoria e sessões revogáveis
+- Nenhum segredo no repositório: `.env.example` no lugar do `.env`, token do updater e senha do seed vêm do ambiente
+
+## Autor
+
+**Carlos Abucci** · [GitHub](https://github.com/carlosabucci) · [Portfólio](https://carlos-abucci.vercel.app)

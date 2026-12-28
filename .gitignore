@@ -1,0 +1,28 @@
+# Dependências
+node_modules
+
+# Build
+dist
+dist-ssr
+target
+src-tauri/target
+src-tauri/gen
+
+# Ambiente e segredos
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor e sistema
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?
+.claude
