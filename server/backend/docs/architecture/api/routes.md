@@ -12,8 +12,9 @@ Prefixo `/api/v1`. Envelope de sucesso e corpo de erro iguais aos do NestJS.
 | PATCH | `/api/v1/tasks/:id` | `{success, timestamp, data: Task}`; `403` sem permissão, `404` inexistente, `400` id que não é UUID |
 | DELETE | `/api/v1/tasks/:id` | `{success, timestamp, data: {message: "Tarefa removida"}}` |
 
-Erro: `{statusCode, error, message, path, timestamp}`. Rota inexistente responde 404 com
-`Cannot <MÉTODO> <caminho>`.
+Erro: `{ "message": ... }` e nada mais — é o que o `main.ts` do NestJS responde (o último dos dois
+filtros `@Catch()` registrados ganha, e ele manda só a mensagem; ver ADR 0006). Rota inexistente
+responde 404 com `Cannot <MÉTODO> <caminho>`.
 
 `/api/v1/tasks` e `/api/v1/tasks/stats`:
 
