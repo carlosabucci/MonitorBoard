@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, IconButton, Menu, Modal, duration, easing } from "@monitorboard/ui-kit";
+import { Button, Field, IconButton, Menu, Modal, duration, easing } from "@monitorboard/ui-kit";
 
 /**
  * Catálogo do ui-kit.
@@ -135,6 +135,35 @@ export function UiCatalog() {
         <Button tamanho="sm" variante="fantasma">
           Limpar
         </Button>
+      </Secao>
+
+      <Secao titulo="Field" nota="34px · rótulo, dica e erro · ícone à esquerda, sufixo à direita · multilinha">
+        <div style={{ display: "grid", gridTemplateColumns: "260px 260px", gap: "16px 20px", alignItems: "start", width: "100%" }}>
+          <Field rotulo="Nome do projeto" placeholder="Ex.: Onboarding" defaultValue="Redesign do painel" />
+          <Field rotulo="Cliente" dica="Aparece no cabeçalho do relatório." placeholder="Buscar cliente" />
+          <Field rotulo="E-mail" erro="Endereço inválido — falta o @." defaultValue="ana.silva" obrigatorio />
+          <Field rotulo="Orçamento" dica="Em reais, sem centavos." sufixo="BRL" defaultValue="48000" />
+          <Field
+            rotulo="Buscar"
+            placeholder="Buscar em 16 telas"
+            icone={
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.4" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M10.4 10.4L14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+            }
+          />
+          <Field rotulo="Responsável" defaultValue="Marina Prado" disabled dica="Somente leitura neste painel." />
+          <div style={{ gridColumn: "1 / -1" }}>
+            <Field
+              multilinha
+              rotulo="Descrição"
+              dica="Até 280 caracteres."
+              placeholder="O que este painel acompanha?"
+              defaultValue="Acompanha as metas do trimestre e o andamento de cada frente."
+            />
+          </div>
+        </div>
       </Secao>
 
       <Secao titulo="IconButton" nota="32px em círculo · o ⋯ aprovado · tom de perigo no fechar">
