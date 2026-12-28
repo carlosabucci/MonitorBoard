@@ -73,6 +73,28 @@ Um PR não entra com gate vermelho. Não se apaga nem se enfraquece teste para p
 - **Sem scaffold morto**: não crie tela, rota ou pacote para algo que ainda não existe.
 - **Docs junto do código**: mudou arquitetura, atualize `docs/architecture.md` ou escreva um ADR em `docs/adr/`, numerado (`0002-...md`), com contexto, decisão e consequência.
 
+## Labels
+
+O repositório usa quatro famílias de label. Elas não são decoração: é como filtrar o que dá para pegar.
+
+| Label | Significa |
+| --- | --- |
+| `type: bug` / `type: feature` / `type: design` / `type: chore` / `type: docs` | o tipo de trabalho |
+| `area: frontend` / `area: backend` / `area: ui-kit` / `area: i18n` / `area: ci` / `area: infra` | onde o trabalho encosta |
+| `priority: p0` / `p1` / `p2` | p0 é o que quebra o produto, p1 é o que trava a próxima entrega, p2 é o resto |
+| `accessibility`, `security`, `rust`, `dependencies` | marca um assunto transversal |
+| `night-loop` | **interna**: entrou na fila de trabalho da madrugada. Não é convite nem prioridade para quem vem de fora |
+| `good first issue` | pequena, isolada e com contexto suficiente para alguém de fora fazer sozinho |
+| `help wanted` | aceita contribuição de fora, mas não é primeira contribuição |
+
+### Primeira contribuição
+
+Comece pelas issues com `good first issue`: são pequenas, isoladas e o corpo diz onde mexer. Antes de abrir PR, comente na issue dizendo que você pegou — evita duas pessoas no mesmo arquivo.
+
+**Falha de segurança não vira issue pública.** O canal é o [`SECURITY.md`](.github/SECURITY.md); issue pública de segurança expõe o problema antes da correção.
+
+Convivência: [`CODE_OF_CONDUCT.md`](.github/CODE_OF_CONDUCT.md).
+
 ## Banco
 
 - **NestJS**: o schema é `server/nest-api/prisma/schema.prisma`; não existe pasta de migrations — o banco vem do schema por `prisma db push`. Mudança de modelo entra no schema e no seed, com o aviso no PR.
