@@ -188,4 +188,23 @@ describe("SettingsPage", () => {
     const [gerenciar2FA] = screen.getAllByRole("button", { name: "Gerenciar" });
     expect(gerenciar2FA).toBeDisabled();
   });
+
+  it("Encerrar outras abre as sessões e lista o que veio", async () => {
+    const carregar = vi.fn().mockResolvedValue([
+      { id: "s-1", browser: "Chrome", os: "macOS", current: true, lastUsed: new Date().toISOString() },
+      { id: "s-2", browser: "Firefox", os: "Windows", current: false, lastUsed: new Date().toISOString() },
+    ]);
+    render(<SettingsPage aoCarregarSessoes={carregar} aoEncerrarSessao={vi.fn()} aoEncerrarTodasSessoes={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Encerrar outras" }));
+    const modal = within(await screen.findByRole("dialog"));
+
+    expect(await modal.findByText(/Chrome · macOS/)).toBeInTheDocument();
+    expect(carregar).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem os handlers de sessão, Encerrar outras fica desligado", () => {
+    render(<SettingsPage />);
+    expect(screen.getByRole("button", { name: "Encerrar outras" })).toBeDisabled();
+  });
 });
