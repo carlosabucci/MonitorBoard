@@ -9,6 +9,7 @@ use axum::http::HeaderMap;
 use axum::routing::{delete, get, patch, post};
 use monitorboard_auth::{
     Authenticator, LoginError, LoginOutcome, ProfileError, RefreshError, SessionService,
+    TwoFactorError,
 };
 use monitorboard_http::auth::CurrentUser;
 use monitorboard_http::envelope::ApiResponse;
@@ -18,6 +19,7 @@ use time::OffsetDateTime;
 
 use crate::dto::{
     AccessTokenResponse, ChangePasswordRequest, LoginRequest, MessageResponse, RefreshRequest,
+    VerifyCodeRequest,
 };
 use crate::modules::session::{self, CorpoInvalido};
 
@@ -26,15 +28,21 @@ use crate::modules::session::{self, CorpoInvalido};
 pub struct AuthState {
     sessions: Arc<SessionService>,
     authenticator: Authenticator,
+    totp_issuer: String,
 }
 
 impl AuthState {
     /// Junta as regras de sessão e o autenticador das outras rotas.
     #[must_use]
-    pub fn new(sessions: Arc<SessionService>, authenticator: Authenticator) -> Self {
+    pub fn new(
+        sessions: Arc<SessionService>,
+        authenticator: Authenticator,
+        totp_issuer: String,
+    ) -> Self {
         Self {
             sessions,
             authenticator,
+            totp_issuer,
         }
     }
 }
@@ -42,6 +50,12 @@ impl AuthState {
 impl FromRef<AuthState> for Authenticator {
     fn from_ref(state: &AuthState) -> Self {
         state.authenticator.clone()
+    }
+}
+
+impl FromRef<AuthState> for String {
+    fn from_ref(state: &AuthState) -> Self {
+        state.totp_issuer.clone()
     }
 }
 
@@ -61,6 +75,10 @@ pub fn router(state: AuthState) -> Router {
         .route("/auth/change-password", patch(change_password))
         .route("/auth/sessions", get(sessions))
         .route("/auth/sessions/all", delete(revoke_all_sessions))
+        .route("/auth/2fa/setup", post(setup_two_factor))
+        .route("/auth/2fa/enable", post(enable_two_factor))
+        .route("/auth/2fa/disable", post(disable_two_factor))
+        .route("/auth/2fa/verify", post(verify_two_factor))
         .with_state(state)
 }
 
@@ -229,6 +247,146 @@ async fn revoke_all_sessions(
     Ok(ApiResponse::new(MessageResponse {
         message: "Todas as sessões foram revogadas".to_owned(),
     }))
+}
+
+async fn setup_two_factor(
+    State(sessions): State<Arc<SessionService>>,
+    State(issuer): State<String>,
+    CurrentUser(user): CurrentUser,
+) -> Result<(axum::http::StatusCode, ApiResponse<Value>), ApiError> {
+    let setup = sessions
+        .setup_two_factor(&user.id, &issuer)
+        .await
+        .map_err(|erro| two_factor_error(&erro))?;
+
+    Ok((
+        axum::http::StatusCode::CREATED,
+        ApiResponse::new(json!({
+            "secret": setup.secret,
+            "qrCode": setup.qr_code,
+        })),
+    ))
+}
+
+async fn enable_two_factor(
+    State(sessions): State<Arc<SessionService>>,
+    CurrentUser(user): CurrentUser,
+    headers: HeaderMap,
+    corpo: Result<Json<VerifyCodeRequest>, JsonRejection>,
+) -> Result<ApiResponse<MessageResponse>, ApiError> {
+    let pedido = session::verify_code_request(corpo).map_err(CorpoInvalido::into_api)?;
+    let ip = ip(&headers);
+
+    sessions
+        .enable_two_factor(
+            &user.id,
+            &pedido.token,
+            ip.as_deref(),
+            OffsetDateTime::now_utc(),
+        )
+        .await
+        .map_err(|erro| two_factor_error(&erro))?;
+
+    Ok(ApiResponse::new(MessageResponse {
+        message: "2FA ativado com sucesso".to_owned(),
+    }))
+}
+
+async fn disable_two_factor(
+    State(sessions): State<Arc<SessionService>>,
+    CurrentUser(user): CurrentUser,
+    headers: HeaderMap,
+    corpo: Result<Json<VerifyCodeRequest>, JsonRejection>,
+) -> Result<ApiResponse<MessageResponse>, ApiError> {
+    let pedido = session::verify_code_request(corpo).map_err(CorpoInvalido::into_api)?;
+    let ip = ip(&headers);
+
+    sessions
+        .disable_two_factor(
+            &user.id,
+            &pedido.token,
+            ip.as_deref(),
+            OffsetDateTime::now_utc(),
+        )
+        .await
+        .map_err(|erro| two_factor_error(&erro))?;
+
+    Ok(ApiResponse::new(MessageResponse {
+        message: "2FA desativado".to_owned(),
+    }))
+}
+
+async fn verify_two_factor(
+    State(sessions): State<Arc<SessionService>>,
+    headers: HeaderMap,
+    corpo: Result<Json<VerifyCodeRequest>, JsonRejection>,
+) -> Result<ApiResponse<Value>, ApiError> {
+    let pedido = session::verify_code_request(corpo).map_err(CorpoInvalido::into_api)?;
+    let ip = ip(&headers);
+    let token =
+        bearer(&headers).ok_or_else(|| ApiError::unauthorized("Token 2FA inválido ou expirado"))?;
+
+    let sessao = sessions
+        .verify_two_factor(
+            token,
+            &pedido.token,
+            ip.as_deref(),
+            OffsetDateTime::now_utc(),
+        )
+        .await
+        .map_err(|erro| two_factor_error(&erro))?;
+
+    Ok(ApiResponse::new(json!({
+        "accessToken": sessao.access_token,
+        "refreshToken": sessao.refresh_token,
+        "user": {
+            "id": sessao.user.id,
+            "name": sessao.user.name,
+            "email": sessao.user.email,
+            "initials": sessao.user.initials,
+            "dept": sessao.user.dept,
+            "roleName": sessao.user.role.as_str(),
+            "avatarGradient": sessao.user.avatar_gradient,
+            "avatarUrl": sessao.user.avatar_url,
+        },
+    })))
+}
+
+/// Falha de 2FA virando resposta: 400 para estado, 401 para código, 503 para banco.
+fn two_factor_error(error: &TwoFactorError) -> ApiError {
+    match error {
+        TwoFactorError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
+        TwoFactorError::NotFound => {
+            ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
+        }
+        TwoFactorError::InvalidTwoFactorCode | TwoFactorError::InvalidTempToken => {
+            ApiError::unauthorized(error.to_string())
+        }
+        TwoFactorError::AlreadyEnabled
+        | TwoFactorError::NotStarted
+        | TwoFactorError::NotEnabled
+        | TwoFactorError::NotConfigured
+        | TwoFactorError::InvalidCode => {
+            ApiError::new(axum::http::StatusCode::BAD_REQUEST, error.to_string())
+        }
+    }
+}
+
+/// Token do cabeçalho, sem o prefixo `Bearer `.
+fn bearer(headers: &HeaderMap) -> Option<&str> {
+    let raw = headers
+        .get(axum::http::header::AUTHORIZATION)?
+        .to_str()
+        .ok()?
+        .trim();
+
+    let (scheme, token) = raw.split_once(' ')?;
+    if !scheme.eq_ignore_ascii_case("bearer") {
+        return None;
+    }
+
+    let token = token.trim();
+    (!token.is_empty()).then_some(token)
 }
 
 /// IP de quem chamou, do jeito que o `@IpAddress()` do Nest lê.

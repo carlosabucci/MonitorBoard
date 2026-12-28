@@ -31,7 +31,8 @@ const SELECT_ACCOUNT: &str = r#"SELECT
         u."refreshTokenExp"   AS refresh_token_exp,
         u."failedLoginCount"  AS failed_login_count,
         u."failedLoginResetAt" AS failed_login_reset_at,
-        u."twoFactorEnabled"  AS two_factor_enabled
+        u."twoFactorEnabled"  AS two_factor_enabled,
+        u."twoFactorSecret"   AS two_factor_secret
     FROM "User" u"#;
 
 /// Linha crua da conta.
@@ -53,6 +54,7 @@ struct AccountRow {
     failed_login_count: i32,
     failed_login_reset_at: Option<PrimitiveDateTime>,
     two_factor_enabled: bool,
+    two_factor_secret: Option<String>,
 }
 
 impl AccountRow {
@@ -87,6 +89,7 @@ impl AccountRow {
             failed_login_count: self.failed_login_count,
             failed_login_reset_at: self.failed_login_reset_at.map(primitive_to_offset),
             two_factor_enabled: self.two_factor_enabled,
+            two_factor_secret: self.two_factor_secret,
         })
     }
 }
@@ -308,6 +311,32 @@ impl UserRepository for UserStore {
             .map_err(|error| unavailable(&error))?;
 
             Ok(total)
+        })
+    }
+
+    fn set_two_factor(
+        &self,
+        user_id: &str,
+        secret: Option<&str>,
+        enabled: bool,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+        let secret = secret.map(str::to_owned);
+
+        Box::pin(async move {
+            sqlx::query(
+                r#"UPDATE "User"
+                   SET "twoFactorSecret" = $2, "twoFactorEnabled" = $3, "updatedAt" = now()
+                   WHERE "id" = $1"#,
+            )
+            .bind(user_id)
+            .bind(secret)
+            .bind(enabled)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
         })
     }
 

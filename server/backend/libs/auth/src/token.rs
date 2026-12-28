@@ -180,6 +180,40 @@ impl AccessTokens {
             .map_err(|error| TokenError::Invalid(error.to_string()))
     }
 
+    /// Confere um token temporário de 2FA: só ele serve, e só na etapa de verificação.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Expired`] past `exp`, and [`TokenError::Invalid`] for a token
+    /// that is not a 2FA step token.
+    pub fn verify_temporary(
+        &self,
+        token: &str,
+        now: OffsetDateTime,
+    ) -> Result<AccessClaims, TokenError> {
+        let mut validation = Validation::new(Algorithm::HS256);
+        validation.set_audience(&[self.settings.audience.as_str()]);
+        validation.set_issuer(&[self.settings.issuer.as_str()]);
+        validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
+        validation.leeway = 0;
+
+        let decoded = jsonwebtoken::decode::<AccessClaims>(token, &self.decoding, &validation)
+            .map_err(|error| match error.kind() {
+                jsonwebtoken::errors::ErrorKind::ExpiredSignature => TokenError::Expired,
+                other => TokenError::Invalid(format!("{other:?}")),
+            })?;
+
+        if !decoded.claims.is_temporary_2fa() {
+            return Err(TokenError::Invalid("nao e token de 2FA".to_owned()));
+        }
+
+        if decoded.claims.exp <= now.unix_timestamp() {
+            return Err(TokenError::Expired);
+        }
+
+        Ok(decoded.claims)
+    }
+
     /// Confere assinatura, emissor, público, validade e recusa token temporário de 2FA.
     ///
     /// # Errors
