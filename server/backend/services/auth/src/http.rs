@@ -15,6 +15,7 @@ use monitorboard_domain::MailTransport;
 use monitorboard_http::auth::CurrentUser;
 use monitorboard_http::envelope::{ApiResponse, Created};
 use monitorboard_http::error::ApiError;
+use monitorboard_http::ratelimit::{self, Limite, RateLimiter};
 use serde_json::{Value, json};
 use time::OffsetDateTime;
 
@@ -23,6 +24,33 @@ use crate::dto::{
     RegisterRequest, RegisterResponse, VerifyCodeRequest, VerifyRegisterRequest,
 };
 use crate::modules::registration;
+
+/// Limites que o `auth.controller.ts` declara em `@Throttle`, rota por rota.
+const LIMITE_REGISTRO: Limite = Limite {
+    rota: "register",
+    tentativas: 5,
+    janela: std::time::Duration::from_mins(15),
+};
+const LIMITE_VERIFICACAO: Limite = Limite {
+    rota: "register/verify",
+    tentativas: 10,
+    janela: std::time::Duration::from_mins(10),
+};
+const LIMITE_LOGIN: Limite = Limite {
+    rota: "login",
+    tentativas: 10,
+    janela: std::time::Duration::from_mins(15),
+};
+const LIMITE_REFRESH: Limite = Limite {
+    rota: "refresh",
+    tentativas: 20,
+    janela: std::time::Duration::from_mins(1),
+};
+const LIMITE_2FA: Limite = Limite {
+    rota: "2fa/verify",
+    tentativas: 5,
+    janela: std::time::Duration::from_mins(5),
+};
 use crate::modules::session::{self, CorpoInvalido};
 
 /// Estado das rotas de sessão: as regras e quem sabe ler o token.
@@ -33,6 +61,7 @@ pub struct AuthState {
     totp_issuer: String,
     mail: Option<Arc<dyn MailTransport>>,
     master_invite: Option<String>,
+    limites: Arc<RateLimiter>,
 }
 
 impl AuthState {
@@ -49,6 +78,7 @@ impl AuthState {
             totp_issuer,
             mail: None,
             master_invite: None,
+            limites: Arc::new(RateLimiter::new()),
         }
     }
 
@@ -105,15 +135,19 @@ pub fn router(state: AuthState) -> Router {
 }
 
 async fn login(
-    State(sessions): State<Arc<SessionService>>,
+    State(state): State<AuthState>,
     headers: HeaderMap,
     corpo: Result<Json<LoginRequest>, JsonRejection>,
 ) -> Result<ApiResponse<Value>, ApiError> {
     let pedido = session::login_request(corpo).map_err(CorpoInvalido::into_api)?;
     let ip = ip(&headers);
+
+    ratelimit::checar(state.limites.as_ref(), &LIMITE_LOGIN, ip.as_deref())?;
+
     let agora = OffsetDateTime::now_utc();
 
-    match sessions
+    match state
+        .sessions
         .login(&pedido.email, &pedido.password, ip.as_deref(), agora)
         .await
     {
@@ -140,13 +174,22 @@ async fn login(
 }
 
 async fn refresh(
-    State(sessions): State<Arc<SessionService>>,
+    State(state): State<AuthState>,
+    headers: HeaderMap,
     corpo: Result<Json<RefreshRequest>, JsonRejection>,
 ) -> Result<ApiResponse<AccessTokenResponse>, ApiError> {
     let pedido = session::refresh_request(corpo).map_err(CorpoInvalido::into_api)?;
+
+    ratelimit::checar(
+        state.limites.as_ref(),
+        &LIMITE_REFRESH,
+        ip(&headers).as_deref(),
+    )?;
+
     let agora = OffsetDateTime::now_utc();
 
-    let access_token = sessions
+    let access_token = state
+        .sessions
         .refresh(&pedido.refresh_token, agora)
         .await
         .map_err(|erro| refresh_error(&erro))?;
@@ -339,7 +382,7 @@ async fn disable_two_factor(
 }
 
 async fn verify_two_factor(
-    State(sessions): State<Arc<SessionService>>,
+    State(state): State<AuthState>,
     headers: HeaderMap,
     corpo: Result<Json<VerifyCodeRequest>, JsonRejection>,
 ) -> Result<ApiResponse<Value>, ApiError> {
@@ -348,7 +391,10 @@ async fn verify_two_factor(
     let token =
         bearer(&headers).ok_or_else(|| ApiError::unauthorized("Token 2FA inválido ou expirado"))?;
 
-    let sessao = sessions
+    ratelimit::checar(state.limites.as_ref(), &LIMITE_2FA, ip.as_deref())?;
+
+    let sessao = state
+        .sessions
         .verify_two_factor(
             token,
             &pedido.token,
@@ -414,9 +460,17 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
 /// IP de quem chamou, do jeito que o `@IpAddress()` do Nest lê.
 async fn register(
     State(state): State<AuthState>,
+    headers: HeaderMap,
     corpo: Result<Json<RegisterRequest>, JsonRejection>,
 ) -> Result<Created<RegisterResponse>, ApiError> {
     let pedido = registration::register_request(corpo).map_err(CorpoInvalido::into_api)?;
+
+    ratelimit::checar(
+        state.limites.as_ref(),
+        &LIMITE_REGISTRO,
+        ip(&headers).as_deref(),
+    )?;
+
     let agora = OffsetDateTime::now_utc();
 
     let pendente = state
@@ -456,6 +510,9 @@ async fn verify_register(
 ) -> Result<Created<MessageResponse>, ApiError> {
     let pedido = registration::verify_register_request(corpo).map_err(CorpoInvalido::into_api)?;
     let ip = ip(&headers);
+
+    ratelimit::checar(state.limites.as_ref(), &LIMITE_VERIFICACAO, ip.as_deref())?;
+
     let agora = OffsetDateTime::now_utc();
 
     let conta = state

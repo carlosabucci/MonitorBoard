@@ -9,6 +9,7 @@ pub mod envelope;
 pub mod error;
 pub mod https;
 pub mod pagination;
+pub mod ratelimit;
 pub mod request_id;
 pub mod security;
 pub mod time;

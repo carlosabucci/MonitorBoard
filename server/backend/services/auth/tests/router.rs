@@ -1072,3 +1072,91 @@ async fn verify_refuses_a_wrong_code_and_audits_the_failure() {
         "a falha de codigo entra na auditoria"
     );
 }
+
+#[tokio::test]
+async fn login_past_the_limit_is_429_with_the_declared_window() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, _) = app(contas);
+
+    for _ in 0..10 {
+        let _ = chamar(
+            app.clone(),
+            "/auth/login",
+            serde_json::json!({ "email": "u1@teste.local", "password": "Senha@errada1" }),
+            None,
+        )
+        .await;
+    }
+
+    let (status, body) = chamar(
+        app,
+        "/auth/login",
+        serde_json::json!({ "email": "u1@teste.local", "password": SENHA }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("Muitas tentativas. Aguarde 15 minutos.")
+    );
+}
+
+#[tokio::test]
+async fn the_register_limit_counts_separately_from_login() {
+    let contas = Contas::com(vec![]);
+    contas.convites.lock().unwrap().push(convite("ABCD-1234"));
+    let (app, _) = app(contas);
+
+    for _ in 0..5 {
+        let _ = chamar(
+            app.clone(),
+            "/auth/register",
+            serde_json::json!({
+                "name": "Carlos Abucci",
+                "email": "carlos@teste.local",
+                "password": SENHA,
+                "inviteCode": "ZZZZ-9999",
+            }),
+            None,
+        )
+        .await;
+    }
+
+    let (status, body) = chamar(
+        app.clone(),
+        "/auth/register",
+        serde_json::json!({
+            "name": "Carlos Abucci",
+            "email": "carlos@teste.local",
+            "password": SENHA,
+            "inviteCode": "ABCD-1234",
+        }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("Muitas tentativas. Aguarde 15 minutos.")
+    );
+
+    let (status, _) = chamar(
+        app,
+        "/auth/login",
+        serde_json::json!({ "email": "carlos@teste.local", "password": SENHA }),
+        None,
+    )
+    .await;
+    assert_ne!(
+        status,
+        StatusCode::TOO_MANY_REQUESTS,
+        "outra rota tem outra conta"
+    );
+}
