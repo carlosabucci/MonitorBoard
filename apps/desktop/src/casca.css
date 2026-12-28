@@ -257,6 +257,8 @@ body { background: var(--casca-fundo); }
 
 .content {
   padding-top: 14px;
+  padding-left: 21px;
+  padding-right: 22px;
   flex: 1;
   background: var(--casca-conteudo, var(--casca-painel));
   border: none;

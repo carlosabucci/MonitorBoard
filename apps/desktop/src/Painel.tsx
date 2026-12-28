@@ -46,7 +46,7 @@ const cartao: React.CSSProperties = {
   background: "var(--p-painel, #fff)",
   border: `1px solid ${T.linha}`,
   borderRadius: 12,
-  padding: "18px 24px",
+  padding: "18px 18px",
   display: "flex",
   flexDirection: "column",
   minWidth: 0,
@@ -79,10 +79,10 @@ function Faisca({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma: keyof type
 
 function CartaoNumero({ titulo, valor, forma }: { titulo: string; valor: string; forma: keyof typeof FAISCAS }) {
   return (
-    <div style={{ ...cartao, padding: "0 8px 0 37px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <div style={{ ...cartao, padding: "0 8px 0 25px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{
-          width: "fit-content", fontSize: 18, fontWeight: 500, color: T.texto, letterSpacing: "-0.005em",
+          width: "fit-content", fontSize: 18.6, fontWeight: 500, color: T.texto, letterSpacing: "-0.005em",
           borderBottom: "1px dotted var(--p-pontilhado, #cfcfd4)", paddingBottom: 0, whiteSpace: "nowrap",
         }}>{titulo}</div>
         <div style={{ fontSize: 17, fontWeight: 500, color: T.texto, marginTop: 4 }}>{valor}</div>
@@ -201,11 +201,11 @@ const resumo = [
 export function Painel(_props: Record<string, unknown>) {
   const [periodo] = useState("Dez 21–27, 2026");
   return (
-    <div style={{ margin: "0 -24px", padding: "0 24px 12px 11px", display: "flex", flexDirection: "column", gap: 13 }}>
+    <div style={{ margin: "0", padding: "0 0 12px 0", display: "flex", flexDirection: "column", gap: 13 }}>
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-        margin: "0 -24px 0 -5px", padding: "4px 22px 16px 22px", borderBottom: `1px solid ${T.linha}`,
+        margin: "0 -19px 0 -5px", padding: "4px 22px 16px 22px", borderBottom: `1px solid ${T.linha}`,
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flex: "0 0 auto", marginRight: 2 }}>
@@ -233,7 +233,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* quatro números */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
         <CartaoNumero titulo="Tarefas abertas" valor="148" forma="abertas" />
         <CartaoNumero titulo="Concluídas na semana" valor="62" forma="concluidas" />
         <CartaoNumero titulo="Projetos ativos" valor="12" forma="projetos" />
@@ -241,7 +241,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* gráfico + resumo */}
-      <div style={{ display: "grid", gridTemplateColumns: "2.09fr 1fr", gap: 13, minHeight: 312 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "2.05fr 1fr", gap: 12, minHeight: 312 }}>
         <div style={cartao}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
@@ -263,7 +263,7 @@ export function Painel(_props: Record<string, unknown>) {
         </div>
 
         <div style={{ ...cartao, paddingTop: 15 }}>
-          <div style={rotulo}>Resumo da semana</div>
+          <div style={{ ...rotulo, fontSize: 14 }}>Resumo da semana</div>
           <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
             {resumo.map(([k, v], i) => (
               <div key={k} style={{
@@ -344,10 +344,10 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* recentes + carga */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, minHeight: 336 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13, minHeight: 336 }}>
         <div style={{ ...cartao, paddingTop: 10 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={rotulo}>Tarefas recentes</span>
+            <span style={{ ...rotulo, fontSize: 14 }}>Tarefas recentes</span>
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
           </div>
           <div style={{ marginTop: 16 }}>
@@ -358,7 +358,7 @@ export function Painel(_props: Record<string, unknown>) {
               <div key={t.titulo} style={{
                 display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8,
                 alignItems: "center", fontSize: 14,
-                padding: i === 0 ? "24px 0 10px" : "10px 0", borderTop: `1px solid ${T.linha}`,
+                padding: "10px 0", borderTop: `1px solid ${T.linha}`,
                 color: t.feito ? T.fraco : T.texto,
               }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
@@ -400,11 +400,11 @@ export function Painel(_props: Record<string, unknown>) {
         </div>
 
         <div style={{ ...cartao, paddingTop: 22 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={rotulo}>Carga da equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
           </div>
-          <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 22 }}>
+          <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 30 }}>
             {carga.map(c => (
               <div key={c.nome}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: T.texto }}>
