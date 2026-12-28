@@ -211,6 +211,23 @@ const ICONES_CHEIOS: Record<string, React.ReactElement> = {
   "message-square": <path d="M4 3h16a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 20 17h-6.6l-4.1 3.6a1 1 0 0 1-1.6-.8V17H4a2.5 2.5 0 0 1-2.5-2.5v-9A2.5 2.5 0 0 1 4 3z"/>,
 };
 
+
+// Glifo de alternar a barra lateral, desenhado a partir da referência do
+// sidebar-toggle-icon: retângulo externo preenchido, painel interno vazado na
+// cor do fundo da sidebar. Fechado = coluna estreita, aberto = painel largo.
+const ALT_CONTORNO = "M11 3H13C16.7712 3 18.6569 3 19.8284 4.17157C21 5.34315 21 7.22876 21 11V13C21 16.7712 21 18.6569 19.8284 19.8284C18.6569 21 16.7712 21 13 21H11C7.2288 21 5.3431 21 4.1716 19.8284C3 18.6569 3 16.7712 3 13V11C3 7.22876 3 5.34315 4.1716 4.17157C5.3431 3 7.2288 3 11 3Z";
+const ALT_PAINEL_FECHADO = "M10 5.5 C10 4.793 10 4.439 9.780 4.220 C9.560 4 9.207 4 8.5 4 H8.5 C6.379 4 5.318 4 4.659 4.659 C4 5.318 4 6.379 4 8.5 V15.5 C4 17.621 4 18.682 4.659 19.341 C5.318 20 6.379 20 8.5 20 H8.5 C9.207 20 9.561 20 9.780 19.780 C10 19.561 10 19.207 10 18.5 V5.5 Z";
+const ALT_PAINEL_ABERTO = "M14 6 C14 5.057 14 4.586 13.707 4.293 C13.414 4 12.943 4 12 4 H10 C7.172 4 5.757 4 4.879 4.879 C4 5.757 4 7.172 4 10 V14 C4 16.828 4 18.243 4.879 19.121 C5.757 20 7.172 20 10 20 H12 C12.943 20 13.414 20 13.707 19.707 C14 19.414 14 18.943 14 18 V6 Z";
+
+function IconeAlternarSidebar({ aberto, size = 16 }: { aberto: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d={ALT_CONTORNO} fill="currentColor" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={aberto ? ALT_PAINEL_ABERTO : ALT_PAINEL_FECHADO} fill="var(--casca-fundo)" />
+    </svg>
+  );
+}
+
 function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; size?: number; sw?: number; filled?: boolean }) {
   const icons: Record<string, React.ReactElement> = {
     "layout-dashboard": <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
@@ -5351,7 +5368,7 @@ export default function App() {
               </div>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
                 <button className="casca-icone-topo" aria-label="Recolher menu" onClick={() => setSidebarOpen(v => !v)}>
-                  <Icon name="layout-dashboard" size={15} sw={1.6} />
+                  <IconeAlternarSidebar aberto={!sidebarOpen} size={17} />
                 </button>
               </span>
             </div>

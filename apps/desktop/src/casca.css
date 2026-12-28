@@ -250,3 +250,37 @@ body { background: var(--casca-fundo); }
 .casca-faixa button.casca-fechar:hover { background: #e81123; color: #fff; }
 /* com decorations: false a janela perde a sombra do sistema; a sombra vem daqui */
 html, body { box-shadow: none; }
+
+/* ── Profundidade: sombra e hairline ──────────────────────────────────────── */
+
+/* o painel flutua sobre o frame escuro: sombra curta para assentar e longa para separar */
+.content {
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.30),
+    0 18px 40px rgba(0, 0, 0, 0.28);
+}
+
+/* faixa da janela com hairline embaixo, senão ela some no fundo */
+.casca-faixa { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.045); }
+
+/* busca: hairline por fora, além do brilho interno */
+.casca-busca { border: 1px solid rgba(255, 255, 255, 0.045); }
+
+/* item selecionado: brilho de 1px em cima e sombra curta embaixo */
+.sidebar .nav-link.active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* cartão do usuário: hairline e sombra, como peça apoiada */
+.sidebar .user-pill {
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+}
+
+/* no escuro a sombra quase não aparece: o hairline é que dá a borda dos cards */
+[data-mb-tema="escuro"] .content { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 18px 40px rgba(0, 0, 0, 0.5); }
+[data-mb-tema="escuro"] .sidebar .user-pill { border-color: rgba(255, 255, 255, 0.07); }
+[data-mb-tema="escuro"] .casca-busca { border-color: rgba(255, 255, 255, 0.06); }
