@@ -35,7 +35,14 @@ const envSchema = z.object({
   TOTP_ISSUER: z.string().default('Inserth'),
   TOTP_WINDOW: z.coerce.number().default(1),
 
-  COMPANY_INVITE_CODE: z.string().default('INST-2025'),
+  // Código mestre do cadastro. Sem default de propósito: um valor escrito no
+  // repositório deixa o cadastro aberto em qualquer ambiente que não o defina.
+  COMPANY_INVITE_CODE: z
+    .string({ required_error: 'COMPANY_INVITE_CODE is required (no default on purpose)' })
+    .min(12, 'COMPANY_INVITE_CODE must be at least 12 chars')
+    .refine(v => v.trim().toUpperCase() !== 'INST-2025', {
+      message: 'COMPANY_INVITE_CODE is the old value published in this repo; set a new unique one',
+    }),
 
   SWAGGER_ENABLED: z.string().default('true'),
   SWAGGER_PATH: z.string().default('api/docs'),
