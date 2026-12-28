@@ -9,14 +9,15 @@ use std::time::Duration;
 use axum::Router;
 use axum::extract::Request;
 use axum::http::{HeaderName, HeaderValue, Method, header};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use monitorboard_config::{Config, Environment};
 use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_observability::{init as init_tracing, trace_layer};
-use monitorboard_storage::Database;
+use monitorboard_storage::{Database, TaskStore};
 use monitorboard_system::SystemService;
+use monitorboard_tasks::TasksService;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::timeout::TimeoutLayer;
 
@@ -31,9 +32,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let config = Config::from_env()?;
     init_tracing(config.environment)?;
 
-    let probe = database().await;
-    let state = SystemService::new(probe, build_info());
-    let app = build_router(&config, state);
+    let storage = storage().await;
+    let state = SystemService::new(storage.probe, build_info());
+    let app = build_router(&config, state, storage.tasks);
 
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
     let address = listener.local_addr()?;
@@ -52,21 +53,39 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     Ok(())
 }
 
+/// What the process uses of the database.
+struct Storage {
+    /// The probe `/health` reads.
+    probe: Arc<dyn DatabaseProbe>,
+    /// The task service, mounted only when there is a database to read.
+    tasks: Option<TasksService>,
+}
+
 /// Opens the database when the environment points at one, and applies the migrations.
 ///
 /// Without `DATABASE_URL` the process runs with the explicit `not_configured` probe,
-/// which is what a process without storage reports on `/health`.
-async fn database() -> Arc<dyn DatabaseProbe> {
+/// which is what a process without storage reports on `/health`, and the routes that
+/// need data are not mounted: there is nothing for them to answer.
+async fn storage() -> Storage {
     let Ok(url) = std::env::var("DATABASE_URL") else {
-        tracing::info!("DATABASE_URL ausente: health responde not_configured");
-        return Arc::new(NoDatabase);
+        tracing::info!(
+            "DATABASE_URL ausente: health responde not_configured e as rotas de dados nao sobem"
+        );
+        return Storage {
+            probe: Arc::new(NoDatabase),
+            tasks: None,
+        };
     };
 
     match Database::connect(&url).await {
         Ok(database) => match database.migrate().await {
             Ok(()) => {
                 tracing::info!("banco conectado e migrations aplicadas");
-                Arc::new(database)
+                let tasks = TasksService::new(Arc::new(TaskStore::new(database.pool().clone())));
+                Storage {
+                    probe: Arc::new(database),
+                    tasks: Some(tasks),
+                }
             }
             Err(error) => {
                 tracing::error!(%error, "migration falhou na subida");
@@ -81,11 +100,18 @@ async fn database() -> Arc<dyn DatabaseProbe> {
 }
 
 /// Mounts the services, the contract layers and the 404 of the contract.
-fn build_router(config: &Config, state: SystemService) -> Router {
+fn build_router(config: &Config, state: SystemService, tasks: Option<TasksService>) -> Router {
     let production = config.environment == Environment::Production;
 
+    let api = match tasks {
+        Some(tasks) => {
+            monitorboard_system::http::router(state).merge(monitorboard_tasks::http::router(tasks))
+        }
+        None => monitorboard_system::http::router(state),
+    };
+
     Router::new()
-        .nest("/api/v1", monitorboard_system::http::router(state))
+        .nest("/api/v1", api)
         .fallback(not_found)
         .layer(trace_layer())
         .layer(tower_http::catch_panic::CatchPanicLayer::new())
@@ -233,6 +259,7 @@ mod tests {
         build_router(
             &config(),
             SystemService::new(Arc::new(NoDatabase), build_info()),
+            None,
         )
     }
 
@@ -240,6 +267,7 @@ mod tests {
         build_router(
             &proxy_config(),
             SystemService::new(Arc::new(NoDatabase), build_info()),
+            None,
         )
     }
 

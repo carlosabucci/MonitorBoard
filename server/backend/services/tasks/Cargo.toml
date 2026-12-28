@@ -1,0 +1,30 @@
+[package]
+name = "monitorboard-tasks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+description = "Serviço de tarefas: listagem com paginação, filtro e autorização por cargo"
+
+[features]
+# Identidade pelos cabeçalhos `x-user-id` e `x-role`, só para o teste de contrato.
+# O build de release não liga esta feature: sem ela a rota responde 401 (a #20 traz o JWT).
+contract-test = []
+
+[dependencies]
+monitorboard-domain.workspace = true
+monitorboard-http.workspace = true
+axum.workspace = true
+serde.workspace = true
+time.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true

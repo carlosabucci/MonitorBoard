@@ -9,6 +9,7 @@ description = "Núcleo hexagonal: tipos e portas compartilhados. Zero I/O, zero 
 
 [dependencies]
 thiserror.workspace = true
+time.workspace = true
 
 [lints]
 workspace = true
