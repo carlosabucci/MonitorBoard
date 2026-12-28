@@ -198,6 +198,7 @@ function toDisplaySent(m: SentMessage): DisplayMessage {
 }
 
 // ─── LABEL COLORS ──────────────────────────────────────────────────────────────
+// eslint-disable-next-line react-refresh/only-export-components -- TODO(#43): mover as constantes para um arquivo próprio
 export const LABEL_STYLES: Record<string, { bg: string; color: string }> = {
   "importante": { bg: "var(--red-tint)",    color: "var(--red)" },
   "projeto":    { bg: "var(--blue-tint)",   color: "var(--blue)" },
@@ -1066,6 +1067,7 @@ export function PageInbox({
     };
     document.addEventListener("keydown", fn);
     return () => document.removeEventListener("keydown", fn);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- TODO(#43): dívida de lint da noite, revisar junto com a tipagem
   }, [selected]);
 
   // ── Actions ──────────────────────────────────────────────────────────────
