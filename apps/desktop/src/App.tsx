@@ -55,13 +55,13 @@ import { PageHiring } from "./PageHiring";
 import { PagePulse }  from "./Pagepulse";
 import { Painel, type PainelTarefa } from "./Painel";
 import { Tarefas, type TarefaItem } from "./Tarefas";
-import { Projetos } from "./Projetos";
+import { Projetos, type ProjetoItem } from "./Projetos";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario } from "./Calendario";
 import { Inbox } from "./Inbox";
-import { Notificacoes } from "./Notificacoes";
-import { Equipe } from "./Equipe";
+import { Notificacoes, type Notificacao, type TipoNotificacao } from "./Notificacoes";
+import { Equipe, type MembroEquipe, type PapelEquipe } from "./Equipe";
 import { Okrs } from "./Okrs";
 import { Pulse } from "./Pulse";
 import { Comunicados } from "./Comunicados";
@@ -4755,6 +4755,86 @@ export default function App() {
   // A tela nova recebe o que a API já entrega; nada de dado inventado quando há
   // resposta do servidor. O que a API ainda não manda fica no valor de exemplo
   // da própria tela.
+  // ── Projetos, Equipe e Notificações com os dados da API (#286) ─────────────
+  const dadosReaisDeListas = (() => {
+    const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    const dia = (iso: string | null | undefined): string => {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return `${String(d.getDate()).padStart(2, "0")} ${MESES[d.getMonth()]}`;
+    };
+
+    const statusProjeto = (status: string): ProjetoItem["status"] => {
+      const t = (status || "").toLowerCase();
+      if (t.includes("conclu") || t.includes("done") || t.includes("complet")) return "concluido";
+      if (t.includes("risco") || t.includes("atras") || t.includes("late")) return "emRisco";
+      if (t.includes("paus") || t.includes("hold")) return "pausado";
+      return "emDia";
+    };
+
+    const papelEquipe = (roleName: string): PapelEquipe => {
+      const t = (roleName || "").toLowerCase();
+      if (t.includes("owner") || t.includes("propriet")) return "owner";
+      if (t.includes("admin")) return "admin";
+      if (t.includes("gestor") || t.includes("manager")) return "manager";
+      if (t.includes("rh") || t.includes("people") || t.includes("pessoas")) return "pessoas";
+      if (t.includes("financ")) return "financeiro";
+      return "membro";
+    };
+
+    const tipoNotificacao = (icon: string, titulo: string): TipoNotificacao => {
+      const t = `${icon} ${titulo}`.toLowerCase();
+      if (t.includes("check") || t.includes("task") || t.includes("tarefa")) return "tarefa";
+      if (t.includes("user") || t.includes("team") || t.includes("equipe") || t.includes("pessoa")) return "equipe";
+      return "sistema";
+    };
+
+    const grupoDe = (iso: string): string => {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "Hoje";
+      const hoje = new Date();
+      const k = (x: Date) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+      if (k(d) === k(hoje)) return "Hoje";
+      const ontem = new Date(hoje); ontem.setDate(hoje.getDate() - 1);
+      if (k(d) === k(ontem)) return "Ontem";
+      return dia(iso);
+    };
+
+    return {
+      projetos: projects.map((p) => ({
+        id: p.id,
+        nome: p.name,
+        cliente: p.status || "—",
+        progresso: p.progress,
+        status: statusProjeto(p.status),
+        prazo: dia(p.deadline),
+        equipe: p.team ?? [],
+      })) as ProjetoItem[],
+      membros: team.map((m) => ({
+        id: m.id,
+        nome: m.name,
+        iniciais: m.initials,
+        cargo: m.role,
+        departamento: m.dept,
+        papel: papelEquipe(m.role),
+        email: "",
+        ultimoAcesso: m.status === "online" ? "agora" : "—",
+        online: m.status === "online",
+        situacao: "ativo",
+      })) as MembroEquipe[],
+      notificacoes: notifications.map((n) => ({
+        id: n.id,
+        tipo: tipoNotificacao(n.icon, n.title),
+        titulo: n.title,
+        corpo: n.body,
+        quando: n.time,
+        grupo: grupoDe(n.time),
+        lida: !n.isNew,
+      })) as Notificacao[],
+    };
+  })();
+
   const dadosReaisDoPainel = (() => {
     const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
     const hoje = new Date();
@@ -5169,7 +5249,7 @@ export default function App() {
             </div>
             <div className={`page${page === "notifications" ? " active" : ""}`}>
               {TELAS_NOVAS ? (
-                <Notificacoes />
+                <Notificacoes notificacoes={dadosReaisDeListas.notificacoes} />
               ) : (
                 <PageNotification notifications={notifications} readIds={readNotifIds} onRead={handleNotifRead} />
               )}
@@ -5204,13 +5284,13 @@ export default function App() {
             </div>
             <div className={`page${page === "team"          ? " active" : ""}`}>
               {TELAS_NOVAS ? (
-                <Equipe />
+                <Equipe membros={dadosReaisDeListas.membros} />
               ) : (
                 <PageTeam team={team} currentUserId={user.id} currentUserRoleName={safeRoleName} />
               )}
             </div>
             <div className={`page${page === "projects"      ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Projetos /> : <PageProjects canManage={hasPermission(safeRoleName, "create:okr")} />}
+              {TELAS_NOVAS ? <Projetos projetos={dadosReaisDeListas.projetos} /> : <PageProjects canManage={hasPermission(safeRoleName, "create:okr")} />}
             </div>
             <div className={`page${page === "okr"           ? " active" : ""}`}>
               {TELAS_NOVAS ? <Okrs /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
