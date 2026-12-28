@@ -150,9 +150,9 @@ function Grafico() {
   );
 }
 
-function Barra({ pct, mt = 6, cor }: { pct: number; mt?: number; cor?: string }) {
+function Barra({ pct, mt = 6, cor, altura = 6 }: { pct: number; mt?: number; cor?: string; altura?: number }) {
   return (
-    <div style={{ height: 6, borderRadius: 999, background: "var(--p-trilho, #eceef0)", overflow: "hidden", marginTop: mt }}>
+    <div style={{ height: altura, borderRadius: 999, background: "var(--p-trilho, #eceef0)", overflow: "hidden", marginTop: mt }}>
       <div style={{ width: `${pct}%`, height: "100%", background: cor ?? T.verde, borderRadius: 999 }} />
     </div>
   );
@@ -403,14 +403,14 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={rotulo}>Carga da equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
           </div>
-          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 22 }}>
+          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 16 }}>
             {carga.map(c => (
               <div key={c.nome}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--p-carga-nome, #141418)", fontWeight: 450 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--p-carga-nome, #141418)" }}>
                   <span>{c.nome}</span><span style={{ color: T.suave }}>{c.pct}%</span>
                 </div>
-                <Barra pct={c.pct} mt={9} cor={c.cor} />
-                <div style={{ fontSize: 11, color: "var(--p-carga-sub, #6e6e75)", marginTop: 0 }}>{c.tarefas} tarefas</div>
+                <Barra pct={c.pct} mt={9} cor={c.cor} altura={4} />
+                <div style={{ fontSize: 12, color: "var(--p-carga-sub, #6e6e75)", marginTop: 8 }}>{c.tarefas} tarefas</div>
               </div>
             ))}
           </div>
