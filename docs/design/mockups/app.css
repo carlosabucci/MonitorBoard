@@ -398,11 +398,11 @@ td.nw,th.nw{white-space:nowrap}
 .empty-row{display:flex;align-items:center;gap:18px}
 .empty-txt{font-size:13px;color:var(--text-2);margin-bottom:10px}
 .blk{margin-bottom:20px}
-.blk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.blk-head{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
 .blk-title{font-size:13px;font-weight:600}
 .blk-body{font-size:13px;color:var(--text-2);line-height:1.55}
 .pencil{width:26px;height:26px;border-radius:8px;border:0;background:transparent;color:var(--text-3);display:grid;place-items:center}
-.tip{position:absolute;bottom:calc(100% + 6px);right:0;background:#161618;color:#fff;font-size:11.5px;padding:6px 10px;border-radius:8px;white-space:nowrap;
+.tip{position:absolute;bottom:calc(100% + 2px);right:26px;z-index:3;background:#161618;color:#fff;font-size:11.5px;padding:6px 10px;border-radius:8px;white-space:nowrap;
   box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .tip-row{position:relative;display:flex;align-items:center;gap:8px;justify-content:flex-end}
 .comment{border:1px solid var(--border);border-radius:14px;padding:0;overflow:hidden}
@@ -413,9 +413,9 @@ td.nw,th.nw{white-space:nowrap}
 .tl{margin-top:18px;position:relative;padding-left:0}
 .tl:before{content:'';position:absolute;left:4px;top:30px;bottom:16px;width:1px;background:var(--border)}
 .tl-item{display:flex;gap:12px;font-size:13px;padding:9px 0;align-items:flex-start}
-.tl-dot{width:9px;height:9px;border-radius:3px;background:var(--text);margin-top:4px;flex:0 0 9px;box-shadow:0 0 0 3px var(--surface)}
+.tl-dot{position:relative;z-index:2;width:9px;height:9px;border-radius:3px;background:var(--text);margin-top:4px;flex:0 0 9px;box-shadow:0 0 0 3px var(--surface)}
 .tl-when{margin-left:auto;color:var(--text-3);font-size:12px;white-space:nowrap}
-.tl-day{font-size:12px;color:var(--text-3);margin:10px 0 2px}
+.tl-day{font-size:12px;color:var(--text-3);margin:10px 0 2px;padding-left:21px}
 .tags{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:999px;
   border:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--text-2)}
 .subnav-item{display:flex;align-items:center;height:28px;padding-left:36px;font-size:13.5px;color:#b5b5b5;text-decoration:none}

@@ -639,12 +639,8 @@ body_det = '''<div class="det-head">
       <span class="tags">%s Adicionar tags</span>
     </div>
     <div class="blk">
-      <div class="blk-head"><div class="blk-title">Carga de trabalho</div></div>
-      <div class="tip-row">
-        <span class="tip">Editar carga</span>
-        <button class="pencil">%s</button>
-      </div>
-      <div class="blk-body" style="margin-top:6px">88%% · 9 tarefas abertas</div>
+      <div class="blk-head"><div class="blk-title">Carga de trabalho</div><span class="tip">Editar carga</span><button class="pencil">%s</button></div>
+      <div class="blk-body">88%% · 9 tarefas abertas</div>
     </div>
     <div class="blk">
       <div class="blk-head"><div class="blk-title">Notas</div><button class="pencil">%s</button></div>
