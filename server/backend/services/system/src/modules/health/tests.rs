@@ -8,8 +8,10 @@ use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase, ProbeState};
 struct Down;
 
 impl DatabaseProbe for Down {
-    fn check(&self) -> ProbeState {
-        ProbeState::Down
+    fn check(
+        &self,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ProbeState> + Send + '_>> {
+        Box::pin(std::future::ready(ProbeState::Down))
     }
 }
 
@@ -17,9 +19,9 @@ fn build() -> BuildInfo {
     BuildInfo::new("0.1.0", "abc123", "2026-12-28T00:00:00.000Z")
 }
 
-#[test]
-fn answers_200_while_no_database_is_wired() {
-    let (status, body) = respond(&NoDatabase, &build());
+#[tokio::test]
+async fn answers_200_while_no_database_is_wired() {
+    let (status, body) = respond(&NoDatabase, &build()).await;
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body.status, "ok");
@@ -28,9 +30,9 @@ fn answers_200_while_no_database_is_wired() {
     assert_eq!(body.commit, "abc123");
 }
 
-#[test]
-fn answers_503_when_the_database_is_down() {
-    let (status, body) = respond(&Down, &build());
+#[tokio::test]
+async fn answers_503_when_the_database_is_down() {
+    let (status, body) = respond(&Down, &build()).await;
 
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(body.status, "degraded");

@@ -6,9 +6,8 @@ use super::dto::HealthResponse;
 use monitorboard_domain::{BuildInfo, DatabaseProbe, Health, HealthStatus};
 
 /// Answers the health route; `503` while a wired dependency is down.
-#[must_use]
-pub fn respond(probe: &dyn DatabaseProbe, build: &BuildInfo) -> (StatusCode, HealthResponse) {
-    let health = Health::check(probe, build);
+pub async fn respond(probe: &dyn DatabaseProbe, build: &BuildInfo) -> (StatusCode, HealthResponse) {
+    let health = Health::check(probe, build).await;
 
     let status = match health.status {
         HealthStatus::Ok => StatusCode::OK,

@@ -15,6 +15,7 @@ monitorboard-config.workspace = true
 monitorboard-domain.workspace = true
 monitorboard-http.workspace = true
 monitorboard-observability.workspace = true
+monitorboard-storage.workspace = true
 monitorboard-system.workspace = true
 axum.workspace = true
 time.workspace = true
