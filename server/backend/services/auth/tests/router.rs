@@ -13,7 +13,8 @@ use http_body_util::BodyExt;
 use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
 use monitorboard_auth_service::{AuthService, router};
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, RoleName, User, UserProfile, UserRepository, UserStoreError,
+    Account, AccountStatus, AuditEntry, Invite, NewUser, RoleName, User, UserProfile,
+    UserRepository, UserStoreError,
 };
 use serde_json::Value;
 use time::OffsetDateTime;
@@ -26,15 +27,19 @@ const SEGREDO_REFRESH: &str = "segredo-do-refresh-com-mais-de-32-caracteres";
 const SENHA: &str = "Senha@123";
 
 struct Contas {
-    contas: Mutex<Vec<Account>>,
+    guardadas: Mutex<Vec<Account>>,
     auditoria: Mutex<Vec<AuditEntry>>,
+    convites: Mutex<Vec<Invite>>,
+    criadas: Mutex<Vec<NewUser>>,
 }
 
 impl Contas {
     fn com(contas: Vec<Account>) -> Arc<Self> {
         Arc::new(Self {
-            contas: Mutex::new(contas),
+            guardadas: Mutex::new(contas),
             auditoria: Mutex::new(Vec::new()),
+            convites: Mutex::new(Vec::new()),
+            criadas: Mutex::new(Vec::new()),
         })
     }
 }
@@ -42,14 +47,14 @@ impl Contas {
 impl UserRepository for Contas {
     fn find_by_email(&self, email: &str) -> Resposta<Option<Account>> {
         let email = email.to_owned();
-        let contas = self.contas.lock().unwrap().clone();
+        let contas = self.guardadas.lock().unwrap().clone();
 
         Box::pin(async move { Ok(contas.into_iter().find(|c| c.user.email == email)) })
     }
 
     fn find_by_id(&self, id: &str) -> Resposta<Option<Account>> {
         let id = id.to_owned();
-        let contas = self.contas.lock().unwrap().clone();
+        let contas = self.guardadas.lock().unwrap().clone();
 
         Box::pin(async move { Ok(contas.into_iter().find(|c| c.user.id == id)) })
     }
@@ -74,7 +79,7 @@ impl UserRepository for Contas {
     fn set_two_factor(&self, user_id: &str, secret: Option<&str>, enabled: bool) -> Resposta<()> {
         let user_id = user_id.to_owned();
         let secret = secret.map(str::to_owned);
-        let mut contas = self.contas.lock().unwrap();
+        let mut contas = self.guardadas.lock().unwrap();
 
         if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
             conta.two_factor_secret = secret;
@@ -102,7 +107,7 @@ impl UserRepository for Contas {
         >,
     > {
         let user_id = user_id.to_owned();
-        let contas = self.contas.lock().unwrap().clone();
+        let contas = self.guardadas.lock().unwrap().clone();
 
         Box::pin(async move {
             let Some(conta) = contas.into_iter().find(|c| c.user.id == user_id) else {
@@ -131,7 +136,7 @@ impl UserRepository for Contas {
 
     fn find_profile(&self, user_id: &str) -> Resposta<Option<UserProfile>> {
         let user_id = user_id.to_owned();
-        let contas = self.contas.lock().unwrap().clone();
+        let contas = self.guardadas.lock().unwrap().clone();
 
         Box::pin(async move {
             Ok(contas
@@ -158,7 +163,7 @@ impl UserRepository for Contas {
     fn set_password(&self, user_id: &str, password_hash: &str) -> Resposta<()> {
         let user_id = user_id.to_owned();
         let password_hash = password_hash.to_owned();
-        let mut contas = self.contas.lock().unwrap();
+        let mut contas = self.guardadas.lock().unwrap();
 
         if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
             conta.password_hash = password_hash;
@@ -177,7 +182,7 @@ impl UserRepository for Contas {
     ) -> Resposta<()> {
         let user_id = user_id.to_owned();
         let refresh_hash = refresh_hash.to_owned();
-        let mut contas = self.contas.lock().unwrap();
+        let mut contas = self.guardadas.lock().unwrap();
 
         if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
             conta.refresh_token = Some(refresh_hash);
@@ -195,7 +200,7 @@ impl UserRepository for Contas {
         _lockout_minutes: i64,
     ) -> Resposta<()> {
         let user_id = user_id.to_owned();
-        let mut contas = self.contas.lock().unwrap();
+        let mut contas = self.guardadas.lock().unwrap();
 
         if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
             conta.failed_login_count += 1;
@@ -210,7 +215,7 @@ impl UserRepository for Contas {
 
     fn end_session(&self, user_id: &str) -> Resposta<()> {
         let user_id = user_id.to_owned();
-        let mut contas = self.contas.lock().unwrap();
+        let mut contas = self.guardadas.lock().unwrap();
 
         if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
             conta.refresh_token = None;
@@ -232,6 +237,40 @@ impl UserRepository for Contas {
         _ip: Option<&str>,
     ) -> Resposta<()> {
         Box::pin(async { Ok(()) })
+    }
+
+    fn find_invite(&self, code: &str) -> Resposta<Option<Invite>> {
+        let code = code.to_owned();
+        let convites = self.convites.lock().unwrap().clone();
+
+        Box::pin(async move { Ok(convites.into_iter().find(|convite| convite.code == code)) })
+    }
+
+    fn consume_invite(&self, code: &str, _user_id: &str) -> Resposta<()> {
+        let code = code.to_owned();
+        let mut convites = self.convites.lock().unwrap();
+
+        if let Some(convite) = convites.iter_mut().find(|convite| convite.code == code) {
+            convite.used_at = Some(OffsetDateTime::now_utc());
+        }
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn create_user(&self, draft: NewUser) -> Resposta<()> {
+        self.criadas.lock().unwrap().push(draft);
+
+        Box::pin(async { Ok(()) })
+    }
+}
+
+/// Um convite válido por uma hora, como o admin cria.
+fn convite(code: &str) -> Invite {
+    Invite {
+        code: code.to_owned(),
+        expires_at: Some(OffsetDateTime::now_utc() + time::Duration::hours(1)),
+        used_at: None,
+        revoked_at: None,
     }
 }
 
@@ -260,6 +299,13 @@ fn conta(id: &str, status: AccountStatus, senha_hash: &str) -> Account {
 }
 
 fn app(contas: Arc<Contas>) -> (Router, Arc<AccessTokens>) {
+    app_com_mail(contas, None)
+}
+
+fn app_com_mail(
+    contas: Arc<Contas>,
+    outbox: Option<&std::path::Path>,
+) -> (Router, Arc<AccessTokens>) {
     let tokens = Arc::new(
         AccessTokens::new(TokenSettings::new(SEGREDO, Some("Inserth".to_owned()), None).unwrap())
             .unwrap(),
@@ -273,6 +319,11 @@ fn app(contas: Arc<Contas>) -> (Router, Arc<AccessTokens>) {
 
     let users: Arc<dyn UserRepository> = contas;
     let service = AuthService::new(users, Arc::clone(&tokens), refresh);
+
+    let service = match outbox {
+        Some(dir) => service.with_mail(Arc::new(monitorboard_mail::OutboxMailer::new(dir))),
+        None => service,
+    };
 
     (router(service.state()), tokens)
 }
@@ -675,7 +726,7 @@ async fn revoking_all_sessions_clears_the_refresh_and_audits() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["data"]["message"], "Todas as sessões foram revogadas");
 
-    let guardado = espelho.contas.lock().unwrap().clone();
+    let guardado = espelho.guardadas.lock().unwrap().clone();
     assert!(guardado[0].refresh_token.is_none());
 }
 
@@ -803,5 +854,221 @@ async fn the_second_step_without_a_temporary_token_is_401() {
     assert_eq!(
         body,
         serde_json::json!({ "message": "Token 2FA inválido ou expirado" })
+    );
+}
+
+/// Lê o código de seis dígitos que o outbox gravou, como o usuário leria no e-mail.
+fn codigo_do_outbox(dir: &std::path::Path) -> String {
+    let mut arquivos: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entrada| entrada.unwrap().path())
+        .collect();
+    arquivos.sort();
+
+    let conteudo = std::fs::read_to_string(arquivos.last().unwrap()).unwrap();
+    let codigo: String = conteudo
+        .chars()
+        .collect::<Vec<char>>()
+        .windows(6)
+        .find(|janela| janela.iter().all(char::is_ascii_digit))
+        .unwrap()
+        .iter()
+        .collect();
+
+    codigo
+}
+
+#[tokio::test]
+async fn register_sends_the_code_and_verify_creates_the_pending_account() {
+    let dir = std::env::temp_dir().join(format!("outbox-{}", uuid::Uuid::now_v7()));
+    let contas = Contas::com(vec![]);
+    contas.convites.lock().unwrap().push(convite("ABCD-1234"));
+    let (app, _) = app_com_mail(Arc::clone(&contas), Some(&dir));
+
+    let (status, body) = chamar(
+        app.clone(),
+        "/auth/register",
+        serde_json::json!({
+            "name": "Carlos Abucci",
+            "email": "Carlos@Teste.local",
+            "password": SENHA,
+            "inviteCode": "ABCD-1234",
+        }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(
+        body["data"]["message"],
+        serde_json::json!("Código de verificação enviado para o seu email. Válido por 10 minutos.")
+    );
+    let pending = body["data"]["pendingToken"].as_str().unwrap().to_owned();
+
+    let codigo = codigo_do_outbox(&dir);
+    assert_eq!(codigo.len(), 6);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/register/verify",
+        serde_json::json!({ "pendingToken": pending, "code": codigo }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(
+        body["data"]["message"],
+        serde_json::json!(
+            "Conta criada com sucesso! Aguarde atribuição de cargo pelo administrador."
+        )
+    );
+
+    let criadas = contas.criadas.lock().unwrap().clone();
+    assert_eq!(criadas.len(), 1);
+    assert_eq!(
+        criadas[0].email, "carlos@teste.local",
+        "email em minusculas"
+    );
+    assert_eq!(criadas[0].name, "Carlos Abucci");
+    assert_eq!(criadas[0].initials, "CA");
+
+    assert!(
+        contas.convites.lock().unwrap()[0].used_at.is_some(),
+        "o convite fica marcado como usado"
+    );
+    assert!(
+        contas
+            .auditoria
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|entrada| entrada.action == "register"),
+        "o registro entra na auditoria"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn register_refuses_an_unknown_invite() {
+    let contas = Contas::com(vec![]);
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/register",
+        serde_json::json!({
+            "name": "Carlos Abucci",
+            "email": "carlos@teste.local",
+            "password": SENHA,
+            "inviteCode": "ZZZZ-9999",
+        }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("Código de convite inválido")
+    );
+}
+
+#[tokio::test]
+async fn register_refuses_an_email_that_already_has_an_account() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    contas.convites.lock().unwrap().push(convite("ABCD-1234"));
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/register",
+        serde_json::json!({
+            "name": "Ana",
+            "email": "u1@teste.local",
+            "password": SENHA,
+            "inviteCode": "ABCD-1234",
+        }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(body["message"], serde_json::json!("Email já cadastrado"));
+}
+
+#[tokio::test]
+async fn register_refuses_a_weak_password_with_the_rule_that_failed() {
+    let contas = Contas::com(vec![]);
+    contas.convites.lock().unwrap().push(convite("ABCD-1234"));
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/register",
+        serde_json::json!({
+            "name": "Carlos Abucci",
+            "email": "carlos@teste.local",
+            "password": "senha1234",
+            "inviteCode": "ABCD-1234",
+        }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("Necessario letra maiuscula")
+    );
+}
+
+#[tokio::test]
+async fn verify_refuses_a_wrong_code_and_audits_the_failure() {
+    let contas = Contas::com(vec![]);
+    contas.convites.lock().unwrap().push(convite("ABCD-1234"));
+    let (app, _) = app(Arc::clone(&contas));
+
+    let (status, body) = chamar(
+        app.clone(),
+        "/auth/register",
+        serde_json::json!({
+            "name": "Carlos Abucci",
+            "email": "carlos@teste.local",
+            "password": SENHA,
+            "inviteCode": "ABCD-1234",
+        }),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let pending = body["data"]["pendingToken"].as_str().unwrap().to_owned();
+
+    let (status, body) = chamar(
+        app,
+        "/auth/register/verify",
+        serde_json::json!({ "pendingToken": pending, "code": "000000" }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("Código de verificação incorreto.")
+    );
+    assert!(contas.criadas.lock().unwrap().is_empty());
+
+    let auditoria = contas.auditoria.lock().unwrap();
+    assert!(
+        auditoria
+            .iter()
+            .any(|entrada| entrada.action == "register" && entrada.metadata.is_some()),
+        "a falha de codigo entra na auditoria"
     );
 }

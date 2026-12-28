@@ -132,6 +132,18 @@ impl UserRepository for Contas {
     ) -> Resposta<()> {
         Box::pin(async { Ok(()) })
     }
+
+    fn find_invite(&self, _code: &str) -> Resposta<Option<monitorboard_domain::Invite>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    fn consume_invite(&self, _code: &str, _user_id: &str) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn create_user(&self, _draft: monitorboard_domain::NewUser) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
 }
 
 #[derive(Clone)]

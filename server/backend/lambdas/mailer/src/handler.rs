@@ -36,16 +36,18 @@ mod tests {
     }
 
     impl MailTransport for MemoryTransport {
-        fn send(
-            &self,
-            _to: &str,
-            subject: &str,
-            _body: &str,
-        ) -> impl std::future::Future<Output = Result<(), MailError>> + Send {
+        fn send<'a>(
+            &'a self,
+            _to: &'a str,
+            subject: &'a str,
+            _body: &'a str,
+        ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), MailError>> + Send + 'a>>
+        {
             if let Ok(mut sent) = self.sent.lock() {
                 sent.push(subject.to_owned());
             }
-            std::future::ready(Ok(()))
+
+            Box::pin(std::future::ready(Ok(())))
         }
     }
 

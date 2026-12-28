@@ -15,6 +15,7 @@ monitorboard-auth-service = { path = "services/auth" }
 monitorboard-config = { path = "libs/config" }
 monitorboard-domain = { path = "libs/domain" }
 monitorboard-http = { path = "libs/http" }
+monitorboard-mail = { path = "libs/mail" }
 monitorboard-observability = { path = "libs/observability" }
 monitorboard-storage = { path = "libs/storage" }
 monitorboard-system = { path = "services/system" }
@@ -28,7 +29,7 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 thiserror = "2.0.27"
 time = { version = "0.3.55", features = ["formatting", "macros", "parsing"] }
-tokio = { version = "1.55.1", features = ["macros", "net", "rt-multi-thread", "signal", "time"] }
+tokio = { version = "1.55.1", features = ["fs", "macros", "net", "rt-multi-thread", "signal", "time"] }
 tower = { version = "0.5.3", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["catch-panic", "cors", "timeout", "trace"] }
 tracing = "0.1.45"

@@ -26,6 +26,6 @@ pub use task_input::{
     TaskUpdate, sanitize, uuid_like,
 };
 pub use user::{
-    Account, AuditEntry, CurrentSession, LoginHistoryEntry, Sessions, SessionsFuture, User,
-    UserProfile, UserRepository, UserStoreError,
+    Account, AuditEntry, CurrentSession, Invite, LoginHistoryEntry, NewUser, Sessions,
+    SessionsFuture, User, UserProfile, UserRepository, UserStoreError,
 };
