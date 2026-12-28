@@ -84,12 +84,12 @@
 }
 
 .mb-table__tr {
-  height: 40px;
+  height: var(--mb-row-h, 40px);
   transition: background-color var(--mb-t-instant) var(--mb-ease-out);
 }
 
 .mb-table__td {
-  height: 40px;
+  height: var(--mb-row-h, 40px);
   padding: 0 12px;
   border-bottom: 1px solid var(--mb-border);
   white-space: nowrap;

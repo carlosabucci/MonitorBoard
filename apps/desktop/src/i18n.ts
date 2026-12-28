@@ -1,0 +1,87 @@
+/**
+ * i18n mínimo do app.
+ *
+ * Três idiomas, dicionário plano e uma função só. Nada de biblioteca: o app é
+ * um painel de uma empresa, não um site com 40 locales, e uma dependência de
+ * i18n custaria mais em bundle do que este arquivo custa em linhas.
+ *
+ * Regra do projeto: texto novo entra aqui, nunca solto no componente. Assim a
+ * tela nova já nasce traduzível e as antigas migram aos poucos.
+ */
+
+export type Idioma = "pt" | "en" | "es";
+
+export const IDIOMAS: { valor: Idioma; rotulo: string }[] = [
+  { valor: "pt", rotulo: "Português" },
+  { valor: "en", rotulo: "English" },
+  { valor: "es", rotulo: "Español" },
+];
+
+const TEXTOS = {
+  // Tarefas
+  "tarefas.titulo": { pt: "Tarefas", en: "Tasks", es: "Tareas" },
+  "tarefas.resumo": {
+    pt: "{abertas} abertas · {atrasadas} atrasadas",
+    en: "{abertas} open · {atrasadas} overdue",
+    es: "{abertas} abiertas · {atrasadas} atrasadas",
+  },
+  "tarefas.nova": { pt: "Nova tarefa", en: "New task", es: "Nueva tarea" },
+  "tarefas.acoes": { pt: "Ações das tarefas", en: "Task actions", es: "Acciones de tareas" },
+  "tarefas.exportarCsv": { pt: "Exportar CSV", en: "Export CSV", es: "Exportar CSV" },
+  "tarefas.arquivarConcluidas": {
+    pt: "Arquivar concluídas",
+    en: "Archive completed",
+    es: "Archivar completadas",
+  },
+  "tarefas.buscar": { pt: "Buscar tarefa", en: "Search task", es: "Buscar tarea" },
+  "tarefas.buscarPlaceholder": {
+    pt: "Buscar por título ou responsável",
+    en: "Search by title or assignee",
+    es: "Buscar por título o responsable",
+  },
+  "tarefas.filtro.todas": { pt: "Todas", en: "All", es: "Todas" },
+  "tarefas.filtro.todo": { pt: "A fazer", en: "To do", es: "Por hacer" },
+  "tarefas.filtro.emAndamento": { pt: "Em andamento", en: "In progress", es: "En curso" },
+  "tarefas.filtro.emAnalise": { pt: "Em análise", en: "In review", es: "En revisión" },
+  "tarefas.filtro.concluidas": { pt: "Concluídas", en: "Completed", es: "Completadas" },
+  "tarefas.coluna.tarefa": { pt: "Tarefa", en: "Task", es: "Tarea" },
+  "tarefas.coluna.responsavel": { pt: "Responsável", en: "Assignee", es: "Responsable" },
+  "tarefas.coluna.prazo": { pt: "Prazo", en: "Due", es: "Plazo" },
+  "tarefas.coluna.prioridade": { pt: "Prioridade", en: "Priority", es: "Prioridad" },
+  "tarefas.coluna.status": { pt: "Status", en: "Status", es: "Estado" },
+  "tarefas.vazio": {
+    pt: "Nenhuma tarefa neste filtro.",
+    en: "No task in this filter.",
+    es: "Ninguna tarea en este filtro.",
+  },
+  "tarefas.rodape": { pt: "{visiveis} de {total} tarefas", en: "{visiveis} of {total} tasks", es: "{visiveis} de {total} tareas" },
+  "tarefas.selecionadas": {
+    pt: "{n} selecionada(s)",
+    en: "{n} selected",
+    es: "{n} seleccionada(s)",
+  },
+  "prioridade.baixa": { pt: "Baixa", en: "Low", es: "Baja" },
+  "prioridade.normal": { pt: "Normal", en: "Normal", es: "Normal" },
+  "prioridade.alta": { pt: "Alta", en: "High", es: "Alta" },
+  "prioridade.critica": { pt: "Crítica", en: "Urgent", es: "Crítica" },
+  "status.todo": { pt: "A fazer", en: "To do", es: "Por hacer" },
+  "status.emAndamento": { pt: "Em andamento", en: "In progress", es: "En curso" },
+  "status.emAnalise": { pt: "Em análise", en: "In review", es: "En revisión" },
+  "status.concluida": { pt: "Concluída", en: "Completed", es: "Completada" },
+} as const;
+
+export type ChaveTexto = keyof typeof TEXTOS;
+
+const PADRAO: Idioma = "pt";
+
+export function texto(chave: ChaveTexto, idioma: Idioma = PADRAO, variaveis?: Record<string, string | number>): string {
+  const entrada = TEXTOS[chave];
+  let saida: string = entrada[idioma] ?? entrada[PADRAO];
+  if (variaveis) {
+    for (const [nome, valor] of Object.entries(variaveis)) {
+      // `split/join` em vez de `replaceAll`: o alvo do TS do app é anterior a ES2021.
+      saida = saida.split(`{${nome}}`).join(String(valor));
+    }
+  }
+  return saida;
+}
