@@ -1,0 +1,93 @@
+/* Toast — fila de avisos no canto inferior direito. Só token. */
+
+.mb-toast-porto {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+}
+
+.mb-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--mb-border);
+  border-left: 3px solid var(--mb-text-3);
+  border-radius: var(--mb-radius-card);
+  background: var(--mb-surface);
+  color: var(--mb-text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  animation: mb-toast-entra var(--mb-t-quick) var(--mb-ease-out);
+}
+
+.mb-toast--success {
+  border-left-color: var(--mb-accent);
+}
+
+.mb-toast--danger {
+  border-left-color: var(--mb-danger);
+}
+
+.mb-toast__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.mb-toast__titulo {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.mb-toast__descricao {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--mb-text-2);
+}
+
+.mb-toast__fechar {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--mb-radius-pill);
+  background: transparent;
+  color: var(--mb-text-3);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mb-toast__fechar:hover {
+  color: var(--mb-text);
+}
+
+.mb-toast__fechar:focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 1px;
+}
+
+@keyframes mb-toast-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-toast {
+    animation: none;
+  }
+}
