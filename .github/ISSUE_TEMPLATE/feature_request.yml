@@ -1,0 +1,51 @@
+name: ✨ Funcionalidade
+description: Uma capacidade nova para o app ou para a API
+title: "✨ feat: "
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema
+      description: O que hoje não dá para fazer, e quem é afetado.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta
+      description: Como deveria funcionar, do ponto de vista de quem usa.
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas
+      description: Outras saídas e por que foram descartadas.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área principal
+      options:
+        - App (frontend)
+        - API (backend)
+        - UI kit
+        - i18n
+        - Build / release
+        - CI
+    validations:
+      required: true
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios de aceite
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: fora
+    attributes:
+      label: Fora do escopo
+      description: O que esta issue não vai resolver.

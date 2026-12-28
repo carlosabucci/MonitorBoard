@@ -1,0 +1,93 @@
+# Design system do MonitorBoard
+
+Uma cor de destaque, fundo neutro, cartão branco com borda de 1px. O app é uma ferramenta de trabalho:
+a interface some e o dado aparece.
+
+A referência visual é o painel de Analytics do Shopify (print em `screenshots/00-referencia-shopify.jpg`),
+e os mockups em `mockups/` mostram como cada tela fica com estes tokens.
+
+## Princípios
+
+1. **Uma cor de destaque.** Verde profundo (`--accent`) em link, série do gráfico, barra de progresso, item ativo.
+   Nada mais é colorido. Estado (atrasado, em risco) aparece como bolinha de 6px dentro de uma pílula neutra.
+2. **Fundo neutro, conteúdo branco.** O canvas é cinza claro; o cartão é branco com borda de 1px e raio 12.
+   Sem gradiente, sem vidro, sem sombra colorida.
+3. **Hierarquia por tipografia, não por cor.** Rótulo de 12px cinza, valor de 24px semibold, meta de 11.5px.
+4. **Sidebar escura sempre.** É o que dá o contraste do print, nos dois temas.
+5. **Número é tabular.** Toda coluna numérica usa `font-variant-numeric: tabular-nums`.
+6. **Densidade de desktop.** Linha de tabela com 40px, cartão com 14px de padding, gap de 12px entre cartões.
+
+## Tokens
+
+### Cor
+
+| Token | Claro | Escuro | Uso |
+| --- | --- | --- | --- |
+| `--bg` | `#f4f4f5` | `#0b0b0c` | canvas |
+| `--surface` | `#ffffff` | `#151517` | cartão, topbar |
+| `--surface-2` | `#fafafa` | `#1a1a1d` | cabeçalho de tabela, linha alternada |
+| `--sidebar` | `#111213` | `#080809` | sidebar |
+| `--sidebar-active` | `#26282b` | `#242428` | item ativo |
+| `--border` | `#e4e4e7` | `#26262a` | borda de 1px |
+| `--text` | `#18181b` | `#f4f4f5` | texto principal |
+| `--text-2` | `#52525b` | `#a1a1aa` | texto secundário |
+| `--text-3` | `#8b8b93` | `#71717a` | meta, rótulo de eixo |
+| `--accent` | `#0f7a5a` | `#3ecfa0` | destaque único |
+| `--accent-ink` | `#0a5c44` | `#8fe8c6` | texto sobre tinta do destaque |
+| `--accent-tint` | `#e7f3ee` | `rgba(62,207,160,.13)` | fundo de evento, pílula ativa |
+| `--warn` | `#b45309` | `#f0b357` | bolinha "em risco" |
+| `--danger` | `#b42318` | `#f08a80` | bolinha "atrasado" |
+
+Ação primária é preto (claro) ou branco (escuro), como no print: `#18181b` / `#f4f4f5`.
+
+### Tipografia
+
+`Inter` (400, 500, 600, 700). Escala: 10.5 · 11.5 · 12 · 12.5 · 13 · 14 · 24 · 26.
+Título de cartão 13/600. Rótulo 12/400 `--text-2`. Valor 24/600 com `letter-spacing: -.025em`.
+Rótulo de seção da sidebar 10/500 caixa alta com `letter-spacing: .08em`.
+
+### Espaço e forma
+
+| Token | Valor |
+| --- | --- |
+| gap entre cartões | 12px |
+| padding do cartão | 14px 16px |
+| raio do cartão | 12px |
+| raio de controle (botão, campo, pílula) | 8px |
+| altura de controle | 30px |
+| altura da linha de tabela | 40px |
+| sidebar | 236px fixos |
+| topbar | 56px |
+
+## Componentes
+
+- **Sidebar** — marca, busca (⌘K), seções (`TRABALHO`, `EQUIPE`, `GESTÃO`), rodapé com configurações,
+  seletor de idioma PT/EN/ES e cartão da empresa.
+- **Topbar** — título (14/600) + meta (11.5 cinza) à esquerda; ação secundária fantasma e ação primária preta à direita.
+- **Filtros** — pílulas com ícone e chevron, altura 30.
+- **Cartão de KPI** — rótulo, valor, delta e sparkline de 64×24 no canto inferior direito.
+- **Cartão de gráfico** — título, valor grande, subtítulo, linha de 2px com grid pontilhado e eixo em 10.5px.
+- **Cartão de resumo** — linhas alternadas de 12.5px com valor à direita, última linha em negrito.
+- **Lista de progresso** — nome + percentual, barra de 6px, meta abaixo.
+- **Tabela** — cabeçalho 10.5/500 caixa alta em `--surface-2`, linha de 40px, hover `--surface-2`.
+- **Pílula de status** — fundo neutro, bolinha de 6px: destaque = concluída, âmbar = risco, vermelho = atrasada, cinza = aberta.
+- **Calendário** — célula de 100px, evento de 16px de altura com borda esquerda de 2px, no máximo 2 por célula e `+N mais`.
+- **Rosca** — 132px, uma fatia no destaque e o resto em cinzas, total no centro.
+
+## O que este design corrige
+
+| Antes | Agora |
+| --- | --- |
+| fundo com manchas de azul, roxo, verde e laranja | canvas neutro `#f4f4f5` |
+| cada cartão de uma cor (12 em Relatórios) | um destaque só; o resto é cinza |
+| texto cinza claro e miúdo | `--text-2` em 12.5px com contraste mínimo 4.5:1 |
+| calendário cortando os eventos | célula de 100px, 2 eventos e `+N mais` |
+| gráfico "Tarefas por Dia" vazio | todo gráfico tem série, eixo e legenda |
+| vidro, blur e sombra em tudo | borda de 1px, raio 12, sombra nenhuma |
+
+## Regras para PR
+
+- Nenhum valor de cor, sombra ou espaçamento escrito à mão em componente: só token.
+- Componente novo entra no ui-kit com story e print dos dois temas.
+- Toda tela é conferida em claro e escuro, em 1280 e 1600 de largura.
+- Texto de interface vem do pacote de i18n, nunca literal no JSX.

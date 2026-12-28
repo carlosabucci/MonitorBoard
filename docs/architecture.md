@@ -1,0 +1,75 @@
+# Arquitetura do MonitorBoard
+
+## Hoje
+
+```
+MonitorBoard/
+├── monitorboard-frontend/     Tauri 2 + React 19 + Vite (TypeScript)
+│   ├── src/                   16 telas em arquivos únicos (App.tsx tem 5.053 linhas)
+│   ├── src/hooks/             useUpdater, usePresence
+│   └── src-tauri/             core em Rust: bandeja, autostart, store, updater
+└── monitorboard-backend/      NestJS + Prisma + PostgreSQL + Redis
+    ├── src/modules/           21 domínios (auth, tasks, projects, finance, hr…)
+    ├── src/shared/            guards, interceptors, filters, mail
+    └── prisma/                schema, migrations, seed
+```
+
+O que dói hoje:
+
+- **Sem camada de componentes.** Cada tela monta o próprio botão, cartão e tabela; `App.css` tem 4.521 linhas e
+  30 temas de cor concorrentes. Mudar um espaçamento é editar 16 arquivos.
+- **Sem i18n.** Todo texto está em português dentro do JSX.
+- **Sem contrato compartilhado.** O app conhece os tipos da API por cópia manual em `src/api.ts`.
+- **Um arquivo por tela.** `App.tsx` concentra shell, RBAC, permissões e estado global.
+- **Backend em TypeScript** com regra de negócio dividida entre controller e service, sem camada de domínio.
+
+## Alvo
+
+```
+MonitorBoard/
+├── apps/
+│   └── desktop/               Tauri 2: só o invólucro (bandeja, updater, janela)
+├── packages/
+│   ├── ui-kit/                tokens, primitivos, layout, gráficos
+│   ├── i18n/                  pt-BR, en, es + tipagem das chaves
+│   ├── contracts/             tipos e schemas compartilhados (zod)
+│   ├── config/                tsconfig, eslint, biome, prettier
+│   └── web/                   React: telas e features (consome ui-kit, i18n, contracts)
+├── services/
+│   └── api/                   Rust + axum (ver abaixo)
+└── docs/
+```
+
+### Frontend
+
+- `packages/ui-kit` é a única fonte de cor, espaçamento, tipografia e primitivo. Nenhum componente de tela
+  escreve CSS próprio além de layout.
+- `packages/i18n` exporta `t()` tipado: chave inexistente quebra o build. Três locales: `pt-BR`, `en`, `es`.
+- `packages/contracts` gera os tipos do cliente a partir dos schemas; o app não redefine tipo de API.
+- Telas passam a ser features: `features/tasks/{components,hooks,api.ts}` em vez de `PageTodo.tsx`.
+
+### Backend em Rust
+
+Mesma anatomia do Cadence, que já está em produção de aprendizado:
+
+```
+services/api/
+├── cmd/api/                   monta o servidor e os routers, nada mais
+├── services/<domínio>/src/
+│   ├── modules/<feature>/     flows, validation, dto/, mappers/, tests/
+│   ├── middleware/
+│   ├── storage/
+│   ├── integrations/
+│   ├── policies/
+│   └── migrations/
+├── libs/                      storage, auth, observability compartilhados
+└── tests/                     contrato e integração
+```
+
+- Monolito modular com hexágono dentro de cada serviço: domínio não conhece axum, sqlx nem SMTP.
+- `sqlx` com migrations versionadas; o schema Prisma vira a referência de paridade.
+- Autenticação JWT + RBAC com os mesmos cargos e permissões que o app já usa.
+- Contrato `/api/v1` idêntico ao do NestJS, validado por testes de contrato antes de aposentar o serviço antigo.
+
+A migração é incremental: o NestJS continua sendo a API de produção até o Rust passar nos mesmos testes de contrato.
+Enquanto isso, os dois convivem no repositório, e o README diz qual é qual.

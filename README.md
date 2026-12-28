@@ -52,6 +52,8 @@ MonitorBoard/
 │   ├── src/                 # 16 telas, cliente da API, permissões, auto-sync
 │   ├── src-tauri/           # core em Rust: bandeja, autostart, store, updater
 │   └── docs/screenshots/    # prints usados nos READMEs
+├── .github/                 # templates de issue e PR, CI
+├── docs/                    # arquitetura e design system
 └── monitorboard-backend/    # API (NestJS + Prisma + PostgreSQL + Redis)
     ├── src/modules/         # 21 domínios: auth, tasks, projects, finance, hr…
     ├── src/shared/          # guards, interceptors, filters, mail
@@ -103,6 +105,17 @@ npm run tauri dev             # janela nativa com hot reload
 - Validação de payload e de ambiente (a API não sobe com configuração inválida)
 - Log de auditoria e sessões revogáveis
 - Nenhum segredo no repositório: `.env.example` no lugar do `.env`, token do updater e senha do seed vêm do ambiente
+
+## Qualidade e fluxo
+
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — issue, branch, PR, gates e merge
+- [`docs/architecture.md`](docs/architecture.md) — como está hoje e para onde vai
+- [`docs/design/design-system.md`](docs/design/design-system.md) — tokens, componentes e regras visuais
+- `.github/` — templates de issue (bug, funcionalidade, refatoração, design, tradução), template de PR e Dependabot
+- `.github/workflows/ci.yml` — build, tipos e testes do app e da API a cada push e PR
+
+O desenho das telas está em [`docs/design/screenshots/`](docs/design/screenshots), com os mockups HTML em
+[`docs/design/mockups/`](docs/design/mockups).
 
 ## Autor
 

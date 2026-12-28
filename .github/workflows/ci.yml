@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App (React + Tauri)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: monitorboard-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: monitorboard-frontend/package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+      - name: Tipos e build
+        run: npm run build
+      - name: Testes
+        run: npm test --if-present
+
+  api:
+    name: API (NestJS + Prisma)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: monitorboard-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: monitorboard-backend/package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+      - name: Gerar client do Prisma
+        run: npx prisma generate
+      - name: Build
+        run: npm run build
+      - name: Testes
+        run: npm test -- --passWithNoTests

@@ -1,0 +1,48 @@
+name: 💄 Design / interface
+description: Mudança visual em uma tela ou componente
+title: "💄 design: "
+labels: ["type: design"]
+body:
+  - type: input
+    id: tela
+    attributes:
+      label: Tela ou componente
+      placeholder: Visão geral · card de KPI
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: O que está errado hoje
+      description: Contraste, alinhamento, hierarquia, cor demais, texto miúdo...
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Mudança proposta
+      description: Como deve ficar. Se houver referência (print, link), cole aqui.
+    validations:
+      required: true
+  - type: dropdown
+    id: tokens
+    attributes:
+      label: Mexe em token do ui-kit?
+      options:
+        - "Não — só composição"
+        - "Sim — cor"
+        - "Sim — tipografia / espaçamento"
+        - "Sim — raio, sombra ou borda"
+        - "Sim — componente novo no ui-kit"
+    validations:
+      required: true
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios de aceite
+      placeholder: |
+        - [ ] claro e escuro conferidos
+        - [ ] nenhum texto abaixo de 4.5:1 de contraste
+        - [ ] print do antes e depois anexado
+    validations:
+      required: true
