@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Modal, Table, duration, easing } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { Painel } from "./Painel";
+import { Tarefas } from "./Tarefas";
 
 /**
  * Catálogo do ui-kit.
@@ -147,9 +148,9 @@ const MUITAS_LINHAS: Projeto[] = Array.from({ length: 240 }, (_, i) => {
   return { ...base, id: `v-${i}`, nome: `${base.nome} · lote ${Math.floor(i / PROJETOS.length) + 1}` };
 });
 
-// Prévia da tela inicial (`#/ui?painel=1`): o painel novo com dados de exemplo,
-// para revisar o desenho sem subir a API e sem passar pelo login.
-function PreviaPainel() {
+// Prévia de tela (`#/ui?painel=1`, `#/ui?tela=tarefas`): o desenho novo com
+// dados de exemplo, para revisar e fotografar sem subir a API e sem login.
+function Previa({ children }: { children: React.ReactNode }) {
   const escuro = window.location.hash.includes("tema=escuro");
   // O tema do kit é um atributo no <html>; a prévia não passa pelo efeito do
   // catálogo, então aplica aqui — senão ela sai sempre no tema claro.
@@ -165,16 +166,17 @@ function PreviaPainel() {
         padding: "28px 32px 48px",
       }}
     >
-      <div style={{ maxWidth: 1180, margin: "0 auto" }}>
-        <Painel />
-      </div>
+      <div style={{ maxWidth: 1180, margin: "0 auto" }}>{children}</div>
     </div>
   );
 }
 
-/** Porta de entrada: prévia da tela do painel ou o catálogo. */
+/** Porta de entrada: prévia de uma tela nova ou o catálogo. */
 export function UiCatalog() {
-  return window.location.hash.includes("painel=1") ? <PreviaPainel /> : <Catalogo />;
+  const hash = window.location.hash;
+  if (hash.includes("painel=1")) return <Previa><Painel /></Previa>;
+  if (hash.includes("tela=tarefas")) return <Previa><Tarefas /></Previa>;
+  return <Catalogo />;
 }
 
 function Catalogo() {
