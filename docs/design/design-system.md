@@ -57,7 +57,7 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
 | Token | Valor |
 | --- | --- |
 | sidebar | 240px, padding 12px em cima e 15px nas laterais, fundo `#0a0a0a` |
-| cabeçalho | 32px, só o símbolo da marca (22px, 6px de recuo), sem o texto "MonitorBoard"; botão de recolher de 34px com ícone de 22px, maior e mais baixo que a referência a pedido dele |
+| cabeçalho | 32px, só o símbolo da marca (22px, 6px de recuo), sem o texto "MonitorBoard"; botão de recolher de 34px com ícone de 22px, centralizado na mesma altura do print (centro em y=35,5) |
 | altura do item de menu | 30px, igual à busca, com gap 3px (passo de 33px entre linhas) |
 | raio | 11px no campo de busca e no item — mesma altura e mesmo raio nos dois |
 | ícone do menu | 18px, SVG desenhado no projeto (traço 1.9, pontas e cantos redondos), cinza `#8a8a8a` (branco só no ativo); 9px de recuo e 8px até o rótulo |
