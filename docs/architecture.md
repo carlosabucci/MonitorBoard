@@ -50,7 +50,7 @@ MonitorBoard/
 
 ### Backend em Rust
 
-Mesma anatomia do Cadence, que já está em produção de aprendizado:
+Anatomia do projeto, com o que já está rodando e o que é alvo:
 
 ```
 services/api/
