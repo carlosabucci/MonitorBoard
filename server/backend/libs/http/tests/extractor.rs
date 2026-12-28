@@ -55,6 +55,15 @@ impl UserRepository for Contas {
         Box::pin(async { Ok(1) })
     }
 
+    fn set_two_factor(
+        &self,
+        _user_id: &str,
+        _secret: Option<&str>,
+        _enabled: bool,
+    ) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
+
     fn find_sessions(
         &self,
         _user_id: &str,
@@ -171,6 +180,7 @@ fn conta(id: &str, role: RoleName, status: AccountStatus) -> Account {
         failed_login_count: 0,
         failed_login_reset_at: None,
         two_factor_enabled: false,
+        two_factor_secret: None,
     }
 }
 
