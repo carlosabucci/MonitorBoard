@@ -59,6 +59,7 @@ import { Projetos } from "./Projetos";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { Calendario } from "./Calendario";
+import { Inbox } from "./Inbox";
 
 /**
  * Interruptor da troca de telas.
@@ -5044,7 +5045,13 @@ export default function App() {
                 <PageOverview user={user} stats={stats} messages={messages} tasks={tasks} activity={activity} taskChart={taskChart} messageChart={messageChart} onNav={nav} onNewTask={() => setNewTaskOpen(true)} avatarPhoto={avatarPhoto} />
               )}
             </div>
-            <div className={`page${page === "inbox"         ? " active" : ""}`}><PageInbox messages={messages} team={team} currentUserRoleName={safeRoleName} currentUserId={user.id} /></div>
+            <div className={`page${page === "inbox"         ? " active" : ""}`}>
+              {TELAS_NOVAS ? (
+                <Inbox />
+              ) : (
+                <PageInbox messages={messages} team={team} currentUserRoleName={safeRoleName} currentUserId={user.id} />
+              )}
+            </div>
             <div className={`page${page === "todo"          ? " active" : ""}`}>
               {TELAS_NOVAS ? (
                 <Tarefas aoCriar={() => setNewTaskOpen(true)} />
