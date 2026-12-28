@@ -3841,6 +3841,11 @@ export default function App() {
     setUser((p) => (p ? { ...p, name: atualizado.name ?? perfil.nome, dept: atualizado.dept ?? perfil.departamento } : p));
   };
 
+  /** Trocar a senha pela tela nova: mesma rota da tela antiga (`PATCH /auth/change-password`). */
+  const handleAlterarSenha = async (dados: { senhaAtual: string; novaSenha: string }) => {
+    await authApi.changePassword({ currentPassword: dados.senhaAtual, newPassword: dados.novaSenha });
+  };
+
   const handleUpdateUser = (name: string, dept: string) => {
     setUser(p => p ? { ...p, name, dept } : p);
   };
@@ -4581,6 +4586,7 @@ export default function App() {
                   aoVerificarAtualizacao={() => void checkForUpdates()}
                   aoInstalarAtualizacao={() => void downloadAndInstall()}
                   aoSalvarPerfil={handleSalvarPerfil}
+                  aoAlterarSenha={handleAlterarSenha}
                   aoSalvar={handleSalvarPreferencias}
                   aoExportar={handleExportarDados}
                   nome={user.name}
