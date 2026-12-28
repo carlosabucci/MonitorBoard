@@ -97,8 +97,8 @@
 }
 
 .mb-card--interativo:focus-visible {
-  outline: 2px solid var(--mb-accent);
-  outline-offset: 2px;
+  outline: var(--mb-focus-ring);
+  outline-offset: var(--mb-focus-offset);
 }
 
 [data-mb-tema="escuro"] .mb-card--interativo:hover {
