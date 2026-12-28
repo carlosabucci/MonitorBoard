@@ -48,7 +48,6 @@ import { useUpdater, type UpdaterState } from "./hooks/useUpdater";
 
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { AuthScreen } from "./AuthScreen";
-import { PageTodo } from "./PageTodo";
 import { PageNotification } from "./PageNotification";
 import { PageCalendar } from "./PageCalendar";
 import { PageFinances } from "./PageFinances";
@@ -58,7 +57,7 @@ import { PageOKR } from "./PageOkr";
 import { PageHiring } from "./PageHiring";
 import { PagePulse }  from "./Pagepulse";
 import { Painel, type PainelTarefa } from "./Painel";
-import { Tarefas, type TarefaItem } from "./Tarefas";
+import { TodoPage, type TarefaItem } from "./features/todo/todo-page";
 import { Projetos, type ProjetoItem } from "./Projetos";
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
@@ -1484,7 +1483,7 @@ function FilterTabsScroll({ children }: { children: React.ReactNode }) {
   );
 }
 
-// ─── FILTER BAR (shared — sem sort; versão com sort está em PageTodo.tsx) ────────
+// ─── FILTER BAR (shared — a versão com sort mora em features/todo/todo-page.tsx) ─
 export function FilterBar({ tabs, active, onTab, sortOptions, sort, onSort }: {
   tabs: string[]; active: string; onTab: (t: string) => void;
   sortOptions?: { value: string; label: string }[];
@@ -5543,11 +5542,7 @@ export default function App() {
               <InboxPage mensagens={dadosReaisDoInbox} />
             </div>
             <div className={`page${page === "todo"          ? " active" : ""}`}>
-              {telaNova("todo") ? (
-                <Tarefas tarefas={dadosReaisDoPainel.tarefasTela} aoCriar={() => setNewTaskOpen(true)} />
-              ) : (
-                <PageTodo tasks={tasks} onNewTask={() => setNewTaskOpen(true)} currentUserId={user.id} roleName={safeRoleName} allMembers={team.map(m => ({ id: m.id, name: m.name, initials: m.initials, avatarGradient: m.avatarGradient }))} />
-              )}
+              <TodoPage tarefas={dadosReaisDoPainel.tarefasTela} aoCriar={() => setNewTaskOpen(true)} />
             </div>
             <div className={`page${page === "notifications" ? " active" : ""}`}>
               {telaNova("notifications") ? (
