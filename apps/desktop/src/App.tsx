@@ -63,6 +63,7 @@ import { Inbox } from "./Inbox";
 import { Notificacoes } from "./Notificacoes";
 import { Equipe } from "./Equipe";
 import { Okrs } from "./Okrs";
+import { Pulse } from "./Pulse";
 import { Recrutamento } from "./Recrutamento";
 
 /**
@@ -5121,7 +5122,9 @@ export default function App() {
             <div className={`page${page === "hiring" ? " active" : ""}`}>
               {TELAS_NOVAS ? <Recrutamento /> : <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />}
             </div>
-            <div className={`page${page === "pulse" ? " active" : ""}`}><PagePulse team={team} activity={activity} tasks={tasks} /></div>
+            <div className={`page${page === "pulse" ? " active" : ""}`}>
+              {TELAS_NOVAS ? <Pulse /> : <PagePulse team={team} activity={activity} tasks={tasks} />}
+            </div>
             <div className={`page${page === "management"    ? " active" : ""}`}><PageManagement currentUserRoleName={safeRoleName} /></div>
             <div className={`page${page === "feedback"      ? " active" : ""}`}><PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} /></div>
             <div className={`page${page === "settings"      ? " active" : ""}`}>
