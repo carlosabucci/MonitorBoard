@@ -9,6 +9,8 @@ description = "Contrato HTTP compartilhado: envelope, erro, paginação, request
 
 [dependencies]
 axum.workspace = true
+monitorboard-auth.workspace = true
+monitorboard-domain.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 time.workspace = true
@@ -17,7 +19,9 @@ uuid.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true
+serde_json.workspace = true
 tokio.workspace = true
+tower.workspace = true
 
 [lints]
 workspace = true

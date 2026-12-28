@@ -1,0 +1,17 @@
+//! Token de acesso e decisão de permissão.
+//!
+//! O `NestJS` assina um JWT HS256 com `sub`, `email` e `roleName`, valida `iss` e
+//! `aud`, e resolve o usuário no banco a cada requisição. Este crate faz o mesmo,
+//! em duas partes: [`AccessTokens`] assina e confere o token; [`Authenticator`]
+//! confere o token **e** o estado da conta, e devolve o usuário. A decisão de
+//! permissão fica em [`check`], longe da borda, para ser testável sem HTTP.
+
+pub mod claims;
+pub mod decision;
+pub mod session;
+pub mod token;
+
+pub use claims::AccessClaims;
+pub use decision::{Denial, Requirement, check};
+pub use session::{AuthError, Authenticator};
+pub use token::{AccessTokens, TokenError, TokenSettings};
