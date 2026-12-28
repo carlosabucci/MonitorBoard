@@ -325,7 +325,8 @@ html, body { box-shadow: none; }
   --p-inset: #f6f6f7;
   --p-chip: #e8e8ec;
   --p-pill: #f2f2f4;
-  --p-avatar: #f0f0f2;
+  --p-avatar: #f4f4f5;
+  --p-avatar-texto: #55555b;
   --p-verde: #0f7a4f;
   --p-verde-claro: #e8f3ee;
   --p-btn: #ffffff;
@@ -338,7 +339,7 @@ html, body { box-shadow: none; }
   --p-seta: #8b8b90;
   --p-ponto: #ffffff;
   --p-check-borda: #d6d6da;
-  --p-chip-borda: #e8e8ec;
+  --p-chip-borda: #e0e0e4;
 }
 [data-theme="dark"],
 [data-theme="midnight"],
