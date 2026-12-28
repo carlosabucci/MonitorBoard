@@ -12,7 +12,9 @@
     "dev:api": "npm --prefix server/nest-api run start:dev",
     "tauri": "npm --prefix apps/desktop run tauri",
     "test:app": "npm --prefix apps/desktop run test",
-    "test:all": "npm --prefix server/nest-api test && npm --prefix apps/desktop run test"
+    "test:all": "npm --prefix server/nest-api test && npm --prefix apps/desktop run test",
+    "changelog": "node scripts/changelog.mjs",
+    "test:scripts": "node --test scripts/changelog.test.mjs"
   },
   "engines": {
     "node": ">=22"
