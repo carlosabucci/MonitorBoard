@@ -210,8 +210,10 @@ describe("SettingsPage", () => {
 
   it("IPs confiáveis e integrações ficam desligados enquanto não houver backend", () => {
     render(<SettingsPage />);
-    const [gerenciarIps] = screen.getAllByRole("button", { name: "Gerenciar" });
+    // Ordem da tela: 2FA, depois IPs confiáveis.
+    const [, gerenciarIps] = screen.getAllByRole("button", { name: "Gerenciar" });
     expect(gerenciarIps).toBeDisabled();
+    expect(gerenciarIps).toHaveAttribute("title", expect.stringContaining("Sem backend ainda"));
     expect(screen.getByRole("button", { name: "Conectar" })).toBeDisabled();
   });
 
