@@ -32,6 +32,9 @@ export type { FieldProps } from "./Field";
 export { Skeleton } from "./Skeleton";
 export type { SkeletonProps } from "./Skeleton";
 
+export { Tooltip } from "./Tooltip";
+export type { TooltipProps } from "./Tooltip";
+
 export { Table } from "./Table";
 export type { TableProps, Coluna, Ordenacao } from "./Table";
 
