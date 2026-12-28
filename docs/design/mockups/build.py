@@ -210,7 +210,7 @@ kpis = [
     ("Horas registradas", "1.284 h", "de 1.400 h planejadas", [8, 7, 9, 8, 10, 9, 11, 12], "mute"),
 ]
 kpi_html = "".join(f'''<div class="card kpi">
-  <div class="label">{l}</div><div class="value">{v}</div><div class="delta">{d}</div>
+  <div class="label">{l}</div><div class="value">{v}</div>
   {spark(s, color="currentColor") if not cls else spark(s, color="currentColor").replace('class="spark"','class="spark mute"')}
 </div>''' for l, v, d, s, cls in kpis)
 
@@ -309,7 +309,7 @@ kpis2 = [("Concluídas no mês", "214", "▲ 18% vs. novembro", [12, 15, 14, 18,
          ("Tempo médio de ciclo", "2,4 d", "▼ 0,6 d vs. novembro", [8, 7, 7, 6, 6, 5, 5, 4], "mute"),
          ("Projetos no prazo", "9 de 12", "3 com risco", [6, 6, 7, 7, 8, 8, 9, 9], "mute"),
          ("Horas registradas", "1.284 h", "de 1.400 h planejadas", [8, 7, 9, 8, 10, 9, 11, 12], "mute")]
-kpi2_html = "".join(f'''<div class="card kpi"><div class="label">{l}</div><div class="value">{v}</div><div class="delta">{d}</div>
+kpi2_html = "".join(f'''<div class="card kpi"><div class="label">{l}</div><div class="value">{v}</div>
 {spark(s).replace('class="spark"','class="spark mute"') if cls else spark(s)}</div>''' for l, v, d, s, cls in kpis2)
 
 weeks = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12"]
@@ -349,9 +349,9 @@ body2 = f'''<div class="filters">
   <div class="menuwrap">
     <button class="iconbtn" id="mb-more" aria-haspopup="true" aria-label="Mais opções"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
     <div class="menu open" id="mb-menu">
-      <button><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v5h-5"/></svg>Ativar atualização automática</button>
-      <button><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9 3H3v6"/><path d="M15 3h6v6"/><path d="M15 21h6v-6"/><path d="M9 21H3v-6"/></svg>Expandir em tela cheia</button>
-      <button><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>Personalizar</button>
+      <button><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3.6 12a8.4 8.4 0 0 1 14.4-5.9"/><path d="M18.6 2.9v4.3h-4.3"/><path d="M20.4 12a8.4 8.4 0 0 1-14.4 5.9"/><path d="M5.4 21.1v-4.3h4.3"/></svg>Ativar atualização automática</button>
+      <button><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 4h6v6"/><path d="M20 4 12.5 11.5"/><path d="M10 20H4v-6"/><path d="M4 20l7.5-7.5"/></svg>Expandir em tela cheia</button>
+      <button><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>Personalizar</button>
     </div>
   </div>
   <button class="btn">{ic("refresh")}Atualizar</button>
@@ -469,7 +469,7 @@ kpis3 = [("A fazer", "58", "12 sem responsável", [6, 7, 6, 8, 7, 7, 8, 8], "mut
          ("Em andamento", "32", "4 acima do limite", [3, 4, 4, 5, 5, 4, 5, 5], "mute"),
          ("Em revisão", "18", "média de 1,2 dia na fila", [1, 2, 2, 3, 2, 3, 3, 3], "mute"),
          ("Concluídas na semana", "62", "▲ 14% vs. semana passada", [3, 5, 4, 7, 6, 9, 8, 10], "")]
-kpi3_html = "".join(f'''<div class="card kpi"><div class="label">{l}</div><div class="value">{v}</div><div class="delta">{d}</div>
+kpi3_html = "".join(f'''<div class="card kpi"><div class="label">{l}</div><div class="value">{v}</div>
 {spark(s).replace('class="spark"','class="spark mute"') if cls else spark(s)}</div>''' for l, v, d, s, cls in kpis3)
 
 rows3 = [("Revisar tokens do ui-kit", "Redesign do app", "Ana Ribeiro", "28 dez", "doing", "Em andamento", False, "Alta"),

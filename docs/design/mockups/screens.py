@@ -16,7 +16,7 @@ def kpi(label, value, delta, vals, mute=False):
     sp = spark(vals, color="currentColor")
     if mute:
         sp = sp.replace('class="spark"', 'class="spark mute"')
-    return f'<div class="card kpi"><div class="label">{label}</div><div class="value">{value}</div><div class="delta">{delta}</div>{sp}</div>'
+    return f'<div class="card kpi"><div class="label">{label}</div><div class="value">{value}</div>{sp}</div>'
 
 def who(name):
     return f'<div class="who">{ava(name)}<span>{name}</span></div>'

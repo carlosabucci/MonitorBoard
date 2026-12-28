@@ -50,7 +50,7 @@ Ação primária é preto (claro) ou branco (escuro), como no print: `#18181b` /
 
 `Inter` (400, 500, 600, 700). Escala: 12 · 13 · 14 · 15 · 22 · 26.
 Título de cartão 13/600. Rótulo 12/400 `--text-2`. Valor 24/600 com `letter-spacing: -.025em`.
-Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `letter-spacing: -.02em`.
+Rótulo do menu 15/400; título de cartão 13/600; nome de KPI 18/600 com pontilhado e valor 18/400 abaixo.
 
 ### Espaço e forma (medido no print de referência)
 
@@ -86,7 +86,7 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
   em inglês, só para conferência; a interface segue com i18n PT/EN/ES.
 - **Topbar** — título (14/600) + meta (11.5 cinza) à esquerda; ação secundária fantasma e ação primária preta à direita.
 - **Filtros** — pílulas com ícone e chevron, altura 32, fundo `#f1f1f1` sem borda.
-- **Cartão de KPI** — rótulo, valor, delta e sparkline de 64×24 no canto inferior direito.
+- **Cartão de KPI** — nome com pontilhado, valor abaixo em peso normal e sparkline no canto inferior direito (sem delta).
 - **Cartão de gráfico** — título, valor grande, subtítulo, linha de 2px com grid pontilhado e eixo em 11px.
 - **Cartão de resumo** — linhas alternadas de 12.5px com valor à direita, última linha em negrito.
 - **Lista de progresso** — nome + percentual, barra de 6px, meta abaixo.
@@ -148,14 +148,15 @@ Medido no pixel contra o print do Shopify Admin.
 
 | item | valor |
 | --- | --- |
-| altura do cartão | 104 px (print: 104) |
-| padding | 24 px em cima, 22 px nas laterais, 26 px embaixo |
+| altura do cartão | 110 px (print: 104) |
+| padding | 24 px em cima, 24 px nas laterais, 22 px embaixo |
 | raio | 12 px |
 | borda | 1 px `--border` |
-| rótulo | 15 px / 1.3, peso 600, `--text` |
-| valor | 15 px / 1.35, peso 400, `--text`, 12 px abaixo do rótulo |
-| variação | 11,5 px / 1.35, `--text-3`, na mesma linha do valor |
-| sparkline | 32 x 12, absoluta, `right: 22px`, `bottom: 22px` |
+| nome da métrica | 18 px / 1.3, peso 600, `--text` |
+| pontilhado | 2 px de traço, 3,5 px de vão, `#c9c9c9`, 7 px abaixo do texto (gradiente repetido: `border: dotted` de 1 px sai como linha contínua no Chrome) |
+| valor | 18 px / 1.35, peso 400, `--text`, 9 px abaixo do nome |
+| variação | não existe: o print do Shopify não tem delta no cartão |
+| sparkline | 36 x 13, absoluta, `right: 24px`, `bottom: 26px`, traço 3, cinza; verde só quando a série é real |
 
 A hierarquia é a do Shopify: o **nome** da métrica é o que tem peso, o número vem abaixo em peso normal. Antes estava invertido (rótulo cinza pequeno, número grande em negrito).
 
@@ -163,8 +164,9 @@ A hierarquia é a do Shopify: o **nome** da métrica é o que tem peso, o númer
 
 Botão `.iconbtn` (34 x 34, raio 8, borda 1 px) com o ícone `…`; o menu abre logo abaixo, alinhado à direita.
 
-- Largura mínima 252 px, raio 12, borda 1 px `#e9e9e9`, sombra `0 12px 30px rgba(0,0,0,.12)`.
-- Itens de 46 px de altura, ícone de 18 px em `--text-2`, texto de 14 px, 12 px entre ícone e texto.
+- Largura mínima 236 px (com rótulos em português fica em 265 px, proporcional à referência de 233 px), raio 12, borda 1 px `#e9e9e9`, sombra `0 12px 30px rgba(0,0,0,.12)`, padding 6 px em cima e embaixo, 8 px nas laterais.
+- Itens de 46 px de altura, ícone de 18 px em `--text-2`, texto de 14 px, 12 px entre ícone e texto, 14 px de padding lateral no item.
+- Ícones: loop de duas setas (atualização automática), setas diagonais (tela cheia) e lápis (personalizar) — SVG do projeto, sem Polaris.
 - Item em hover ganha `--surface-2`; clique fora fecha.
 
 ## Popover de detalhe (clique)
