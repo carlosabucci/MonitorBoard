@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
  * Inbox — a caixa de entrada refeita com os primitivos do kit.
@@ -157,7 +157,7 @@ const IconeEscrever = () => (
   </svg>
 );
 
-export function Inbox({ mensagens = MENSAGENS_DEMO, pastaInicial = "entrada", aoEscrever }: InboxProps) {
+export function InboxPage({ mensagens = MENSAGENS_DEMO, pastaInicial = "entrada", aoEscrever }: InboxProps) {
   const [pasta, setPasta] = useState<PastaInbox>(pastaInicial);
 
   const daPasta = useMemo(
