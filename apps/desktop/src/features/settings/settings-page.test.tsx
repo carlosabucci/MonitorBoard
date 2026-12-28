@@ -123,4 +123,23 @@ describe("SettingsPage", () => {
     render(<SettingsPage versao="0.9.0" />);
     expect(screen.queryByText("Sobre o app")).not.toBeInTheDocument();
   });
+
+  it("Editar abre o modal de perfil e salva pelo handler da tela", async () => {
+    const salvarPerfil = vi.fn().mockResolvedValue(undefined);
+    render(<SettingsPage nome="Ana Ribeiro" area="Produto" email="ana@inserth.com" aoSalvarPerfil={salvarPerfil} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+    const nome = await screen.findByLabelText(/Nome completo/);
+    await userEvent.clear(nome);
+    await userEvent.type(nome, "Ana Souza");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(salvarPerfil).toHaveBeenCalledTimes(1));
+    expect(salvarPerfil.mock.calls[0][0]).toEqual({ nome: "Ana Souza", departamento: "Produto" });
+  });
+
+  it("sem handler de perfil, o botão Editar fica desligado", () => {
+    render(<SettingsPage />);
+    expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
+  });
 });
