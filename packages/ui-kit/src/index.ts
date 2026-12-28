@@ -32,5 +32,8 @@ export type { TableProps, Coluna, Ordenacao } from "./Table";
 export { Card } from "./Card";
 export type { CardProps } from "./Card";
 
+export { Avatar, AvatarGroup, iniciaisDe } from "./Avatar";
+export type { AvatarProps, AvatarGroupProps, AvatarTamanho, AvatarStatus } from "./Avatar";
+
 export { Badge } from "./Badge";
 export type { BadgeProps, BadgeTom, BadgeTamanho } from "./Badge";
