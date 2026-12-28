@@ -398,7 +398,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={{ ...cartao, paddingTop: 18, paddingBottom: 27 }}>
+        <div style={{ ...cartao, paddingTop: 18, paddingBottom: 8 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
             <span style={rotulo}>Carga da equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
