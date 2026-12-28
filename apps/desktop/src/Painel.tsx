@@ -148,9 +148,9 @@ function Grafico() {
   );
 }
 
-function Barra({ pct }: { pct: number }) {
+function Barra({ pct, mt = 6 }: { pct: number; mt?: number }) {
   return (
-    <div style={{ height: 6, borderRadius: 999, background: "var(--p-trilho, #eceef0)", overflow: "hidden", marginTop: 6 }}>
+    <div style={{ height: 6, borderRadius: 999, background: "var(--p-trilho, #eceef0)", overflow: "hidden", marginTop: mt }}>
       <div style={{ width: `${pct}%`, height: "100%", background: T.verde, borderRadius: 999 }} />
     </div>
   );
@@ -322,7 +322,7 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={rotulo}>Equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>5 de 8 online</span>
           </div>
-          <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 9 }}>
+          <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 21 }}>
             {equipe.map(p => (
               <div key={p.nome} style={{ display: "flex", alignItems: "center", gap: 9 }}>
                 <div style={{
@@ -404,14 +404,14 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={rotulo}>Carga da equipe</span>
             <span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>
           </div>
-          <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 22 }}>
             {carga.map(c => (
               <div key={c.nome}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: T.texto }}>
                   <span>{c.nome}</span><span style={{ color: T.suave }}>{c.pct}%</span>
                 </div>
-                <Barra pct={c.pct} />
-                <div style={{ fontSize: 11, color: T.fraco, marginTop: 3 }}>{c.tarefas} tarefas</div>
+                <Barra pct={c.pct} mt={2} />
+                <div style={{ fontSize: 11, color: T.fraco, marginTop: 0 }}>{c.tarefas} tarefas</div>
               </div>
             ))}
           </div>
