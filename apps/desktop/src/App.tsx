@@ -1538,7 +1538,6 @@ function IconBtn({ icon, title, color, bg, border, onClick, disabled = false }: 
 // ─── PAGE: EQUIPE ─────────────────────────────────────────────────────────────
 function PageManagement({ currentUserRoleName: _currentUserRoleName }: { currentUserRoleName: RoleName }) {
   const [invites, setInvites]       = useState<InviteCode[]>([]);
-  const [conviteAberto, setConviteAberto] = useState(false);
   const [stats, setStats]           = useState<InviteStats>({ total: 0, active: 0, used: 0, revoked: 0, expired: 0 });
   const [filterStatus, setFilter]   = useState("all");
   const [loading, setLoading]       = useState(true);
@@ -3657,6 +3656,8 @@ export default function App() {
   const [taskChart, setTaskChart]       = useState<TaskChartDay[]>([]);
   const [messageChart, setMessageChart] = useState<MessageChartDay[]>([]);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
+  // Convite de pessoa, aberto pelo botão da tela de equipe (#382).
+  const [conviteAberto, setConviteAberto] = useState(false);
   const [roleChangeToast, setRoleChangeToast] = useState<string | null>(null);
   const [feedbackAccess, setFeedbackAccess] = useState<{ hasAccess: boolean; isOwner: boolean } | null>(null);
   const [avatarPhoto, setAvatarPhoto] = useState<string | null>(
@@ -4354,7 +4355,7 @@ export default function App() {
       <div className="bg-canvas">{[1,2,3,4,5].map(i => <div key={i} className="bg-blob" />)}</div>
 
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
-      <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} aoCriar={(c) => setInvites(prev => [c, ...prev])} />
+      <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} />
 
       {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
 
