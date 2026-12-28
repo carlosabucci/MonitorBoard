@@ -62,6 +62,7 @@ import { Calendario } from "./Calendario";
 import { Inbox } from "./Inbox";
 import { Notificacoes } from "./Notificacoes";
 import { Equipe } from "./Equipe";
+import { Okrs } from "./Okrs";
 
 /**
  * Interruptor da troca de telas.
@@ -5106,7 +5107,9 @@ export default function App() {
             <div className={`page${page === "projects"      ? " active" : ""}`}>
               {TELAS_NOVAS ? <Projetos /> : <PageProjects canManage={hasPermission(safeRoleName, "create:okr")} />}
             </div>
-            <div className={`page${page === "okr"           ? " active" : ""}`}><PageOKR canManage={hasPermission(safeRoleName, "create:okr")} /></div>
+            <div className={`page${page === "okr"           ? " active" : ""}`}>
+              {TELAS_NOVAS ? <Okrs /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
+            </div>
             <div className={`page${page === "reports"       ? " active" : ""}`}>
               {TELAS_NOVAS ? <Relatorios /> : <PageReports />}
             </div>
