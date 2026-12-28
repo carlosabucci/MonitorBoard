@@ -63,23 +63,23 @@ const rotulo: React.CSSProperties = {
 // As quatro faíscas foram desenhadas à mão com a forma do mockup: pequenas
 // oscilações, sem eixo nem marcador, só o traço.
 const FAISCAS = {
-  abertas: "M2 20 C6 17 8 12 13 13 C18 14 18 19 24 18 C30 17 30 10 36 11 C42 12 42 17 48 16 C54 15 56 9 62 10 C68 11 70 7 76 8 C82 9 86 11 90 9",
+  abertas: "M2 22 C6 20 7 13 11 13 C15 13 15 18 19 18 C23 18 24 11 28 11 C32 11 32 17 36 17 C40 17 41 9 45 9 C49 9 49 15 53 15 C57 15 58 7 62 7 C66 7 67 11 71 10 C76 9 81 4 90 3",
   concluidas: "M2 18 C8 16 10 11 16 12 C22 13 24 18 30 17 C36 16 38 10 44 11 C50 12 52 17 58 16 C64 15 68 9 74 10 C80 11 84 8 90 7",
   projetos: "M2 21 L26 21 L26 15 L50 15 L50 9 L74 9 L74 4 L90 4",
   horas: "M2 14 C8 10 10 18 16 16 C22 14 24 8 30 10 C36 12 38 19 44 17 C50 15 52 9 58 10 C64 11 66 16 72 14 C78 12 82 8 90 11",
 } as const;
 
-function Faisca({ forma, cor = "var(--p-faisca, #a9a9ae)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
+function Faisca({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
-    <svg width="70" height="26" viewBox="0 0 92 26" fill="none" style={{ flex: "0 0 auto", position: "relative", top: 8 }}>
-      <path d={FAISCAS[forma]} stroke={cor} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="64" height="27" viewBox="0 0 92 26" fill="none" style={{ flex: "0 0 auto", position: "relative", top: 11 }}>
+      <path d={FAISCAS[forma]} stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function CartaoNumero({ titulo, valor, forma }: { titulo: string; valor: string; forma: keyof typeof FAISCAS }) {
   return (
-    <div style={{ ...cartao, padding: "0 18px 0 31px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <div style={{ ...cartao, padding: "0 8px 0 31px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{
           width: "fit-content", fontSize: 18, fontWeight: 500, color: T.texto, letterSpacing: "-0.005em",
