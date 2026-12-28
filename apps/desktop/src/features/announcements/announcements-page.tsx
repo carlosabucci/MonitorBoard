@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
  * Comunicados — a tela que antes era um cartão "em breve".
@@ -164,7 +164,7 @@ function IconeTresPontos() {
   );
 }
 
-export function Comunicados({
+export function AnnouncementsPage({
   comunicados = COMUNICADOS_DEMO,
   leituraPorArea = LEITURA_DEMO,
   etiquetas = ETIQUETAS_DEMO,
