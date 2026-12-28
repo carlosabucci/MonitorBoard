@@ -66,7 +66,7 @@ import { Notificacoes, type Notificacao, type TipoNotificacao } from "./Notifica
 import { TeamPage, type MembroEquipe, type PapelEquipe } from "./features/team/team-page";
 import { Okrs, type ObjetivoOkr } from "./Okrs";
 import { Pulse } from "./Pulse";
-import { Comunicados, type Comunicado } from "./Comunicados";
+import { AnnouncementsPage, type Comunicado } from "./features/announcements/announcements-page";
 import { SettingsPage } from "./features/settings/settings-page";
 import { Gestao, type Convite } from "./Gestao";
 import { Feedback as TelaFeedback, type Relato, type AcessoFeedback } from "./Feedback";
@@ -2005,82 +2005,6 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
 
 
 // ─── PAGE: COMUNICADOS ────────────────────────────────────────────────────────
-function PageAnnouncements({ announcements: _announcements }: { announcements: Announcement[] }) {
-  return (
-    <div>
-      <div className="sec-head">
-        <span className="sec-title">Comunicados</span>
-      </div>
-
-      <div className="panel" style={{
-        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-        padding: "64px 32px", textAlign: "center", gap: 0,
-      }}>
-        {/* Ícone animado */}
-        <div style={{ position: "relative", marginBottom: 28 }}>
-          <div style={{
-            width: 72, height: 72, borderRadius: 20,
-            background: "linear-gradient(135deg, var(--blue-tint), var(--purple-tint))",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            border: "1.5px solid rgba(var(--blue-rgb, 0,113,227), 0.18)",
-          }}>
-            <Icon name="megaphone" size={30} sw={1.4} />
-          </div>
-          {/* Badge "em breve" */}
-          <div style={{
-            position: "absolute", top: -8, right: -10,
-            background: "var(--orange)", color: "#fff",
-            fontSize: 9.5, fontWeight: 700, letterSpacing: "0.06em",
-            padding: "3px 7px", borderRadius: 20,
-            textTransform: "uppercase",
-            boxShadow: "0 2px 8px rgba(255,149,0,0.35)",
-          }}>
-            Em breve
-          </div>
-        </div>
-
-        {/* Título */}
-        <div style={{
-          fontSize: 18, fontWeight: 700, color: "var(--text)",
-          letterSpacing: "-0.03em", marginBottom: 10,
-        }}>
-          Comunicados em desenvolvimento
-        </div>
-
-        {/* Subtítulo */}
-        <div style={{
-          fontSize: 13.5, color: "var(--text3)", lineHeight: 1.7,
-          maxWidth: 420, marginBottom: 28,
-        }}>
-          Esta seção ainda não possui funcionalidades ativas no momento.
-          Em breve ela será desenvolvida para centralizar comunicados,
-          avisos e anúncios importantes para toda a equipe.
-        </div>
-
-        {/* Linha de features planejadas */}
-        <div style={{
-          display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center",
-        }}>
-          {[
-            { icon: "file-text", label: "Criação de comunicados" },
-            { icon: "bell",      label: "Notificações automáticas" },
-            { icon: "users",     label: "Segmentação por equipe" },
-          ].map(f => (
-            <div key={f.label} style={{
-              display: "flex", alignItems: "center", gap: 7,
-              background: "var(--surface-inset)", borderRadius: 10,
-              padding: "8px 14px", fontSize: 12.5, color: "var(--text3)",
-              border: "1px solid var(--divider-subtle)",
-            }}>
-              <Icon name={f.icon} size={13} sw={1.5} />
-              {f.label}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 
 // ─── MOTOR DE SOM (Web Audio API — sem arquivos, funciona compilado) ──────────
@@ -4573,7 +4497,7 @@ export default function App() {
               {telaNova("reports") ? <Relatorios /> : <PageReports />}
             </div>
             <div className={`page${page === "announcements" ? " active" : ""}`}>
-              {telaNova("announcements") ? <Comunicados comunicados={dadosReaisDeAgenda.comunicados} /> : <PageAnnouncements announcements={announcements} />}
+              <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />
             </div>
             <div className={`page${page === "finances"      ? " active" : ""}`}>
               {telaNova("finances") ? <Financeiro /> : <PageFinances />}
