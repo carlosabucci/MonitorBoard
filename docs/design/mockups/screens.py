@@ -53,7 +53,7 @@ body = f'''<div class="filters">
   <button class="chip">{ic("inbox")}Todas as caixas{ic("chevron-down",14)}</button>
   <button class="chip">{ic("filter")}Filtros</button>
   <div class="spacer"></div>
-  <button class="btn">{ic("check")}Marcar tudo como lido</button>
+  <button class="btn">{ic("check")}Marcar todas como lidas</button>
   <button class="btn primary">{ic("plus")}Nova mensagem</button>
 </div>
 <div class="inbox">
@@ -74,7 +74,7 @@ body = f'''<div class="filters">
   </div>
 </div>'''
 page("inbox.html", "Caixa de entrada", "Caixa de entrada", "12 não lidas · 48 conversas",
-     more_menu([("check", "Marcar todas como lidas"), ("download", "Exportar conversas")]), body)
+     more_menu([("download", "Exportar conversas")]), body)
 
 # ══ PROJETOS ═════════════════════════════════════════════════════════════════
 projs = [("Redesign do app", "Ana Ribeiro", 82, "24 de 29 tarefas", "28 dez 2026", "acc", "No prazo"),
@@ -397,7 +397,7 @@ body = f'''<div class="filters">
   </div>
 </div>'''
 page("notificacoes.html", "Notificações", "Notificações", "3 não lidas",
-     more_menu([("settings", "Preferências"), ("check", "Marcar todas como lidas")]), body)
+     more_menu([("settings", "Preferências")]), body)
 
 # ══ COMUNICADOS ═════════════════════════════════════════════════════════════
 def post(title, who_name, when, body_txt, views, comments, tag):
