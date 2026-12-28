@@ -5,6 +5,7 @@ import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { EditProfileModal, type PerfilEditado } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
 import { TwoFactorModal } from "./two-factor-modal";
+import { SessionsModal, type SessaoAtiva } from "./sessions-modal";
 
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
@@ -89,6 +90,10 @@ export type PreferenciasProps = {
   aoIniciar2FA?: () => Promise<{ qrCode: string }>;
   aoAtivar2FA?: (codigo: string) => Promise<void>;
   aoDesativar2FA?: (codigo: string) => Promise<void>;
+  /** Sessões ativas. Sem os três, o botão "Encerrar" fica desligado. */
+  aoCarregarSessoes?: () => Promise<SessaoAtiva[]>;
+  aoEncerrarSessao?: (id: string) => Promise<void>;
+  aoEncerrarTodasSessoes?: () => Promise<void>;
 };
 
 const INTEGRACOES_DEMO: Integracao[] = [
@@ -242,6 +247,9 @@ export function SettingsPage({
   aoIniciar2FA,
   aoAtivar2FA,
   aoDesativar2FA,
+  aoCarregarSessoes,
+  aoEncerrarSessao,
+  aoEncerrarTodasSessoes,
 }: PreferenciasProps) {
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
@@ -257,6 +265,7 @@ export function SettingsPage({
   const [editandoPerfil, setEditandoPerfil] = useState(false);
   const [trocandoSenha, setTrocandoSenha] = useState(false);
   const [mexendo2FA, setMexendo2FA] = useState(false);
+  const [vendoSessoes, setVendoSessoes] = useState(false);
   const [doisFatoresAtivo, setDoisFatoresAtivo] = useState(doisFatores);
 
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
@@ -287,6 +296,15 @@ export function SettingsPage({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {aoCarregarSessoes && aoEncerrarSessao && aoEncerrarTodasSessoes ? (
+        <SessionsModal
+          aberto={vendoSessoes}
+          aoFechar={() => setVendoSessoes(false)}
+          aoCarregar={aoCarregarSessoes}
+          aoEncerrar={aoEncerrarSessao}
+          aoEncerrarTodas={aoEncerrarTodasSessoes}
+        />
+      ) : null}
       {aoIniciar2FA && aoAtivar2FA && aoDesativar2FA ? (
         <TwoFactorModal
           aberto={mexendo2FA}
@@ -455,7 +473,12 @@ export function SettingsPage({
               titulo={texto("preferencias.seguranca.sessoes")}
               descricao={texto("preferencias.seguranca.sessoesNota", "pt", { n: sessoes })}
               direita={
-                <Button tamanho="sm" variante="secundaria">
+                <Button
+                  tamanho="sm"
+                  variante="secundaria"
+                  onClick={aoCarregarSessoes && aoEncerrarSessao && aoEncerrarTodasSessoes ? () => setVendoSessoes(true) : undefined}
+                  disabled={!(aoCarregarSessoes && aoEncerrarSessao && aoEncerrarTodasSessoes)}
+                >
                   {texto("preferencias.seguranca.encerrar")}
                 </Button>
               }

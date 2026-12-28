@@ -4602,6 +4602,13 @@ export default function App() {
                   aoIniciar2FA={handleIniciar2FA}
                   aoAtivar2FA={handleAtivar2FA}
                   aoDesativar2FA={handleDesativar2FA}
+                  aoCarregarSessoes={() => authApi.getSessions()}
+                  aoEncerrarSessao={async (id) => {
+                    await authApi.revokeSession(id);
+                  }}
+                  aoEncerrarTodasSessoes={async () => {
+                    await authApi.revokeAllSessions();
+                  }}
                   aoSalvar={handleSalvarPreferencias}
                   aoExportar={handleExportarDados}
                   nome={user.name}
