@@ -71,6 +71,19 @@ impl UserRepository for Contas {
         Box::pin(async { Ok(1) })
     }
 
+    fn set_two_factor(&self, user_id: &str, secret: Option<&str>, enabled: bool) -> Resposta<()> {
+        let user_id = user_id.to_owned();
+        let secret = secret.map(str::to_owned);
+        let mut contas = self.contas.lock().unwrap();
+
+        if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
+            conta.two_factor_secret = secret;
+            conta.two_factor_enabled = enabled;
+        }
+
+        Box::pin(async { Ok(()) })
+    }
+
     fn find_sessions(
         &self,
         user_id: &str,
@@ -242,6 +255,7 @@ fn conta(id: &str, status: AccountStatus, senha_hash: &str) -> Account {
         failed_login_count: 0,
         failed_login_reset_at: None,
         two_factor_enabled: false,
+        two_factor_secret: None,
     }
 }
 
@@ -663,4 +677,131 @@ async fn revoking_all_sessions_clears_the_refresh_and_audits() {
 
     let guardado = espelho.contas.lock().unwrap().clone();
     assert!(guardado[0].refresh_token.is_none());
+}
+
+#[tokio::test]
+async fn the_2fa_setup_answers_201_with_the_secret_and_the_qr() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(
+        app,
+        "POST",
+        "/auth/2fa/setup",
+        serde_json::json!({}),
+        Some(&token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(body["data"]["secret"].as_str().unwrap().len(), 32);
+    assert!(
+        body["data"]["qrCode"]
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/png;base64,")
+    );
+}
+
+#[tokio::test]
+async fn enabling_without_a_setup_is_400() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(
+        app,
+        "POST",
+        "/auth/2fa/enable",
+        serde_json::json!({ "token": "123456" }),
+        Some(&token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body,
+        serde_json::json!({ "message": "Inicie o setup do 2FA primeiro" })
+    );
+}
+
+#[tokio::test]
+async fn a_code_that_is_not_six_digits_is_400_with_the_schema_message() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(
+        app,
+        "POST",
+        "/auth/2fa/enable",
+        serde_json::json!({ "token": "12345" }),
+        Some(&token),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body,
+        serde_json::json!({ "message": "Token deve ter 6 digitos" })
+    );
+}
+
+#[tokio::test]
+async fn the_second_step_without_a_temporary_token_is_401() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar_com(
+        app,
+        "POST",
+        "/auth/2fa/verify",
+        serde_json::json!({ "token": "123456" }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        body,
+        serde_json::json!({ "message": "Token 2FA inválido ou expirado" })
+    );
 }
