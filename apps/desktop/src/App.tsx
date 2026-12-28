@@ -63,6 +63,7 @@ import { Inbox } from "./Inbox";
 import { Notificacoes } from "./Notificacoes";
 import { Equipe } from "./Equipe";
 import { Okrs } from "./Okrs";
+import { Recrutamento } from "./Recrutamento";
 
 /**
  * Interruptor da troca de telas.
@@ -5117,7 +5118,9 @@ export default function App() {
             <div className={`page${page === "finances"      ? " active" : ""}`}>
               {TELAS_NOVAS ? <Financeiro /> : <PageFinances />}
             </div>
-            <div className={`page${page === "hiring" ? " active" : ""}`}>  <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} /></div>
+            <div className={`page${page === "hiring" ? " active" : ""}`}>
+              {TELAS_NOVAS ? <Recrutamento /> : <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />}
+            </div>
             <div className={`page${page === "pulse" ? " active" : ""}`}><PagePulse team={team} activity={activity} tasks={tasks} /></div>
             <div className={`page${page === "management"    ? " active" : ""}`}><PageManagement currentUserRoleName={safeRoleName} /></div>
             <div className={`page${page === "feedback"      ? " active" : ""}`}><PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} /></div>
