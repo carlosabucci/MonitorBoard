@@ -11,6 +11,7 @@ description = "Rotas de sessão: login, refresh e logout"
 monitorboard-auth.workspace = true
 monitorboard-domain.workspace = true
 monitorboard-http.workspace = true
+monitorboard-mail.workspace = true
 axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -18,6 +19,8 @@ time.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+monitorboard-mail.workspace = true
+uuid.workspace = true
 http-body-util.workspace = true
 tokio.workspace = true
 tower.workspace = true

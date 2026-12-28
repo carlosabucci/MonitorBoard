@@ -96,6 +96,46 @@ pub struct UserProfile {
     pub created_at: Option<OffsetDateTime>,
 }
 
+/// Um convite de registro, como o `InviteCode` do Prisma.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Invite {
+    /// Código, no formato `ABCD-1234`.
+    pub code: String,
+    /// Quando expira.
+    pub expires_at: Option<OffsetDateTime>,
+    /// Quando foi usado.
+    pub used_at: Option<OffsetDateTime>,
+    /// Quando foi revogado.
+    pub revoked_at: Option<OffsetDateTime>,
+}
+
+impl Invite {
+    /// Se ainda dá para usar: existe, não foi usado, não foi revogado e não venceu.
+    #[must_use]
+    pub fn is_usable(&self, now: OffsetDateTime) -> bool {
+        self.used_at.is_none()
+            && self.revoked_at.is_none()
+            && self.expires_at.is_none_or(|expira| now < expira)
+    }
+}
+
+/// A conta que o registro cria.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewUser {
+    /// Identificador novo.
+    pub id: String,
+    /// E-mail confirmado.
+    pub email: String,
+    /// Hash da senha já calculado.
+    pub password_hash: String,
+    /// Nome exibido.
+    pub name: String,
+    /// Iniciais do avatar.
+    pub initials: String,
+    /// Gradiente do avatar.
+    pub avatar_gradient: String,
+}
+
 /// A sessão aberta, como `GET /auth/sessions` a mostra.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CurrentSession {
@@ -199,6 +239,25 @@ pub trait UserRepository: Send + Sync {
 
     /// Sessão aberta e os últimos 20 logins, ou `None` quando a conta não existe.
     fn find_sessions(&self, user_id: &str) -> SessionsFuture<'_>;
+
+    /// O convite pelo código, ou `None` quando não existe.
+    fn find_invite(
+        &self,
+        code: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Invite>, UserStoreError>> + Send + '_>>;
+
+    /// Marca o convite como usado pela conta criada.
+    fn consume_invite(
+        &self,
+        code: &str,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
+
+    /// Cria a conta do registro, já com o e-mail confirmado.
+    fn create_user(
+        &self,
+        draft: NewUser,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
 
     /// Grava o segredo TOTP e o estado do segundo fator.
     fn set_two_factor(

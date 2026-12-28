@@ -11,6 +11,37 @@ pub const PASSWORD_COST: u32 = 12;
 /// Custo do hash do refresh token: o Nest passa `10` de propósito nesse caso.
 pub const REFRESH_COST: u32 = 10;
 
+/// A regra do `strongPassword` do `auth.schema.ts`, com o mesmo texto.
+///
+/// # Errors
+///
+/// Returns the message the Nest answers when the password fails a rule.
+pub fn strong_password(senha: &str) -> Result<(), &'static str> {
+    if senha.len() < 8 {
+        return Err("Minimo 8 caracteres");
+    }
+    if senha.len() > 128 {
+        return Err("Maximo 128 caracteres");
+    }
+    if senha.contains(char::is_whitespace) {
+        return Err("Senha nao pode conter espacos");
+    }
+    if !senha.chars().any(char::is_uppercase) {
+        return Err("Necessario letra maiuscula");
+    }
+    if !senha.chars().any(char::is_lowercase) {
+        return Err("Necessario letra minuscula");
+    }
+    if !senha.chars().any(|c| c.is_ascii_digit()) {
+        return Err("Necessario numero");
+    }
+    if !senha.chars().any(|c| !c.is_alphanumeric()) {
+        return Err("Necessario caractere especial");
+    }
+
+    Ok(())
+}
+
 /// Falha ao gerar um hash.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PasswordError {
@@ -64,7 +95,25 @@ pub async fn verify_dummy(plain: String) -> bool {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-    use super::{PASSWORD_COST, REFRESH_COST, hash, verify, verify_dummy};
+    use super::{PASSWORD_COST, REFRESH_COST, hash, strong_password, verify, verify_dummy};
+
+    #[test]
+    fn a_strong_password_passes_and_a_weak_one_names_the_rule() {
+        assert_eq!(strong_password("Senha@123"), Ok(()));
+        assert_eq!(strong_password("Senh@12"), Err("Minimo 8 caracteres"));
+        assert_eq!(
+            strong_password("senha@123"),
+            Err("Necessario letra maiuscula")
+        );
+        assert_eq!(
+            strong_password("Senha 123!"),
+            Err("Senha nao pode conter espacos")
+        );
+        assert_eq!(
+            strong_password("Senha1234"),
+            Err("Necessario caractere especial")
+        );
+    }
 
     #[tokio::test]
     async fn a_password_hashes_and_verifies_with_the_nest_cost() {
