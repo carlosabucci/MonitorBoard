@@ -98,6 +98,7 @@ const TELAS_COM_DADOS_REAIS: ReadonlySet<string> = new Set([
   "announcements",
   "inbox",
   "settings",
+  "management",
 ]);
 
 const telaNova = (pagina: string): boolean => TELAS_NOVAS && TELAS_COM_DADOS_REAIS.has(pagina);
