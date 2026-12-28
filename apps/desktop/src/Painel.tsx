@@ -63,30 +63,31 @@ const rotulo: React.CSSProperties = {
 // As quatro faíscas foram desenhadas à mão com a forma do mockup: pequenas
 // oscilações, sem eixo nem marcador, só o traço.
 const FAISCAS = {
-  abertas: "M0 22 L10 20 L18 24 L26 18 L34 21 L44 15 L52 19 L60 12 L70 15 L84 9",
-  concluidas: "M0 24 L9 22 L17 23 L25 19 L33 21 L42 17 L50 20 L58 16 L68 18 L84 12",
-  projetos: "M0 20 L12 21 L22 18 L32 20 L42 17 L54 18 L64 16 L74 17 L84 15",
-  horas: "M0 23 L8 18 L16 21 L24 16 L32 19 L40 14 L48 17 L58 13 L70 16 L84 11",
+  abertas: "M2 20 C6 17 8 12 13 13 C18 14 18 19 24 18 C30 17 30 10 36 11 C42 12 42 17 48 16 C54 15 56 9 62 10 C68 11 70 7 76 8 C82 9 86 11 90 9",
+  concluidas: "M2 18 C8 16 10 11 16 12 C22 13 24 18 30 17 C36 16 38 10 44 11 C50 12 52 17 58 16 C64 15 68 9 74 10 C80 11 84 8 90 7",
+  projetos: "M2 21 L26 21 L26 15 L50 15 L50 9 L74 9 L74 4 L90 4",
+  horas: "M2 14 C8 10 10 18 16 16 C22 14 24 8 30 10 C36 12 38 19 44 17 C50 15 52 9 58 10 C64 11 66 16 72 14 C78 12 82 8 90 11",
 } as const;
 
-function Faisca({ forma, cor = T.verde }: { forma: keyof typeof FAISCAS; cor?: string }) {
+function Faisca({ forma, cor = "#a9a9ae" }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
-    <svg width="84" height="30" viewBox="0 0 84 30" fill="none" style={{ flex: "0 0 auto" }}>
-      <path d={FAISCAS[forma]} stroke={cor} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="66" height="19" viewBox="0 0 92 26" fill="none" style={{ flex: "0 0 auto" }}>
+      <path d={FAISCAS[forma]} stroke={cor} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function CartaoNumero({ titulo, valor, forma }: { titulo: string; valor: string; forma: keyof typeof FAISCAS }) {
   return (
-    <div style={cartao}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12, color: T.suave }}>{titulo}</div>
-          <div style={{ fontSize: 28, fontWeight: 600, color: T.texto, marginTop: 10, letterSpacing: "-0.02em" }}>{valor}</div>
-        </div>
-        <Faisca forma={forma} />
+    <div style={{ ...cartao, padding: "0 18px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <div style={{
+          width: "fit-content", fontSize: 18, fontWeight: 600, color: T.texto, letterSpacing: "-0.015em",
+          borderBottom: "1px dotted #cfcfd4", paddingBottom: 0, whiteSpace: "nowrap",
+        }}>{titulo}</div>
+        <div style={{ fontSize: 17, fontWeight: 500, color: T.texto, marginTop: 4 }}>{valor}</div>
       </div>
+      <Faisca forma={forma} />
     </div>
   );
 }
@@ -112,7 +113,7 @@ function Grafico() {
   const py = (v: number) => alt - 8 - (v / max) * (alt - 26);
   const linha = (serie: number[]) => serie.map((v, i) => `${i === 0 ? "M" : "L"}${px(i)} ${py(v)}`).join(" ");
   return (
-    <svg width="100%" height={alt + 26} viewBox={`0 0 ${larg} ${alt + 26}`} preserveAspectRatio="none" style={{ marginTop: 14 }}>
+    <svg width="100%" height={alt + 26} viewBox={`0 0 ${larg} ${alt + 26}`} preserveAspectRatio="none" style={{ marginTop: 6 }}>
       {[0, 5, 10, 15, 20].map(v => (
         <g key={v}>
           <line x1="26" y1={py(v)} x2={larg - 14} y2={py(v)} stroke={T.linha} strokeDasharray={v === 0 ? "0" : "3 4"} />
@@ -180,15 +181,21 @@ const resumo = [
 export function Painel(_props: Record<string, unknown>) {
   const [periodo] = useState("Dez 21–27, 2026");
   return (
-    <div style={{ padding: "0px 20px 12px", display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ margin: "0 -24px", padding: "0 5px 12px", display: "flex", flexDirection: "column", gap: 14 }}>
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-        margin: "-4px -20px 0", padding: "0 20px 6px", borderBottom: `1px solid ${T.linha}`,
+        margin: "0 -5px 0", padding: "6px 22px 6px", borderBottom: `1px solid ${T.linha}`,
       }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 10, minWidth: 0 }}>
-          <span style={{ fontSize: 15, fontWeight: 600, color: T.texto }}>Visão geral</span>
-          <span style={{ fontSize: 12, color: T.fraco }}>Atualizado hoje às 07:55 · dados de demonstração</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flex: "0 0 auto", marginRight: 2 }}>
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
+          </svg>
+          <span style={{ fontSize: 17, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>Visão geral</span>
+          <span style={{ fontSize: 12.5, color: T.fraco }}>Atualizado hoje às 07:55 · dados de demonstração</span>
         </div>
         <span style={{ color: T.fraco, fontSize: 16, letterSpacing: 2 }}>···</span>
       </div>
@@ -206,7 +213,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* quatro números */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, minHeight: 90 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
         <CartaoNumero titulo="Tarefas abertas" valor="148" forma="abertas" />
         <CartaoNumero titulo="Concluídas na semana" valor="62" forma="concluidas" />
         <CartaoNumero titulo="Projetos ativos" valor="12" forma="projetos" />
