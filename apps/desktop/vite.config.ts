@@ -1,5 +1,5 @@
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig(async () => {
@@ -13,6 +13,12 @@ export default defineConfig(async () => {
         // O ui-kit é consumido direto da fonte: sem build intermediário, sem
         // pacote publicado. Quem edita o kit vê a mudança no app na hora.
         "@monitorboard/ui-kit": path.resolve(__dirname, "../../packages/ui-kit/src/index.ts"),
+        // Os testes moram ao lado dos componentes, em packages/ui-kit/src, e
+        // esse pacote não tem node_modules próprio: as libs de teste são
+        // resolvidas aqui, no projeto do app, que é quem as instala.
+        "@testing-library/react": path.resolve(__dirname, "node_modules/@testing-library/react"),
+        "@testing-library/user-event": path.resolve(__dirname, "node_modules/@testing-library/user-event"),
+        "@testing-library/jest-dom": path.resolve(__dirname, "node_modules/@testing-library/jest-dom"),
       },
     },
 
@@ -24,6 +30,16 @@ export default defineConfig(async () => {
           ? "/api"
           : "https://monitorboard-api.onrender.com/api"
       ),
+    },
+
+    // Testes do ui-kit: os arquivos moram ao lado dos componentes, em
+    // packages/ui-kit/src, e rodam no mesmo projeto do app (o kit é consumido
+    // da fonte pelo alias acima).
+    test: {
+      environment: "jsdom",
+      setupFiles: ["./vitest.setup.ts"],
+      include: ["src/**/*.test.{ts,tsx}", "../../packages/ui-kit/src/**/*.test.{ts,tsx}"],
+      restoreMocks: true,
     },
 
     server: {
