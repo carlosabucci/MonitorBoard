@@ -1,0 +1,89 @@
+/* Menu de ações secundárias (⋯) */
+
+.mb-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.mb-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  min-width: 236px;
+  padding: 6px 8px;
+  border-radius: var(--mb-radius-card);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.05);
+  transform-origin: top right;
+}
+
+.mb-menu--direita {
+  right: 0;
+  left: auto;
+  transform-origin: top right;
+}
+
+.mb-menu--esquerda {
+  left: 0;
+  right: auto;
+  transform-origin: top left;
+}
+
+.mb-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--mb-text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--mb-t-instant) var(--mb-ease-out);
+}
+
+.mb-menu__item:hover,
+.mb-menu__item:focus-visible {
+  background: var(--mb-surface-3);
+  outline: none;
+}
+
+.mb-menu__item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--mb-accent);
+}
+
+.mb-menu__item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mb-menu__item--perigo {
+  color: var(--mb-danger);
+}
+
+.mb-menu__item--perigo:hover,
+.mb-menu__item--perigo:focus-visible {
+  background: rgba(232, 17, 35, 0.1);
+}
+
+.mb-menu__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--mb-text-2);
+}
+
+.mb-menu__icon svg {
+  width: 18px;
+  height: 18px;
+}

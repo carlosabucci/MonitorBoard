@@ -5,7 +5,7 @@
    usado em qualquer tela, inclusive na página de catálogo.
    ──────────────────────────────────────────────────────────────────────────── */
 
-.mb-ui {
+:root {
   --mb-text: #303030;
   --mb-text-2: #616161;
   --mb-text-3: #8a8a8a;
@@ -27,14 +27,18 @@
   --mb-t-base: 240ms;
   --mb-t-slow: 320ms;
 
+}
+
+/* Escopo visual do kit. Os tokens ficam no :root para valerem também dentro de
+   portal (modal, toast), que renderiza fora da árvore do componente. */
+.mb-ui {
   color: var(--mb-text);
   font-family: ui-sans-serif, -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
 }
 
 /* Tema escuro: os mesmos nomes de token, valores trocados. Componente nenhum
    precisa saber que existe tema, ele só usa o token. */
-[data-mb-tema="escuro"] .mb-ui,
-[data-mb-tema="escuro"].mb-ui {
+[data-mb-tema="escuro"] {
   --mb-text: #f4f4f5;
   --mb-text-2: #b5b5b5;
   --mb-text-3: #8a8a8a;
