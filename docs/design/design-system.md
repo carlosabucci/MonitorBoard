@@ -56,14 +56,14 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
 
 | Token | Valor |
 | --- | --- |
-| sidebar | 240px, padding 12px, fundo `#0a0a0a` |
-| cabeçalho | 32px, só o símbolo da marca (sem o texto "MonitorBoard"); botão de recolher de 34px com ícone de 22px, deslocado 9px para baixo |
-| altura do item de menu | 31px, igual à busca, com gap 3px (passo de 34px entre linhas) |
+| sidebar | 240px, padding 12px em cima e 15px nas laterais, fundo `#0a0a0a` |
+| cabeçalho | 32px, só o símbolo da marca (22px, 6px de recuo), sem o texto "MonitorBoard"; botão de recolher de 34px com ícone de 22px, maior e mais baixo que a referência a pedido dele |
+| altura do item de menu | 30px, igual à busca, com gap 3px (passo de 33px entre linhas) |
 | raio | 11px no campo de busca e no item — mesma altura e mesmo raio nos dois |
-| ícone do menu | 18px, SVG desenhado no projeto (traço 1.9, pontas e cantos redondos), cinza `#8a8a8a` (branco só no ativo) |
+| ícone do menu | 18px, SVG desenhado no projeto (traço 1.9, pontas e cantos redondos), cinza `#8a8a8a` (branco só no ativo); 9px de recuo e 8px até o rótulo |
 | rótulo do menu | 16px/500 `#e3e3e3`, `letter-spacing: -.01em`; branco no ativo |
-| respiro busca → itens | 10px acima da busca, 15px entre a busca e a lista |
-| campo de busca | 31px, raio 11px, mesma textura do item ativo (degradê `#2d2d2d → #252525` + filete de 1px no topo), texto 16px `#bdbdbd` |
+| respiro busca → itens | busca começa em y=67 (18px depois do cabeçalho), 13px entre a busca e a lista |
+| campo de busca | 30px, raio 11px, mesma textura do item ativo (degradê `#2d2d2d → #252525` + filete de 1px no topo), texto 16px `#bdbdbd` |
 | item ativo | degradê `#2d2d2d → #252525`, filete interno de 1px `rgba(255,255,255,.08)` no topo |
 | moldura | 8px em cima, à direita e embaixo, `#0a0a0a` |
 | painel de conteúdo | raio 20px, fundo `--bg` |
