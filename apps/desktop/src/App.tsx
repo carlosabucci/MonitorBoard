@@ -2369,7 +2369,7 @@ export default function App() {
    * fixture. Só busca para quem tem `view:finance_reports`.
    */
   useEffect(() => {
-    const papel = user?.roleName;
+    const papel = user?.roleName as RoleName | undefined;
     if (!authed || !papel) return;
     if (!hasPermission(papel, "view:finance_reports")) return;
     let vivo = true;
