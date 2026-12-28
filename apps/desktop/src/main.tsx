@@ -7,8 +7,22 @@ import { UiCatalog } from "./UiCatalog";
 // revisar primitivo e estado sem precisar entrar em cada tela.
 const catalogo = window.location.hash.startsWith("#/ui");
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    {catalogo ? <UiCatalog /> : <App />}
-  </React.StrictMode>,
-);
+/**
+ * Com `VITE_MOCKS=1` (script `npm run dev:mock`) o app sobe com os dados de
+ * demonstração de `packages/mocks` no lugar da API. O worker tem que estar
+ * ativo antes do primeiro fetch, então o render espera ele subir.
+ */
+async function iniciar() {
+  if (import.meta.env.DEV && import.meta.env.VITE_MOCKS === "1") {
+    const { worker } = await import("@monitorboard/mocks/browser");
+    await worker.start({ onUnhandledRequest: "bypass", quiet: true });
+  }
+
+  ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+    <React.StrictMode>
+      {catalogo ? <UiCatalog /> : <App />}
+    </React.StrictMode>,
+  );
+}
+
+void iniciar();
