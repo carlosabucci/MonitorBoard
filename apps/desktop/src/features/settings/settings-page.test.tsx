@@ -3,6 +3,7 @@
  * item ligado a `() => undefined`: clicava e não acontecia nada. Este teste
  * prende o fio: o item chama o logout que a tela recebeu.
  */
+import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
