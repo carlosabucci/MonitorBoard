@@ -274,6 +274,8 @@ impl Permission {
 pub enum AccountStatus {
     /// Conta ativa.
     Active,
+    /// Conta criada e ainda sem aprovação: entra na API, mas o cargo `pending` a barra onde há exigência.
+    Pending,
     /// Conta suspensa: o token é recusado.
     Suspended,
     /// Conta removida: o token é recusado.
@@ -286,6 +288,7 @@ impl AccountStatus {
     pub fn from_db(raw: &str) -> Option<Self> {
         match raw {
             "active" => Some(Self::Active),
+            "pending" => Some(Self::Pending),
             "suspended" => Some(Self::Suspended),
             "deleted" => Some(Self::Deleted),
             _ => None,
@@ -293,9 +296,12 @@ impl AccountStatus {
     }
 
     /// Se a conta pode usar a API.
+    ///
+    /// Só `suspended` e `deleted` ficam de fora, como no `JwtStrategy` do Nest: uma
+    /// conta `pending` entra e é barrada pela permissão, não pela sessão.
     #[must_use]
     pub fn can_use_the_api(self) -> bool {
-        self == Self::Active
+        matches!(self, Self::Active | Self::Pending)
     }
 }
 
@@ -422,7 +428,21 @@ mod tests {
             AccountStatus::from_db("active"),
             Some(AccountStatus::Active)
         );
+        // Os quatro valores do enum do Prisma, e o que cada um pode fazer.
+        assert_eq!(
+            AccountStatus::from_db("pending"),
+            Some(AccountStatus::Pending)
+        );
+        assert_eq!(
+            AccountStatus::from_db("suspended"),
+            Some(AccountStatus::Suspended)
+        );
+        assert_eq!(
+            AccountStatus::from_db("deleted"),
+            Some(AccountStatus::Deleted)
+        );
         assert!(AccountStatus::Active.can_use_the_api());
+        assert!(AccountStatus::Pending.can_use_the_api());
         assert!(!AccountStatus::Suspended.can_use_the_api());
         assert!(!AccountStatus::Deleted.can_use_the_api());
     }
