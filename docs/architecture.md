@@ -8,7 +8,7 @@ MonitorBoard/
 │   ├── src/                   16 telas em arquivos únicos (App.tsx tem 5.053 linhas)
 │   ├── src/hooks/             useUpdater, usePresence
 │   └── src-tauri/             core em Rust: bandeja, autostart, store, updater
-└── server/backend/      NestJS + Prisma + PostgreSQL + Redis
+└── server/nest-api/     NestJS + Prisma + PostgreSQL + Redis (API em producao)
     ├── src/modules/           21 domínios (auth, tasks, projects, finance, hr…)
     ├── src/shared/            guards, interceptors, filters, mail
     └── prisma/                schema, migrations, seed
@@ -36,8 +36,8 @@ MonitorBoard/
 │   ├── config/                tsconfig, eslint, biome, prettier
 │   └── web/                   React: telas e features (consome ui-kit, i18n, contracts)
 ├── server/
-│   ├── backend/               NestJS + Prisma (API de produção enquanto o Rust não tem paridade)
-│   └── api/                   Rust + axum: cmd/, services/, lambdas/, libs/ (ver abaixo)
+│   ├── backend/               Rust + axum: cmd/, services/, lambdas/, libs/ (ver abaixo)
+│   └── nest-api/              NestJS + Prisma: API de produção até o Rust ter paridade
 └── docs/
 ```
 
@@ -54,7 +54,7 @@ MonitorBoard/
 Anatomia do projeto, com o que já está rodando e o que é alvo:
 
 ```
-server/api/
+server/backend/
 ├── cmd/api/                   monta o estado, os middlewares e os routers, nada mais
 ├── services/<domínio>/src/
 │   ├── domain/                regra pura e portas (sem axum, sem sqlx)
@@ -69,9 +69,10 @@ server/api/
 └── tests/                     contrato e integração
 ```
 
-O caminho da API em Rust é `server/api/` (e não `services/api/` como as issues #317 e #19 escreveram),
-porque `server/` já é a área do backend no repositório; a anatomia interna é a do Cadence.
-A decisão e o motivo estão no [ADR 0001](adr/0001-api-rust-anatomia.md).
+O backend em Rust mora em `server/backend/` e o NestJS em `server/nest-api/`: a anatomia é a do
+backend do Cadence (`cmd/`, `services/`, `lambdas/`, `libs/`). A decisão está no
+[ADR 0002](../server/backend/docs/architecture/adr/0002-anatomia-cadence.md), com as bases no
+[ADR 0001](../server/backend/docs/architecture/adr/0001-backend-em-rust.md).
 
 - Monolito modular com hexágono dentro de cada serviço: domínio não conhece axum, sqlx nem SMTP.
 - `sqlx` com migrations versionadas; o schema Prisma vira a referência de paridade.
