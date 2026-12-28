@@ -159,6 +159,8 @@ O retrato de hoje e o alvo estão em [`docs/architecture.md`](docs/architecture.
 - [0006 — migração incremental para Rust](docs/adr/0006-migracao-incremental-para-rust.md)
 - [0007 — política de dependências](docs/adr/0007-politica-de-dependencias.md)
 
+Subir, reverter e diagnosticar estão no [runbook de deploy](docs/runbook.md), com data de revisão no topo e a lista honesta do que ainda não foi exercitado.
+
 ## Qualidade e fluxo
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — issue, branch, PR, gates e merge
