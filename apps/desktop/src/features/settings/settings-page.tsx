@@ -94,6 +94,9 @@ export type PreferenciasProps = {
   aoCarregarSessoes?: () => Promise<SessaoAtiva[]>;
   aoEncerrarSessao?: (id: string) => Promise<void>;
   aoEncerrarTodasSessoes?: () => Promise<void>;
+  /** IPs confiáveis e integrações ainda não têm backend: sem handler, os botões ficam desligados. */
+  aoGerenciarIps?: () => void;
+  aoGerenciarIntegracao?: (id: string) => void;
 };
 
 const INTEGRACOES_DEMO: Integracao[] = [
@@ -250,6 +253,8 @@ export function SettingsPage({
   aoCarregarSessoes,
   aoEncerrarSessao,
   aoEncerrarTodasSessoes,
+  aoGerenciarIps,
+  aoGerenciarIntegracao,
 }: PreferenciasProps) {
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
@@ -492,7 +497,13 @@ export function SettingsPage({
               titulo={texto("preferencias.seguranca.ips")}
               descricao={texto("preferencias.seguranca.ipsNota")}
               direita={
-                <Button tamanho="sm" variante="secundaria">
+                <Button
+                  tamanho="sm"
+                  variante="secundaria"
+                  disabled={!aoGerenciarIps}
+                  onClick={aoGerenciarIps}
+                  title={aoGerenciarIps ? undefined : "Sem backend ainda: a lista de IPs confiáveis não é salva em lugar nenhum."}
+                >
                   {texto("preferencias.gerenciar")}
                 </Button>
               }
@@ -635,7 +646,13 @@ export function SettingsPage({
                       />
                       {i.conectado ? texto("preferencias.integracoes.conectado") : texto("preferencias.integracoes.desconectado")}
                     </span>
-                    <Button tamanho="sm" variante="secundaria">
+                    <Button
+                      tamanho="sm"
+                      variante="secundaria"
+                      disabled={!aoGerenciarIntegracao}
+                      onClick={aoGerenciarIntegracao ? () => aoGerenciarIntegracao(i.id) : undefined}
+                      title={aoGerenciarIntegracao ? undefined : "Sem backend ainda: conectar integração não é salvo em lugar nenhum."}
+                    >
                       {i.conectado ? texto("preferencias.integracoes.gerenciar") : texto("preferencias.integracoes.conectar")}
                     </Button>
                   </span>
