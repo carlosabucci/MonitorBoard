@@ -1,0 +1,122 @@
+/**
+ * casca.css — a moldura do app: sidebar escura e conteúdo num painel arredondado.
+ *
+ * O App.css carrega o desenho antigo: sidebar de vidro, fundo em gradiente com
+ * bolhas coloridas e uma barra do topo separada por linha. Este arquivo entra
+ * depois dele e troca só a moldura. As telas não sabem que ele existe.
+ *
+ * A referência é a linguagem visual do painel que o Carlos usa no trabalho:
+ * navegação escura de um lado, conteúdo num painel claro com canto arredondado.
+ * Nada de código de biblioteca de terceiro: as medidas são nossas.
+ */
+
+:root {
+  --casca-fundo: #f3f3f4;
+  --casca-painel: #ffffff;
+}
+
+/* O app tem mais de um tema escuro (escuro, midnight, nord, ocean, forest,
+   rose, glass, aurora, carbon, crimson). O painel e o fundo acompanham todos,
+   senão o conteúdo fica branco dentro de um tema escuro. */
+[data-theme="dark"],
+[data-theme="midnight"],
+[data-theme="nord"],
+[data-theme="ocean"],
+[data-theme="forest"],
+[data-theme="rose"],
+[data-theme="glass"],
+[data-theme="aurora"],
+[data-theme="carbon"],
+[data-theme="crimson"] {
+  --casca-fundo: #0b0b0c;
+  --casca-painel: #151517;
+}
+
+/* Fundo liso. O gradiente com bolhas era metade da cara antiga. */
+.bg-blob { display: none; }
+body { background: var(--casca-fundo); }
+[data-theme="dark"] body { background: var(--casca-fundo); }
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+
+.sidebar {
+  width: 240px;
+  background: #1f1f1f;
+  border-right: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.sidebar .logo-name { color: #f4f4f5; }
+.sidebar .logo-version { color: #8a8a8a; }
+.sidebar .nav-group-label { color: #8a8a8a; letter-spacing: 0.08em; }
+.sidebar .user-name { color: #f4f4f5; }
+.sidebar .user-dept { color: #8a8a8a; }
+
+.sidebar .nav-link {
+  color: #b9b9bd;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-weight: 450;
+}
+
+.sidebar .nav-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  transform: none;
+}
+
+.sidebar .nav-link.active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+.sidebar .nav-icon { color: #9a9a9e; }
+.sidebar .nav-link:hover .nav-icon { color: #ffffff; }
+.sidebar .nav-link.active .nav-icon { color: #ffffff; }
+
+.sidebar .nav-count { background: rgba(255, 255, 255, 0.10); color: #dcdcdf; }
+.sidebar .nav-link.active .nav-count { background: rgba(255, 255, 255, 0.20); color: #ffffff; }
+
+.sidebar .sidebar-bottom { border-top-color: rgba(255, 255, 255, 0.09); }
+
+/* A etiqueta de papel vem pintada inline pela tela; no fundo escuro ela
+   precisa de contraste, não da cor de destaque do tema claro. */
+.sidebar .role-chip {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #e6e6e9 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* O logo preto desaparece no fundo escuro: mostra a versão branca. */
+.sidebar .splash-logo-light { display: none; }
+.sidebar .splash-logo-dark { display: block; }
+
+/* ── Barra do topo ───────────────────────────────────────────────────────── */
+
+.topbar {
+  height: 56px;
+  background: transparent;
+  border-bottom: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 0 18px;
+}
+
+/* Cada tela já traz o próprio título; repetir aqui dá dois iguais na mesma
+   dobra. A barra fica só com busca, tema, notificações e conta. */
+.topbar-title { display: none; }
+
+/* ── Painel de conteúdo ──────────────────────────────────────────────────── */
+
+.content {
+  background: var(--casca-painel);
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  margin: 0 10px 10px;
+  overflow: hidden;
+}
