@@ -1,22 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { formatarData, formatarDataHora, formatarMoeda, formatarNumero, formatarPorcentagem } from "./formato";
 
+/** O `Intl` separa moeda de número com espaço inseparável (U+00A0); no teste
+ * comparamos com espaço comum para o `toBe` não brigar com tipografia. */
+const semNbsp = (texto: string) => texto.replace(/\u00a0/g, " ");
+
 describe("formatarMoeda", () => {
   it("mostra real sem centavos por padrão", () => {
-    expect(formatarMoeda(128400)).toBe("R$ 128.400");
+    expect(semNbsp(formatarMoeda(128400))).toBe("R$ 128.400");
   });
 
   it("muda o separador com o idioma", () => {
-    expect(formatarMoeda(128400, { idioma: "en" })).toBe("R$ 128,400");
+    expect(semNbsp(formatarMoeda(128400, { idioma: "en" }))).toBe("R$ 128,400");
   });
 
   it("aceita outra moeda e centavos", () => {
-    const texto = formatarMoeda(12.9, { idioma: "en", moeda: "USD", semCentavos: false });
+    const texto = semNbsp(formatarMoeda(12.9, { idioma: "en", moeda: "USD", semCentavos: false }));
     expect(texto).toContain("12.90");
   });
 
   it("valor inválido vira zero, não NaN", () => {
-    expect(formatarMoeda(Number.NaN)).toBe("R$ 0");
+    expect(semNbsp(formatarMoeda(Number.NaN))).toBe("R$ 0");
   });
 });
 
