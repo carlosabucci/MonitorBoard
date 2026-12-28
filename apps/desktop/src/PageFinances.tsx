@@ -954,7 +954,7 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
             { label: "Margem — último mês",   val: `${last.margin}%`,       d: null,              color: "var(--purple)" },
           ].map(k => (
             <Card key={k.label} style={{ padding: "14px 16px" }}>
-              <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--text4)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>{k.label}</div>
+              <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>{k.label}</div>
               <div style={{ fontSize: 20, fontWeight: 900, color: k.color, letterSpacing: "-0.05em" }}>{k.val}</div>
               {k.d !== null && (
                 <div style={{ fontSize: 11, color: k.d >= 0 ? "var(--green)" : "var(--red)", marginTop: 4, display: "flex", alignItems: "center", gap: 3 }}>
@@ -1003,7 +1003,7 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
             </div>
             {trend.length > 0
               ? <LineChart data={trend} series={SERIES.filter(s => active.has(s.key))} height={240}/>
-              : <div style={{ height: 240, display: "flex", alignItems: "center", justifyContent: "center" }}>{loading ? <Spin/> : <span style={{ color: "var(--text4)", fontSize: 13 }}>Sem dados de tendência</span>}</div>}
+              : <div style={{ height: 240, display: "flex", alignItems: "center", justifyContent: "center" }}>{loading ? <Spin/> : <span style={{ color: "var(--text3)", fontSize: 13 }}>Sem dados de tendência</span>}</div>}
           </Card>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
@@ -1011,7 +1011,7 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
               <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text)", letterSpacing: "-0.03em", marginBottom: 16 }}>Breakdown de Despesas</div>
               {breakdown.length > 0
                 ? <HBar items={breakdown.map(b => ({ label: b.category, value: b.val, pct: b.pct }))} color="var(--red)"/>
-                : <div style={{ textAlign: "center", padding: 30 }}>{loading ? <Spin/> : <span style={{ color: "var(--text4)", fontSize: 13 }}>Sem categorias</span>}</div>}
+                : <div style={{ textAlign: "center", padding: 30 }}>{loading ? <Spin/> : <span style={{ color: "var(--text3)", fontSize: 13 }}>Sem categorias</span>}</div>}
             </Card>
 
             <Card style={{ padding: "20px 22px" }}>
@@ -1030,7 +1030,7 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
                   </div>
                 </div>
               ) : (
-                <div style={{ textAlign: "center", padding: 30 }}><span style={{ color: "var(--text4)", fontSize: 13 }}>Sem dados</span></div>
+                <div style={{ textAlign: "center", padding: 30 }}><span style={{ color: "var(--text3)", fontSize: 13 }}>Sem dados</span></div>
               )}
             </Card>
           </div>
@@ -1164,7 +1164,7 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
               {txLoading ? <Spin/> : flowData.length > 0 ? (
                 <DonutChart size={200} items={flowData}/>
               ) : (
-                <div style={{ padding: 30, color: "var(--text4)", fontSize: 12, textAlign: "center" }}>Sem dados para esta seleção</div>
+                <div style={{ padding: 30, color: "var(--text3)", fontSize: 12, textAlign: "center" }}>Sem dados para esta seleção</div>
               )}
             </Card>
 
@@ -1303,7 +1303,7 @@ function PeopleModule({ payroll }: { payroll: FinanceTeamPayroll | null }) {
           { label: "ROI Médio",      val: `${stats.avgRoi}×`,           color: "var(--teal)" },
         ].map(k => (
           <Card key={k.label} style={{ padding: "13px 15px" }}>
-            <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--text4)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>{k.label}</div>
+            <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>{k.label}</div>
             <div style={{ fontSize: 19, fontWeight: 900, color: k.color, letterSpacing: "-0.05em" }}>{k.val}</div>
           </Card>
         ))}
@@ -1613,7 +1613,7 @@ function ScenarioModule({ payroll }: { payroll: FinanceTeamPayroll | null }) {
             ].map(k => (
               <Card key={k.label} style={{ padding: "13px 15px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 5 }}>
-                  <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--text4)", textTransform: "uppercase", letterSpacing: "0.07em" }}>{k.label}</div>
+                  <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em" }}>{k.label}</div>
                   <Tooltip text={k.hint}><span style={{ fontSize: 9, color: "var(--text4)", cursor: "help" }}>ℹ</span></Tooltip>
                 </div>
                 <div style={{ fontSize: 19, fontWeight: 900, color: k.color, letterSpacing: "-0.05em" }}>{k.val}</div>
@@ -1741,7 +1741,7 @@ function PricingModule() {
               { label: "Δ Lucro / mês",    val: (out.profitImpact >= 0 ? "+" : "") + fmtShort(out.profitImpact),   color: out.profitImpact >= 0 ? "var(--green)" : "var(--red)" },
             ].map(k => (
               <Card key={k.label} style={{ padding: "13px 15px" }}>
-                <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--text4)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>{k.label}</div>
+                <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>{k.label}</div>
                 <div style={{ fontSize: 19, fontWeight: 900, color: k.color, letterSpacing: "-0.05em" }}>{k.val}</div>
               </Card>
             ))}

@@ -163,7 +163,7 @@ function LineChart({ data, series, height = 200 }: { data: Record<string, any>[]
   const ref = useRef<SVGSVGElement>(null);
   const W = 560, H = height, PL = 52, PR = 8, PT = 10, PB = 28;
   const iW = W - PL - PR, iH = H - PT - PB, n = data.length;
-  if (!n) return <div style={{ height, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text4)", fontSize: 12 }}>Sem dados</div>;
+  if (!n) return <div style={{ height, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text3)", fontSize: 12 }}>Sem dados</div>;
   const vals = data.flatMap(d => series.map(s => d[s.key] ?? 0));
   const mn = Math.min(...vals, 0), mx = Math.max(...vals, 1), rng = mx - mn || 1;
   const px = (i: number) => PL + (n > 1 ? (i / (n - 1)) * iW : iW / 2);
@@ -302,14 +302,14 @@ function KPI({ label, val, sub, color, icon, spark, trend }: { label: string; va
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
           <div style={{ width: 30, height: 30, borderRadius: 9, background: `${color}20`, color, display: "flex", alignItems: "center", justifyContent: "center" }}><Ico n={icon} s={13} w={2}/></div>
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--text4)", textTransform: "uppercase", letterSpacing: ".06em" }}>{label}</div>
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".06em" }}>{label}</div>
         </div>
         {spark && <Spark data={spark} color={color} w={70} h={28}/>}
       </div>
       <div style={{ fontSize: 22, fontWeight: 900, color: "var(--text)", letterSpacing: "-.045em" }}>{val}</div>
       {(sub || trend) && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-          {sub && <div style={{ fontSize: 11.5, color: "var(--text4)" }}>{sub}</div>}
+          {sub && <div style={{ fontSize: 11.5, color: "var(--text3)" }}>{sub}</div>}
           {trend && (
             <div style={{ fontSize: 11.5, fontWeight: 700, color: trend.up ? "#10b981" : "#ef4444", display: "flex", alignItems: "center", gap: 3 }}>
               <Ico n={trend.up ? "trending-up" : "trending-dn"} s={11} w={2.5}/>{trend.v > 0 ? "+" : ""}{trend.v}%
@@ -382,7 +382,7 @@ function ErrorLogPanel({ errors, onClear, onDismiss }: {
       />
       <div style={{ maxHeight: 380, overflowY: "auto" }}>
         {filtered.length === 0 ? (
-          <div style={{ padding: "24px", textAlign: "center", color: "var(--text4)", fontSize: 12.5 }}>
+          <div style={{ padding: "24px", textAlign: "center", color: "var(--text3)", fontSize: 12.5 }}>
             <Ico n="check" s={24}/><br/>Nenhum evento encontrado
           </div>
         ) : filtered.map((e, idx) => (
