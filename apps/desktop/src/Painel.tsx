@@ -79,10 +79,10 @@ function Faisca({ forma, cor = "#a9a9ae" }: { forma: keyof typeof FAISCAS; cor?:
 
 function CartaoNumero({ titulo, valor, forma }: { titulo: string; valor: string; forma: keyof typeof FAISCAS }) {
   return (
-    <div style={{ ...cartao, padding: "0 18px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <div style={{ ...cartao, padding: "0 18px 0 31px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{
-          width: "fit-content", fontSize: 18, fontWeight: 600, color: T.texto, letterSpacing: "-0.015em",
+          width: "fit-content", fontSize: 16, fontWeight: 500, color: T.texto, letterSpacing: "-0.005em",
           borderBottom: "1px dotted #cfcfd4", paddingBottom: 0, whiteSpace: "nowrap",
         }}>{titulo}</div>
         <div style={{ fontSize: 17, fontWeight: 500, color: T.texto, marginTop: 4 }}>{valor}</div>
