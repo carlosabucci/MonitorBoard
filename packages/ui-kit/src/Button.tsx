@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 import "./button.css";
 
 type Variante = "primaria" | "secundaria" | "fantasma";
@@ -19,7 +19,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
  * algo físico, sem custo de layout porque só `transform` anima.
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variante = "secundaria", tamanho = "md", carregando = false, icone, children, className, disabled, ...rest },
+  { variante = "secundaria", tamanho = "md", carregando = false, icone, children, className, disabled, onClick, ...rest },
   ref,
 ) {
   const classes = [
@@ -32,12 +32,24 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     .filter(Boolean)
     .join(" ");
 
+  // Ocupado não é o mesmo que desabilitado: em carregamento o botão continua no
+  // foco (o usuário de teclado não perde o lugar) e o clique é bloqueado aqui.
+  // `disabled` de verdade tira do foco, e aí a issue #93 manda usar assim só
+  // quando o botão não pode ser acionado de jeito nenhum.
+  const aoClicar = carregando
+    ? (evento: MouseEvent<HTMLButtonElement>) => {
+        evento.preventDefault();
+      }
+    : onClick;
+
   return (
     <button
       ref={ref}
       className={classes}
-      disabled={disabled || carregando}
+      disabled={disabled}
       aria-busy={carregando || undefined}
+      aria-disabled={carregando || undefined}
+      onClick={aoClicar}
       {...rest}
     >
       {icone ? <span className="mb-btn__icon">{icone}</span> : null}
