@@ -3,6 +3,7 @@ import { Button, Card, Field, IconButton, Menu, Modal, Table, duration, easing }
 import type { Coluna } from "@monitorboard/ui-kit";
 import { Painel } from "./Painel";
 import { Tarefas } from "./Tarefas";
+import { Projetos } from "./Projetos";
 
 /**
  * Catálogo do ui-kit.
@@ -176,6 +177,7 @@ export function UiCatalog() {
   const hash = window.location.hash;
   if (hash.includes("painel=1")) return <Previa><Painel /></Previa>;
   if (hash.includes("tela=tarefas")) return <Previa><Tarefas /></Previa>;
+  if (hash.includes("tela=projetos")) return <Previa><Projetos /></Previa>;
   return <Catalogo />;
 }
 
