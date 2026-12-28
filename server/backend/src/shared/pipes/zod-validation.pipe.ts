@@ -20,7 +20,7 @@ export class ZodValidationPipe implements PipeTransform {
     const result = this.schema.safeParse(data);
 
     if (!result.success) {
-      const errors = (result.error as ZodError).errors.map(e => {
+      const errors = (result.error as ZodError).issues.map(e => {
         const field = e.path.length ? e.path.join('.') : 'body';
         return `${field}: ${e.message}`;
       });
