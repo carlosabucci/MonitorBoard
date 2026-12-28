@@ -3,8 +3,14 @@
 Uma cor de destaque, fundo neutro, cartão branco com borda de 1px. O app é uma ferramenta de trabalho:
 a interface some e o dado aparece.
 
-A referência visual é o painel de Analytics do Shopify (print em `screenshots/00-referencia-shopify.jpg`),
-e os mockups em `mockups/` mostram como cada tela fica com estes tokens.
+A referência visual é o painel de Analytics do Shopify (print em `screenshots/00-referencia-shopify.jpg`,
+comparações em `screenshots/06-comparacao-tela.jpg` e `07-comparacao-sidebar.jpg`), e os mockups em `mockups/`
+mostram como cada tela fica com estes tokens.
+
+**Licença:** nenhum código, ícone, componente ou logo do Shopify Polaris entra neste repositório. A licença do
+Polaris restringe o uso a aplicativos que se integram ao Shopify e exige que apps independentes sejam visualmente
+distintos do admin deles. O que seguimos é a linguagem visual (medidas, raios, bordas, densidade), com ícones SVG
+próprios e CSS nosso.
 
 ## Princípios
 
@@ -46,22 +52,29 @@ Ação primária é preto (claro) ou branco (escuro), como no print: `#18181b` /
 Título de cartão 13/600. Rótulo 12/400 `--text-2`. Valor 24/600 com `letter-spacing: -.025em`.
 Rótulo de seção da sidebar 10/500 caixa alta com `letter-spacing: .08em`.
 
-### Espaço e forma
+### Espaço e forma (medido no print de referência)
 
 | Token | Valor |
 | --- | --- |
+| sidebar | 240px, padding 12px |
+| altura do item de menu | 32px, sem gap entre itens |
+| raio do item ativo | 10px |
+| ícone do menu | 20px, traço 1.6, cinza `#b5b5b5` (branco só no ativo) |
+| rótulo do menu | 15px |
+| campo de busca | 32px, raio 999, fundo `#303030`, texto 15px |
+| moldura | 8px em cima, à direita e embaixo, `#0a0a0a` |
+| painel de conteúdo | raio 20px, fundo `--bg` |
+| topbar | 56px, dentro do painel |
 | gap entre cartões | 12px |
-| padding do cartão | 14px 16px |
-| raio do cartão | 12px |
-| raio de controle (botão, campo, pílula) | 8px |
-| altura de controle | 30px |
+| padding do cartão | 16px |
+| raio do cartão | 12px, borda 1px `#e8e8e8`, sem sombra |
+| botão e filtro | 32px, raio 999 (pílula) |
 | altura da linha de tabela | 40px |
-| sidebar | 236px fixos |
-| topbar | 56px |
 
 ## Componentes
 
-- **Sidebar** — marca, busca (⌘K), seções (`TRABALHO`, `EQUIPE`, `GESTÃO`), rodapé com configurações,
+- **Sidebar** — logo e nome, botão de recolher (ícone que morfa entre painel aberto e coluna fechada,
+  350ms `cubic-bezier(.4,0,.2,1)`), busca (⌘K), lista corrida com as 16 telas, rodapé com configurações,
   seletor de idioma PT/EN/ES e cartão da empresa.
 - **Topbar** — título (14/600) + meta (11.5 cinza) à esquerda; ação secundária fantasma e ação primária preta à direita.
 - **Filtros** — pílulas com ícone e chevron, altura 30.
