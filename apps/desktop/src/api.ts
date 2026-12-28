@@ -229,9 +229,16 @@ async function doRefresh(): Promise<string> {
     body: JSON.stringify({ refreshToken }),
   });
   if (!res.ok) { TokenStore.clearTokens(); throw new Error("Sessão expirada"); }
-  const data = await res.json();
-  TokenStore.setAccess(data.accessToken);
-  return data.accessToken;
+  // A API embrulha toda resposta em `{ success, timestamp, data }` (o
+  // TransformInterceptor é global), então o token está em `data`. Lendo
+  // `json.accessToken` o valor vinha `undefined` e a sessão renovada ficava com
+  // "Bearer undefined" na chamada seguinte.
+  const json = await res.json();
+  const data = json?.data ?? json;
+  const novo = data?.accessToken;
+  if (!novo) { TokenStore.clearTokens(); throw new Error("Sessão expirada"); }
+  TokenStore.setAccess(novo);
+  return novo;
 }
 
 async function request<T>(
