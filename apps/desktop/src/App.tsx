@@ -67,7 +67,7 @@ import { Pulse } from "./Pulse";
 import { Comunicados, type Comunicado } from "./Comunicados";
 import { Preferencias } from "./Preferencias";
 import { Gestao, type Convite } from "./Gestao";
-import { Feedback as TelaFeedback } from "./Feedback";
+import { Feedback as TelaFeedback, type Relato, type AcessoFeedback } from "./Feedback";
 import { Recrutamento } from "./Recrutamento";
 
 /**
@@ -99,6 +99,7 @@ const TELAS_COM_DADOS_REAIS: ReadonlySet<string> = new Set([
   "inbox",
   "settings",
   "management",
+  "feedback",
 ]);
 
 const telaNova = (pagina: string): boolean => TELAS_NOVAS && TELAS_COM_DADOS_REAIS.has(pagina);
@@ -4581,6 +4582,9 @@ export default function App() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   // Convites da Gestão (#286): o estado vive aqui para a tela nova receber por prop.
   const [convitesApp, setConvitesApp] = useState<InviteCode[]>([]);
+  // Feedback da tela nova (#286): relatos e quem tem acesso.
+  const [relatosApp, setRelatosApp] = useState<Feedback[]>([]);
+  const [acessosApp, setAcessosApp] = useState<FeedbackAccessUser[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [taskChart, setTaskChart]       = useState<TaskChartDay[]>([]);
   const [messageChart, setMessageChart] = useState<MessageChartDay[]>([]);
@@ -4775,6 +4779,18 @@ export default function App() {
 
   useEffect(() => {
     if (!authed) return;
+    feedbackApi
+      .list()
+      .then((lista) => setRelatosApp(Array.isArray(lista) ? lista : []))
+      .catch(() => setRelatosApp([]));
+    feedbackApi
+      .getUsers()
+      .then((usuarios) => setAcessosApp(Array.isArray(usuarios) ? usuarios : []))
+      .catch(() => setAcessosApp([]));
+  }, [authed]);
+
+  useEffect(() => {
+    if (!authed) return;
     invitesApi
       .list()
       .then((lista) => setConvitesApp(Array.isArray(lista) ? lista : []))
@@ -4791,6 +4807,46 @@ export default function App() {
   // ── Projetos, Equipe e Notificações com os dados da API (#286) ─────────────
   // ── OKRs, Calendário e Comunicados com os dados da API (#286) ──────────────
   // ── Inbox com os dados da API (#286) ───────────────────────────────────────
+  // ── Feedback com os dados da API (#286) ────────────────────────────────────
+  const dadosReaisDoFeedback = (() => {
+    const tipo = (t: string): Relato["tipo"] => (t === "bug_report" ? "bug" : "sugestao");
+    const estado = (s: string): Relato["estado"] => {
+      if (s === "resolved" || s === "closed") return "resolvido";
+      if (s === "in_progress" || s === "review" || s === "in_review") return "analise";
+      return "aberto";
+    };
+    const prioridade = (p: string): Relato["prioridade"] => {
+      if (p === "critical" || p === "high") return "alta";
+      if (p === "low") return "baixa";
+      return "media";
+    };
+    const quando = (iso: string): string => {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "—";
+      const dias = Math.floor((Date.now() - d.getTime()) / 86400000);
+      if (dias <= 0) return "hoje";
+      if (dias === 1) return "há 1 dia";
+      if (dias < 7) return `há ${dias} dias`;
+      return `há ${Math.floor(dias / 7)} semana${Math.floor(dias / 7) > 1 ? "s" : ""}`;
+    };
+    return {
+      relatos: relatosApp.map((r) => ({
+        id: r.id,
+        titulo: r.title,
+        tipo: tipo(r.type),
+        estado: estado(r.status),
+        prioridade: prioridade(r.priority),
+        autor: r.author?.name ?? "—",
+        quando: quando(r.createdAt),
+      })) as Relato[],
+      acessos: acessosApp.map((u) => ({
+        id: u.id,
+        nome: u.name,
+        temAcesso: u.hasAccess ?? false,
+      })) as AcessoFeedback[],
+    };
+  })();
+
   // ── Gestão com os dados da API (#286) ──────────────────────────────────────
   const dadosReaisDeConvites = (() => {
     const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -5435,7 +5491,7 @@ export default function App() {
               {telaNova("management") ? <Gestao convites={dadosReaisDeConvites} /> : <PageManagement currentUserRoleName={safeRoleName} />}
             </div>
             <div className={`page${page === "feedback"      ? " active" : ""}`}>
-              {telaNova("feedback") ? <TelaFeedback /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
+              {telaNova("feedback") ? <TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
             </div>
             <div className={`page${page === "settings"      ? " active" : ""}`}>
               {telaNova("settings") ? (
