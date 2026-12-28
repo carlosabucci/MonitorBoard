@@ -1,0 +1,23 @@
+[package]
+name = "monitorboard-auth"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+description = "Token de acesso e RBAC: assinatura HS256, claims e a decisão de permissão"
+
+[dependencies]
+monitorboard-domain.workspace = true
+jsonwebtoken.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

@@ -4,6 +4,7 @@
 //! API: the success envelope, the error body, the pagination `meta` and the
 //! `x-request-id` header. A service composes them; it does not redefine them.
 
+pub mod auth;
 pub mod envelope;
 pub mod error;
 pub mod https;
