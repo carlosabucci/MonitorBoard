@@ -1,0 +1,131 @@
+/* Campo de formulário — mesma moldura em input e textarea */
+
+.mb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-family: inherit;
+}
+
+.mb-field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--mb-text);
+  cursor: default;
+}
+
+.mb-field__obrigatorio {
+  color: var(--mb-danger);
+  font-weight: 600;
+}
+
+.mb-field__control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--mb-border-strong);
+  background: var(--mb-surface);
+  transition:
+    border-color var(--mb-t-instant) var(--mb-ease-out),
+    box-shadow var(--mb-t-instant) var(--mb-ease-out),
+    background-color var(--mb-t-instant) var(--mb-ease-out);
+}
+
+.mb-field__control--multilinha {
+  height: auto;
+  min-height: 84px;
+  align-items: flex-start;
+  padding: 9px 10px;
+}
+
+/* O anel é do wrapper: ícone, texto e sufixo ficam sob o mesmo contorno. */
+.mb-field__control:focus-within {
+  border-color: var(--mb-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mb-accent) 22%, transparent);
+}
+
+.mb-field__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  padding: 0;
+}
+
+textarea.mb-field__input {
+  resize: vertical;
+  min-height: 66px;
+}
+
+.mb-field__input::placeholder {
+  color: var(--mb-text-3);
+}
+
+.mb-field__icone,
+.mb-field__sufixo {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  color: var(--mb-text-3);
+  font-size: 13px;
+}
+
+.mb-field__control--multilinha .mb-field__icone,
+.mb-field__control--multilinha .mb-field__sufixo {
+  padding-top: 2px;
+}
+
+.mb-field__icone svg,
+.mb-field__sufixo svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mb-field__mensagem {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--mb-text-3);
+}
+
+/* erro: borda e mensagem em vermelho, e o anel de foco acompanha */
+.mb-field--erro .mb-field__control {
+  border-color: var(--mb-danger);
+}
+
+.mb-field--erro .mb-field__control:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mb-danger) 20%, transparent);
+}
+
+.mb-field--erro .mb-field__mensagem {
+  color: var(--mb-danger);
+}
+
+/* desabilitado: sem hover, sem foco, cursor de bloqueado */
+.mb-field--desabilitado .mb-field__control {
+  background: var(--mb-surface-2);
+  border-color: var(--mb-border);
+}
+
+.mb-field--desabilitado .mb-field__label,
+.mb-field--desabilitado .mb-field__input {
+  color: var(--mb-text-3);
+}
+
+.mb-field--desabilitado .mb-field__input {
+  cursor: not-allowed;
+}
