@@ -76,7 +76,7 @@ def sidebar(active):
     <a class="nav-item">{ic("settings")}Configurações</a>
     <div class="langrow">{ic("globe")}<span class="lbl">Idioma</span><span class="locale"><span class="on">PT</span><span>EN</span><span>ES</span></span></div>
     <div class="org">
-      <div class="ava">CA</div>
+      <div class="ava">MC</div>
       <div class="otext"><div class="oname">Inserth</div><div class="orole">Administrador</div></div>
       <div class="bell">{ic("bell", 16)}</div>
     </div>

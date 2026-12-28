@@ -48,12 +48,12 @@ okr = ''.join(f'''<div class="mini-proj"><div class="ptop"><span class="mr-l">{o
  for o,p,k in [("Publicar o redesign","82","4 de 5 resultados-chave"),("Reduzir ciclo para 2 dias","64","média atual 2,4 d"),("Migrar a API para Rust","38","3 de 8 domínios")])
 
 ann = ''.join(f'''<div class="mini-ann"><div class="mr-l">{t}</div><div class="mr-s">{a} · {d}</div><div class="mini-text">{x}</div></div>'''
- for t,a,d,x in [("Recesso de fim de ano","Carlos Abucci","hoje","O escritório volta em 5 de janeiro. Fechamento financeiro até 29."),
+ for t,a,d,x in [("Recesso de fim de ano","Marina Costa","hoje","O escritório volta em 5 de janeiro. Fechamento financeiro até 29."),
                  ("Novo fluxo de aprovação","Carla Nunes","ontem","Despesas acima de R$ 2.000 passam por duas aprovações.")])
 
 settings = '''<div class="mini-tabs"><span class="on">Conta</span><span>Segurança</span><span>Notificações</span><span>Aparência</span><span>Integrações</span></div>
-<div class="mini-form"><label>Nome</label><div class="mini-input">Carlos Abucci</div>
-<label>E-mail</label><div class="mini-input">carlos@inserth.com</div>
+<div class="mini-form"><label>Nome</label><div class="mini-input">Marina Costa</div>
+<label>E-mail</label><div class="mini-input">marina@example.com</div>
 <label>Idioma</label><div class="mini-input">Português (Brasil) · EN · ES</div></div>'''
 
 fin = '''<div class="mini-kpis">''' + ''.join(f'<div class="mini-kpi"><span class="mr-s">{l}</span><b>{v}</b></div>' for l,v in
