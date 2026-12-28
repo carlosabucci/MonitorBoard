@@ -3,7 +3,7 @@ name = "monitorboard"
 version = "1.0.1"
 description = "MonitorBoard - Inserth Platform"
 authors = ["Carlos Abucci"]
-license-file = "../../LICENSE"
+license-file = "../../../LICENSE"
 edition = "2021"
 
 [lib]
