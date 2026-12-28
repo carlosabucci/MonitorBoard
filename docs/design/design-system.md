@@ -56,12 +56,15 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
 
 | Token | Valor |
 | --- | --- |
-| sidebar | 240px, padding 12px |
-| altura do item de menu | 32px, sem gap entre itens |
-| raio do item ativo | 10px |
-| ícone do menu | 20px, traço 1.6, cinza `#b5b5b5` (branco só no ativo) |
-| rótulo do menu | 15px |
-| campo de busca | 32px, raio 999, fundo `#303030`, texto 15px |
+| sidebar | 240px, padding 12px, fundo `#0a0a0a` |
+| cabeçalho | 32px, só o símbolo da marca (sem o texto "MonitorBoard") |
+| altura do item de menu | 34px, gap 1px entre itens |
+| raio do item | 10px — o mesmo raio do campo de busca |
+| ícone do menu | 19px, Phosphor regular (traço arredondado, MIT), cinza `#9a9a9a` (branco só no ativo) |
+| rótulo do menu | 15px/400 `#cfcfcf`, `letter-spacing: -.005em`; 500 e branco no ativo |
+| respiro busca → itens | 10px acima da busca, 10px entre a busca e a lista |
+| campo de busca | 34px, raio 10px, fundo `#383838`, texto 15px `#cfcfcf` |
+| item ativo | degradê `#2e2e2e → #232323`, filete interno de 1px `rgba(255,255,255,.10)` no topo |
 | moldura | 8px em cima, à direita e embaixo, `#0a0a0a` |
 | painel de conteúdo | raio 20px, fundo `--bg` |
 | topbar | 56px, dentro do painel |
@@ -73,9 +76,10 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
 
 ## Componentes
 
-- **Sidebar** — logo e nome, botão de recolher (ícone que morfa entre painel aberto e coluna fechada,
+- **Sidebar** — símbolo da marca (sem texto), botão de recolher (ícone que morfa entre painel aberto e coluna fechada,
   350ms `cubic-bezier(.4,0,.2,1)`), busca (⌘K), lista corrida com as 16 telas, rodapé com configurações,
-  seletor de idioma PT/EN/ES e cartão da empresa.
+  seletor de idioma PT/EN/ES e cartão da empresa. Ícones Phosphor (MIT, traços redondos),
+  inativos em cinza, e o item ativo com o mesmo raio da busca, filete no topo e tom próprio.
 - **Topbar** — título (14/600) + meta (11.5 cinza) à esquerda; ação secundária fantasma e ação primária preta à direita.
 - **Filtros** — pílulas com ícone e chevron, altura 32, fundo `#f1f1f1` sem borda.
 - **Cartão de KPI** — rótulo, valor, delta e sparkline de 64×24 no canto inferior direito.

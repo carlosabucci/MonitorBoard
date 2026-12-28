@@ -8,7 +8,11 @@ CSS = (OUT / "app.css").read_text()
 S = 'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"'
 S2 = 'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"'
 
+from phos import PHOS
+
 def ic(name, size=16):
+    if name in PHOS:
+        return f'<svg width="{size}" height="{size}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">{PHOS[name]}</svg>'
     p = ICONS[name]
     return f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" {S}>{p}</svg>'
 
@@ -56,7 +60,6 @@ def sidebar(active):
   <div class="sb-head">
     <div class="brand">
       <div class="brand-mark"><img src="logo.png" alt="MonitorBoard"></div>
-      <div class="brand-text"><div class="brand-name">MonitorBoard</div></div>
     </div>
     <button class="icon-btn toggle-icon" id="sbToggle" aria-label="Recolher menu" aria-expanded="true">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
@@ -65,7 +68,7 @@ def sidebar(active):
       </svg>
     </button>
   </div>
-  <div class="searchbox">{ic("search", 18)}<span>Buscar</span><span class="kbd">⌘K</span></div>
+  <div class="searchbox">{ic("search", 16)}<span>Buscar</span><span class="kbd">⌘K</span></div>
   <nav class="nav">''']
     for icon, name, count in NAV_FLAT:
         cls = "nav-item active" if name == active else "nav-item"
