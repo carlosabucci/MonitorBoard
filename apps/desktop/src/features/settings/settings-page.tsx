@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
@@ -158,7 +158,7 @@ function Etiqueta({ children }: { children: ReactNode }) {
   );
 }
 
-export function Preferencias({
+export function SettingsPage({
   nome = "Ana Ribeiro",
   email = "ana.ribeiro@example.com",
   cargo = "Fundadora",
