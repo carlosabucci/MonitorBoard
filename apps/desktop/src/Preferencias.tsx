@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
@@ -53,18 +53,18 @@ const INTEGRACOES_DEMO: Integracao[] = [
   { id: "i4", nome: "Jira", descricao: "Importar épicos e histórias abertas", conectado: false },
 ];
 
-const CHAVE_TEMA: Record<Tema, ChaveTexto> = {
+const CHAVE_TEMA: Record<Tema, ChaveSemVariaveis> = {
   claro: "preferencias.tema.claro",
   escuro: "preferencias.tema.escuro",
   automatico: "preferencias.tema.automatico",
 };
 
-const CHAVE_DENSIDADE: Record<Densidade, ChaveTexto> = {
+const CHAVE_DENSIDADE: Record<Densidade, ChaveSemVariaveis> = {
   confortavel: "preferencias.densidade.confortavel",
   compacta: "preferencias.densidade.compacta",
 };
 
-const CHAVE_IDIOMA: Record<Idioma, ChaveTexto> = {
+const CHAVE_IDIOMA: Record<Idioma, ChaveSemVariaveis> = {
   pt: "preferencias.idioma.pt",
   en: "preferencias.idioma.en",
   es: "preferencias.idioma.es",

@@ -23,7 +23,7 @@ updates:
         patterns: ["eslint*", "@eslint/*", "typescript-eslint", "vite", "@vitejs/*", "typescript"]
 
   - package-ecosystem: npm
-    directory: /server/backend
+    directory: /server/nest-api
     schedule:
       interval: weekly
       day: monday

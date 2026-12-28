@@ -19,11 +19,15 @@ relatórios e comunicação interna de uma empresa pequena, do banco ao botão.
 <img alt="Redis" src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white">
 <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
 
-<img src="apps/desktop/docs/screenshots/overview.jpg" width="900" alt="Visão geral do MonitorBoard" />
+<img src="apps/desktop/docs/screenshots/overview.jpg" width="900" alt="Visão geral do MonitorBoard — design alvo (mockup), ainda não é o app" />
+
+<p><sub><b>Print:</b> Visão geral — <b>design alvo</b> (mockup aprovado), não o app de hoje.</sub></p>
 
 </div>
 
 > **As telas acima são o design alvo, não o app de hoje.** Os prints mostram como o MonitorBoard vai ficar depois da reformulação visual (PR #33 e as issues do milestone): faixa escura de title bar, menu `⋯` para as ações secundárias, tipografia e cartões medidos no print de referência. O app que roda hoje é o Tauri + React com a API NestJS, com as telas no visual anterior — o que já existe de verdade é a estrutura, a API, os testes e os dados de demonstração.
+
+Os mockups que servem de medida estão em [`docs/design/`](docs/design/) (HTML, CSS e os prints de comparação), em vez de duplicados aqui. Cada print deste README leva a legenda dizendo se é **app** ou **design alvo**, e a legenda muda no mesmo PR que entrega a tela (#58–#73).
 
 ## Sobre
 
@@ -54,15 +58,19 @@ MonitorBoard/
 │       ├── src-tauri/       # core em Rust: bandeja, autostart, store, updater
 │       └── docs/screenshots/  # prints usados nos READMEs
 ├── server/
-│   └── backend/             # API (NestJS + Prisma + PostgreSQL + Redis)
-│       ├── src/modules/     # 21 domínios: auth, tasks, projects, finance, hr…
-│       ├── src/shared/      # guards, interceptors, filters, mail
-│       ├── prisma/          # schema, migrations e seed
-│       └── docker-compose.yml  # api + postgres + redis
+│   ├── backend/             # API em Rust + axum: cmd/, services/, lambdas/, libs/
+│   │   ├── cmd/api/         # raiz de composição do processo
+│   │   ├── services/        # um crate por domínio (system hoje)
+│   │   ├── lambdas/         # workers de fila (mailer hoje)
+│   │   ├── libs/            # domain, http, config, observability
+│   │   └── migrations/      # SQL versionado
+│   └── nest-api/            # API NestJS, em produção até o Rust ter paridade
 ├── packages/
 │   ├── config/              # tsconfig base compartilhado
 │   ├── contracts/           # tipos de contrato da API, um só lugar
-│   └── ui-kit/              # tokens e primitivos do design aprovado
+│   ├── ui-kit/              # tokens e primitivos do design aprovado
+│   ├── a11y/                # movimento reduzido, teclado e anúncio para leitor de tela
+│   └── mocks/               # dados de demonstração e handlers de MSW da API
 ├── docs/                    # arquitetura, design system e ADRs
 └── .github/                 # CI, CodeQL, SonarCloud, templates, SECURITY
 ```
@@ -74,38 +82,49 @@ A raiz não guarda código de produto: só o necessário para rodar tudo de um l
 | `npm run install:all` | instala as dependências do app e da API |
 | `npm run lint` | lint no app e na API |
 | `npm run build` | build do app (tsc + vite) e da API (nest) |
-| `npm test` | testes da API |
+| `npm test` | testes da API; `npm run test:app` roda os do app |
+| `npm run test:all` | testes dos dois |
 | `npm run dev:app` / `npm run dev:api` | app e API em modo desenvolvimento |
 | `npm run tauri` | app no shell do Tauri |
 
 Cada pasta tem o seu próprio README com o detalhe de arquitetura, scripts e decisões:
 
 - [`apps/desktop/README.md`](apps/desktop/README.md)
-- [`server/backend/README.md`](server/backend/README.md)
-
-Cada pasta tem o seu próprio README com o detalhe de arquitetura, scripts e decisões:
-
-- [`apps/desktop/README.md`](apps/desktop/README.md)
-- [`server/backend/README.md`](server/backend/README.md)
+- [`server/backend/README.md`](server/backend/README.md) — API em Rust
+- [`server/nest-api/README.md`](server/nest-api/README.md) — API NestJS, em produção até a paridade
+- [`packages/mocks/README.md`](packages/mocks/README.md) — dados de demonstração
 
 ## Como rodar
 
+Pré-requisitos: **Node 22**, **Rust** (para o shell do Tauri e para `server/backend`) e **Docker** (Postgres e Redis).
+
 ```bash
-# 1. API — banco, cache e schema
-cd server/backend
-npm install
-cp .env.example .env          # preencha JWT_SECRET, JWT_REFRESH_SECRET e UPDATER_SECRET
+# 1. API NestJS (a que o app consome hoje) — banco, cache e schema
+cd server/nest-api
+npm ci
+cp .env.example .env          # preencha JWT_SECRET, JWT_REFRESH_SECRET, UPDATER_SECRET
+                              # e COMPANY_INVITE_CODE (obrigatório: sem ele a API não sobe)
 docker compose up -d postgres redis
 npm run prisma:generate && npm run prisma:migrate
 npm run start:dev             # http://localhost:3000/api/v1 · Swagger em /api/docs
 
 # 2. App — em outra janela
 cd apps/desktop
-npm install
+npm ci
 npm run dev                   # http://localhost:1573
 # ou
 npm run tauri dev             # janela nativa com hot reload
 ```
+
+### Rodar o app sem a API
+
+O app sobe com os dados de demonstração de [`packages/mocks`](packages/mocks/README.md) quando você pede:
+
+```bash
+cd apps/desktop && npm run dev:mock    # VITE_MOCKS=1 vite
+```
+
+Os números, nomes e cargos são fictícios e servem para desenvolver e revisar tela. Em `npm run dev` normal o app fala com a API de verdade pelo proxy do Vite.
 
 ## Stack
 
@@ -128,13 +147,27 @@ npm run tauri dev             # janela nativa com hot reload
 - Log de auditoria e sessões revogáveis
 - Nenhum segredo no repositório: `.env.example` no lugar do `.env`, token do updater e senha do seed vêm do ambiente
 
+## Arquitetura
+
+O retrato de hoje e o alvo estão em [`docs/architecture.md`](docs/architecture.md). As decisões estruturais estão registradas como ADR, uma por decisão, com a alternativa que foi descartada e o custo aceito:
+
+- [0001 — anatomia da API em Rust](docs/adr/0001-api-rust-anatomia.md)
+- [0002 — um repositório só](docs/adr/0002-monorepo-um-repo.md)
+- [0003 — app e API com gates separados](docs/adr/0003-app-e-api-gates-separados.md)
+- [0004 — ui-kit consumido da fonte](docs/adr/0004-ui-kit-consumido-da-fonte.md)
+- [0005 — contracts como fonte dos tipos](docs/adr/0005-contracts-fonte-de-tipos.md)
+- [0006 — migração incremental para Rust](docs/adr/0006-migracao-incremental-para-rust.md)
+- [0007 — política de dependências](docs/adr/0007-politica-de-dependencias.md)
+
+Subir, reverter e diagnosticar estão no [runbook de deploy](docs/runbook.md), com data de revisão no topo e a lista honesta do que ainda não foi exercitado.
+
 ## Qualidade e fluxo
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — issue, branch, PR, gates e merge
 - [`docs/architecture.md`](docs/architecture.md) — como está hoje e para onde vai
 - [`docs/design/design-system.md`](docs/design/design-system.md) — tokens, componentes e regras visuais
 - `.github/` — templates de issue (bug, funcionalidade, refatoração, design, tradução), template de PR e Dependabot
-- `.github/workflows/ci.yml` — build, tipos e testes do app e da API a cada push e PR
+- `.github/workflows/ci.yml` — jobs `App (React + Tauri)` (lint, tipos, build e testes com cobertura) e `API (NestJS + Prisma)` (build e testes), mais CodeQL, SonarCloud e revisão de dependência a cada push e PR
 
 O desenho das telas está em [`docs/design/screenshots/`](docs/design/screenshots), com os mockups HTML em
 [`docs/design/mockups/`](docs/design/mockups).

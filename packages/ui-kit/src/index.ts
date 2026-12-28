@@ -23,8 +23,23 @@ export type { MenuProps, MenuItem } from "./Menu";
 export { Modal } from "./Modal";
 export type { ModalProps } from "./Modal";
 
+export { EmptyState } from "./EmptyState";
+export type { EmptyStateProps } from "./EmptyState";
+
 export { Field } from "./Field";
 export type { FieldProps } from "./Field";
+
+export { Skeleton } from "./Skeleton";
+export type { SkeletonProps } from "./Skeleton";
+
+export { ToastProvider, useToast } from "./Toast";
+export type { ToastEntrada, ToastTom } from "./Toast";
+
+export { Tabs } from "./Tabs";
+export type { TabsProps, Aba } from "./Tabs";
+
+export { Tooltip } from "./Tooltip";
+export type { TooltipProps } from "./Tooltip";
 
 export { Table } from "./Table";
 export type { TableProps, Coluna, Ordenacao } from "./Table";
@@ -43,3 +58,8 @@ export type { ListaComBarraProps, ItemComBarra } from "./ListaComBarra";
 
 export { TabelaGrade } from "./TabelaGrade";
 export type { TabelaGradeProps } from "./TabelaGrade";
+export { Avatar, AvatarGroup, iniciaisDe } from "./Avatar";
+export type { AvatarProps, AvatarGroupProps, AvatarTamanho, AvatarStatus } from "./Avatar";
+
+export { Badge } from "./Badge";
+export type { BadgeProps, BadgeTom, BadgeTamanho } from "./Badge";

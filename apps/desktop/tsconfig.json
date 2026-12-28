@@ -17,6 +17,16 @@
     /* ui-kit consumido da fonte */
     "paths": {
       "@monitorboard/ui-kit": ["../../packages/ui-kit/src/index.ts"],
+      // Pacote de mocks consumido da fonte, igual ao ui-kit.
+      "@monitorboard/mocks": ["../../packages/mocks/src/index.ts"],
+      "@monitorboard/a11y": ["../../packages/a11y/src/index.ts"],
+      "@monitorboard/mocks/browser": ["../../packages/mocks/src/browser.ts"],
+      "@monitorboard/mocks/server": ["../../packages/mocks/src/server.ts"],
+      // O msw é instalado no app; os arquivos do pacote de mocks precisam
+      // achá-lo sem ter node_modules próprio.
+      "msw": ["./node_modules/msw/lib/core/index.d.mts"],
+      "msw/browser": ["./node_modules/msw/lib/browser/index.d.mts"],
+      "msw/node": ["./node_modules/msw/lib/node/index.d.mts"],
       // Uma única cópia dos types do React: sem isso, o `@types/react` do kit e
       // o do app são instâncias diferentes e o TypeScript recusa um `Ref` que é
       // estruturalmente igual (o erro clássico de types duplicados).

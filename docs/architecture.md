@@ -8,7 +8,7 @@ MonitorBoard/
 │   ├── src/                   16 telas em arquivos únicos (App.tsx tem 5.053 linhas)
 │   ├── src/hooks/             useUpdater, usePresence
 │   └── src-tauri/             core em Rust: bandeja, autostart, store, updater
-└── server/backend/      NestJS + Prisma + PostgreSQL + Redis
+└── server/nest-api/     NestJS + Prisma + PostgreSQL + Redis (API em producao)
     ├── src/modules/           21 domínios (auth, tasks, projects, finance, hr…)
     ├── src/shared/            guards, interceptors, filters, mail
     └── prisma/                schema, migrations, seed
@@ -35,8 +35,9 @@ MonitorBoard/
 │   ├── contracts/             tipos e schemas compartilhados (zod)
 │   ├── config/                tsconfig, eslint, biome, prettier
 │   └── web/                   React: telas e features (consome ui-kit, i18n, contracts)
-├── services/
-│   └── api/                   Rust + axum (ver abaixo)
+├── server/
+│   ├── backend/               Rust + axum: cmd/, services/, lambdas/, libs/ (ver abaixo)
+│   └── nest-api/              NestJS + Prisma: API de produção até o Rust ter paridade
 └── docs/
 ```
 
@@ -53,18 +54,25 @@ MonitorBoard/
 Anatomia do projeto, com o que já está rodando e o que é alvo:
 
 ```
-services/api/
-├── cmd/api/                   monta o servidor e os routers, nada mais
+server/backend/
+├── cmd/api/                   monta o estado, os middlewares e os routers, nada mais
 ├── services/<domínio>/src/
+│   ├── domain/                regra pura e portas (sem axum, sem sqlx)
 │   ├── modules/<feature>/     flows, validation, dto/, mappers/, tests/
 │   ├── middleware/
 │   ├── storage/
 │   ├── integrations/
 │   ├── policies/
 │   └── migrations/
-├── libs/                      storage, auth, observability compartilhados
+├── lambdas/<worker>/          consumidor de fila, um por fila (ex.: mailer)
+├── libs/                      http, config, observability compartilhados
 └── tests/                     contrato e integração
 ```
+
+O backend em Rust mora em `server/backend/` e o NestJS em `server/nest-api/`: a anatomia é a do
+backend do Cadence (`cmd/`, `services/`, `lambdas/`, `libs/`). A decisão está no
+[ADR 0002](../server/backend/docs/architecture/adr/0002-anatomia-cadence.md), com as bases no
+[ADR 0001](../server/backend/docs/architecture/adr/0001-backend-em-rust.md).
 
 - Monolito modular com hexágono dentro de cada serviço: domínio não conhece axum, sqlx nem SMTP.
 - `sqlx` com migrations versionadas; o schema Prisma vira a referência de paridade.
@@ -73,3 +81,15 @@ services/api/
 
 A migração é incremental: o NestJS continua sendo a API de produção até o Rust passar nos mesmos testes de contrato.
 Enquanto isso, os dois convivem no repositório, e o README diz qual é qual.
+
+## Decisões registradas (ADRs)
+
+Cada decisão estrutural tem um ADR em [`docs/adr/`](adr/README.md), com contexto, alternativa descartada e consequência:
+
+- [0001](adr/0001-api-rust-anatomia.md) — anatomia da API em Rust (services, lambdas, libs)
+- [0002](adr/0002-monorepo-um-repo.md) — um repositório só
+- [0003](adr/0003-app-e-api-gates-separados.md) — gates separados por projeto
+- [0004](adr/0004-ui-kit-consumido-da-fonte.md) — ui-kit consumido da fonte
+- [0005](adr/0005-contracts-fonte-de-tipos.md) — contracts como fonte dos tipos
+- [0006](adr/0006-migracao-incremental-para-rust.md) — migração incremental para Rust
+- [0007](adr/0007-politica-de-dependencias.md) — política de dependências

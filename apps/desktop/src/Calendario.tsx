@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Calendário — a tela de calendário refeita com os primitivos do kit.
@@ -67,7 +67,7 @@ const COR_TIPO: Record<TipoEvento, string> = {
   evento: "var(--mb-text)",
 };
 
-const CHAVE_TIPO: Record<TipoEvento, ChaveTexto> = {
+const CHAVE_TIPO: Record<TipoEvento, ChaveSemVariaveis> = {
   reuniao: "calendario.tipo.reuniao",
   tarefa: "calendario.tipo.tarefa",
   prazo: "calendario.tipo.prazo",
@@ -143,7 +143,7 @@ const somarDias = (d: Date, n: number) => {
 
 type Visao = "mes" | "semana" | "agenda";
 
-const CHAVE_VISAO: Record<Visao, ChaveTexto> = {
+const CHAVE_VISAO: Record<Visao, ChaveSemVariaveis> = {
   mes: "calendario.visao.mes",
   semana: "calendario.visao.semana",
   agenda: "calendario.visao.agenda",
@@ -192,10 +192,10 @@ export function Calendario({
 
   const rotuloDia = (d: Date) => {
     const indice = (d.getDay() + 6) % 7;
-    return texto(DIAS_LONGOS[indice] as ChaveTexto);
+    return texto(DIAS_LONGOS[indice] as ChaveSemVariaveis);
   };
 
-  const rotuloMes = texto(MESES[primeiroDia.getMonth()] as ChaveTexto);
+  const rotuloMes = texto(MESES[primeiroDia.getMonth()] as ChaveSemVariaveis);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -250,7 +250,7 @@ export function Calendario({
                     color: "var(--mb-text-3)",
                   }}
                 >
-                  {texto(d as ChaveTexto)}
+                  {texto(d as ChaveSemVariaveis)}
                 </div>
               ))}
 
@@ -384,7 +384,7 @@ export function Calendario({
                       borderBottom: "1px solid var(--mb-border)",
                     }}
                   >
-                    {texto(DIAS[(d.getDay() + 6) % 7] as ChaveTexto)} {d.getDate()}
+                    {texto(DIAS[(d.getDay() + 6) % 7] as ChaveSemVariaveis)} {d.getDate()}
                   </div>
                   {lista.length === 0 ? (
                     <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>—</span>

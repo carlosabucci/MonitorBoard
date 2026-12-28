@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Pulse — a tela de reconhecimento e saúde da equipe refeita com os primitivos
@@ -114,7 +114,7 @@ const TOP_DEMO: TopReconhecido[] = [
 
 const CATEGORIAS: CategoriaKudos[] = ["inovacao", "colaboracao", "lideranca", "resultado", "apoio", "qualidade"];
 
-const CHAVE_CATEGORIA: Record<CategoriaKudos, ChaveTexto> = {
+const CHAVE_CATEGORIA: Record<CategoriaKudos, ChaveSemVariaveis> = {
   inovacao: "pulse.categoria.inovacao",
   colaboracao: "pulse.categoria.colaboracao",
   lideranca: "pulse.categoria.lideranca",

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * Tarefas — a tela de To-Do refeita com os primitivos do kit.
@@ -58,14 +58,14 @@ const COR_STATUS: Record<StatusTarefa, string> = {
   concluida: "#616161",
 };
 
-const CHAVE_PRIORIDADE: Record<Prioridade, ChaveTexto> = {
+const CHAVE_PRIORIDADE: Record<Prioridade, ChaveSemVariaveis> = {
   baixa: "prioridade.baixa",
   normal: "prioridade.normal",
   alta: "prioridade.alta",
   critica: "prioridade.critica",
 };
 
-const CHAVE_STATUS: Record<StatusTarefa, ChaveTexto> = {
+const CHAVE_STATUS: Record<StatusTarefa, ChaveSemVariaveis> = {
   todo: "status.todo",
   emAndamento: "status.emAndamento",
   emAnalise: "status.emAnalise",
@@ -171,7 +171,7 @@ export function Tarefas({ tarefas = TAREFAS_DEMO, aoCriar }: TarefasProps) {
     },
   ];
 
-  const pilulas: { valor: Filtro; chave: ChaveTexto }[] = [
+  const pilulas: { valor: Filtro; chave: ChaveSemVariaveis }[] = [
     { valor: "todas", chave: "tarefas.filtro.todas" },
     { valor: "todo", chave: "tarefas.filtro.todo" },
     { valor: "emAndamento", chave: "tarefas.filtro.emAndamento" },

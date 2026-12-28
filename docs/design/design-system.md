@@ -12,6 +12,9 @@ Polaris restringe o uso a aplicativos que se integram ao Shopify e exige que app
 distintos do admin deles. O que seguimos é a linguagem visual (medidas, raios, bordas, densidade), com ícones SVG
 próprios e CSS nosso.
 
+**Como usar:** qual primitivo pegar em cada caso, com exemplo de código e token, fica em
+[`uso-dos-primitivos.md`](./uso-dos-primitivos.md). Este documento é a medida.
+
 ## Princípios
 
 1. **Uma cor de destaque.** Verde profundo (`--accent`) em link, série do gráfico, barra de progresso, item ativo.

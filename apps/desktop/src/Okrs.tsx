@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveTexto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * OKRs — a tela de metas refeita com os primitivos do kit.
@@ -97,7 +97,7 @@ const OBJETIVOS_DEMO: ObjetivoOkr[] = [
   },
 ];
 
-const CHAVE_ESTADO: Record<EstadoOkr, ChaveTexto> = {
+const CHAVE_ESTADO: Record<EstadoOkr, ChaveSemVariaveis> = {
   andamento: "okrs.estado.andamento",
   risco: "okrs.estado.risco",
   concluido: "okrs.estado.concluido",

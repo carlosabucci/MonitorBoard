@@ -216,6 +216,77 @@ export const TokenStore = {
 // ─── HTTP CLIENT ──────────────────────────────────────────────────────────────
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+
+// ─── ERROS DE REDE ────────────────────────────────────────────────────────────
+
+/**
+ * De onde veio a falha. Antes, toda falha virava a mesma coisa num `catch {}`:
+ * a tela não tinha como distinguir rede caída de servidor fora de responder.
+ */
+export type ApiErrorKind = "offline" | "timeout" | "http" | "parse";
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+    public readonly errors?: { field: string; message: string }[],
+    public readonly kind: ApiErrorKind = "http",
+  ) {
+    super(message); this.name = "ApiError";
+  }
+  get userMessage(): string { return this.errors?.length ? this.errors.map(e => e.message).join(". ") : this.message; }
+  /** Vale repetir: resposta que não veio a tempo, ou servidor instável. */
+  get podeRepetir(): boolean { return this.kind === "timeout" || (this.kind === "http" && this.status >= 500); }
+}
+
+/** Qualquer coisa jogada num `catch` vira ApiError, para a tela poder olhar `kind`. */
+export function classificarErro(e: unknown): ApiError {
+  if (e instanceof ApiError) return e;
+  const mensagem = e instanceof Error && e.message ? e.message : "Erro inesperado";
+  return new ApiError(0, mensagem, undefined, "http");
+}
+
+/**
+ * Ajustes do cliente HTTP. Exportado para o teste encurtar o prazo e o backoff
+ * sem esperar 10 s por caso.
+ */
+export const httpConfig = {
+  /** Prazo por tentativa. Uma API que responde em 5 s ainda cabe: aparece esqueleto, não erro. */
+  timeoutMs: 10_000,
+  /** Repetições automáticas — só em timeout e 5xx, e nunca em POST. */
+  repeticoes: 2,
+  /** Espera antes de repetir: 400 ms, depois 800 ms. */
+  esperaBaseMs: 400,
+};
+
+const MENSAGEM_OFFLINE = "Sem conexão com a internet. Verifique sua rede.";
+const MENSAGEM_TIMEOUT = "A API demorou demais para responder.";
+const MENSAGEM_PARSE   = "Resposta inesperada do servidor.";
+
+/** POST fica de fora: repetir um POST pode duplicar o efeito. */
+function repetivel(method: HttpMethod): boolean { return method !== "POST"; }
+
+async function esperar(tentativa: number): Promise<void> {
+  const ms = httpConfig.esperaBaseMs * 2 ** tentativa;
+  if (ms > 0) await new Promise((r) => setTimeout(r, ms));
+}
+
+/** fetch com prazo. Sem prazo, uma conexão pendurada deixa a tela girando para sempre. */
+async function fetchComPrazo(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), httpConfig.timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (e) {
+    if ((e as { name?: string })?.name === "AbortError") throw new ApiError(0, MENSAGEM_TIMEOUT, undefined, "timeout");
+    throw new ApiError(0, MENSAGEM_OFFLINE, undefined, "offline");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ─── HTTP CLIENT ──────────────────────────────────────────────────────────────
+
 let isRefreshing = false;
 let refreshQueue: Array<(token: string) => void> = [];
 
@@ -229,9 +300,16 @@ async function doRefresh(): Promise<string> {
     body: JSON.stringify({ refreshToken }),
   });
   if (!res.ok) { TokenStore.clearTokens(); throw new Error("Sessão expirada"); }
-  const data = await res.json();
-  TokenStore.setAccess(data.accessToken);
-  return data.accessToken;
+  // A API embrulha toda resposta em `{ success, timestamp, data }` (o
+  // TransformInterceptor é global), então o token está em `data`. Lendo
+  // `json.accessToken` o valor vinha `undefined` e a sessão renovada ficava com
+  // "Bearer undefined" na chamada seguinte.
+  const json = await res.json();
+  const data = json?.data ?? json;
+  const novo = data?.accessToken;
+  if (!novo) { TokenStore.clearTokens(); throw new Error("Sessão expirada"); }
+  TokenStore.setAccess(novo);
+  return novo;
 }
 
 async function request<T>(
@@ -244,9 +322,23 @@ async function request<T>(
     const t = TokenStore.getAccess(); if (t) headers["Authorization"] = `Bearer ${t}`;
   }
 
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const enviar = () => fetchComPrazo(`${BASE_URL}${path}`, {
     method, headers, body: body !== undefined ? JSON.stringify(body) : undefined,
   });
+
+  let res: Response;
+  for (let tentativa = 0; ; tentativa++) {
+    try {
+      res = await enviar();
+    } catch (e) {
+      const erro = classificarErro(e);
+      // Só timeout se repete: rede caída não volta em 400 ms.
+      if (erro.kind === "timeout" && repetivel(method) && tentativa < httpConfig.repeticoes) { await esperar(tentativa); continue; }
+      throw erro;
+    }
+    if (res.status >= 500 && repetivel(method) && tentativa < httpConfig.repeticoes) { await esperar(tentativa); continue; }
+    break;
+  }
 
   if (res.status === 401 && options.auth !== false && !options.tempToken) {
     if (isRefreshing) {
@@ -273,18 +365,13 @@ async function request<T>(
     throw new ApiError(res.status, p.message ?? p.data?.message ?? "Erro na requisição", p.errors ?? p.data?.errors);
   }
   if (res.status === 204) return undefined as T;
-  const json = await res.json();
-  return (json?.data !== undefined ? json.data : json) as T;
-}
-
-export class ApiError extends Error {
-  constructor(public readonly status: number, message: string, public readonly errors?: { field: string; message: string }[]) {
-    super(message); this.name = "ApiError";
+  try {
+    const json = await res.json();
+    return (json?.data !== undefined ? json.data : json) as T;
+  } catch {
+    throw new ApiError(res.status, MENSAGEM_PARSE, undefined, "parse");
   }
-  get userMessage(): string { return this.errors?.length ? this.errors.map(e => e.message).join(". ") : this.message; }
 }
-
-
 
 async function tryApi<T>(fn: () => Promise<T>, fallback?: T): Promise<T | undefined> {
   try { 

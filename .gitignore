@@ -26,3 +26,6 @@ npm-debug.log*
 .DS_Store
 *.sw?
 .claude
+
+# Relatório de cobertura do vitest
+coverage
