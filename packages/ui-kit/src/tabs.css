@@ -1,0 +1,85 @@
+/* Tabs — faixa de abas do design aprovado. Só token. */
+
+.mb-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 32px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--mb-border);
+}
+
+.mb-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.mb-tabs__aba {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--mb-text-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  position: relative;
+  transition: color var(--mb-t-instant) var(--mb-ease-out);
+}
+
+.mb-tabs__aba:hover:not(:disabled) {
+  color: var(--mb-text);
+}
+
+.mb-tabs__aba:focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+.mb-tabs__aba:disabled {
+  color: var(--mb-text-3);
+  cursor: not-allowed;
+}
+
+/* Underline: filete de 2px embaixo da aba ativa. */
+.mb-tabs--underline .mb-tabs__aba--ativa {
+  color: var(--mb-text);
+}
+
+.mb-tabs--underline .mb-tabs__aba--ativa::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: var(--mb-radius-pill);
+  background: var(--mb-accent);
+}
+
+/* Pill: ativa com fundo de superfície sobre a faixa cinza. */
+.mb-tabs--pill {
+  border-bottom: 0;
+  padding: 3px;
+  height: 32px;
+  border-radius: var(--mb-radius-pill);
+  background: var(--mb-surface-2);
+}
+
+.mb-tabs--pill .mb-tabs__aba {
+  border-radius: var(--mb-radius-pill);
+  padding: 0 12px;
+}
+
+.mb-tabs--pill .mb-tabs__aba--ativa {
+  background: var(--mb-surface);
+  color: var(--mb-text);
+}
