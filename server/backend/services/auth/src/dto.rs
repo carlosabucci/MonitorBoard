@@ -1,0 +1,35 @@
+//! Corpo das rotas de sessão, com os nomes que o cliente já manda.
+
+use serde::{Deserialize, Serialize};
+
+/// Corpo do `POST /auth/login`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct LoginRequest {
+    /// E-mail, comparado em minúsculas.
+    pub email: String,
+    /// Senha em texto, conferida contra o hash.
+    pub password: String,
+}
+
+/// Corpo do `POST /auth/refresh`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RefreshRequest {
+    /// Refresh token que o cliente guardou.
+    #[serde(rename = "refreshToken")]
+    pub refresh_token: String,
+}
+
+/// Resposta do refresh.
+#[derive(Debug, Clone, Serialize)]
+pub struct AccessTokenResponse {
+    /// Token de acesso novo.
+    #[serde(rename = "accessToken")]
+    pub access_token: String,
+}
+
+/// Resposta do logout.
+#[derive(Debug, Clone, Serialize)]
+pub struct MessageResponse {
+    /// Mensagem para o cliente.
+    pub message: String,
+}

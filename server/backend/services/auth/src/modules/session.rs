@@ -1,0 +1,105 @@
+//! Validação do corpo das rotas de sessão, com as mensagens do `auth.schema.ts`.
+//!
+//! O Nest valida com `Zod`; aqui a validação é a mesma regra, com o mesmo texto, para
+//! o cliente receber a mesma resposta quando o corpo vem errado.
+
+use axum::extract::Json;
+use axum::extract::rejection::JsonRejection;
+
+use crate::dto::{LoginRequest, RefreshRequest};
+
+/// Corpo que não passou na validação.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CorpoInvalido {
+    motivo: &'static str,
+}
+
+impl CorpoInvalido {
+    /// Texto que o cliente lê.
+    #[must_use]
+    pub fn message(&self) -> &'static str {
+        self.motivo
+    }
+}
+
+/// Valida o corpo do login.
+///
+/// # Errors
+///
+/// Returns [`CorpoInvalido`] when the body is not JSON or a field fails the schema.
+pub fn login_request(
+    corpo: Result<Json<LoginRequest>, JsonRejection>,
+) -> Result<LoginRequest, CorpoInvalido> {
+    let Json(pedido) = corpo.map_err(|_rejection| CorpoInvalido {
+        motivo: "Corpo invalido",
+    })?;
+
+    if !email_valido(&pedido.email) {
+        return Err(CorpoInvalido {
+            motivo: "Email invalido",
+        });
+    }
+
+    if pedido.password.is_empty() {
+        return Err(CorpoInvalido {
+            motivo: "Senha obrigatoria",
+        });
+    }
+
+    if pedido.password.len() > 128 {
+        return Err(CorpoInvalido {
+            motivo: "Senha deve ter no maximo 128 caracteres",
+        });
+    }
+
+    Ok(LoginRequest {
+        email: pedido.email.trim().to_lowercase(),
+        password: pedido.password,
+    })
+}
+
+/// Valida o corpo do refresh.
+///
+/// # Errors
+///
+/// Returns [`CorpoInvalido`] when the body is not JSON or the token is empty.
+pub fn refresh_request(
+    corpo: Result<Json<RefreshRequest>, JsonRejection>,
+) -> Result<RefreshRequest, CorpoInvalido> {
+    let Json(pedido) = corpo.map_err(|_rejection| CorpoInvalido {
+        motivo: "Corpo invalido",
+    })?;
+
+    if pedido.refresh_token.trim().is_empty() {
+        return Err(CorpoInvalido {
+            motivo: "Token obrigatorio",
+        });
+    }
+
+    if pedido.refresh_token.len() > 512 {
+        return Err(CorpoInvalido {
+            motivo: "Token deve ter no maximo 512 caracteres",
+        });
+    }
+
+    Ok(pedido)
+}
+
+/// A mesma checagem do `z.string().email()`: um `@` com algo dos dois lados e um ponto no domínio.
+fn email_valido(email: &str) -> bool {
+    let email = email.trim();
+    if email.len() > 254 || email.contains(' ') {
+        return false;
+    }
+
+    let Some((usuario, dominio)) = email.split_once('@') else {
+        return false;
+    };
+
+    !usuario.is_empty()
+        && !dominio.is_empty()
+        && dominio.contains('.')
+        && !dominio.starts_with('.')
+        && !dominio.ends_with('.')
+        && !dominio.contains('@')
+}

@@ -8,6 +8,7 @@ license-file.workspace = true
 description = "Núcleo hexagonal: tipos e portas compartilhados. Zero I/O, zero framework"
 
 [dependencies]
+serde_json.workspace = true
 thiserror.workspace = true
 time.workspace = true
 
