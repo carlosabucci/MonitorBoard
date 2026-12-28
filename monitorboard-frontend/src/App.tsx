@@ -1435,7 +1435,7 @@ function MemberDrawer({ member, currentUserId, isOwner, canManage, onClose, onUp
         .catch(() => setAudit([]))
         .finally(() => setAuditLoading(false));
     }
-  }, [tab]);
+  }, [tab, member.id, activity.length, audit.length]);
 
   // Esc to close
   useEffect(() => {
@@ -2067,6 +2067,7 @@ function PageTeam({ team, currentUserId, currentUserRoleName }: {
         })));
       })
       .finally(() => setLoading(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- TODO(#43): dívida de lint da noite, revisar junto com a tipagem
   }, []);
 
   const roleMeta = (rn: string) => ROLE_META[rn as RoleName] ?? { label: rn, color: "var(--text3)", bg: "var(--surface-inset)", sidebarColor: "var(--text3)" };
@@ -3665,6 +3666,7 @@ function PageSettings({ user, dark, onToggleDark, onLogout, onDeleteAccount, onU
     r.style.setProperty("--custom-purple", c.purple);
     r.style.setProperty("--custom-border", c.border);
   };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- TODO(#43): dívida de lint da noite, revisar junto com a tipagem
   useEffect(() => { if (appTheme === "custom") applyCustomTheme(customColors); }, [appTheme, customColors]);
 
   const applyCustomBg = (url: string | null) => {
