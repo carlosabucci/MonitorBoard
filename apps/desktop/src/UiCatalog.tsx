@@ -172,8 +172,12 @@ function PreviaPainel() {
   );
 }
 
+/** Porta de entrada: prévia da tela do painel ou o catálogo. */
 export function UiCatalog() {
-  if (window.location.hash.includes("painel=1")) return <PreviaPainel />;
+  return window.location.hash.includes("painel=1") ? <PreviaPainel /> : <Catalogo />;
+}
+
+function Catalogo() {
 
   // Tema pela URL (`#/ui?tema=escuro`) para poder mandar o link do estado que
   // quer revisar, e para o print automático sair no tema certo.
