@@ -7,7 +7,9 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use monitorboard_domain::{Account, AccountStatus, RoleName, User, UserRepository, UserStoreError};
+use monitorboard_domain::{
+    Account, AccountStatus, AuditEntry, RoleName, User, UserRepository, UserStoreError,
+};
 use sqlx::{FromRow, PgPool};
 use time::{OffsetDateTime, PrimitiveDateTime};
 
@@ -17,13 +19,18 @@ const SELECT_ACCOUNT: &str = r#"SELECT
         u."email"             AS email,
         u."name"              AS name,
         u."initials"          AS initials,
+        u."dept"              AS dept,
+        u."avatarGradient"    AS avatar_gradient,
+        u."avatarUrl"         AS avatar_url,
         u."roleName"::text    AS role_name,
         u."accountStatus"::text AS account_status,
         u."deletedAt"         AS deleted_at,
         u."passwordHash"      AS password_hash,
         u."refreshToken"      AS refresh_token,
         u."refreshTokenExp"   AS refresh_token_exp,
-        u."failedLoginCount"  AS failed_login_count
+        u."failedLoginCount"  AS failed_login_count,
+        u."failedLoginResetAt" AS failed_login_reset_at,
+        u."twoFactorEnabled"  AS two_factor_enabled
     FROM "User" u"#;
 
 /// Linha crua da conta.
@@ -33,6 +40,9 @@ struct AccountRow {
     email: String,
     name: String,
     initials: String,
+    dept: String,
+    avatar_gradient: String,
+    avatar_url: Option<String>,
     role_name: String,
     account_status: String,
     deleted_at: Option<PrimitiveDateTime>,
@@ -40,6 +50,8 @@ struct AccountRow {
     refresh_token: Option<String>,
     refresh_token_exp: Option<PrimitiveDateTime>,
     failed_login_count: i32,
+    failed_login_reset_at: Option<PrimitiveDateTime>,
+    two_factor_enabled: bool,
 }
 
 impl AccountRow {
@@ -61,6 +73,9 @@ impl AccountRow {
                 email: self.email,
                 name: self.name,
                 initials: self.initials,
+                dept: self.dept,
+                avatar_gradient: self.avatar_gradient,
+                avatar_url: self.avatar_url,
                 role,
                 account_status,
                 deleted_at: self.deleted_at.map(primitive_to_offset),
@@ -69,6 +84,8 @@ impl AccountRow {
             refresh_token: self.refresh_token,
             refresh_token_exp: self.refresh_token_exp.map(primitive_to_offset),
             failed_login_count: self.failed_login_count,
+            failed_login_reset_at: self.failed_login_reset_at.map(primitive_to_offset),
+            two_factor_enabled: self.two_factor_enabled,
         })
     }
 }
@@ -193,6 +210,142 @@ impl UserRepository for UserStore {
             .map_err(|error| unavailable(&error))?;
 
             Ok(total)
+        })
+    }
+
+    fn record_login(
+        &self,
+        user_id: &str,
+        refresh_hash: &str,
+        refresh_expires_at: OffsetDateTime,
+        ip: Option<&str>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+        let refresh_hash = refresh_hash.to_owned();
+        let ip = ip.map(str::to_owned);
+
+        Box::pin(async move {
+            sqlx::query(
+                r#"UPDATE "User"
+                   SET "refreshToken" = $2,
+                       "refreshTokenExp" = $3,
+                       "lastLoginAt" = now(),
+                       "lastLoginIp" = $4,
+                       "status" = 'online',
+                       "updatedAt" = now()
+                   WHERE "id" = $1"#,
+            )
+            .bind(user_id)
+            .bind(refresh_hash)
+            .bind(refresh_expires_at)
+            .bind(ip)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
+        })
+    }
+
+    fn record_failed_login(
+        &self,
+        user_id: &str,
+        now: OffsetDateTime,
+        ip: Option<&str>,
+        lockout_minutes: i64,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+        let ip = ip.map(str::to_owned);
+
+        Box::pin(async move {
+            sqlx::query(
+                r#"UPDATE "User"
+                   SET "failedLoginCount" = "failedLoginCount" + 1,
+                       "failedLoginResetAt" = $2 + make_interval(mins => $4),
+                       "lastFailedLoginAt" = $2,
+                       "updatedAt" = now()
+                   WHERE "id" = $1"#,
+            )
+            .bind(user_id)
+            .bind(now)
+            .bind(ip)
+            .bind(lockout_minutes)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
+        })
+    }
+
+    fn reset_failed_attempts(
+        &self,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+
+        Box::pin(async move {
+            sqlx::query(
+                r#"UPDATE "User"
+                   SET "failedLoginCount" = 0,
+                       "failedLoginResetAt" = NULL,
+                       "lastFailedLoginAt" = NULL,
+                       "updatedAt" = now()
+                   WHERE "id" = $1"#,
+            )
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
+        })
+    }
+
+    fn end_session(
+        &self,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+
+        Box::pin(async move {
+            sqlx::query(
+                r#"UPDATE "User"
+                   SET "refreshToken" = NULL,
+                       "refreshTokenExp" = NULL,
+                       "status" = 'offline',
+                       "updatedAt" = now()
+                   WHERE "id" = $1"#,
+            )
+            .bind(user_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
+        })
+    }
+
+    fn audit(
+        &self,
+        entry: AuditEntry,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        Box::pin(async move {
+            sqlx::query(
+                r#"INSERT INTO "AuditLog" ("id", "userId", "action", "resource", "resourceId", "ipAddress", "metadata")
+                   VALUES (gen_random_uuid()::text, $1, $2::"AuditAction", $3, $4, $5, $6)"#,
+            )
+            .bind(entry.user_id)
+            .bind(entry.action)
+            .bind(entry.resource)
+            .bind(entry.resource_id)
+            .bind(entry.ip)
+            .bind(entry.metadata)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
         })
     }
 

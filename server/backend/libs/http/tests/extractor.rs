@@ -14,7 +14,7 @@ use axum::routing::get;
 use http_body_util::BodyExt;
 use monitorboard_auth::{AccessTokens, Authenticator, Requirement, TokenSettings};
 use monitorboard_domain::{
-    Account, AccountStatus, Permission, RoleName, User, UserRepository, UserStoreError,
+    Account, AccountStatus, AuditEntry, Permission, RoleName, User, UserRepository, UserStoreError,
 };
 use monitorboard_http::auth::{CurrentUser, require};
 use monitorboard_http::error::ApiError;
@@ -52,6 +52,38 @@ impl UserRepository for Contas {
 
     fn count_active_owners(&self) -> Resposta<i64> {
         Box::pin(async { Ok(1) })
+    }
+
+    fn record_login(
+        &self,
+        _user_id: &str,
+        _refresh_hash: &str,
+        _refresh_expires_at: OffsetDateTime,
+        _ip: Option<&str>,
+    ) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn record_failed_login(
+        &self,
+        _user_id: &str,
+        _now: OffsetDateTime,
+        _ip: Option<&str>,
+        _lockout_minutes: i64,
+    ) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn reset_failed_attempts(&self, _user_id: &str) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn end_session(&self, _user_id: &str) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn audit(&self, _entry: AuditEntry) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
     }
 
     fn delete_own_account(
@@ -97,6 +129,9 @@ fn conta(id: &str, role: RoleName, status: AccountStatus) -> Account {
             email: format!("{id}@teste.local"),
             name: "Ana".to_owned(),
             initials: "A".to_owned(),
+            dept: String::new(),
+            avatar_gradient: String::new(),
+            avatar_url: None,
             role,
             account_status: status,
             deleted_at: None,
@@ -105,6 +140,8 @@ fn conta(id: &str, role: RoleName, status: AccountStatus) -> Account {
         refresh_token: None,
         refresh_token_exp: None,
         failed_login_count: 0,
+        failed_login_reset_at: None,
+        two_factor_enabled: false,
     }
 }
 

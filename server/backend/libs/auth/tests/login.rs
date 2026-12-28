@@ -1,0 +1,398 @@
+//! Login, refresh e logout: as mesmas decisões e mensagens do `AuthService` do Nest.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+mod support;
+
+use std::sync::Arc;
+
+use monitorboard_auth::{
+    AccessTokens, LoginError, LoginOutcome, RefreshError, RefreshTokens, SessionService,
+    TokenSettings,
+};
+use monitorboard_domain::{AccountStatus, RoleName};
+use support::{Contas, conta};
+use time::{Duration, OffsetDateTime};
+
+const SEGREDO: &str = "segredo-de-teste-com-mais-de-32-caracteres";
+const SEGREDO_REFRESH: &str = "segredo-do-refresh-com-mais-de-32-caracteres";
+const SENHA: &str = "Senha@123";
+
+fn agora() -> OffsetDateTime {
+    OffsetDateTime::from_unix_timestamp(1_800_000_000).unwrap()
+}
+
+fn servico(contas: &Contas) -> SessionService {
+    let tokens = Arc::new(
+        AccessTokens::new(TokenSettings::new(SEGREDO, Some("Inserth".to_owned()), None).unwrap())
+            .unwrap(),
+    );
+    let refresh = Arc::new(
+        RefreshTokens::new(
+            TokenSettings::new(SEGREDO_REFRESH, Some("Inserth".to_owned()), None).unwrap(),
+        )
+        .unwrap(),
+    );
+
+    SessionService::new(Arc::new(contas.clone()), tokens, refresh)
+}
+
+/// Hash de `SENHA`, como o banco guardaria.
+async fn hash_da_senha() -> String {
+    monitorboard_auth::password::hash(SENHA.to_owned())
+        .await
+        .unwrap()
+}
+
+async fn com_conta(id: &str, status: AccountStatus) -> (Contas, SessionService) {
+    let contas = Contas::com(vec![conta(
+        id,
+        RoleName::Employee,
+        status,
+        &hash_da_senha().await,
+    )]);
+    let servico = servico(&contas);
+
+    (contas, servico)
+}
+
+#[tokio::test]
+async fn a_good_password_opens_the_session() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Active).await;
+
+    let LoginOutcome::Session(sessao) = servico
+        .login("u1@teste.local", SENHA, Some("203.0.113.9"), agora())
+        .await
+        .unwrap()
+    else {
+        panic!("esperava sessão, não 2FA");
+    };
+
+    assert_eq!(sessao.access_token.split('.').count(), 3, "acesso é um JWT");
+    assert_eq!(
+        sessao.refresh_token.split('.').count(),
+        3,
+        "refresh é um JWT"
+    );
+    assert_eq!(sessao.user.id, "u1");
+    assert_eq!(sessao.user.dept, "Engenharia");
+
+    // O banco guarda o hash do refresh, nunca o token.
+    let guardada = contas.conta("u1");
+    let hash = guardada.refresh_token.unwrap();
+    assert_ne!(hash, sessao.refresh_token);
+    assert!(hash.starts_with("$2"));
+    assert_eq!(
+        guardada.refresh_token_exp,
+        Some(agora() + Duration::days(7))
+    );
+
+    // E audita o login.
+    let auditoria = contas.ver(|estado| estado.auditoria.clone());
+    assert_eq!(auditoria.len(), 1);
+    assert_eq!(auditoria[0].action, "login");
+    assert_eq!(auditoria[0].ip.as_deref(), Some("203.0.113.9"));
+    assert_eq!(auditoria[0].metadata, None);
+}
+
+#[tokio::test]
+async fn a_wrong_password_counts_an_attempt_and_audits_the_failure() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Active).await;
+
+    let erro = servico
+        .login("u1@teste.local", "SenhaErrada@1", None, agora())
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, LoginError::InvalidCredentials);
+    assert_eq!(erro.to_string(), "Email ou senha incorretos");
+
+    let guardada = contas.conta("u1");
+    assert_eq!(guardada.failed_login_count, 1);
+    assert_eq!(
+        guardada.failed_login_reset_at,
+        Some(agora() + Duration::minutes(15))
+    );
+    assert!(
+        guardada.refresh_token.is_none(),
+        "senha errada não abre sessão"
+    );
+
+    let auditoria = contas.ver(|estado| estado.auditoria.clone());
+    assert_eq!(auditoria.len(), 1);
+    assert_eq!(auditoria[0].action, "login");
+    assert_eq!(
+        auditoria[0].metadata.as_ref().unwrap()["failed"],
+        serde_json::json!(true)
+    );
+    assert_eq!(auditoria[0].metadata.as_ref().unwrap()["attempt"], 1);
+}
+
+#[tokio::test]
+async fn an_unknown_email_answers_like_a_wrong_password_and_audits_without_a_user() {
+    let contas = Contas::com(Vec::new());
+    let servico = servico(&contas);
+
+    let erro = servico
+        .login("ninguem@teste.local", "Qualquer@123", None, agora())
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, LoginError::InvalidCredentials);
+
+    let auditoria = contas.ver(|estado| estado.auditoria.clone());
+    assert_eq!(auditoria.len(), 1);
+    assert_eq!(auditoria[0].user_id, None);
+    assert_eq!(
+        auditoria[0].metadata.as_ref().unwrap()["email"],
+        "ninguem@teste.local"
+    );
+}
+
+#[tokio::test]
+async fn a_deleted_account_answers_like_a_wrong_password() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Deleted).await;
+
+    let erro = servico
+        .login("u1@teste.local", SENHA, None, agora())
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, LoginError::InvalidCredentials);
+    assert_eq!(contas.conta("u1").failed_login_count, 1);
+}
+
+#[tokio::test]
+async fn a_suspended_account_is_refused_even_with_the_right_password() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Suspended).await;
+
+    let erro = servico
+        .login("u1@teste.local", SENHA, None, agora())
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, LoginError::Suspended);
+    assert_eq!(
+        erro.to_string(),
+        "Conta suspensa. Entre em contato com o administrador."
+    );
+    assert_eq!(
+        contas.conta("u1").failed_login_count,
+        0,
+        "suspensa não conta tentativa"
+    );
+}
+
+#[tokio::test]
+async fn the_tenth_failure_locks_the_account_for_fifteen_minutes() {
+    // A senha está certa: o bloqueio é a checagem que vem depois dela, como no Nest.
+    let contas = Contas::com(vec![{
+        let mut conta = conta(
+            "u1",
+            RoleName::Employee,
+            AccountStatus::Active,
+            &hash_da_senha().await,
+        );
+        conta.failed_login_count = 10;
+        conta.failed_login_reset_at = Some(agora() + Duration::minutes(5));
+        conta
+    }]);
+    let servico = servico(&contas);
+
+    let erro = servico
+        .login("u1@teste.local", SENHA, None, agora())
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, LoginError::Locked(15));
+    assert_eq!(
+        erro.to_string(),
+        "Conta bloqueada por excesso de tentativas. Tente novamente em 15 minutos."
+    );
+}
+
+#[tokio::test]
+async fn the_lock_expires_with_the_mark() {
+    let contas = Contas::com(vec![{
+        let mut conta = conta(
+            "u1",
+            RoleName::Employee,
+            AccountStatus::Active,
+            &hash_da_senha().await,
+        );
+        conta.failed_login_count = 10;
+        conta.failed_login_reset_at = Some(agora() - Duration::minutes(1));
+        conta
+    }]);
+    let servico = servico(&contas);
+
+    let resultado = servico.login("u1@teste.local", SENHA, None, agora()).await;
+
+    assert!(matches!(resultado, Ok(LoginOutcome::Session(_))));
+    assert_eq!(
+        contas.conta("u1").failed_login_count,
+        0,
+        "login bom zera as tentativas"
+    );
+}
+
+#[tokio::test]
+async fn an_account_with_2fa_gets_a_temporary_token_instead_of_a_session() {
+    let contas = Contas::com(vec![{
+        let mut conta = conta(
+            "u1",
+            RoleName::Employee,
+            AccountStatus::Active,
+            &hash_da_senha().await,
+        );
+        conta.two_factor_enabled = true;
+        conta
+    }]);
+    let servico = servico(&contas);
+
+    let resultado = servico
+        .login("u1@teste.local", SENHA, None, agora())
+        .await
+        .unwrap();
+
+    let LoginOutcome::TwoFactor(dois_fatores) = resultado else {
+        panic!("esperava 2FA");
+    };
+    assert_eq!(
+        dois_fatores.temp_token.split('.').count(),
+        3,
+        "token temporário é um JWT"
+    );
+    assert!(
+        contas.conta("u1").refresh_token.is_none(),
+        "2FA pendente não abre sessão"
+    );
+}
+
+#[tokio::test]
+async fn the_refresh_returns_a_new_access_token() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Active).await;
+
+    let LoginOutcome::Session(sessao) = servico
+        .login("u1@teste.local", SENHA, None, agora())
+        .await
+        .unwrap()
+    else {
+        panic!("esperava sessão");
+    };
+
+    let novo = servico
+        .refresh(&sessao.refresh_token, agora())
+        .await
+        .unwrap();
+
+    assert_eq!(novo.split('.').count(), 3, "acesso é um JWT");
+    assert_ne!(novo, sessao.access_token, "token novo, com jti novo");
+    assert!(contas.conta("u1").refresh_token.is_some());
+}
+
+#[tokio::test]
+async fn a_refresh_that_does_not_match_the_hash_drops_the_session() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Active).await;
+
+    let LoginOutcome::Session(sessao) = servico
+        .login("u1@teste.local", SENHA, None, agora())
+        .await
+        .unwrap()
+    else {
+        panic!("esperava sessão");
+    };
+
+    // Um refresh assinado com o mesmo segredo, mas que nunca foi gravado: é o caso
+    // de token roubado e reapresentado.
+    let forjado = {
+        let refresh = RefreshTokens::new(
+            TokenSettings::new(SEGREDO_REFRESH, Some("Inserth".to_owned()), None).unwrap(),
+        )
+        .unwrap();
+        refresh.sign("u1", "outro-jti", agora()).unwrap()
+    };
+
+    let erro = servico.refresh(&forjado, agora()).await.unwrap_err();
+
+    assert_eq!(erro, RefreshError::Stolen);
+    assert_eq!(erro.to_string(), "Sessão inválida. Faça login novamente.");
+    assert!(
+        contas.conta("u1").refresh_token.is_none(),
+        "sessão derrubada"
+    );
+    assert_eq!(contas.ver(|estado| estado.refresh_zerado), 1);
+
+    // E o refresh legítimo, que estava na mão do cliente, também morreu.
+    assert!(
+        servico
+            .refresh(&sessao.refresh_token, agora())
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn a_garbage_refresh_is_refused_before_the_database() {
+    let contas = Contas::com(Vec::new());
+    let servico = servico(&contas);
+
+    let erro = servico
+        .refresh("nao-e-um-refresh", agora())
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, RefreshError::Invalid);
+    assert_eq!(erro.to_string(), "Sessão inválida ou expirada");
+}
+
+#[tokio::test]
+async fn a_refresh_past_the_stored_expiry_asks_for_a_new_login() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Active).await;
+
+    let LoginOutcome::Session(sessao) = servico
+        .login("u1@teste.local", SENHA, None, agora())
+        .await
+        .unwrap()
+    else {
+        panic!("esperava sessão");
+    };
+
+    // A validade gravada vence antes do token: é a checagem de `refreshTokenExp`.
+    let depois = agora() + Duration::days(8);
+    let erro = servico
+        .refresh(&sessao.refresh_token, depois)
+        .await
+        .unwrap_err();
+
+    assert!(
+        matches!(erro, RefreshError::Invalid | RefreshError::Expired),
+        "{erro:?}"
+    );
+    assert!(contas.conta("u1").refresh_token.is_some() || erro == RefreshError::Invalid);
+}
+
+#[tokio::test]
+async fn logout_clears_the_session_and_audits() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Active).await;
+
+    servico.logout("u1", Some("203.0.113.9")).await.unwrap();
+
+    assert!(contas.conta("u1").refresh_token.is_none());
+    let auditoria = contas.ver(|estado| estado.auditoria.clone());
+    assert_eq!(auditoria.len(), 1);
+    assert_eq!(auditoria[0].action, "logout");
+    assert_eq!(auditoria[0].user_id.as_deref(), Some("u1"));
+}
+
+#[tokio::test]
+async fn a_database_that_does_not_answer_is_not_a_wrong_password() {
+    let servico = servico(&Contas::indisponivel());
+
+    let erro = servico
+        .login("u1@teste.local", SENHA, None, agora())
+        .await
+        .unwrap_err();
+
+    assert!(matches!(erro, LoginError::Store(_)), "{erro:?}");
+}
