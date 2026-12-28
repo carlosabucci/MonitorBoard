@@ -61,6 +61,8 @@ pub struct Account {
     pub failed_login_reset_at: Option<OffsetDateTime>,
     /// Se a conta exige o segundo fator.
     pub two_factor_enabled: bool,
+    /// Segredo TOTP, em base32, enquanto o 2FA está configurado.
+    pub two_factor_secret: Option<String>,
 }
 
 /// O perfil que o app mostra em `GET /auth/me`.
@@ -197,6 +199,14 @@ pub trait UserRepository: Send + Sync {
 
     /// Sessão aberta e os últimos 20 logins, ou `None` quando a conta não existe.
     fn find_sessions(&self, user_id: &str) -> SessionsFuture<'_>;
+
+    /// Grava o segredo TOTP e o estado do segundo fator.
+    fn set_two_factor(
+        &self,
+        user_id: &str,
+        secret: Option<&str>,
+        enabled: bool,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
 
     /// O perfil que `GET /auth/me` devolve, ou `None` quando a conta não existe.
     fn find_profile(

@@ -143,7 +143,12 @@ fn auth_service(users: &Arc<UserStore>) -> Option<AuthService> {
 
     let users: Arc<dyn monitorboard_domain::UserRepository> = Arc::clone(users) as _;
 
-    Some(AuthService::new(users, Arc::new(access), Arc::new(refresh)))
+    let servico = AuthService::new(users, Arc::new(access), Arc::new(refresh));
+    let emissor = std::env::var("TOTP_ISSUER")
+        .or_else(|_error| std::env::var("APP_NAME"))
+        .unwrap_or_else(|_error| "Inserth".to_owned());
+
+    Some(servico.with_totp_issuer(emissor))
 }
 
 /// Applies the migrations when this process owns the schema.

@@ -12,6 +12,8 @@ pub struct AuthService {
     pub sessions: Arc<SessionService>,
     /// Quem lê o token nas rotas autenticadas.
     pub authenticator: Authenticator,
+    /// Emissor que aparece no `otpauth` do 2FA.
+    pub totp_issuer: String,
 }
 
 impl AuthService {
@@ -32,12 +34,24 @@ impl AuthService {
         Self {
             sessions,
             authenticator,
+            totp_issuer: monitorboard_auth::totp::DEFAULT_ISSUER.to_owned(),
         }
+    }
+
+    /// Troca o emissor do 2FA, quando o ambiente define `TOTP_ISSUER`.
+    #[must_use]
+    pub fn with_totp_issuer(mut self, issuer: String) -> Self {
+        self.totp_issuer = issuer;
+        self
     }
 
     /// Estado que o router das rotas de sessão espera.
     #[must_use]
     pub fn state(&self) -> AuthState {
-        AuthState::new(Arc::clone(&self.sessions), self.authenticator.clone())
+        AuthState::new(
+            Arc::clone(&self.sessions),
+            self.authenticator.clone(),
+            self.totp_issuer.clone(),
+        )
     }
 }

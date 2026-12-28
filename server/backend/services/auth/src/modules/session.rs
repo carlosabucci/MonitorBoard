@@ -6,7 +6,7 @@
 use axum::extract::Json;
 use axum::extract::rejection::JsonRejection;
 
-use crate::dto::{ChangePasswordRequest, LoginRequest, RefreshRequest};
+use crate::dto::{ChangePasswordRequest, LoginRequest, RefreshRequest, VerifyCodeRequest};
 
 /// Corpo que não passou na validação.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,6 +106,33 @@ pub fn change_password_request(
     if pedido.current_password.len() > 128 || pedido.new_password.len() > 128 {
         return Err(CorpoInvalido {
             motivo: "Senha deve ter no maximo 128 caracteres",
+        });
+    }
+
+    Ok(pedido)
+}
+
+/// Valida o corpo do 2FA: seis dígitos, como o `Verify2FASchema`.
+///
+/// # Errors
+///
+/// Returns [`CorpoInvalido`] when the body is not JSON or the code is not six digits.
+pub fn verify_code_request(
+    corpo: Result<Json<VerifyCodeRequest>, JsonRejection>,
+) -> Result<VerifyCodeRequest, CorpoInvalido> {
+    let Json(pedido) = corpo.map_err(|_rejection| CorpoInvalido {
+        motivo: "Corpo invalido",
+    })?;
+
+    if pedido.token.len() != 6 {
+        return Err(CorpoInvalido {
+            motivo: "Token deve ter 6 digitos",
+        });
+    }
+
+    if !pedido.token.chars().all(|c| c.is_ascii_digit()) {
+        return Err(CorpoInvalido {
+            motivo: "Token deve conter apenas digitos",
         });
     }
 

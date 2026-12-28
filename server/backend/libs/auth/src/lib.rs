@@ -14,6 +14,8 @@ pub mod profile;
 pub mod refresh;
 pub mod session;
 pub mod token;
+pub mod totp;
+pub mod two_factor;
 
 pub use claims::AccessClaims;
 pub use decision::{Denial, Requirement, check};
@@ -22,3 +24,5 @@ pub use profile::ProfileError;
 pub use refresh::RefreshTokens;
 pub use session::{AuthError, Authenticator};
 pub use token::{AccessTokens, TokenError, TokenSettings};
+pub use totp::{Totp, TotpError};
+pub use two_factor::{TwoFactorError, TwoFactorSetup};
