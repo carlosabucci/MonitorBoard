@@ -345,12 +345,12 @@ export function Painel(_props: Record<string, unknown>) {
 
       {/* recentes + carga */}
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10, minHeight: 336 }}>
-        <div style={{ ...cartao, paddingTop: 26 }}>
+        <div style={{ ...cartao, paddingTop: 10 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={rotulo}>Tarefas recentes</span>
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
           </div>
-          <div style={{ marginTop: 0 }}>
+          <div style={{ marginTop: 16 }}>
             <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11.5, color: T.fraco, padding: "0 8px 8px", margin: "0 -8px", borderRadius: 6 }}>
               <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
