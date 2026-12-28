@@ -32,6 +32,9 @@ export type { FieldProps } from "./Field";
 export { Skeleton } from "./Skeleton";
 export type { SkeletonProps } from "./Skeleton";
 
+export { ToastProvider, useToast } from "./Toast";
+export type { ToastEntrada, ToastTom } from "./Toast";
+
 export { Tabs } from "./Tabs";
 export type { TabsProps, Aba } from "./Tabs";
 
