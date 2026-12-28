@@ -6,15 +6,19 @@ use axum::Router;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{FromRef, Json, State};
 use axum::http::HeaderMap;
-use axum::routing::post;
-use monitorboard_auth::{Authenticator, LoginError, LoginOutcome, RefreshError, SessionService};
+use axum::routing::{get, patch, post};
+use monitorboard_auth::{
+    Authenticator, LoginError, LoginOutcome, ProfileError, RefreshError, SessionService,
+};
 use monitorboard_http::auth::CurrentUser;
 use monitorboard_http::envelope::ApiResponse;
 use monitorboard_http::error::ApiError;
 use serde_json::{Value, json};
 use time::OffsetDateTime;
 
-use crate::dto::{AccessTokenResponse, LoginRequest, MessageResponse, RefreshRequest};
+use crate::dto::{
+    AccessTokenResponse, ChangePasswordRequest, LoginRequest, MessageResponse, RefreshRequest,
+};
 use crate::modules::session::{self, CorpoInvalido};
 
 /// Estado das rotas de sessão: as regras e quem sabe ler o token.
@@ -53,6 +57,8 @@ pub fn router(state: AuthState) -> Router {
         .route("/auth/login", post(login))
         .route("/auth/refresh", post(refresh))
         .route("/auth/logout", post(logout))
+        .route("/auth/me", get(me))
+        .route("/auth/change-password", patch(change_password))
         .with_state(state)
 }
 
@@ -123,6 +129,56 @@ async fn logout(
     }))
 }
 
+async fn me(
+    State(sessions): State<Arc<SessionService>>,
+    CurrentUser(user): CurrentUser,
+) -> Result<ApiResponse<Value>, ApiError> {
+    let perfil = sessions
+        .me(&user.id)
+        .await
+        .map_err(|erro| profile_error(&erro))?;
+
+    Ok(ApiResponse::new(json!({
+        "id": perfil.id,
+        "email": perfil.email,
+        "name": perfil.name,
+        "initials": perfil.initials,
+        "dept": perfil.dept,
+        "roleName": perfil.role.as_str(),
+        "status": perfil.status,
+        "avatarGradient": perfil.avatar_gradient,
+        "avatarUrl": perfil.avatar_url,
+        "twoFactorEnabled": perfil.two_factor_enabled,
+        "emailVerified": perfil.email_verified,
+        "lastLoginAt": perfil.last_login_at.map(time::OffsetDateTime::unix_timestamp),
+        "createdAt": perfil.created_at.map(time::OffsetDateTime::unix_timestamp),
+    })))
+}
+
+async fn change_password(
+    State(sessions): State<Arc<SessionService>>,
+    CurrentUser(user): CurrentUser,
+    headers: HeaderMap,
+    corpo: Result<Json<ChangePasswordRequest>, JsonRejection>,
+) -> Result<ApiResponse<MessageResponse>, ApiError> {
+    let pedido = session::change_password_request(corpo).map_err(CorpoInvalido::into_api)?;
+    let ip = ip(&headers);
+
+    sessions
+        .change_password(
+            &user.id,
+            &pedido.current_password,
+            &pedido.new_password,
+            ip.as_deref(),
+        )
+        .await
+        .map_err(|erro| profile_error(&erro))?;
+
+    Ok(ApiResponse::new(MessageResponse {
+        message: "Senha alterada com sucesso. Faça login novamente.".to_owned(),
+    }))
+}
+
 /// IP de quem chamou, do jeito que o `@IpAddress()` do Nest lê.
 fn ip(headers: &HeaderMap) -> Option<String> {
     headers
@@ -139,6 +195,21 @@ fn login_error(error: &LoginError) -> ApiError {
         LoginError::InvalidCredentials => ApiError::unauthorized(error.to_string()),
         LoginError::Suspended | LoginError::Locked(_) => ApiError::forbidden(error.to_string()),
         LoginError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
+    }
+}
+
+/// Falha de perfil virando resposta: 404 para conta sumida, 400 para senha, 503 para banco.
+fn profile_error(error: &ProfileError) -> ApiError {
+    match error {
+        ProfileError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
+        ProfileError::NotFound => {
+            ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
+        }
+        ProfileError::WrongPassword
+        | ProfileError::WeakPassword(_)
+        | ProfileError::SamePassword => {
+            ApiError::new(axum::http::StatusCode::BAD_REQUEST, error.to_string())
+        }
     }
 }
 

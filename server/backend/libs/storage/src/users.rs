@@ -8,7 +8,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, RoleName, User, UserRepository, UserStoreError,
+    Account, AccountStatus, AuditEntry, RoleName, User, UserProfile, UserRepository, UserStoreError,
 };
 use sqlx::{FromRow, PgPool};
 use time::{OffsetDateTime, PrimitiveDateTime};
@@ -93,6 +93,66 @@ impl AccountRow {
 /// O `PrimitiveDateTime` do `sqlx` é UTC neste banco: o Prisma grava `timestamp(3)`.
 fn primitive_to_offset(value: PrimitiveDateTime) -> OffsetDateTime {
     value.assume_utc()
+}
+
+/// Colunas do perfil de `GET /auth/me`.
+const SELECT_PROFILE: &str = r#"SELECT
+        u."id"               AS id,
+        u."email"            AS email,
+        u."name"             AS name,
+        u."initials"         AS initials,
+        u."dept"             AS dept,
+        u."roleName"::text   AS role_name,
+        u."status"::text     AS status,
+        u."avatarGradient"   AS avatar_gradient,
+        u."avatarUrl"        AS avatar_url,
+        u."twoFactorEnabled" AS two_factor_enabled,
+        u."emailVerified"    AS email_verified,
+        u."lastLoginAt"      AS last_login_at,
+        u."createdAt"        AS created_at
+    FROM "User" u WHERE u."id" = $1"#;
+
+/// Linha crua do perfil.
+#[derive(Debug, FromRow)]
+struct ProfileRow {
+    id: String,
+    email: String,
+    name: String,
+    initials: String,
+    dept: String,
+    role_name: String,
+    status: String,
+    avatar_gradient: String,
+    avatar_url: Option<String>,
+    two_factor_enabled: bool,
+    email_verified: bool,
+    last_login_at: Option<PrimitiveDateTime>,
+    created_at: Option<PrimitiveDateTime>,
+}
+
+impl ProfileRow {
+    fn into_profile(self) -> Result<UserProfile, UserStoreError> {
+        let role = RoleName::from_db(&self.role_name).ok_or(UserStoreError::Corrupt {
+            column: "roleName",
+            value: self.role_name.clone(),
+        })?;
+
+        Ok(UserProfile {
+            id: self.id,
+            email: self.email,
+            name: self.name,
+            initials: self.initials,
+            dept: self.dept,
+            role,
+            status: self.status,
+            avatar_gradient: self.avatar_gradient,
+            avatar_url: self.avatar_url,
+            two_factor_enabled: self.two_factor_enabled,
+            email_verified: self.email_verified,
+            last_login_at: self.last_login_at.map(primitive_to_offset),
+            created_at: self.created_at.map(primitive_to_offset),
+        })
+    }
 }
 
 /// Adapter das contas.
@@ -210,6 +270,52 @@ impl UserRepository for UserStore {
             .map_err(|error| unavailable(&error))?;
 
             Ok(total)
+        })
+    }
+
+    fn find_profile(
+        &self,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<UserProfile>, UserStoreError>> + Send + '_>>
+    {
+        let user_id = user_id.to_owned();
+
+        Box::pin(async move {
+            let row =
+                sqlx::query_as::<_, ProfileRow>(sqlx::AssertSqlSafe(SELECT_PROFILE.to_owned()))
+                    .bind(user_id)
+                    .fetch_optional(&self.pool)
+                    .await
+                    .map_err(|error| unavailable(&error))?;
+
+            row.map(ProfileRow::into_profile).transpose()
+        })
+    }
+
+    fn set_password(
+        &self,
+        user_id: &str,
+        password_hash: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+        let password_hash = password_hash.to_owned();
+
+        Box::pin(async move {
+            sqlx::query(
+                r#"UPDATE "User"
+                   SET "passwordHash" = $2,
+                       "refreshToken" = NULL,
+                       "refreshTokenExp" = NULL,
+                       "updatedAt" = now()
+                   WHERE "id" = $1"#,
+            )
+            .bind(user_id)
+            .bind(password_hash)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
         })
     }
 

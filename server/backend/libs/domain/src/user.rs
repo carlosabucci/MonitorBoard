@@ -63,6 +63,37 @@ pub struct Account {
     pub two_factor_enabled: bool,
 }
 
+/// O perfil que o app mostra em `GET /auth/me`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserProfile {
+    /// Identificador.
+    pub id: String,
+    /// E-mail.
+    pub email: String,
+    /// Nome exibido.
+    pub name: String,
+    /// Iniciais do avatar.
+    pub initials: String,
+    /// Departamento.
+    pub dept: String,
+    /// Cargo.
+    pub role: RoleName,
+    /// Presença: `online`, `away` ou `offline`.
+    pub status: String,
+    /// Gradiente do avatar.
+    pub avatar_gradient: String,
+    /// Foto do avatar.
+    pub avatar_url: Option<String>,
+    /// Se a conta exige segundo fator.
+    pub two_factor_enabled: bool,
+    /// Se o e-mail foi confirmado.
+    pub email_verified: bool,
+    /// Último login.
+    pub last_login_at: Option<OffsetDateTime>,
+    /// Quando a conta foi criada.
+    pub created_at: Option<OffsetDateTime>,
+}
+
 /// Uma linha de auditoria que a sessão grava.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuditEntry {
@@ -128,6 +159,19 @@ pub trait UserRepository: Send + Sync {
     fn count_active_owners(
         &self,
     ) -> Pin<Box<dyn Future<Output = Result<i64, UserStoreError>> + Send + '_>>;
+
+    /// O perfil que `GET /auth/me` devolve, ou `None` quando a conta não existe.
+    fn find_profile(
+        &self,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<UserProfile>, UserStoreError>> + Send + '_>>;
+
+    /// Troca o hash da senha e derruba a sessão aberta.
+    fn set_password(
+        &self,
+        user_id: &str,
+        password_hash: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
 
     /// Login que deu certo: grava o hash do refresh, a validade, o último login e o IP.
     fn record_login(

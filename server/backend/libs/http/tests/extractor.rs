@@ -14,7 +14,8 @@ use axum::routing::get;
 use http_body_util::BodyExt;
 use monitorboard_auth::{AccessTokens, Authenticator, Requirement, TokenSettings};
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, Permission, RoleName, User, UserRepository, UserStoreError,
+    Account, AccountStatus, AuditEntry, Permission, RoleName, User, UserProfile, UserRepository,
+    UserStoreError,
 };
 use monitorboard_http::auth::{CurrentUser, require};
 use monitorboard_http::error::ApiError;
@@ -52,6 +53,14 @@ impl UserRepository for Contas {
 
     fn count_active_owners(&self) -> Resposta<i64> {
         Box::pin(async { Ok(1) })
+    }
+
+    fn find_profile(&self, _user_id: &str) -> Resposta<Option<UserProfile>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    fn set_password(&self, _user_id: &str, _password_hash: &str) -> Resposta<()> {
+        Box::pin(async { Ok(()) })
     }
 
     fn record_login(

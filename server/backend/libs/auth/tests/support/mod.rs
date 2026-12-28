@@ -7,7 +7,7 @@ use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, RoleName, User, UserRepository, UserStoreError,
+    Account, AccountStatus, AuditEntry, RoleName, User, UserProfile, UserRepository, UserStoreError,
 };
 use time::OffsetDateTime;
 
@@ -142,6 +142,50 @@ impl UserRepository for Contas {
 
     fn count_active_owners(&self) -> Resposta<i64> {
         Box::pin(async { Ok(1) })
+    }
+
+    fn find_profile(&self, user_id: &str) -> Resposta<Option<UserProfile>> {
+        let user_id = user_id.to_owned();
+        let estado = Arc::clone(&self.estado);
+
+        Box::pin(async move {
+            let guarda = estado.lock().unwrap();
+            Ok(guarda
+                .contas
+                .iter()
+                .find(|c| c.user.id == user_id)
+                .map(|c| UserProfile {
+                    id: c.user.id.clone(),
+                    email: c.user.email.clone(),
+                    name: c.user.name.clone(),
+                    initials: c.user.initials.clone(),
+                    dept: c.user.dept.clone(),
+                    role: c.user.role,
+                    status: "online".to_owned(),
+                    avatar_gradient: c.user.avatar_gradient.clone(),
+                    avatar_url: c.user.avatar_url.clone(),
+                    two_factor_enabled: c.two_factor_enabled,
+                    email_verified: true,
+                    last_login_at: None,
+                    created_at: None,
+                }))
+        })
+    }
+
+    fn set_password(&self, user_id: &str, password_hash: &str) -> Resposta<()> {
+        let user_id = user_id.to_owned();
+        let password_hash = password_hash.to_owned();
+        let estado = Arc::clone(&self.estado);
+
+        Box::pin(async move {
+            let mut guarda = estado.lock().unwrap();
+            if let Some(conta) = guarda.contas.iter_mut().find(|c| c.user.id == user_id) {
+                conta.password_hash = password_hash;
+                conta.refresh_token = None;
+                conta.refresh_token_exp = None;
+            }
+            Ok(())
+        })
     }
 
     fn record_login(
