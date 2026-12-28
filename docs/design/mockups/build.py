@@ -115,6 +115,15 @@ def topbar(title, meta, right=""):
   <div class="tb-right">{right}</div>
 </header>'''
 
+MORE_SVG = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">'
+            '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>')
+
+def more_menu(items, label="Mais opções"):
+    """Botão de mais opções com as ações secundárias da tela (padrão da referência)."""
+    rows = "".join(f'<button>{ic(i)}{t}</button>' for i, t in items)
+    return (f'<div class="menuwrap"><button class="iconbtn" id="mb-more" aria-haspopup="true" aria-label="{label}">'
+            f'{MORE_SVG}</button><div class="menu" id="mb-menu">{rows}</div></div>')
+
 def page(fname, title, active, meta, right, body, theme="", overlay="", topbar_on=True):
     body = body + overlay
     html = f'''<!doctype html>
@@ -300,7 +309,7 @@ body1 = f'''<div class="filters">
 
 page("overview.html", "Visão geral", "Visão geral",
      "Atualizado hoje às 07:55 · dados de demonstração",
-     f'<button class="btn ghost">{ic("clock")}Histórico</button><button class="btn">{ic("download")}Exportar</button>',
+     more_menu([("download", "Exportar CSV"), ("clock", "Histórico"), ("refresh", "Atualizar automaticamente")]),
      body1)
 
 # ══ 2. RELATÓRIOS ════════════════════════════════════════════════════════════
@@ -348,16 +357,7 @@ body2 = f'''<div class="filters">
   <button class="chip">{ic("users")}Toda a empresa{ic("chevron-down",14)}</button>
   <button class="chip">{ic("folder")}Todos os projetos{ic("chevron-down",14)}</button>
   <div class="spacer"></div>
-  <div class="menuwrap">
-    <button class="iconbtn" id="mb-more" aria-haspopup="true" aria-label="Mais opções"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
-    <div class="menu open" id="mb-menu">
-      <button><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3.6 12a8.4 8.4 0 0 1 14.4-5.9"/><path d="M18.6 2.9v4.3h-4.3"/><path d="M20.4 12a8.4 8.4 0 0 1-14.4 5.9"/><path d="M5.4 21.1v-4.3h4.3"/></svg>Ativar atualização automática</button>
-      <button><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 4h6v6"/><path d="M20 4 12.5 11.5"/><path d="M10 20H4v-6"/><path d="M4 20l7.5-7.5"/></svg>Expandir em tela cheia</button>
-      <button><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/></svg>Personalizar</button>
-    </div>
-  </div>
   <button class="btn">{ic("refresh")}Atualizar</button>
-  <button class="btn primary">{ic("download")}Exportar CSV</button>
 </div>
 
 <div class="row k4">{kpi2_html}</div>
@@ -380,7 +380,7 @@ body2 = f'''<div class="filters">
 
 page("reports.html", "Relatórios", "Relatórios",
      "Trimestre atual · out – dez 2026",
-     f'<button class="btn ghost">{ic("clock")}Histórico</button>',
+     more_menu([("download", "Exportar CSV"), ("clock", "Histórico"), ("refresh", "Atualizar automaticamente")]),
      body2)
 
 # ══ 3. CALENDÁRIO ════════════════════════════════════════════════════════════
@@ -463,7 +463,7 @@ body3 = f'''<div class="toolbar">
 
 page("calendar.html", "Calendário", "Calendário",
      "Dezembro 2026 · 42 eventos na empresa",
-     f'<button class="btn ghost">{ic("globe")}Fuso: America/Sao_Paulo</button>',
+     more_menu([("globe", "Fuso: America/Sao_Paulo"), ("download", "Exportar agenda")]),
      body3)
 
 # ══ 4. TAREFAS ═══════════════════════════════════════════════════════════════
@@ -499,7 +499,6 @@ body4 = f'''<div class="toolbar">
   <div class="field">{ic("search")}<span>Buscar tarefa, projeto ou pessoa</span></div>
   <div class="spacer"></div>
   <button class="btn">{ic("filter")}Filtros</button>
-  <button class="btn">{ic("download")}Exportar</button>
   <button class="btn primary">{ic("plus")}Nova tarefa</button>
 </div>
 <div class="row k4">{kpi3_html}</div>
@@ -529,13 +528,13 @@ body4 = f'''<div class="toolbar">
 
 page("tasks.html", "Tarefas", "Tarefas",
      "148 abertas · 62 concluídas esta semana",
-     f'<button class="btn ghost">{ic("clock")}Atividade</button>',
+     more_menu([("clock", "Atividade"), ("download", "Exportar tarefas")]),
      body4)
 
 # ══ 5. VISÃO GERAL — TEMA ESCURO ═════════════════════════════════════════════
 page("dark.html", "Visão geral", "Visão geral",
      "Atualizado hoje às 07:55 · tema escuro",
-     f'<button class="btn ghost">{ic("clock")}Histórico</button><button class="btn">{ic("download")}Exportar</button>',
+     more_menu([("download", "Exportar CSV"), ("clock", "Histórico"), ("refresh", "Atualizar automaticamente")]),
      body1, theme="dark")
 
 
@@ -543,7 +542,7 @@ page("dark.html", "Visão geral", "Visão geral",
 LANG = "en"
 page("overview-en.html", "Overview", "Visão geral",
      "Updated today at 07:55 · sample data",
-     f'<button class="btn ghost">{ic("clock")}History</button><button class="btn">{ic("download")}Export</button>',
+     more_menu([("download", "Export CSV"), ("clock", "History"), ("refresh", "Turn on auto-refresh")], label="More options"),
      body1)
 
 
@@ -576,10 +575,10 @@ def modal_nova_tarefa():
 </div>'''
 
 page("modal.html", "Visão geral", "Visão geral", "Atualizado hoje às 07:55 · dados de demonstração",
-     f'<button class="btn ghost">{ic("clock")}Histórico</button><button class="btn">{ic("download")}Exportar</button>',
+     more_menu([("download", "Exportar CSV"), ("clock", "Histórico"), ("refresh", "Atualizar automaticamente")]),
      body1, overlay=modal_nova_tarefa())
 page("modal-dark.html", "Visão geral", "Visão geral", "Atualizado hoje às 07:55 · tema escuro",
-     f'<button class="btn ghost">{ic("clock")}Histórico</button><button class="btn">{ic("download")}Exportar</button>',
+     more_menu([("download", "Exportar CSV"), ("clock", "Histórico"), ("refresh", "Atualizar automaticamente")]),
      body1, theme="dark", overlay=modal_nova_tarefa())
 
 

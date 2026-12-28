@@ -77,14 +77,14 @@ Rótulo do menu 16/500; título de cartão 14/600; título de página 15/600; co
 ## Componentes
 
 - **Sidebar** — símbolo da marca (sem texto), botão de recolher (ícone que morfa entre painel aberto e coluna fechada,
-  350ms `cubic-bezier(.4,0,.2,1)`), busca (⌘K), lista corrida com as 16 telas, rodapé com configurações,
-  seletor de idioma PT/EN/ES e cartão da empresa. Ícones Phosphor (MIT, traços redondos),
+  350ms `cubic-bezier(.4,0,.2,1)`), busca (⌘K), lista corrida com as 16 telas, rodapé com configurações
+  e cartão da empresa (o seletor de idioma fica só em Configurações › Conta). Ícones Phosphor (MIT, traços redondos),
   inativos em cinza `#8a8a8a`, e o item ativo com o mesmo raio da busca, filete no topo e tom próprio.
   Medido contra o print: passo de 34px, busca de 31px, raio 11px, rótulo 16/500 — sobreposição
   a 50% em `screenshots/07-comparacao-sidebar.jpg`. Os ícones são SVGs próprios (traço 1.9, cantos
   redondos) — nada de Polaris nem de biblioteca paga. `mockups/overview-en.html` é a prévia do menu
   em inglês, só para conferência; a interface segue com i18n PT/EN/ES.
-- **Topbar** — título (14/600) + meta (11.5 cinza) à esquerda; ação secundária fantasma e ação primária preta à direita.
+- **Topbar** — título (14/600) + meta (11.5 cinza) à esquerda; à direita só o botão de mais opções (⋯, 34x34, borda `--border`, raio 8) que abre o menu com as ações secundárias da tela (Exportar, Histórico, Atualizar automaticamente, Fuso, Preferências). Exportar não é botão solto em nenhuma tela: ele existe só dentro do ⋯, e onde não faz sentido (Notificações, Configurações) não existe. A ação primária de cada tela (Novo projeto, Nova vaga, Nova tarefa, Salvar alterações) fica na barra de filtros, preta, à direita.
 - **Filtros** — pílulas com ícone e chevron, altura 32, fundo `#f1f1f1` sem borda.
 - **Cartão de KPI** — nome com pontilhado, valor abaixo em peso normal e sparkline no canto inferior direito (sem delta).
 - **Cartão de gráfico** — título, valor grande, subtítulo, linha de 2px com grid pontilhado e eixo em 11px.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Telas que faltavam: as 11 abas restantes, no mesmo kit do resto."""
-from build import ICONS, ic, page, ava, spark, linechart, donut
+from build import ICONS, ic, page, ava, spark, linechart, donut, more_menu
 
 ICONS["github"] = ('<circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="9" r="2.2"/>'
                    '<path d="M6 7.2v9.6"/><path d="M18 11.4c0 4-3.6 3.4-5.6 5"/>')
@@ -74,7 +74,7 @@ body = f'''<div class="filters">
   </div>
 </div>'''
 page("inbox.html", "Caixa de entrada", "Caixa de entrada", "12 não lidas · 48 conversas",
-     f'<button class="btn ghost">{ic("check")}Marcar lidas</button>', body)
+     more_menu([("check", "Marcar todas como lidas"), ("download", "Exportar conversas")]), body)
 
 # ══ PROJETOS ═════════════════════════════════════════════════════════════════
 projs = [("Redesign do app", "Ana Ribeiro", 82, "24 de 29 tarefas", "28 dez 2026", "acc", "No prazo"),
@@ -115,12 +115,12 @@ body = f'''<div class="filters">
 </div>
 <div class="row k3">{cards}</div>
 <div class="card flush">
-  <div class="card-head" style="padding:14px 16px 0;margin-bottom:10px"><div class="card-title">Todos os projetos</div><a class="card-link">Exportar</a></div>
+  <div class="card-head" style="padding:14px 16px 0;margin-bottom:10px"><div class="card-title">Todos os projetos</div></div>
   <table><thead><tr><th>Projeto</th><th>Dono</th><th>Progresso</th><th>Tarefas</th><th>Prazo</th><th>Status</th></tr></thead>
   <tbody>{trows}</tbody></table>
 </div>'''
 page("projetos.html", "Projetos", "Projetos", "12 ativos · 4 em revisão",
-     f'<button class="btn ghost">{ic("download")}Exportar</button>', body)
+     more_menu([("download", "Exportar projetos")]), body)
 
 # ══ CONTRATAÇÃO ══════════════════════════════════════════════════════════════
 def kc(title, sub, tags, foot_left, foot_right):
@@ -144,7 +144,6 @@ body = f'''<div class="filters">
   <button class="chip">{ic("briefcase")}3 vagas abertas{ic("chevron-down",14)}</button>
   <button class="chip">{ic("users")}Todos os recrutadores{ic("chevron-down",14)}</button>
   <div class="spacer"></div>
-  <button class="btn">{ic("download")}Exportar</button>
   <button class="btn primary">{ic("plus")}Nova vaga</button>
 </div>
 <div class="row k4" style="grid-template-columns:repeat(4,minmax(0,1fr))">
@@ -160,7 +159,7 @@ body = f'''<div class="filters">
   {kcol("Contratado", 1, "var(--accent)", hired)}
 </div>'''
 page("contratacao.html", "Contratação", "Contratação", "6 em processo · 3 vagas abertas",
-     f'<button class="btn ghost">{ic("plus")}Convidar recrutador</button>', body)
+     more_menu([("plus", "Convidar recrutador"), ("download", "Exportar candidatos")]), body)
 
 # ══ FINANCEIRO ═══════════════════════════════════════════════════════════════
 fin_chart = linechart([{"vals": [58, 62, 66, 71, 78, 84], "color": "var(--accent)", "w": 2.2, "dots": True},
@@ -188,7 +187,6 @@ body = f'''<div class="filters">
   <button class="chip">{ic("calendar")}Dezembro 2026{ic("chevron-down",14)}</button>
   <button class="chip">{ic("wallet")}Toda a empresa{ic("chevron-down",14)}</button>
   <div class="spacer"></div>
-  <button class="btn">{ic("download")}Exportar CSV</button>
   <button class="btn primary">{ic("plus")}Novo lançamento</button>
 </div>
 <div class="row k4">
@@ -214,7 +212,7 @@ body = f'''<div class="filters">
   <tbody>{lrows}</tbody></table>
 </div>'''
 page("financeiro.html", "Financeiro", "Financeiro", "Dezembro 2026 · dados de demonstração",
-     f'<button class="btn ghost">{ic("download")}Fechamento</button>', body)
+     more_menu([("download", "Fechamento do mês"), ("clock", "Histórico")]), body)
 
 # ══ OKR ══════════════════════════════════════════════════════════════════════
 def obj(title, sub, owner, krs, total):
@@ -247,7 +245,6 @@ body = f'''<div class="filters">
   <button class="chip">{ic("target")}Q4 2026 · out – dez{ic("chevron-down",14)}</button>
   <button class="chip">{ic("users")}Toda a empresa{ic("chevron-down",14)}</button>
   <div class="spacer"></div>
-  <button class="btn">{ic("download")}Exportar</button>
   <button class="btn primary">{ic("plus")}Novo objetivo</button>
 </div>
 <div class="row k4">
@@ -268,7 +265,7 @@ body = f'''<div class="filters">
   </div>
 </div>'''
 page("okr.html", "OKR", "OKR", "Trimestre atual · out – dez 2026",
-     f'<button class="btn ghost">{ic("clock")}Histórico</button>', body)
+     more_menu([("download", "Exportar OKRs"), ("clock", "Histórico")]), body)
 
 # ══ PULSE ════════════════════════════════════════════════════════════════════
 perg = [("Reconhecimento", 4.6, 92), ("Clareza de prioridades", 3.9, 78),
@@ -288,7 +285,6 @@ body = f'''<div class="filters">
   <button class="chip">{ic("activity")}Ciclo de dezembro{ic("chevron-down",14)}</button>
   <button class="chip">{ic("users")}Toda a empresa{ic("chevron-down",14)}</button>
   <div class="spacer"></div>
-  <button class="btn">{ic("download")}Exportar</button>
   <button class="btn primary">{ic("megaphone")}Novo ciclo</button>
 </div>
 <div class="row k4">
@@ -324,7 +320,7 @@ body = f'''<div class="filters">
   </div>
 </div>'''
 page("pulse.html", "Pulse", "Pulse", "Ciclo de dezembro · 18 de 21 respostas",
-     f'<button class="btn ghost">{ic("clock")}Histórico</button>', body)
+     more_menu([("download", "Exportar respostas"), ("clock", "Histórico")]), body)
 
 # ══ GESTÃO ═══════════════════════════════════════════════════════════════════
 people = [("Ana Ribeiro", "Product Designer", "Design", "Admin", "hoje 09:02", "ativo"),
@@ -343,7 +339,6 @@ body = f'''<div class="filters">
   <button class="chip">{ic("users")}Todos os times{ic("chevron-down",14)}</button>
   <button class="chip">{ic("settings")}Acesso{ic("chevron-down",14)}</button>
   <div class="spacer"></div>
-  <button class="btn">{ic("download")}Exportar</button>
   <button class="btn primary">{ic("userplus")}Convidar pessoa</button>
 </div>
 <div class="row k4">
@@ -369,7 +364,7 @@ body = f'''<div class="filters">
   </div>
 </div>'''
 page("gestao.html", "Gestão", "Gestão", "21 pessoas · 4 administradores",
-     f'<button class="btn ghost">{ic("settings")}Configurar acessos</button>', body)
+     more_menu([("settings", "Configurar acessos"), ("download", "Exportar pessoas")]), body)
 
 # ══ NOTIFICAÇÕES ════════════════════════════════════════════════════════════
 def nrow(icon, title, sub, when, acc=False):
@@ -402,7 +397,7 @@ body = f'''<div class="filters">
   </div>
 </div>'''
 page("notificacoes.html", "Notificações", "Notificações", "3 não lidas",
-     f'<button class="btn ghost">{ic("settings")}Preferências</button>', body)
+     more_menu([("settings", "Preferências"), ("check", "Marcar todas como lidas")]), body)
 
 # ══ COMUNICADOS ═════════════════════════════════════════════════════════════
 def post(title, who_name, when, body_txt, views, comments, tag):
@@ -416,7 +411,6 @@ body = f'''<div class="filters">
   <button class="chip">{ic("megaphone")}Todos os canais{ic("chevron-down",14)}</button>
   <button class="chip">{ic("users")}Toda a empresa{ic("chevron-down",14)}</button>
   <div class="spacer"></div>
-  <button class="btn">{ic("download")}Exportar</button>
   <button class="btn primary">{ic("plus")}Novo comunicado</button>
 </div>
 <div class="row split">
@@ -433,7 +427,7 @@ body = f'''<div class="filters">
   </div>
 </div>'''
 page("comunicados.html", "Comunicados", "Comunicados", "3 publicados · 1 agendado",
-     f'<button class="btn ghost">{ic("clock")}Agenda</button>', body)
+     more_menu([("clock", "Agenda"), ("download", "Exportar comunicados")]), body)
 
 # ══ FEEDBACK ════════════════════════════════════════════════════════════════
 fb = [("Filtro de tarefas por pessoa", "sugestão", "aberto", "Ana Ribeiro", "26 dez", 12),
@@ -453,7 +447,6 @@ body = f'''<div class="filters">
   <div class="seg"><button class="on">Abertos</button><button>Todos</button><button>Resolvidos</button></div>
   <button class="chip">{ic("filter")}Tipo{ic("chevron-down",14)}</button>
   <div class="spacer"></div>
-  <button class="btn">{ic("download")}Exportar</button>
   <button class="btn primary">{ic("plus")}Novo item</button>
 </div>
 <div class="row k4">
@@ -481,7 +474,7 @@ body = f'''<div class="filters">
   </div>
 </div>'''
 page("feedback.html", "Feedback", "Feedback", "4 itens abertos · 8 no mês",
-     f'<button class="btn ghost">{ic("check")}Resolver selecionados</button>', body)
+     more_menu([("check", "Resolver selecionados"), ("download", "Exportar feedback")]), body)
 
 # ══ CONFIGURAÇÕES ═══════════════════════════════════════════════════════════
 setnav = [("settings", "Conta", True), ("target", "Segurança", False), ("bell", "Notificações", False),
