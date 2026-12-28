@@ -3,7 +3,7 @@ import { CalendarDots, UsersThree, Funnel, ArrowsClockwise } from "@phosphor-ico
 
 // glifos miúdos do cabeçalho
 function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" | "atualizar" }) {
-  const props = { size: 13, weight: "regular" as const, color: "#6e6e73" };
+  const props = { size: 13, weight: "regular" as const, color: "var(--p-suave, #6e6e73)" };
   if (nome === "calendario") return <CalendarDots {...props} />;
   if (nome === "pessoas") return <UsersThree {...props} />;
   if (nome === "filtro") return <Funnel {...props} />;
@@ -37,8 +37,8 @@ const T = {
   suave: "var(--p-suave, #6e6e73)",
   fraco: "var(--p-fraco, #9a9aa0)",
   linha: "var(--p-linha, #ececef)",
-  verde: "#0f7a4f",
-  verdeClaro: "#e8f3ee",
+  verde: "var(--p-verde, #0f7a4f)",
+  verdeClaro: "var(--p-verde-claro, #e8f3ee)",
   fundo: "var(--p-painel, #fbfbfc)",
 };
 
@@ -46,14 +46,14 @@ const cartao: React.CSSProperties = {
   background: "var(--p-painel, #fff)",
   border: `1px solid ${T.linha}`,
   borderRadius: 12,
-  padding: 18,
+  padding: "18px 24px",
   display: "flex",
   flexDirection: "column",
   minWidth: 0,
 };
 
 const rotulo: React.CSSProperties = {
-  fontSize: 12.5,
+  fontSize: 15,
   fontWeight: 600,
   color: T.texto,
   letterSpacing: "-0.01em",
@@ -69,7 +69,7 @@ const FAISCAS = {
   horas: "M2 14 C8 10 10 18 16 16 C22 14 24 8 30 10 C36 12 38 19 44 17 C50 15 52 9 58 10 C64 11 66 16 72 14 C78 12 82 8 90 11",
 } as const;
 
-function Faisca({ forma, cor = "#a9a9ae" }: { forma: keyof typeof FAISCAS; cor?: string }) {
+function Faisca({ forma, cor = "var(--p-faisca, #a9a9ae)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
     <svg width="70" height="26" viewBox="0 0 92 26" fill="none" style={{ flex: "0 0 auto", position: "relative", top: 8 }}>
       <path d={FAISCAS[forma]} stroke={cor} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
@@ -82,8 +82,8 @@ function CartaoNumero({ titulo, valor, forma }: { titulo: string; valor: string;
     <div style={{ ...cartao, padding: "0 18px 0 31px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{
-          width: "fit-content", fontSize: 16, fontWeight: 500, color: T.texto, letterSpacing: "-0.005em",
-          borderBottom: "1px dotted #cfcfd4", paddingBottom: 0, whiteSpace: "nowrap",
+          width: "fit-content", fontSize: 18, fontWeight: 500, color: T.texto, letterSpacing: "-0.005em",
+          borderBottom: "1px dotted var(--p-pontilhado, #cfcfd4)", paddingBottom: 0, whiteSpace: "nowrap",
         }}>{titulo}</div>
         <div style={{ fontSize: 17, fontWeight: 500, color: T.texto, marginTop: 4 }}>{valor}</div>
       </div>
@@ -99,13 +99,13 @@ function Etiqueta({ children, icone, contorno, seta }: {
     <span style={{
       display: "inline-flex", alignItems: "center", gap: 7, height: 34, padding: "0 12px",
       borderRadius: 9, fontSize: 13, color: T.texto,
-      background: contorno ? "#fff" : "var(--p-inset, #f4f4f5)",
+      background: contorno ? "var(--p-btn, #fff)" : "var(--p-inset, #f4f4f5)",
       border: contorno ? `1px solid ${T.linha}` : "none",
     }}>
       {icone}{children}
       {seta && (
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style={{ marginLeft: 1 }}>
-          <path d="M2.2 4l2.8 2.8L7.8 4" stroke="#8b8b90" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M2.2 4l2.8 2.8L7.8 4" stroke="var(--p-seta, #8b8b90)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
     </span>
@@ -140,9 +140,9 @@ function Grafico() {
           <text x="42" y={py(v) + 3} fontSize="9.5" fill={T.fraco} textAnchor="end">{v}</text>
         </g>
       ))}
-      <path d={linha(semanaPassada)} fill="none" stroke="#c4c4c9" strokeWidth="1.6" strokeDasharray="4 4" />
+      <path d={linha(semanaPassada)} fill="none" stroke="var(--p-passada, #c4c4c9)" strokeWidth="1.6" strokeDasharray="4 4" />
       <path d={linha(estaSemana)} fill="none" stroke={T.verde} strokeWidth="2" />
-      {estaSemana.map((v, i) => <circle key={i} cx={px(i)} cy={py(v)} r="2.6" fill="#fff" stroke={T.verde} strokeWidth="1.6" />)}
+      {estaSemana.map((v, i) => <circle key={i} cx={px(i)} cy={py(v)} r="2.6" fill="var(--p-ponto, #fff)" stroke={T.verde} strokeWidth="1.6" />)}
       {dias.map((d, i) => <text key={d} x={px(i)} y={alt + 12} fontSize="9.5" fill={T.fraco} textAnchor="middle">{d}</text>)}
     </svg>
   );
@@ -150,7 +150,7 @@ function Grafico() {
 
 function Barra({ pct }: { pct: number }) {
   return (
-    <div style={{ height: 6, borderRadius: 999, background: "#eceef0", overflow: "hidden", marginTop: 6 }}>
+    <div style={{ height: 6, borderRadius: 999, background: "var(--p-trilho, #eceef0)", overflow: "hidden", marginTop: 6 }}>
       <div style={{ width: `${pct}%`, height: "100%", background: T.verde, borderRadius: 999 }} />
     </div>
   );
@@ -228,7 +228,7 @@ export function Painel(_props: Record<string, unknown>) {
         <Etiqueta icone={<Icon nome="atualizar" />} contorno>Atualizar</Etiqueta>
         <button style={{
           height: 30, padding: "0 14px", borderRadius: 999, border: "none", cursor: "pointer",
-          background: "#1d1d1f", color: "#fff", fontSize: 12.5, fontWeight: 500,
+          background: "var(--p-primario, #1d1d1f)", color: "var(--p-primario-texto, #fff)", fontSize: 12.5, fontWeight: 500,
         }}>+ Nova tarefa</button>
       </div>
 
@@ -241,7 +241,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
 
       {/* gráfico + resumo */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.79fr 1fr", gap: 10, minHeight: 325 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "2.09fr 1fr", gap: 13, minHeight: 325 }}>
         <div style={cartao}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
@@ -257,7 +257,7 @@ export function Painel(_props: Record<string, unknown>) {
               <i style={{ width: 8, height: 8, borderRadius: 999, background: T.verde }} /> Esta semana
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <i style={{ width: 8, height: 8, borderRadius: 999, background: "#c4c4c9" }} /> Semana passada
+              <i style={{ width: 8, height: 8, borderRadius: 999, background: "var(--p-passada, #c4c4c9)" }} /> Semana passada
             </span>
           </div>
         </div>
@@ -334,7 +334,7 @@ export function Painel(_props: Record<string, unknown>) {
                   <div style={{ fontSize: 10.5, color: T.fraco }}>{p.papel}</div>
                 </div>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10.5, color: T.suave }}>
-                  <i style={{ width: 5, height: 5, borderRadius: 999, background: p.estado === "online" ? T.verde : "#c4c4c9" }} />
+                  <i style={{ width: 5, height: 5, borderRadius: 999, background: p.estado === "online" ? T.verde : "var(--p-passada, #c4c4c9)" }} />
                   {p.estado}
                 </span>
               </div>
@@ -351,20 +351,20 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>
           </div>
           <div style={{ marginTop: 8 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11, color: T.fraco, padding: "7px 8px", margin: "0 -8px", borderRadius: 6, background: "var(--p-inset, #f6f6f7)" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8, fontSize: 11.5, color: T.fraco, padding: "0 8px 8px", margin: "0 -8px", borderRadius: 6 }}>
               <span>Tarefa</span><span>Projeto</span><span>Responsável</span><span>Prazo</span><span>Status</span><span />
             </div>
-            {recentes.map((t, i) => (
+            {recentes.map((t) => (
               <div key={t.titulo} style={{
                 display: "grid", gridTemplateColumns: "2fr 1.1fr 1.2fr 0.7fr 1fr 18px", gap: 8,
-                alignItems: "center", fontSize: 12.5,
-                padding: i === 0 ? "20px 0 12px" : "12px 0", borderTop: `1px solid ${T.linha}`,
+                alignItems: "center", fontSize: 14,
+                padding: "9px 0", borderTop: `1px solid ${T.linha}`,
                 color: t.feito ? T.fraco : T.texto,
               }}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
                   <i style={{
-                    width: 13, height: 13, borderRadius: 4, flex: "0 0 auto",
-                    border: `1px solid ${t.feito ? T.verde : "#d6d6da"}`,
+                    width: 15, height: 15, borderRadius: 4.5, flex: "0 0 auto",
+                    border: `1px solid ${t.feito ? T.verde : "var(--p-check-borda, #d6d6da)"}`,
                     background: t.feito ? T.verde : "transparent",
                     display: "flex", alignItems: "center", justifyContent: "center",
                   }}>
@@ -376,15 +376,15 @@ export function Painel(_props: Record<string, unknown>) {
                   </i>
                   {t.titulo}
                 </span>
-                <span style={{ justifySelf: "start", color: T.suave, fontSize: 11, padding: "2px 8px", borderRadius: 999, border: "1px solid #e8e8ec" }}>{t.projeto}</span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.suave, fontSize: 12 }}>
-                  <i style={{ width: 18, height: 18, borderRadius: 999, background: "var(--p-avatar, #f0f0f2)", color: T.suave, fontSize: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>{t.ini}</i>
+                <span style={{ justifySelf: "start", color: T.suave, fontSize: 11.5, padding: "3px 9px", borderRadius: 999, border: "1px solid var(--p-chip-borda, #e8e8ec)" }}>{t.projeto}</span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: T.suave, fontSize: 12.5 }}>
+                  <i style={{ width: 22, height: 22, borderRadius: 999, background: "var(--p-avatar, #f0f0f2)", color: T.suave, fontSize: 9.5, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 500 }}>{t.ini}</i>
                   {t.dono}
                 </span>
-                <span style={{ color: T.suave, fontSize: 12 }}>{t.prazo}</span>
+                <span style={{ color: T.suave, fontSize: 12.5 }}>{t.prazo}</span>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 5,
-                  fontSize: 11, padding: "3px 8px", borderRadius: 999, justifySelf: "start",
+                  fontSize: 12, padding: "3px 9px", borderRadius: 999, justifySelf: "start",
                   background: "var(--p-pill, #f2f2f4)", color: T.texto,
                 }}>
                   <i style={{
@@ -407,11 +407,11 @@ export function Painel(_props: Record<string, unknown>) {
           <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 12 }}>
             {carga.map(c => (
               <div key={c.nome}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: T.texto }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: T.texto }}>
                   <span>{c.nome}</span><span style={{ color: T.suave }}>{c.pct}%</span>
                 </div>
                 <Barra pct={c.pct} />
-                <div style={{ fontSize: 10.5, color: T.fraco, marginTop: 3 }}>{c.tarefas} tarefas</div>
+                <div style={{ fontSize: 11, color: T.fraco, marginTop: 3 }}>{c.tarefas} tarefas</div>
               </div>
             ))}
           </div>
