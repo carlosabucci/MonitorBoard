@@ -28,7 +28,7 @@ jobs:
           - language: javascript-typescript
             working-directory: apps/desktop
           - language: javascript-typescript
-            working-directory: server/backend
+            working-directory: server/nest-api
     steps:
       - uses: actions/checkout@v4
       - name: Iniciar CodeQL

@@ -41,11 +41,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: server/backend/package-lock.json
+          cache-dependency-path: server/nest-api/package-lock.json
 
       - name: Dependências e cobertura
         if: steps.gate.outputs.run == 'true'
-        working-directory: server/backend
+        working-directory: server/nest-api
         run: |
           npm ci
           npx prisma generate
