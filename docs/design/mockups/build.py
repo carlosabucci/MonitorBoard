@@ -535,7 +535,7 @@ def modal_nova_tarefa():
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
     <div class="modal-head">
       <div class="modal-title" id="mt">Nova tarefa</div>
-      <button class="modal-x" aria-label="Fechar">{ic("x", 18)}</button>
+      <button class="modal-x" aria-label="Fechar">{ic("x", 17)}</button>
     </div>
     <div class="modal-sub">Detalhes</div>
     <div class="mfield"><span class="mlabel">Tarefa</span><div class="minput focus">Revisar tokens do ui-kit</div></div>
