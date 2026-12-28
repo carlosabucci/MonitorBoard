@@ -5,6 +5,8 @@
 
 pub mod postgres;
 pub mod tasks;
+pub mod users;
 
 pub use postgres::{Database, MigrateError};
 pub use tasks::TaskStore;
+pub use users::UserStore;
