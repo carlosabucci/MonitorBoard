@@ -234,7 +234,7 @@ export function Comunicados({
             color: c.leitura === 100 ? "var(--mb-text-2)" : "var(--mb-text)",
           }}
         >
-          {c.estado === "publicado" ? `${c.leitura}%` : "—"}
+          {c.estado === "publicado" && c.leitura >= 0 ? `${c.leitura}%` : "—"}
         </span>
       ),
     },
