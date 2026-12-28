@@ -244,3 +244,8 @@ body { background: var(--casca-fundo); }
   margin: 0;
   overflow: hidden;
 }
+
+/* botao fechar da faixa: vermelho no hover, como o padrao do sistema */
+.casca-faixa button.casca-fechar:hover { background: #e81123; color: #fff; }
+/* com decorations: false a janela perde a sombra do sistema; a sombra vem daqui */
+html, body { box-shadow: none; }

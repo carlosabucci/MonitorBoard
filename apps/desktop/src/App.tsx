@@ -4549,6 +4549,20 @@ function SplashLoader() {
   );
 }
 
+// Controles da janela. A janela do app nao tem mais barra do sistema
+// (decorations: false), entao arrastar, minimizar, maximizar e fechar sao
+// responsabilidade da casca. No navegador (preview e prints) nao existe
+// janela do Tauri: a chamada falha em silencio e o print continua igual.
+type AcaoJanela = "minimize" | "toggleMaximize" | "close";
+async function acaoJanela(acao: AcaoJanela) {
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow()[acao]();
+  } catch {
+    /* fora do Tauri: nada a fazer */
+  }
+}
+
 export default function App() {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [authed, setAuthed]     = useState(false);
@@ -5292,9 +5306,9 @@ export default function App() {
 
       <div className="app">
         <div className="casca-faixa" data-tauri-drag-region>
-          <button aria-label="Minimizar" tabIndex={-1}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M2 6h8"/></svg></button>
-          <button aria-label="Maximizar" tabIndex={-1}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1.2"/></svg></button>
-          <button aria-label="Fechar" tabIndex={-1}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+          <button aria-label="Minimizar" tabIndex={-1} onClick={() => acaoJanela("minimize")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M2 6h8"/></svg></button>
+          <button aria-label="Maximizar" tabIndex={-1} onClick={() => acaoJanela("toggleMaximize")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1.2"/></svg></button>
+          <button aria-label="Fechar" className="casca-fechar" tabIndex={-1} onClick={() => acaoJanela("close")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
         </div>
 
         <aside className={`sidebar${sidebarOpen ? " sidebar-open" : ""}`}>
