@@ -13,7 +13,7 @@ mensagens, para as mesmas entradas — medido por teste de contrato (#19, #90, #
 | `services/` | um crate por domínio, dono das próprias rotas (`system` hoje; `auth`, `tasks`… depois) |
 | `lambdas/` | um crate por worker (`mailer` hoje) |
 | `libs/` | `domain` (tipos e portas, zero I/O), `http` (envelope, erro, paginação), `config`, `observability` |
-| `migrations/` | área das migrations; uma por serviço, runner único na subida |
+| `migrations/` | migrations; o bootstrap (`0001_init.sql`) cobre o recorte de tarefas, e cada serviço ganha a sua quando tiver tabela própria |
 | `tests/` | e2e e carga, quando existirem fluxo e rota para isso |
 
 ## Rodar
@@ -25,6 +25,17 @@ cargo run -p monitorboard-api
 
 cargo run -p monitorboard-mailer -- lambdas/mailer/events/verify-email.json
 ```
+
+Com banco:
+
+```bash
+docker compose up -d postgres                    # ou qualquer Postgres 16
+export DATABASE_URL=postgres://postgres:postgres@localhost:5432/monitorboard
+cargo run -p monitorboard-api                    # aplica as migrations e responde db: "up"
+psql "$DATABASE_URL" -f scripts/seed-demo.sql    # 3 usuários, 1 projeto, 12 tarefas
+```
+
+Sem `DATABASE_URL` o processo sobe e o health responde `db: "not_configured"`.
 
 Variáveis em `.env.example`: `APP_ENV`, `HOST`, `PORT`, `APP_NAME`, `ALLOW_SERVERS`,
 `TLS`, `ALLOW_PLAINTEXT`, `RUST_LOG`. Em produção o processo **não sobe** sem `TLS=proxy`
@@ -49,7 +60,7 @@ Rodam no workflow `Rust` do CI.
 | esqueleto, health, versão | feito (#19 fatia 1) |
 | envelope, erro, paginação, request id | feito |
 | HTTPS sempre (falha na subida sem TLS declarado, 308 atrás do proxy) | feito (#317 parcial) |
-| banco, migrations, `schema_parity` | falta (#19 fatia 2) |
+| banco, migrations, `schema_parity` | feito (#19 fatia 2): pool, runner na subida, bootstrap e paridade no CI |
 | `tasks` (5 rotas) e autorização | falta (#19 fatias 3 e 4) |
 | contrato Nest ↔ Rust no CI | falta (#19 fatia 5, #90, #164) |
 | auth e RBAC | falta (#20) |
