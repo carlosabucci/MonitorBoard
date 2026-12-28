@@ -71,7 +71,7 @@ const FAISCAS = {
 
 function Faisca({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
-    <svg width="64" height="27" viewBox="0 0 92 26" fill="none" style={{ flex: "0 0 auto", position: "relative", top: 11 }}>
+    <svg width="64" height="27" viewBox="0 0 92 26" preserveAspectRatio="none" fill="none" style={{ flex: "0 0 auto", position: "relative", top: 11 }}>
       <path d={FAISCAS[forma]} stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -79,7 +79,7 @@ function Faisca({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma: keyof type
 
 function CartaoNumero({ titulo, valor, forma }: { titulo: string; valor: string; forma: keyof typeof FAISCAS }) {
   return (
-    <div style={{ ...cartao, padding: "0 8px 0 25px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <div style={{ ...cartao, padding: "0 18px 0 25px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{
           width: "fit-content", fontSize: 18.6, fontWeight: 500, color: T.texto, letterSpacing: "-0.005em",

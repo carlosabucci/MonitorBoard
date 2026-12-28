@@ -142,8 +142,8 @@ body { background: var(--casca-fundo); }
   margin: -5px 0 20px;
   padding: 0 11px 0 8px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.135);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.105));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075);
   color: #b6b6bb;
 }
 .casca-busca input {
@@ -153,8 +153,8 @@ body { background: var(--casca-fundo); }
   outline: none;
   background: transparent;
   color: #e8e8ea;
-  font-size: 14px;
-  letter-spacing: 0.09em;
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
   font-family: inherit;
 }
 .casca-busca input::placeholder { color: #8b8b90; }
@@ -184,12 +184,12 @@ body { background: var(--casca-fundo); }
   cursor: pointer;
 }
 .sidebar .nav-link:hover { background: rgba(255,255,255,0.06); color: #ffffff; transform: none; }
-.sidebar .nav-link.active { background: rgba(255,255,255,0.128); color: #ffffff; font-weight: 500; letter-spacing: -0.01em; box-shadow: none; }
+.sidebar .nav-link.active { background: rgba(255,255,255,0.011); color: #ffffff; font-weight: 500; letter-spacing: -0.01em; box-shadow: none; }
 .sidebar .nav-link-label { position: relative; top: -1px; }
 .sidebar .nav-icon { color: #a6a6ac; width: 18px; display: flex; align-items: center; justify-content: center; }
 .sidebar .nav-link:hover .nav-icon,
 .sidebar .nav-link.active .nav-icon { color: #ffffff; }
-.sidebar .nav-link.active .nav-icon svg { stroke-width: 2.4; }
+.sidebar .nav-link.active .nav-icon svg { stroke-width: 1.9; }
 .sidebar .nav-count {
   margin-left: auto;
   background: transparent;
@@ -291,8 +291,8 @@ html, body { box-shadow: none; }
 /* item selecionado: brilho de 1px em cima e sombra curta embaixo */
 .sidebar .nav-link.active {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 1px 2px rgba(0, 0, 0, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.055),
+    0 1px 2px rgba(0, 0, 0, 0.35) !important;
 }
 
 /* cartão do usuário: hairline e sombra, como peça apoiada */
