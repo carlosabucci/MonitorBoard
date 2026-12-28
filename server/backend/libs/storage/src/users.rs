@@ -14,6 +14,29 @@ use monitorboard_domain::{
 use sqlx::{FromRow, PgPool};
 use time::{OffsetDateTime, PrimitiveDateTime};
 
+/// Linha crua do convite.
+#[derive(Debug, FromRow)]
+struct InviteRow {
+    code: String,
+    #[sqlx(rename = "expiresAt")]
+    expires_at: Option<PrimitiveDateTime>,
+    #[sqlx(rename = "usedAt")]
+    used_at: Option<PrimitiveDateTime>,
+    #[sqlx(rename = "revokedAt")]
+    revoked_at: Option<PrimitiveDateTime>,
+}
+
+impl InviteRow {
+    fn into_invite(self) -> Invite {
+        Invite {
+            code: self.code,
+            expires_at: self.expires_at.map(PrimitiveDateTime::assume_utc),
+            used_at: self.used_at.map(PrimitiveDateTime::assume_utc),
+            revoked_at: self.revoked_at.map(PrimitiveDateTime::assume_utc),
+        }
+    }
+}
+
 /// Colunas da conta, com os nomes que o `FromRow` espera.
 const SELECT_ACCOUNT: &str = r#"SELECT
         u."id"                AS id,
@@ -579,12 +602,7 @@ impl UserRepository for UserStore {
         let code = code.to_owned();
 
         Box::pin(async move {
-            let row: Option<(
-                String,
-                Option<PrimitiveDateTime>,
-                Option<PrimitiveDateTime>,
-                Option<PrimitiveDateTime>,
-            )> = sqlx::query_as(
+            let row: Option<InviteRow> = sqlx::query_as(
                 r#"SELECT "code", "expiresAt", "usedAt", "revokedAt"
                        FROM "InviteCode"
                        WHERE "code" = $1"#,
@@ -594,12 +612,7 @@ impl UserRepository for UserStore {
             .await
             .map_err(|error| unavailable(&error))?;
 
-            Ok(row.map(|(code, expires_at, used_at, revoked_at)| Invite {
-                code,
-                expires_at: expires_at.map(|value| value.assume_utc()),
-                used_at: used_at.map(|value| value.assume_utc()),
-                revoked_at: revoked_at.map(|value| value.assume_utc()),
-            }))
+            Ok(row.map(InviteRow::into_invite))
         })
     }
 
