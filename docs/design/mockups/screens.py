@@ -502,15 +502,15 @@ body = f'''<div class="filters">
   <div class="setpane">
     <div class="set-title">Conta</div>
     <div class="set-desc">Dados do seu perfil e como o MonitorBoard fala com você.</div>
-    {srow("Nome", "aparece para o time inteiro", '<div class="inp val" style="width:280px">Marina Alves</div>')}
-    {srow("E-mail", "usado para login e avisos", '<div class="inp val" style="width:280px">marina.alves@example.com</div>')}
-    {srow("Cargo", "mostrado no perfil e no diretório", '<div class="inp val" style="width:280px">Product Manager</div>')}
-    {srow("Idioma", "interface e notificações", '<div class="seg"><button class="on">PT</button><button>EN</button><button>ES</button></div>')}
-    {srow("Fuso horário", "usado em prazos e calendário", '<div class="inp val" style="width:280px">America/Sao_Paulo (GMT-3)</div>')}
-    {srow("Início da semana", "calendário e relatórios", '<div class="seg"><button class="on">Segunda</button><button>Domingo</button></div>')}
+    {srow("Nome", "aparece no seu perfil", '<div class="inp val" style="width:280px">Marina Alves</div>')}
+    {srow("E-mail", "usado no login diário", '<div class="inp val" style="width:280px">marina.alves@example.com</div>')}
+    {srow("Cargo", "mostrado no seu diretório", '<div class="inp val" style="width:280px">Product Manager</div>')}
+    {srow("Idioma", "interface, avisos e e-mails", '<div class="seg"><button class="on">PT</button><button>EN</button><button>ES</button></div>')}
+    {srow("Fuso horário", "prazos, reuniões e agenda", '<div class="inp val" style="width:280px">America/Sao_Paulo (GMT-3)</div>')}
+    {srow("Início da semana", "calendário, metas e relatórios", '<div class="seg"><button class="on">Segunda</button><button>Domingo</button></div>')}
     {srow("Formato de data", "listas, prazos e exports", '<div class="inp val" style="width:280px">28 dez 2026</div>')}
     <div class="srow" style="border-top:1px solid var(--border)">
-      <div><div class="sl">Zona de perigo</div><div class="ss">sair da conta em todos os dispositivos</div></div>
+      <div><div class="sl">Zona de perigo</div><div class="ss">encerra todas as sessões</div></div>
       <div><button class="btn">Sair de todos</button></div>
     </div>
   </div>

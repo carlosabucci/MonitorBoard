@@ -169,6 +169,14 @@ Botão `.iconbtn` (34 x 34, raio 8, borda 1 px) com o ícone `…`; o menu abre 
 - Ícones: loop de duas setas (atualização automática), setas diagonais (tela cheia) e lápis (personalizar) — SVG do projeto, sem Polaris.
 - Item em hover ganha `--surface-2`; clique fora fecha.
 
+## Linhas de formulário (Configurações)
+
+- Grade de duas colunas fixas: rótulo em 220 px, controle na coluna seguinte. Todos os controles começam no mesmo x, qualquer que seja o texto do rótulo.
+- Rótulo 13,5 px/500, descrição 12,5 px em `--text-3`, 2 px abaixo.
+- Toda descrição tem **quatro palavras** e cabe em uma linha (`white-space: nowrap`). Sem isso a linha quebra, a altura das linhas fica irregular e o controle sai do eixo.
+- Linha de 12 px de padding vertical, `align-items: center` (o controle centraliza em relação a rótulo + descrição), separador de 1 px em `--border` no topo.
+- Controles: campo `.inp` de 280 px, `.seg` para duas ou três opções, `.btn` para ação isolada.
+
 ## Popover de detalhe (clique)
 
 Usado em Configurações → Integrações; serve para qualquer lista em que o detalhe só importa depois do clique.

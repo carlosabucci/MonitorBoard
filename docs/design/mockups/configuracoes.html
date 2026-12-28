@@ -529,10 +529,10 @@ td.nw,th.nw{white-space:nowrap}
 .setpane{padding:18px 20px 22px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .set-title{font-size:14px;font-weight:600;margin-bottom:2px}
 .set-desc{font-size:12.5px;color:var(--text-3);margin-bottom:10px}
-.srow{display:grid;grid-template-columns:190px minmax(0,1fr);gap:16px;padding:12px 0;
-  border-top:1px solid var(--border);align-items:start}
+.srow{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;padding:12px 0;
+  border-top:1px solid var(--border);align-items:center}
 .srow .sl{font-size:13.5px;font-weight:500}
-.srow .ss{font-size:12.5px;color:var(--text-3);margin-top:2px}
+.srow .ss{font-size:12.5px;color:var(--text-3);margin-top:2px;white-space:nowrap}
 
 .post{border:1px solid var(--border);border-radius:12px;padding:15px 16px;background:var(--surface)}
 .post-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
@@ -673,15 +673,15 @@ td.nw,th.nw{white-space:nowrap}
   <div class="setpane">
     <div class="set-title">Conta</div>
     <div class="set-desc">Dados do seu perfil e como o MonitorBoard fala com você.</div>
-    <div class="srow"><div><div class="sl">Nome</div><div class="ss">aparece para o time inteiro</div></div><div><div class="inp val" style="width:280px">Marina Alves</div></div></div>
-    <div class="srow"><div><div class="sl">E-mail</div><div class="ss">usado para login e avisos</div></div><div><div class="inp val" style="width:280px">marina.alves@example.com</div></div></div>
-    <div class="srow"><div><div class="sl">Cargo</div><div class="ss">mostrado no perfil e no diretório</div></div><div><div class="inp val" style="width:280px">Product Manager</div></div></div>
-    <div class="srow"><div><div class="sl">Idioma</div><div class="ss">interface e notificações</div></div><div><div class="seg"><button class="on">PT</button><button>EN</button><button>ES</button></div></div></div>
-    <div class="srow"><div><div class="sl">Fuso horário</div><div class="ss">usado em prazos e calendário</div></div><div><div class="inp val" style="width:280px">America/Sao_Paulo (GMT-3)</div></div></div>
-    <div class="srow"><div><div class="sl">Início da semana</div><div class="ss">calendário e relatórios</div></div><div><div class="seg"><button class="on">Segunda</button><button>Domingo</button></div></div></div>
+    <div class="srow"><div><div class="sl">Nome</div><div class="ss">aparece no seu perfil</div></div><div><div class="inp val" style="width:280px">Marina Alves</div></div></div>
+    <div class="srow"><div><div class="sl">E-mail</div><div class="ss">usado no login diário</div></div><div><div class="inp val" style="width:280px">marina.alves@example.com</div></div></div>
+    <div class="srow"><div><div class="sl">Cargo</div><div class="ss">mostrado no seu diretório</div></div><div><div class="inp val" style="width:280px">Product Manager</div></div></div>
+    <div class="srow"><div><div class="sl">Idioma</div><div class="ss">interface, avisos e e-mails</div></div><div><div class="seg"><button class="on">PT</button><button>EN</button><button>ES</button></div></div></div>
+    <div class="srow"><div><div class="sl">Fuso horário</div><div class="ss">prazos, reuniões e agenda</div></div><div><div class="inp val" style="width:280px">America/Sao_Paulo (GMT-3)</div></div></div>
+    <div class="srow"><div><div class="sl">Início da semana</div><div class="ss">calendário, metas e relatórios</div></div><div><div class="seg"><button class="on">Segunda</button><button>Domingo</button></div></div></div>
     <div class="srow"><div><div class="sl">Formato de data</div><div class="ss">listas, prazos e exports</div></div><div><div class="inp val" style="width:280px">28 dez 2026</div></div></div>
     <div class="srow" style="border-top:1px solid var(--border)">
-      <div><div class="sl">Zona de perigo</div><div class="ss">sair da conta em todos os dispositivos</div></div>
+      <div><div class="sl">Zona de perigo</div><div class="ss">encerra todas as sessões</div></div>
       <div><button class="btn">Sair de todos</button></div>
     </div>
   </div>
