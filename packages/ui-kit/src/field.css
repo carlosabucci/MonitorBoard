@@ -167,6 +167,10 @@ textarea.mb-field__input {
    troca de estado instantânea, sem o meio do caminho. */
 @media (prefers-reduced-motion: reduce) {
   .mb-field__control {
+    /* O componente não tem keyframes hoje, mas a invariante do kit exige o
+       `animation: none` declarado em todo CSS que anima; o que precisa zerar
+       aqui é a transição da moldura. */
+    animation: none;
     transition-duration: 1ms;
   }
 }
