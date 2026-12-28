@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   LayoutGrid, Inbox as IcoInbox, SquareCheck, Folder, CalendarDays, Users, UserPlus,
-  ChartColumn, Briefcase, Target, Activity as IcoActivity, Package, Bell, Megaphone,
+  ChartColumn, Briefcase, Wallet, Target, Activity as IcoActivity, Bell, Megaphone,
   MessageSquare, Settings, type LucideIcon,
 } from "lucide-react";
 import "./App.css";
@@ -244,10 +244,10 @@ const ICONES_NAV: Record<string, LucideIcon> = {
   "users": Users,
   "user-plus": UserPlus,
   "bar-chart-2": ChartColumn,
-  "briefcase": Briefcase,
+  "briefcase": Wallet,
   "target": Target,
   "zap": IcoActivity,
-  "ticket": Package,
+  "ticket": Briefcase,
   "bell": Bell,
   "megaphone": Megaphone,
   "message-square": MessageSquare,
