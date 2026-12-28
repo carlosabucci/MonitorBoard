@@ -71,7 +71,7 @@
 }
 
 .mb-toast__fechar:focus-visible {
-  outline: 2px solid var(--mb-accent);
+  outline: var(--mb-focus-ring);
   outline-offset: 1px;
 }
 
