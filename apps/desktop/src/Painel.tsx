@@ -112,9 +112,9 @@ function Etiqueta({ children, icone, contorno, seta }: {
   );
 }
 
-const dias = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
-const estaSemana = [4, 6, 4, 11, 8, 5, 14];
-const semanaPassada = [5, 6, 7, 7, 7, 6, 9];
+const dias = ["seg", "ter", "qua", "qui", "sex", "sáb"];
+const estaSemana = [5, 7.5, 7, 10.5, 8.5, 5.5];
+const semanaPassada = [4, 6, 6.5, 8, 7.5, 5];
 
 function Grafico() {
   const larg = 560, alt = 190, max = 20;
@@ -248,7 +248,7 @@ export function Painel(_props: Record<string, unknown>) {
             <span style={{ fontSize: 12, color: T.verde }}>Ver relatório</span>
           </div>
           <Grafico />
-          <div style={{ display: "flex", gap: 16, marginTop: 6, fontSize: 11.5, color: T.suave }}>
+          <div style={{ display: "flex", gap: 16, marginTop: 6, fontSize: 11.5, color: T.suave, justifyContent: "center" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <i style={{ width: 8, height: 8, borderRadius: 999, background: T.verde }} /> Esta semana
             </span>
