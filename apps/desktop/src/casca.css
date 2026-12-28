@@ -15,7 +15,19 @@
   --casca-painel: #ffffff;
 }
 
-[data-theme="dark"] {
+/* O app tem mais de um tema escuro (escuro, midnight, nord, ocean, forest,
+   rose, glass, aurora, carbon, crimson). O painel e o fundo acompanham todos,
+   senão o conteúdo fica branco dentro de um tema escuro. */
+[data-theme="dark"],
+[data-theme="midnight"],
+[data-theme="nord"],
+[data-theme="ocean"],
+[data-theme="forest"],
+[data-theme="rose"],
+[data-theme="glass"],
+[data-theme="aurora"],
+[data-theme="carbon"],
+[data-theme="crimson"] {
   --casca-fundo: #0b0b0c;
   --casca-painel: #151517;
 }
