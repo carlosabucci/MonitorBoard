@@ -34,9 +34,10 @@ export type TableProps<T> = {
   limiteVirtualizacao?: number;
   /** Altura da área de rolagem quando a tabela virtualiza. */
   alturaRolagem?: number;
+  /** Altura da linha. 40px serve para uma linha de texto; célula de duas linhas pede mais. */
+  alturaLinha?: number;
 };
 
-const ALTURA_LINHA = 40;
 const FOLGA = 4;
 
 /**
@@ -64,6 +65,7 @@ export function Table<T>({
   vazio,
   limiteVirtualizacao = 200,
   alturaRolagem = 440,
+  alturaLinha = 40,
 }: TableProps<T>) {
   const [ordenacao, setOrdenacao] = useState<Ordenacao | null>(ordenacaoInicial);
   const [selecaoInterna, setSelecaoInterna] = useState<string[]>([]);
@@ -83,9 +85,9 @@ export function Table<T>({
 
   const total = ordenadas.length;
   const virtualizar = total > limiteVirtualizacao;
-  const inicio = virtualizar ? Math.max(0, Math.floor(scrollTop / ALTURA_LINHA) - FOLGA) : 0;
+  const inicio = virtualizar ? Math.max(0, Math.floor(scrollTop / alturaLinha) - FOLGA) : 0;
   const fim = virtualizar
-    ? Math.min(total, inicio + Math.ceil(alturaRolagem / ALTURA_LINHA) + FOLGA * 2)
+    ? Math.min(total, inicio + Math.ceil(alturaRolagem / alturaLinha) + FOLGA * 2)
     : total;
   const visiveis = ordenadas.slice(inicio, fim);
 
@@ -124,7 +126,10 @@ export function Table<T>({
   });
 
   return (
-    <div className={["mb-table", carregando ? "mb-table--carregando" : ""].filter(Boolean).join(" ")}>
+    <div
+      className={["mb-table", carregando ? "mb-table--carregando" : ""].filter(Boolean).join(" ")}
+      style={{ "--mb-row-h": `${alturaLinha}px` } as CSSProperties}
+    >
       <div
         ref={scroller}
         className="mb-table__scroller"
@@ -205,7 +210,7 @@ export function Table<T>({
             ) : (
               <>
                 {virtualizar && inicio > 0 ? (
-                  <tr aria-hidden="true" style={{ height: inicio * ALTURA_LINHA }}>
+                  <tr aria-hidden="true" style={{ height: inicio * alturaLinha }}>
                     <td colSpan={colunas.length + (selecionavel ? 1 : 0)} style={{ padding: 0, border: 0 }} />
                   </tr>
                 ) : null}
@@ -242,7 +247,7 @@ export function Table<T>({
                 })}
 
                 {virtualizar && fim < total ? (
-                  <tr aria-hidden="true" style={{ height: (total - fim) * ALTURA_LINHA }}>
+                  <tr aria-hidden="true" style={{ height: (total - fim) * alturaLinha }}>
                     <td colSpan={colunas.length + (selecionavel ? 1 : 0)} style={{ padding: 0, border: 0 }} />
                   </tr>
                 ) : null}
