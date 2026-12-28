@@ -10,6 +10,7 @@ description = "Adapter Postgres: pool, migrations e o probe que o health le"
 [dependencies]
 monitorboard-domain.workspace = true
 sqlx.workspace = true
+time.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 
