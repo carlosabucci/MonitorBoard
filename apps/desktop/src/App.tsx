@@ -3829,6 +3829,18 @@ export default function App() {
     setStats(p => p ? { ...p, todo: p.todo + 1, todoPending: p.todoPending + 1 } : p);
   };
 
+  /**
+   * Salvar o perfil pela tela nova. `PATCH /users/:id` é a rota que existe (a
+   * `PATCH /users/me` do `updateProfile` antigo não está no controller), e o
+   * servidor devolve o usuário atualizado — usamos a resposta, não o rascunho.
+   */
+  const handleSalvarPerfil = async (perfil: { nome: string; departamento: string }) => {
+    const uid = userRef.current?.id;
+    if (!uid) throw new Error("Sessão sem usuário. Entre de novo.");
+    const atualizado = await usersApi.updateProfile(uid, { name: perfil.nome, dept: perfil.departamento });
+    setUser((p) => (p ? { ...p, name: atualizado.name ?? perfil.nome, dept: atualizado.dept ?? perfil.departamento } : p));
+  };
+
   const handleUpdateUser = (name: string, dept: string) => {
     setUser(p => p ? { ...p, name, dept } : p);
   };
@@ -4568,6 +4580,7 @@ export default function App() {
                   }}
                   aoVerificarAtualizacao={() => void checkForUpdates()}
                   aoInstalarAtualizacao={() => void downloadAndInstall()}
+                  aoSalvarPerfil={handleSalvarPerfil}
                   aoSalvar={handleSalvarPreferencias}
                   aoExportar={handleExportarDados}
                   nome={user.name}
