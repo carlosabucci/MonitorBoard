@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
  * Notificações — a tela refeita com os primitivos do kit.
@@ -134,7 +134,7 @@ const IconeTresPontos = () => (
   </svg>
 );
 
-export function Notificacoes({ notificacoes = NOTIFICACOES_DEMO, aoMarcarTodas }: NotificacoesProps) {
+export function NotificationsPage({ notificacoes = NOTIFICACOES_DEMO, aoMarcarTodas }: NotificacoesProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [lidasLocal, setLidasLocal] = useState<Set<string>>(
     () => new Set(notificacoes.filter((n) => n.lida).map((n) => n.id)),
