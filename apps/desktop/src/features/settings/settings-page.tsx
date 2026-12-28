@@ -28,6 +28,16 @@ export type Integracao = {
   conectado: boolean;
 };
 
+/** O que a tela manda quando a pessoa clica em Salvar. */
+export type PreferenciasSalvas = {
+  tema: Tema;
+  densidade: Densidade;
+  idioma: Idioma;
+  notificacoes: { push: boolean; email: boolean; tarefas: boolean; equipe: boolean; comunicados: boolean };
+  compartilharDados: boolean;
+  analytics: boolean;
+};
+
 export type PreferenciasProps = {
   nome?: string;
   email?: string;
@@ -42,7 +52,8 @@ export type PreferenciasProps = {
   compartilharDados?: boolean;
   analytics?: boolean;
   integracoes?: Integracao[];
-  aoSalvar?: () => void;
+  /** Recebe o estado atual da tela; pode ser async (a tela mostra "Salvando"). */
+  aoSalvar?: (preferencias: PreferenciasSalvas) => void | Promise<void>;
   aoExportar?: () => void;
   /** Sair da conta: quem usa passa o logout de verdade. Sem isso o item não faz nada. */
   aoSair?: () => void;
@@ -183,9 +194,27 @@ export function SettingsPage({
   const [idioma, setIdioma] = useState<Idioma>(idiomaInicial);
   const [notificacoes, setNotificacoes] = useState(notificacoesIniciais);
   const [compartilhar, setCompartilhar] = useState(compartilharInicial);
+  const [salvando, setSalvando] = useState(false);
+  const [salvo, setSalvo] = useState(false);
+  const [erroSalvar, setErroSalvar] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState(analyticsInicial);
 
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
+
+  async function salvar() {
+    if (!aoSalvar) return;
+    setSalvando(true);
+    setErroSalvar(null);
+    try {
+      await aoSalvar({ tema, densidade, idioma, notificacoes, compartilharDados: compartilhar, analytics });
+      setSalvo(true);
+      window.setTimeout(() => setSalvo(false), 2000);
+    } catch (e) {
+      setErroSalvar(e instanceof Error && e.message ? e.message : "Não foi possível salvar as preferências.");
+    } finally {
+      setSalvando(false);
+    }
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -193,10 +222,15 @@ export function SettingsPage({
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("preferencias.titulo")}</h1>
           <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>{texto("preferencias.resumo")}</div>
+          {erroSalvar ? (
+            <p role="alert" style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--mb-danger)" }}>
+              {erroSalvar}
+            </p>
+          ) : null}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" onClick={aoSalvar ?? (() => undefined)}>
-            {texto("preferencias.salvar")}
+          <Button variante="primaria" onClick={() => void salvar()} carregando={salvando}>
+            {salvo ? "Salvo" : texto("preferencias.salvar")}
           </Button>
           <Menu
             rotulo={texto("preferencias.acoes")}
