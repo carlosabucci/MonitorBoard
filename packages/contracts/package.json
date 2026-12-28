@@ -1,5 +1,6 @@
 {
   "name": "@monitorboard/contracts",
+  "license": "SEE LICENSE IN LICENSE",
   "version": "0.1.0",
   "private": true,
   "description": "Tipos de contrato da API, compartilhados entre app e backend",

@@ -1,5 +1,6 @@
 {
   "name": "@monitorboard/mocks",
+  "license": "SEE LICENSE IN LICENSE",
   "version": "0.1.0",
   "private": true,
   "description": "Dados de demonstração e handlers de MSW da API do MonitorBoard, consumidos da fonte pelo app",
