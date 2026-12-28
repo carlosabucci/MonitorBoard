@@ -1,0 +1,38 @@
+name: 🌐 Tradução
+description: Texto novo ou correção em pt, en ou es
+title: "🌐 i18n: "
+labels: ["type: i18n"]
+body:
+  - type: input
+    id: chave
+    attributes:
+      label: Chave
+      description: Caminho no pacote de i18n, no formato namespace.chave
+      placeholder: tasks.empty.title
+    validations:
+      required: true
+  - type: textarea
+    id: textos
+    attributes:
+      label: Textos
+      placeholder: |
+        pt: Nenhuma tarefa por aqui
+        en: No tasks here yet
+        es: No hay tareas por aquí
+    validations:
+      required: true
+  - type: checkboxes
+    id: idiomas
+    attributes:
+      label: Idiomas cobertos
+      options:
+        - label: Português (pt-BR)
+        - label: Inglês (en)
+        - label: Espanhol (es)
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+      description: Onde aparece, se tem plural, gênero ou variável interpolada.
+    validations:
+      required: true

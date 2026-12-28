@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Como rodar o MonitorBoard
+    url: https://github.com/carlosabucci/MonitorBoard#readme
+    about: Pré-requisitos, frontend, backend e banco — leia antes de abrir um bug de ambiente.
+  - name: Design system
+    url: https://github.com/carlosabucci/MonitorBoard/blob/main/docs/design/design-system.md
+    about: Tokens, componentes e regras visuais. Toda mudança de interface segue este documento.

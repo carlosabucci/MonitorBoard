@@ -1,0 +1,68 @@
+name: 🐛 Bug
+description: Algo não funciona como deveria no app ou na API
+title: "🐛 bug: "
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Quanto mais específico o relato, mais rápido o conserto.
+        Se for problema visual, use o template **Design**.
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu
+      description: O comportamento atual, com a mensagem de erro se houver.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduzir
+    attributes:
+      label: Como reproduzir
+      placeholder: |
+        1. Abrir a tela Tarefas
+        2. Clicar em "Nova tarefa"
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que era esperado
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Onde acontece
+      options:
+        - App (frontend)
+        - API (backend)
+        - UI kit
+        - i18n
+        - Build / release
+        - CI
+    validations:
+      required: true
+  - type: dropdown
+    id: gravidade
+    attributes:
+      label: Gravidade
+      options:
+        - P0 — bloqueia o uso
+        - P1 — atrapalha, mas tem contorno
+        - P2 — incômodo visual ou de texto
+    validations:
+      required: true
+  - type: input
+    id: ambiente
+    attributes:
+      label: Ambiente
+      placeholder: Windows 11 · MonitorBoard 3.1.0 · API local (Docker)
+    validations:
+      required: true
+  - type: textarea
+    id: evidencias
+    attributes:
+      label: Evidências
+      description: Print, log ou gravação. Arraste os arquivos aqui.

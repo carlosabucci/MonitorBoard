@@ -1,7 +1,7 @@
 {
-  "name": "inserth-api",
+  "name": "monitorboard-backend",
   "version": "1.0.0",
-  "description": "Inserth Platform — Backend API",
+  "description": "MonitorBoard — API",
   "author": "Inserth",
   "private": true,
   "license": "UNLICENSED",
