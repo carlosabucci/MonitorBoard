@@ -309,8 +309,11 @@ kpis2 = [("Concluídas no mês", "214", "▲ 18% vs. novembro", [12, 15, 14, 18,
          ("Tempo médio de ciclo", "2,4 d", "▼ 0,6 d vs. novembro", [8, 7, 7, 6, 6, 5, 5, 4], "mute"),
          ("Projetos no prazo", "9 de 12", "3 com risco", [6, 6, 7, 7, 8, 8, 9, 9], "mute"),
          ("Horas registradas", "1.284 h", "de 1.400 h planejadas", [8, 7, 9, 8, 10, 9, 11, 12], "mute")]
-kpi2_html = "".join(f'''<div class="card kpi"><div class="label">{l}</div><div class="value">{v}</div>
-{spark(s).replace('class="spark"','class="spark mute"') if cls else spark(s)}</div>''' for l, v, d, s, cls in kpis2)
+tip = ('<div class="ktip"><div class="ktip-t">Concluídas no mês</div>'
+       '<div class="ktip-b">Tarefas que passaram para concluída desde o dia 1º, de qualquer pessoa do time.</div>'
+       '<div class="ktip-f">Fonte: Tarefas · atualiza a cada hora</div></div>')
+kpi2_html = "".join(f'''<div class="card kpi"><div class="label">{l}</div>{tip if i == 0 else ""}<div class="value">{v}</div>
+{spark(s).replace('class="spark"','class="spark mute"') if cls else spark(s)}</div>''' for i, (l, v, d, s, cls) in enumerate(kpis2))
 
 weeks = ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12"]
 chart2 = linechart([

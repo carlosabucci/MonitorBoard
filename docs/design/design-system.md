@@ -188,3 +188,7 @@ Usado em Configurações → Integrações; serve para qualquer lista em que o d
 - Métricas: duas colunas; rótulo 12 px `--text-3`, valor 13,5 px/600, sparkline 46 x 14, `--` quando ainda não há série.
 - Divisor de 1 px e linha de toggle com rótulo de 13 px.
 - Rodapé em `--surface-2`: ícone, duas linhas (nome e "Conectado como …") e botão `Gerenciar`.
+
+## Tooltip de definição do KPI
+
+Abre 7 px abaixo do cartão (não sobre o valor), alinhado a 16 px da borda esquerda, 272 px de largura, raio 12, borda 1 px `--border`, sombra `0 10px 26px rgba(0,0,0,.13)`. Título 13,5/600, corpo 12,5 em `--text-2`, rodapé 12 px `--text-3` com divisor. O sublinhado pontilhado do rótulo fica a 4 px da tinta do texto (`padding-bottom: 1px`).
