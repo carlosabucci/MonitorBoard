@@ -4,6 +4,7 @@ import type { Coluna } from "@monitorboard/ui-kit";
 import { Painel } from "./Painel";
 import { Tarefas } from "./Tarefas";
 import { Projetos } from "./Projetos";
+import { Relatorios } from "./Relatorios";
 
 /**
  * Catálogo do ui-kit.
@@ -178,6 +179,7 @@ export function UiCatalog() {
   if (hash.includes("painel=1")) return <Previa><Painel /></Previa>;
   if (hash.includes("tela=tarefas")) return <Previa><Tarefas /></Previa>;
   if (hash.includes("tela=projetos")) return <Previa><Projetos /></Previa>;
+  if (hash.includes("tela=relatorios")) return <Previa><Relatorios /></Previa>;
   return <Catalogo />;
 }
 
