@@ -1,0 +1,160 @@
+//! Routes of the session service. No business rule lives in this file.
+
+use std::sync::Arc;
+
+use axum::Router;
+use axum::extract::rejection::JsonRejection;
+use axum::extract::{FromRef, Json, State};
+use axum::http::HeaderMap;
+use axum::routing::post;
+use monitorboard_auth::{Authenticator, LoginError, LoginOutcome, RefreshError, SessionService};
+use monitorboard_http::auth::CurrentUser;
+use monitorboard_http::envelope::ApiResponse;
+use monitorboard_http::error::ApiError;
+use serde_json::{Value, json};
+use time::OffsetDateTime;
+
+use crate::dto::{AccessTokenResponse, LoginRequest, MessageResponse, RefreshRequest};
+use crate::modules::session::{self, CorpoInvalido};
+
+/// Estado das rotas de sessão: as regras e quem sabe ler o token.
+#[derive(Clone)]
+pub struct AuthState {
+    sessions: Arc<SessionService>,
+    authenticator: Authenticator,
+}
+
+impl AuthState {
+    /// Junta as regras de sessão e o autenticador das outras rotas.
+    #[must_use]
+    pub fn new(sessions: Arc<SessionService>, authenticator: Authenticator) -> Self {
+        Self {
+            sessions,
+            authenticator,
+        }
+    }
+}
+
+impl FromRef<AuthState> for Authenticator {
+    fn from_ref(state: &AuthState) -> Self {
+        state.authenticator.clone()
+    }
+}
+
+impl FromRef<AuthState> for Arc<SessionService> {
+    fn from_ref(state: &AuthState) -> Self {
+        Arc::clone(&state.sessions)
+    }
+}
+
+/// Routes of the service, ready to be nested under `/api/v1`.
+pub fn router(state: AuthState) -> Router {
+    Router::new()
+        .route("/auth/login", post(login))
+        .route("/auth/refresh", post(refresh))
+        .route("/auth/logout", post(logout))
+        .with_state(state)
+}
+
+async fn login(
+    State(sessions): State<Arc<SessionService>>,
+    headers: HeaderMap,
+    corpo: Result<Json<LoginRequest>, JsonRejection>,
+) -> Result<ApiResponse<Value>, ApiError> {
+    let pedido = session::login_request(corpo).map_err(CorpoInvalido::into_api)?;
+    let ip = ip(&headers);
+    let agora = OffsetDateTime::now_utc();
+
+    match sessions
+        .login(&pedido.email, &pedido.password, ip.as_deref(), agora)
+        .await
+    {
+        Ok(LoginOutcome::Session(sessao)) => Ok(ApiResponse::new(json!({
+            "accessToken": sessao.access_token,
+            "refreshToken": sessao.refresh_token,
+            "user": {
+                "id": sessao.user.id,
+                "name": sessao.user.name,
+                "email": sessao.user.email,
+                "initials": sessao.user.initials,
+                "dept": sessao.user.dept,
+                "roleName": sessao.user.role.as_str(),
+                "avatarGradient": sessao.user.avatar_gradient,
+                "avatarUrl": sessao.user.avatar_url,
+            },
+        }))),
+        Ok(LoginOutcome::TwoFactor(dois_fatores)) => Ok(ApiResponse::new(json!({
+            "requires2FA": true,
+            "tempToken": dois_fatores.temp_token,
+        }))),
+        Err(erro) => Err(login_error(&erro)),
+    }
+}
+
+async fn refresh(
+    State(sessions): State<Arc<SessionService>>,
+    corpo: Result<Json<RefreshRequest>, JsonRejection>,
+) -> Result<ApiResponse<AccessTokenResponse>, ApiError> {
+    let pedido = session::refresh_request(corpo).map_err(CorpoInvalido::into_api)?;
+    let agora = OffsetDateTime::now_utc();
+
+    let access_token = sessions
+        .refresh(&pedido.refresh_token, agora)
+        .await
+        .map_err(|erro| refresh_error(&erro))?;
+
+    Ok(ApiResponse::new(AccessTokenResponse { access_token }))
+}
+
+async fn logout(
+    State(sessions): State<Arc<SessionService>>,
+    CurrentUser(user): CurrentUser,
+    headers: HeaderMap,
+) -> Result<ApiResponse<MessageResponse>, ApiError> {
+    let ip = ip(&headers);
+
+    sessions
+        .logout(&user.id, ip.as_deref())
+        .await
+        .map_err(|erro| refresh_error(&erro))?;
+
+    Ok(ApiResponse::new(MessageResponse {
+        message: "Logout realizado com sucesso".to_owned(),
+    }))
+}
+
+/// IP de quem chamou, do jeito que o `@IpAddress()` do Nest lê.
+fn ip(headers: &HeaderMap) -> Option<String> {
+    headers
+        .get("x-forwarded-for")
+        .and_then(|valor| valor.to_str().ok())
+        .and_then(|valor| valor.split(',').next())
+        .map(|valor| valor.trim().to_owned())
+        .filter(|valor| !valor.is_empty())
+}
+
+/// Falha de login virando resposta: 401 para credencial, 403 para conta, 503 para banco.
+fn login_error(error: &LoginError) -> ApiError {
+    match error {
+        LoginError::InvalidCredentials => ApiError::unauthorized(error.to_string()),
+        LoginError::Suspended | LoginError::Locked(_) => ApiError::forbidden(error.to_string()),
+        LoginError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
+    }
+}
+
+/// Falha de sessão virando resposta.
+fn refresh_error(error: &RefreshError) -> ApiError {
+    match error {
+        RefreshError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
+        outro => ApiError::unauthorized(outro.to_string()),
+    }
+}
+
+/// O corpo veio vazio ou com tipo errado: 400 com a mensagem do `ZodValidationPipe`.
+impl CorpoInvalido {
+    /// 400 com a mensagem da validação.
+    #[must_use]
+    pub fn into_api(self) -> ApiError {
+        ApiError::new(axum::http::StatusCode::BAD_REQUEST, self.message())
+    }
+}

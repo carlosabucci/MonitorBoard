@@ -86,6 +86,12 @@ impl TokenSettings {
     pub const fn ttl(&self) -> Duration {
         self.ttl
     }
+
+    /// Segredo em uso, para quem precisa derivar outra chave do mesmo material.
+    #[must_use]
+    pub fn secret(&self) -> &str {
+        &self.secret
+    }
 }
 
 /// Assinador e verificador do token de acesso.
@@ -142,6 +148,32 @@ impl AccessTokens {
             exp: (now + self.settings.ttl).unix_timestamp(),
             jti: Some(Uuid::now_v7().to_string()),
             step: None,
+        };
+
+        jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &self.encoding)
+            .map_err(|error| TokenError::Invalid(error.to_string()))
+    }
+
+    /// Assina o token temporário de 2FA: vale como prova da primeira etapa, não como sessão.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Invalid`] when the claims cannot be serialized.
+    pub fn sign_temporary(
+        &self,
+        user_id: &str,
+        ttl: Duration,
+        now: OffsetDateTime,
+    ) -> Result<String, TokenError> {
+        let claims = AccessClaims {
+            sub: user_id.to_owned(),
+            email: String::new(),
+            role_name: String::new(),
+            iss: self.settings.issuer.clone(),
+            aud: self.settings.audience.clone(),
+            exp: (now + ttl).unix_timestamp(),
+            jti: Some(Uuid::now_v7().to_string()),
+            step: Some(crate::claims::STEP_2FA.to_owned()),
         };
 
         jsonwebtoken::encode(&Header::new(Algorithm::HS256), &claims, &self.encoding)
