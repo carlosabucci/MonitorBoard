@@ -548,6 +548,7 @@ def modal_nova_tarefa():
       <div class="mfield"><span class="mlabel">Prioridade</span><div class="mselect"><span>Alta</span><span class="chev">{ic("chevron-down", 16)}</span></div></div>
       <div class="mfield"><span class="mlabel">Esforço</span><div class="mselect"><span>3 pontos</span><span class="chev">{ic("chevron-down", 16)}</span></div></div>
     </div>
+    <div class="mfield"><span class="mlabel">Etiquetas</span><div class="tagfield"><span class="tg">redesign<i>×</i></span><span class="tg">ui-kit<i>×</i></span><span class="ph">Adicionar etiqueta</span></div></div>
     <div class="mfield"><span class="mlabel">Descrição</span><div class="minput area">Adicionar contexto, links e critérios de aceite</div></div>
     <div class="modal-foot"><button class="mbtn ghost">Cancelar</button><button class="mbtn primary">Salvar</button></div>
   </div>

@@ -118,14 +118,16 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
 | Token | Valor |
 | --- | --- |
 | fundo | véu preto a 50% sobre a tela |
-| caixa | 620px, raio 22px, borda 1px `--border`, sombra `0 24px 64px rgba(0,0,0,.26)`, padding 26/28/22 |
-| título | 19px/600 à esquerda; X circular de 42px (`--surface-2`) no canto direito |
-| subtítulo de seção | 14px/600 ("Detalhes") |
-| rótulo | 13.5px/500 acima do campo |
-| campo | 42px de altura, raio 11px, borda 1px `#dcdcdc`, texto 14px; select com chevron à direita |
+| caixa | 622px, raio 22px, borda 1px `#e6e6e6`, sombra `0 24px 64px rgba(0,0,0,.26)`, padding 20 (16 embaixo). Altura final 643px, a mesma da referência |
+| título | 16px/600 à esquerda; X circular de 34px (`#f6f6f6`) no canto direito |
+| subtítulo de seção | 13px/600 ("Detalhes"), 20px abaixo do título |
+| rótulo | 13px/500, 8px acima do campo |
+| campo | 32px de altura, raio 8px, borda 1px `#dbdbdb`, texto 13px, padding 12; select com chevron; área de texto com 103px |
 | foco | borda `#1a73e8` + anel `0 0 0 3px rgba(26,115,232,.18)` |
-| rodapé | à direita: "Cancelar" branco com borda e "Salvar" escuro, pílulas de 42px |
-| tema escuro | caixa `#191a1d`, campos `#212226` com borda `#35363c`, "Salvar" branco com texto escuro |
+| rodapé | pílulas de 28px de altura e raio total, 8px de respiro entre elas e 17px acima |
+| "Cancelar" | fundo do cartão, borda 1px `#e6e6e6`, texto 13px/550, sombra `0 1px 2px rgba(0,0,0,.05)` |
+| "Salvar" | gradiente `#3b3b3b → #242424 (42%) → #191919`, texto branco 13px/550, realce interno `inset 0 1px 0 rgba(255,255,255,.09)` e sombra `0 1px 2px rgba(0,0,0,.18)` |
+| tema escuro | caixa `#191a1d`, campos `#212226` com borda `#35363c`, "Salvar" branco com gradiente `#fff → #e9e9e9` e texto `#111` |
 
 Mockups: `mockups/modal.html` e `mockups/modal-dark.html` (formulário "Nova tarefa").
 
