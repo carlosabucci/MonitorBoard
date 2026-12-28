@@ -233,10 +233,7 @@ async fn a_request_without_identity_is_a_401() {
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     let body = body(response).await;
 
-    assert_eq!(
-        body,
-        Value::from(serde_json::json!({ "message": "Não autorizado" }))
-    );
+    assert_eq!(body, serde_json::json!({ "message": "Não autorizado" }));
 }
 
 #[cfg(feature = "contract-test")]
@@ -254,7 +251,7 @@ async fn a_page_that_is_not_a_number_answers_the_error_body() {
 
     assert_eq!(
         body,
-        Value::from(serde_json::json!({ "message": "page precisa ser um número inteiro" }))
+        serde_json::json!({ "message": "page precisa ser um número inteiro" })
     );
 }
 
@@ -330,7 +327,7 @@ async fn post_with_a_body_the_schema_refuses_is_a_500_like_the_nest_api() {
 
     assert_eq!(
         body,
-        Value::from(serde_json::json!({ "message": "Internal server error" }))
+        serde_json::json!({ "message": "Internal server error" })
     );
 }
 
