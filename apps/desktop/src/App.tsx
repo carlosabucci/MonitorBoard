@@ -81,6 +81,28 @@ import { Recrutamento } from "./Recrutamento";
 const TELAS_NOVAS = true;
 
 /**
+ * Telas novas que já mostram dados reais (#286).
+ *
+ * Enquanto uma tela nova ainda depender de dado de exemplo, ela não entra: o
+ * app mostra a tela antiga, com dado real, em vez de um desenho bonito com
+ * número inventado. Quando o mapeamento da tela entra, o nome dela entra aqui.
+ */
+const TELAS_COM_DADOS_REAIS: ReadonlySet<string> = new Set([
+  "overview",
+  "todo",
+  "projects",
+  "team",
+  "notifications",
+  "okr",
+  "calendar",
+  "announcements",
+  "inbox",
+  "settings",
+]);
+
+const telaNova = (pagina: string): boolean => TELAS_NOVAS && TELAS_COM_DADOS_REAIS.has(pagina);
+
+/**
  * Temas escuros do app. O ui-kit usa `data-mb-tema="escuro"` para trocar os
  * próprios tokens, então a lista mora aqui, num lugar só: quem pintar o app
  * de escuro também pinta o kit.
@@ -5281,7 +5303,7 @@ export default function App() {
 
           <div className="content">
             <div className={`page${page === "overview"      ? " active" : ""}`}>
-              {TELAS_NOVAS ? (
+              {telaNova("overview") ? (
                 <Painel
                   nome={dadosReaisDoPainel.nome}
                   pendentes={dadosReaisDoPainel.pendentes}
@@ -5296,28 +5318,28 @@ export default function App() {
               )}
             </div>
             <div className={`page${page === "inbox"         ? " active" : ""}`}>
-              {TELAS_NOVAS ? (
+              {telaNova("inbox") ? (
                 <Inbox mensagens={dadosReaisDoInbox} />
               ) : (
                 <PageInbox messages={messages} team={team} currentUserRoleName={safeRoleName} currentUserId={user.id} />
               )}
             </div>
             <div className={`page${page === "todo"          ? " active" : ""}`}>
-              {TELAS_NOVAS ? (
+              {telaNova("todo") ? (
                 <Tarefas tarefas={dadosReaisDoPainel.tarefasTela} aoCriar={() => setNewTaskOpen(true)} />
               ) : (
                 <PageTodo tasks={tasks} onNewTask={() => setNewTaskOpen(true)} currentUserId={user.id} roleName={safeRoleName} allMembers={team.map(m => ({ id: m.id, name: m.name, initials: m.initials, avatarGradient: m.avatarGradient }))} />
               )}
             </div>
             <div className={`page${page === "notifications" ? " active" : ""}`}>
-              {TELAS_NOVAS ? (
+              {telaNova("notifications") ? (
                 <Notificacoes notificacoes={dadosReaisDeListas.notificacoes} />
               ) : (
                 <PageNotification notifications={notifications} readIds={readNotifIds} onRead={handleNotifRead} />
               )}
             </div>
             <div className={`page${page === "calendar"      ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} /> : <PageCalendar
+              {telaNova("calendar") ? <Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} /> : <PageCalendar
               tasks={tasks}
               projects={projects}
               calendarEvents={calendarEvents}
@@ -5345,41 +5367,41 @@ export default function App() {
             />}
             </div>
             <div className={`page${page === "team"          ? " active" : ""}`}>
-              {TELAS_NOVAS ? (
+              {telaNova("team") ? (
                 <Equipe membros={dadosReaisDeListas.membros} />
               ) : (
                 <PageTeam team={team} currentUserId={user.id} currentUserRoleName={safeRoleName} />
               )}
             </div>
             <div className={`page${page === "projects"      ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Projetos projetos={dadosReaisDeListas.projetos} /> : <PageProjects canManage={hasPermission(safeRoleName, "create:okr")} />}
+              {telaNova("projects") ? <Projetos projetos={dadosReaisDeListas.projetos} /> : <PageProjects canManage={hasPermission(safeRoleName, "create:okr")} />}
             </div>
             <div className={`page${page === "okr"           ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Okrs objetivos={dadosReaisDeAgenda.objetivos} trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre} /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
+              {telaNova("okr") ? <Okrs objetivos={dadosReaisDeAgenda.objetivos} trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre} /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
             </div>
             <div className={`page${page === "reports"       ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Relatorios /> : <PageReports />}
+              {telaNova("reports") ? <Relatorios /> : <PageReports />}
             </div>
             <div className={`page${page === "announcements" ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Comunicados comunicados={dadosReaisDeAgenda.comunicados} /> : <PageAnnouncements announcements={announcements} />}
+              {telaNova("announcements") ? <Comunicados comunicados={dadosReaisDeAgenda.comunicados} /> : <PageAnnouncements announcements={announcements} />}
             </div>
             <div className={`page${page === "finances"      ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Financeiro /> : <PageFinances />}
+              {telaNova("finances") ? <Financeiro /> : <PageFinances />}
             </div>
             <div className={`page${page === "hiring" ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Recrutamento /> : <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />}
+              {telaNova("hiring") ? <Recrutamento /> : <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />}
             </div>
             <div className={`page${page === "pulse" ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Pulse /> : <PagePulse team={team} activity={activity} tasks={tasks} />}
+              {telaNova("pulse") ? <Pulse /> : <PagePulse team={team} activity={activity} tasks={tasks} />}
             </div>
             <div className={`page${page === "management"    ? " active" : ""}`}>
-              {TELAS_NOVAS ? <Gestao /> : <PageManagement currentUserRoleName={safeRoleName} />}
+              {telaNova("management") ? <Gestao /> : <PageManagement currentUserRoleName={safeRoleName} />}
             </div>
             <div className={`page${page === "feedback"      ? " active" : ""}`}>
-              {TELAS_NOVAS ? <TelaFeedback /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
+              {telaNova("feedback") ? <TelaFeedback /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
             </div>
             <div className={`page${page === "settings"      ? " active" : ""}`}>
-              {TELAS_NOVAS ? (
+              {telaNova("settings") ? (
                 <Preferencias
                   nome={user.name}
                   email={user.email}
