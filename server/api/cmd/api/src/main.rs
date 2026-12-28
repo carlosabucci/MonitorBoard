@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use api_config::{Config, Environment};
 use api_http::error::ApiError;
-use api_http::{request_id, security};
+use api_http::{https, request_id, security};
 use api_observability::{init as init_tracing, trace_layer};
 use axum::Router;
 use axum::extract::Request;
@@ -64,6 +64,10 @@ fn build_router(config: &Config, state: AppState) -> Router {
             REQUEST_TIMEOUT,
         ))
         .layer(cors(config))
+        .layer(axum::middleware::from_fn_with_state(
+            config.redirects_plaintext(),
+            https::enforce,
+        ))
         .layer(axum::middleware::from_fn_with_state(
             production,
             security::headers,
@@ -186,8 +190,24 @@ mod tests {
         .unwrap()
     }
 
+    fn proxy_config() -> Config {
+        Config::from_map(|key| match key {
+            "APP_ENV" => Some("production".to_owned()),
+            "TLS" => Some("proxy".to_owned()),
+            _ => None,
+        })
+        .unwrap()
+    }
+
     fn app() -> axum::Router {
         build_router(&config(), AppState::new(Arc::new(NoDatabase), build_info()))
+    }
+
+    fn proxy_app() -> axum::Router {
+        build_router(
+            &proxy_config(),
+            AppState::new(Arc::new(NoDatabase), build_info()),
+        )
     }
 
     #[tokio::test]
@@ -281,5 +301,68 @@ mod tests {
             .unwrap();
 
         assert_eq!(id.len(), 36);
+    }
+
+    #[tokio::test]
+    async fn behind_a_declared_proxy_a_plain_request_is_redirected_to_https() {
+        let response = proxy_app()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/health")
+                    .header(header::HOST, "monitorboard.app")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
+        assert_eq!(
+            response.headers().get(header::LOCATION).unwrap(),
+            "https://monitorboard.app/api/v1/health"
+        );
+        assert_eq!(
+            response.headers().get(header::X_FRAME_OPTIONS).unwrap(),
+            "DENY"
+        );
+    }
+
+    #[tokio::test]
+    async fn behind_a_declared_proxy_a_https_request_is_served() {
+        let response = proxy_app()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/health")
+                    .header(header::HOST, "monitorboard.app")
+                    .header("x-forwarded-proto", "https")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response
+                .headers()
+                .get(header::STRICT_TRANSPORT_SECURITY)
+                .unwrap(),
+            "max-age=31536000; includeSubDomains; preload"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_plain_request_without_host_is_refused_behind_the_proxy() {
+        let response = proxy_app()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/health")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     }
 }

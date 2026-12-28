@@ -54,7 +54,18 @@ Variáveis (`.env.example`):
 | `PORT` | `8080` | porta do listener |
 | `APP_NAME` | `Inserth API` | nome que a API usa em log e e-mail |
 | `ALLOW_SERVERS` | vazio | origens CORS; sem scheme, recebe `http` em dev e `https` em produção |
+| `TLS` | `disabled` | `disabled` ou `proxy`. Em produção, só `proxy` sobe |
+| `ALLOW_PLAINTEXT` | vazio | `1` libera HTTP fora de loopback em desenvolvimento |
 | `RUST_LOG` | `info,tower_http=info` | filtro do log |
+
+## HTTPS
+
+Nenhuma conexão em claro, em nenhum salto:
+
+- **produção** não sobe sem `TLS=proxy` declarado; sem isso o processo falha na subida com a mensagem na variável.
+- com `TLS=proxy`, request sem `X-Forwarded-Proto: https` volta **308** para `https://<host><caminho>`, e HSTS vai em toda resposta.
+- **desenvolvimento** aceita HTTP só em loopback (`127.0.0.1`, `::1`, `localhost`); fora disso exige `ALLOW_PLAINTEXT=1` explícito.
+- a terminação TLS dentro do processo (certificado no próprio binário) entra com a #317; o processo não assume provedor, proxy nem certificado.
 
 ## Gates
 
