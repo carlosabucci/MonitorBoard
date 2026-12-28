@@ -39,7 +39,7 @@ Duas decisões guiaram o projeto:
 - **Desktop primeiro.** É um app que fica aberto o dia inteiro, com ícone na bandeja, início automático e atualização
   silenciosa. Tauri entrega isso com um binário leve, em vez de um Electron de 150 MB.
 - **API separada do cliente.** O app desktop e a API evoluem em repositórios próprios
-  ([`monitorboard-backend`](../monitorboard-backend)), com contrato HTTP versionado em `/api/v1`.
+  ([`server/backend`](../../server/backend)), com contrato HTTP versionado em `/api/v1`.
 
 ## Funcionalidades
 
@@ -86,7 +86,7 @@ flowchart LR
     UI <--> Core
   end
 
-  subgraph Server["monitorboard-backend · NestJS"]
+  subgraph Server["server/backend · NestJS"]
     direction TB
     Guard["Auth · 2FA TOTP · RBAC · rate limit"]
     Domain["21 módulos de domínio<br/>tarefas · projetos · financeiro · RH · OKR"]
@@ -109,7 +109,7 @@ com a API. A API é quem valida, autoriza e persiste — inclusive o RBAC, que e
 sequenceDiagram
   participant U as Usuário
   participant App as MonitorBoard
-  participant API as monitorboard-backend
+  participant API as server/backend
   U->>App: e-mail + senha
   App->>API: POST /auth/login
   API-->>App: accessToken + refreshToken (+ requires2FA)
@@ -170,7 +170,7 @@ npm run tauri build
 Por padrão o app em desenvolvimento conversa com a API local em `http://localhost:3000/api/v1`.
 Em produção ele usa a URL definida em `src/api.ts` e em `vite.config.ts` (proxy `/api`).
 
-> Para rodar a API: instruções em [`monitorboard-backend`](../monitorboard-backend/README.md) —
+> Para rodar a API: instruções em [`server/backend`](../../server/backend/README.md) —
 > `docker compose up -d` sobe PostgreSQL e Redis, depois `npm run prisma:migrate` e `npm run start:dev`.
 
 ## Segurança

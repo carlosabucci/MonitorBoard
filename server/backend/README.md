@@ -1,8 +1,8 @@
 <div align="center">
 
-# monitorboard-backend
+# Backend do MonitorBoard
 
-**A API que sustenta o [MonitorBoard](../monitorboard-frontend).**
+**A API que sustenta o [MonitorBoard](../../apps/desktop).**
 
 Monólito modular em NestJS: 21 módulos, um contrato HTTP versionado em `/api/v1`, autenticação com JWT + 2FA,
 RBAC por cargo e documentação Swagger gerada a partir do código.
@@ -39,7 +39,7 @@ Duas escolhas estruturais:
 flowchart TB
   Client["MonitorBoard (Tauri)"] -->|HTTPS · /api/v1| Pipe
 
-  subgraph API["monitorboard-backend · NestJS"]
+  subgraph API["server/backend · NestJS"]
     direction TB
     Pipe["ValidationPipe · DTOs (class-validator)"]
     Pipe --> Guard["Guards<br/>JWT · 2FA · RBAC · Throttler"]
@@ -122,7 +122,7 @@ sequenceDiagram
 ## Estrutura
 
 ```
-monitorboard-backend/
+server/backend/
 ├── prisma/
 │   └── schema.prisma        # ~20 modelos e enums do domínio
 ├── src/
