@@ -119,7 +119,7 @@ Rótulo do menu 15/400; título de cartão 13/600; valor de KPI 22/600 com `lett
 | --- | --- |
 | fundo | véu preto a 50% sobre a tela |
 | caixa | 622px, raio 22px, borda 1px `#e6e6e6`, sombra `0 24px 64px rgba(0,0,0,.26)`, padding 20 (16 embaixo). Altura final 643px, a mesma da referência |
-| título | 16px/600 à esquerda; X circular de 34px no canto direito, fundo do cartão, borda 1px `#e6e6e6` e sombra `0 1px 3px rgba(0,0,0,.08)` (como no Shopify), ícone de 17px |
+| título | 16px/600 à esquerda; X circular de 30px no canto direito, fundo do cartão, borda 1px `#e6e6e6` e sombra `0 1px 3px rgba(0,0,0,.08)` (como no Shopify), ícone de 16px |
 | subtítulo de seção | 13px/600 ("Detalhes"), 20px abaixo do título |
 | rótulo | 13px/500, 8px acima do campo |
 | campo | 32px de altura, raio 8px, borda 1px `#dbdbdb`, texto 13px, padding 12; select com chevron; área de texto com 103px |

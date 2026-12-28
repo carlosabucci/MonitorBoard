@@ -359,8 +359,8 @@ td.nw,th.nw{white-space:nowrap}
 }
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
 .modal-title{font-size:16px;font-weight:600;line-height:20px;letter-spacing:-.008em;color:var(--text)}
-.modal-x{width:34px;height:34px;flex:0 0 34px;border-radius:50%;border:1px solid #e6e6e6;background:var(--surface);
-  display:grid;place-items:center;color:var(--text);margin-top:-7px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.modal-x{width:30px;height:30px;flex:0 0 30px;border-radius:50%;border:1px solid #e6e6e6;background:var(--surface);
+  display:grid;place-items:center;color:var(--text);margin-top:-5px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .modal-sub{font-size:13px;font-weight:600;line-height:16px;color:var(--text);margin:0 0 12px}
 .mfield{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;height:auto;padding:0;background:none;border-radius:0}
 .mlabel{font-size:13px;line-height:16px;font-weight:500;color:var(--text)}
