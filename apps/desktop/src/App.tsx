@@ -19,6 +19,7 @@ import {
   type ApiSession,
   feedbackApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
+  deleteAccount,
 } from "./api";
 import { enable as autostartEnable, disable as autostartDisable, isEnabled as autostartIsEnabled } from "@tauri-apps/plugin-autostart";
 import { invoke } from "@tauri-apps/api/core";
@@ -3861,6 +3862,19 @@ export default function App() {
     setUser(p => p ? { ...p, name, dept } : p);
   };
 
+  /**
+   * Excluir a conta pela tela nova: `DELETE /users/me` (rota criada na #399) e,
+   * só depois do sucesso, a sessão local some. Se a API falhar, o erro sobe
+   * para o modal e o usuário continua logado.
+   */
+  const handleExcluirConta = async () => {
+    await deleteAccount();
+    setAuthed(false);
+    setUser(null);
+    setStats(null);
+    setPage("overview");
+  };
+
   const handleLogout = () => {
     TokenStore.clearTokens();
     TokenStore.setRememberMe(false);
@@ -4609,6 +4623,7 @@ export default function App() {
                   aoEncerrarTodasSessoes={async () => {
                     await authApi.revokeAllSessions();
                   }}
+                  aoExcluirConta={handleExcluirConta}
                   aoSalvar={handleSalvarPreferencias}
                   aoExportar={handleExportarDados}
                   nome={user.name}
