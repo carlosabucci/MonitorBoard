@@ -9,8 +9,5 @@ description = "Núcleo hexagonal: tipos e portas compartilhados. Zero I/O, zero 
 [dependencies]
 thiserror.workspace = true
 
-[dev-dependencies]
-tokio.workspace = true
-
 [lints]
 workspace = true

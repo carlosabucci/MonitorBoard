@@ -25,7 +25,8 @@ impl SystemService {
 
     /// Health of the process; `503` while a wired dependency is down.
     pub async fn health(&self) -> (StatusCode, HealthResponse) {
-        health_flows::respond(self.probe.as_ref(), &self.build).await
+        let db = self.probe.check().await;
+        health_flows::respond(db, &self.build)
     }
 
     /// Identity of the running binary.

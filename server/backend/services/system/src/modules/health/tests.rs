@@ -3,25 +3,15 @@
 use axum::http::StatusCode;
 
 use super::flows::respond;
-use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase, ProbeState};
-
-struct Down;
-
-impl DatabaseProbe for Down {
-    fn check(
-        &self,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = ProbeState> + Send + '_>> {
-        Box::pin(std::future::ready(ProbeState::Down))
-    }
-}
+use monitorboard_domain::{BuildInfo, ProbeState};
 
 fn build() -> BuildInfo {
     BuildInfo::new("0.1.0", "abc123", "2026-12-28T00:00:00.000Z")
 }
 
-#[tokio::test]
-async fn answers_200_while_no_database_is_wired() {
-    let (status, body) = respond(&NoDatabase, &build()).await;
+#[test]
+fn answers_200_while_no_database_is_wired() {
+    let (status, body) = respond(ProbeState::NotConfigured, &build());
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body.status, "ok");
@@ -30,9 +20,9 @@ async fn answers_200_while_no_database_is_wired() {
     assert_eq!(body.commit, "abc123");
 }
 
-#[tokio::test]
-async fn answers_503_when_the_database_is_down() {
-    let (status, body) = respond(&Down, &build()).await;
+#[test]
+fn answers_503_when_the_database_is_down() {
+    let (status, body) = respond(ProbeState::Down, &build());
 
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(body.status, "degraded");

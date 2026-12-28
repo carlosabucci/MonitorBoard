@@ -1,13 +1,14 @@
-//! Flow of the health route: read the dependencies, decide the status.
+//! Flow of the health route: read the dependency state, decide the status.
 
 use axum::http::StatusCode;
 
 use super::dto::HealthResponse;
-use monitorboard_domain::{BuildInfo, DatabaseProbe, Health, HealthStatus};
+use monitorboard_domain::{BuildInfo, Health, HealthStatus, ProbeState};
 
 /// Answers the health route; `503` while a wired dependency is down.
-pub async fn respond(probe: &dyn DatabaseProbe, build: &BuildInfo) -> (StatusCode, HealthResponse) {
-    let health = Health::check(probe, build).await;
+#[must_use]
+pub fn respond(db: ProbeState, build: &BuildInfo) -> (StatusCode, HealthResponse) {
+    let health = Health::check(db, build);
 
     let status = match health.status {
         HealthStatus::Ok => StatusCode::OK,
