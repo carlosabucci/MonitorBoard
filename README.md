@@ -19,11 +19,15 @@ relatórios e comunicação interna de uma empresa pequena, do banco ao botão.
 <img alt="Redis" src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white">
 <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
 
-<img src="apps/desktop/docs/screenshots/overview.jpg" width="900" alt="Visão geral do MonitorBoard" />
+<img src="apps/desktop/docs/screenshots/overview.jpg" width="900" alt="Visão geral do MonitorBoard — design alvo (mockup), ainda não é o app" />
+
+<p><sub><b>Print:</b> Visão geral — <b>design alvo</b> (mockup aprovado), não o app de hoje.</sub></p>
 
 </div>
 
 > **As telas acima são o design alvo, não o app de hoje.** Os prints mostram como o MonitorBoard vai ficar depois da reformulação visual (PR #33 e as issues do milestone): faixa escura de title bar, menu `⋯` para as ações secundárias, tipografia e cartões medidos no print de referência. O app que roda hoje é o Tauri + React com a API NestJS, com as telas no visual anterior — o que já existe de verdade é a estrutura, a API, os testes e os dados de demonstração.
+
+Os mockups que servem de medida estão em [`docs/design/`](docs/design/) (HTML, CSS e os prints de comparação), em vez de duplicados aqui. Cada print deste README leva a legenda dizendo se é **app** ou **design alvo**, e a legenda muda no mesmo PR que entrega a tela (#58–#73).
 
 ## Sobre
 
