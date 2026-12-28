@@ -21,6 +21,8 @@ export type MenuProps = {
   }) => ReactNode;
   itens: MenuItem[];
   rotulo: string;
+  /** Abre já montado. Serve para print e teste; no produto o padrão é fechado. */
+  abertoInicial?: boolean;
 };
 
 /**
@@ -30,12 +32,16 @@ export type MenuProps = {
  * fecha com Esc e com clique fora, e devolve o foco ao gatilho. Setas e Home/End
  * navegam; Tab sai do menu e fecha.
  */
-export function Menu({ gatilho, itens, rotulo }: MenuProps) {
-  const [aberto, setAberto] = useState(false);
+export function Menu({ gatilho, itens, rotulo, abertoInicial = false }: MenuProps) {
+  const [aberto, setAberto] = useState(abertoInicial);
   const id = useId();
   const gatilhoRef = useRef<HTMLButtonElement>(null);
   const painelRef = useRef<HTMLDivElement>(null);
   const [indice, setIndice] = useState(0);
+  // Alinhamento medido ao abrir: o menu abre para a esquerda quando o gatilho
+  // está perto da borda direita e para a direita quando não há espaço à
+  // esquerda. Sem isso, o menu sai cortado em metade das posições.
+  const [alinhamento, setAlinhamento] = useState<"direita" | "esquerda">("direita");
 
   const fechar = useCallback(() => {
     setAberto(false);
@@ -63,6 +69,14 @@ export function Menu({ gatilho, itens, rotulo }: MenuProps) {
       document.removeEventListener("keydown", aoTeclar);
     };
   }, [aberto, fechar]);
+
+  useEffect(() => {
+    if (!aberto || !gatilhoRef.current) return;
+    const caixa = gatilhoRef.current.getBoundingClientRect();
+    const largura = 236;
+    const cabeAEsquerda = caixa.right - largura >= 8;
+    setAlinhamento(cabeAEsquerda ? "direita" : "esquerda");
+  }, [aberto]);
 
   useEffect(() => {
     if (!aberto) return;
@@ -102,7 +116,7 @@ export function Menu({ gatilho, itens, rotulo }: MenuProps) {
         <div
           id={id}
           ref={painelRef}
-          className="mb-menu mb-glass-2 mb-anim-pop"
+          className={`mb-menu mb-glass-2 mb-anim-pop mb-menu--${alinhamento}`}
           role="menu"
           aria-label={rotulo}
           onKeyDown={aoTeclarPainel}

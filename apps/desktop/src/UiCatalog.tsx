@@ -147,6 +147,7 @@ export function UiCatalog() {
       <Secao titulo="Menu" nota="⋯ com mola, vidro, foco preso e setas do teclado">
         <Menu
           rotulo="Ações da visão geral"
+          abertoInicial={window.location.hash.includes("menu=1")}
           itens={[
             { rotulo: "Exportar CSV", icone: <IconeSeta />, onSelect: () => undefined },
             { rotulo: "Histórico", icone: <IconeMais />, onSelect: () => undefined },

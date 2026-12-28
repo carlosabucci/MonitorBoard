@@ -19,6 +19,18 @@
   transform-origin: top right;
 }
 
+.mb-menu--direita {
+  right: 0;
+  left: auto;
+  transform-origin: top right;
+}
+
+.mb-menu--esquerda {
+  left: 0;
+  right: auto;
+  transform-origin: top left;
+}
+
 .mb-menu__item {
   display: flex;
   align-items: center;
