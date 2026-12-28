@@ -383,7 +383,7 @@ export function Painel(_props: Record<string, unknown>) {
                 <span style={{ color: T.suave, fontSize: 12.5 }}>{t.prazo}</span>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 5,
-                  fontSize: 12.5, fontWeight: 450, padding: "3px 9px", borderRadius: 999, justifySelf: "start",
+                  fontSize: 13, fontWeight: 500, padding: "3px 9px", borderRadius: 999, justifySelf: "start",
                   background: "var(--p-pill, #f2f2f4)", color: "var(--p-pill-texto, #3f3f46)",
                 }}>
                   <i style={{
@@ -410,7 +410,7 @@ export function Painel(_props: Record<string, unknown>) {
                   <span>{c.nome}</span><span style={{ color: T.suave }}>{c.pct}%</span>
                 </div>
                 <Barra pct={c.pct} mt={9} cor={c.cor} />
-                <div style={{ fontSize: 11, color: T.fraco, marginTop: 0 }}>{c.tarefas} tarefas</div>
+                <div style={{ fontSize: 11, color: "var(--p-carga-sub, #6e6e75)", marginTop: 0 }}>{c.tarefas} tarefas</div>
               </div>
             ))}
           </div>
