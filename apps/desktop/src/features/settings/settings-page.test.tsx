@@ -164,4 +164,28 @@ describe("SettingsPage", () => {
     render(<SettingsPage />);
     expect(screen.getByRole("button", { name: "Alterar senha" })).toBeDisabled();
   });
+
+  it("Gerenciar abre o 2FA e ativar avisa a tela", async () => {
+    const iniciar = vi.fn().mockResolvedValue({ qrCode: "data:image/png;base64,AAA" });
+    const ativar = vi.fn().mockResolvedValue(undefined);
+    render(<SettingsPage doisFatores={false} aoIniciar2FA={iniciar} aoAtivar2FA={ativar} aoDesativar2FA={vi.fn()} />);
+
+    // Dois "Gerenciar" na tela (2FA e IPs confiáveis): o primeiro é o do 2FA.
+    const [gerenciar2FA] = screen.getAllByRole("button", { name: "Gerenciar" });
+    await userEvent.click(gerenciar2FA);
+    const modal = within(await screen.findByRole("dialog"));
+    await userEvent.click(modal.getByRole("button", { name: "Começar" }));
+    await userEvent.type(await modal.findByLabelText(/Código de 6 dígitos/), "123456");
+    await userEvent.click(modal.getByRole("button", { name: "Ativar" }));
+
+    await waitFor(() => expect(ativar).toHaveBeenCalledWith("123456"));
+    expect(iniciar).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem os handlers de 2FA, Gerenciar fica desligado", () => {
+    render(<SettingsPage />);
+    // O primeiro "Gerenciar" é o do 2FA; o de IPs confiáveis ainda não tem handler (#396).
+    const [gerenciar2FA] = screen.getAllByRole("button", { name: "Gerenciar" });
+    expect(gerenciar2FA).toBeDisabled();
+  });
 });
