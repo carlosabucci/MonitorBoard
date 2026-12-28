@@ -1,0 +1,45 @@
+/* Botão de ícone — círculo de 32px, igual ao ⋯ do design aprovado */
+
+.mb-iconbtn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: var(--mb-radius-pill);
+  border: 1px solid var(--mb-border);
+  background: var(--mb-surface);
+  color: var(--mb-text-2);
+  cursor: pointer;
+  transition:
+    transform var(--mb-t-instant) var(--mb-ease-spring),
+    background-color var(--mb-t-instant) var(--mb-ease-out),
+    color var(--mb-t-instant) var(--mb-ease-out),
+    border-color var(--mb-t-instant) var(--mb-ease-out);
+}
+
+.mb-iconbtn svg { width: 16px; height: 16px; }
+
+.mb-iconbtn:hover {
+  background: var(--mb-surface-2);
+  color: var(--mb-text);
+}
+
+.mb-iconbtn:active:not(:disabled) { transform: scale(0.94); }
+
+.mb-iconbtn:focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
+.mb-iconbtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mb-iconbtn--perigo:hover {
+  background: var(--mb-danger);
+  border-color: var(--mb-danger);
+  color: #fff;
+}
