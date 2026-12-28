@@ -80,4 +80,47 @@ describe("SettingsPage", () => {
     render(<SettingsPage />);
     expect(screen.queryByRole("button", { name: "Adicionar foto" })).not.toBeInTheDocument();
   });
+
+  it("Verificar atualizações chama o verificador e mostra o estado", async () => {
+    const verificar = vi.fn();
+    render(<SettingsPage versao="0.9.0" aoVerificarAtualizacao={verificar} />);
+
+    expect(screen.getByText("Versão 0.9.0")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Verificar atualizações" }));
+    expect(verificar).toHaveBeenCalledTimes(1);
+  });
+
+  it("com atualização disponível, o botão vira Instalar e chama o instalador", async () => {
+    const instalar = vi.fn();
+    const verificar = vi.fn();
+    render(
+      <SettingsPage
+        versao="0.9.0"
+        atualizacao={{ disponivel: true, novaVersao: "1.0.0" }}
+        aoVerificarAtualizacao={verificar}
+        aoInstalarAtualizacao={instalar}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Instalar 1.0.0" }));
+
+    expect(instalar).toHaveBeenCalledTimes(1);
+    expect(verificar).not.toHaveBeenCalled();
+  });
+
+  it("erro da atualização aparece, e a versão mais recente só é anunciada depois de verificar", () => {
+    const { rerender } = render(
+      <SettingsPage atualizacao={{ erro: "Não foi possível falar com o servidor" }} aoVerificarAtualizacao={vi.fn()} />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível falar com o servidor");
+    expect(screen.queryByText("Você está usando a versão mais recente.")).not.toBeInTheDocument();
+
+    rerender(<SettingsPage atualizacao={{ verificado: true }} aoVerificarAtualizacao={vi.fn()} />);
+    expect(screen.getByText("Você está usando a versão mais recente.")).toBeInTheDocument();
+  });
+
+  it("sem os handlers de atualização, o cartão Sobre o app não aparece", () => {
+    render(<SettingsPage versao="0.9.0" />);
+    expect(screen.queryByText("Sobre o app")).not.toBeInTheDocument();
+  });
 });
