@@ -22,3 +22,6 @@ export type { MenuProps, MenuItem } from "./Menu";
 
 export { Modal } from "./Modal";
 export type { ModalProps } from "./Modal";
+
+export { Field } from "./Field";
+export type { FieldProps } from "./Field";
