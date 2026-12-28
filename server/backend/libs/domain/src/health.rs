@@ -1,5 +1,8 @@
 //! Health of the process: what answers, what does not, and which build is running.
 
+use std::future::Future;
+use std::pin::Pin;
+
 use crate::BuildInfo;
 
 /// State of a dependency the process needs.
@@ -48,7 +51,7 @@ impl HealthStatus {
 /// Port: a dependency that can report whether it answers.
 pub trait DatabaseProbe: Send + Sync {
     /// Checks the dependency now.
-    fn check(&self) -> ProbeState;
+    fn check(&self) -> Pin<Box<dyn Future<Output = ProbeState> + Send + '_>>;
 }
 
 /// Probe of a process with no database wired yet.
@@ -59,8 +62,8 @@ pub trait DatabaseProbe: Send + Sync {
 pub struct NoDatabase;
 
 impl DatabaseProbe for NoDatabase {
-    fn check(&self) -> ProbeState {
-        ProbeState::NotConfigured
+    fn check(&self) -> Pin<Box<dyn Future<Output = ProbeState> + Send + '_>> {
+        Box::pin(std::future::ready(ProbeState::NotConfigured))
     }
 }
 
@@ -78,11 +81,9 @@ pub struct Health {
 }
 
 impl Health {
-    /// Reads the dependencies and the build identity.
+    /// Reads the dependency state and the build identity.
     #[must_use]
-    pub fn check(probe: &dyn DatabaseProbe, build: &BuildInfo) -> Self {
-        let db = probe.check();
-
+    pub fn check(db: ProbeState, build: &BuildInfo) -> Self {
         Self {
             status: if db == ProbeState::Down {
                 HealthStatus::Degraded
@@ -100,15 +101,7 @@ impl Health {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-    use crate::{BuildInfo, DatabaseProbe, Health, HealthStatus, NoDatabase, ProbeState};
-
-    struct Down;
-
-    impl DatabaseProbe for Down {
-        fn check(&self) -> ProbeState {
-            ProbeState::Down
-        }
-    }
+    use crate::{BuildInfo, Health, HealthStatus, ProbeState};
 
     fn build() -> BuildInfo {
         BuildInfo::new("0.1.0", "abc123", "2026-12-28T00:00:00.000Z")
@@ -116,7 +109,7 @@ mod tests {
 
     #[test]
     fn without_a_database_the_process_is_ok_and_says_so() {
-        let health = Health::check(&NoDatabase, &build());
+        let health = Health::check(ProbeState::NotConfigured, &build());
         assert_eq!(health.status, HealthStatus::Ok);
         assert_eq!(health.db, ProbeState::NotConfigured);
         assert_eq!(health.version, "0.1.0");
@@ -125,7 +118,7 @@ mod tests {
 
     #[test]
     fn a_down_database_degrades_the_process() {
-        let health = Health::check(&Down, &build());
+        let health = Health::check(ProbeState::Down, &build());
         assert_eq!(health.status, HealthStatus::Degraded);
         assert_eq!(health.db.as_str(), "down");
     }
