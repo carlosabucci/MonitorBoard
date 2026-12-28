@@ -4517,6 +4517,7 @@ export default function App() {
             <div className={`page${page === "settings"      ? " active" : ""}`}>
               {telaNova("settings") ? (
                 <SettingsPage
+                  aoSair={handleLogout}
                   nome={user.name}
                   email={user.email}
                   cargo={user.roleName === "admin" ? "Administrador" : user.roleName === "manager" ? "Gestor" : "Colaborador"}
