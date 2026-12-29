@@ -153,7 +153,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
         p.equipe.length === 0 ? (
           <span style={{ color: "var(--mb-text-3)" }}>—</span>
         ) : (
-          <AvatarGroup nomes={p.equipe} max={3} size="xs" />
+          <AvatarGroup nomes={p.equipe} max={3} size="sm" />
         ),
     },
     {
@@ -162,9 +162,13 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       largura: "20%",
       comparar: (a, b) => a.progresso - b.progresso,
       render: (p) => (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, width: "100%" }}>
-          <BarraProgresso pct={p.progresso} altura={5} mt={0} cor={COR_BARRA[p.status]} />
-          <span style={{ fontSize: 12, color: "var(--mb-text-2)", fontVariantNumeric: "tabular-nums" }}>
+        // A barra precisa de um involucro que cresca: como filha direta de um
+        // flex sem largura propria, ela encolhia para zero e sobrava so o "62%".
+        <span style={{ display: "flex", alignItems: "center", gap: 9, width: "100%" }}>
+          <span style={{ flex: "1 1 auto", minWidth: 0 }}>
+            <BarraProgresso pct={p.progresso} altura={6} mt={0} cor={COR_BARRA[p.status]} />
+          </span>
+          <span style={{ fontSize: 11.5, color: "var(--mb-text-2)", fontVariantNumeric: "tabular-nums", minWidth: 30 }}>
             {p.progresso}%
           </span>
         </span>
@@ -310,8 +314,8 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 12 }}>
                 {p.equipe.length > 0 ? (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--mb-text-2)" }}>
-                    <Avatar name={p.equipe[0]} initials={p.equipe[0]} size="xs" />
-                    {p.equipe.length > 1 ? <AvatarGroup nomes={p.equipe.slice(1)} max={2} size="xs" /> : null}
+                    <Avatar name={p.equipe[0]} initials={p.equipe[0]} size="sm" />
+                    {p.equipe.length > 1 ? <AvatarGroup nomes={p.equipe.slice(1)} max={2} size="sm" /> : null}
                   </span>
                 ) : (
                   <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("projetos.semEquipe")}</span>
