@@ -717,6 +717,8 @@ const TEXTOS = {
   "calendario.titulo": { pt: "Calendário", en: "Calendar", es: "Calendario" },
   "calendario.resumo": { pt: "{mes} · {n} eventos", en: "{mes} · {n} events", es: "{mes} · {n} eventos" },
   "calendario.hoje": { pt: "Hoje", en: "Today", es: "Hoy" },
+  "calendario.mesAnterior": { pt: "Mês anterior", en: "Previous month", es: "Mes anterior" },
+  "calendario.proximoMes": { pt: "Próximo mês", en: "Next month", es: "Mes siguiente" },
   "calendario.prazos.titulo": { pt: "Prazos do mês", en: "Deadlines this month", es: "Plazos del mes" },
   "calendario.prazos.nota": { pt: "o que vence no mês", en: "what is due this month", es: "lo que vence en el mes" },
   "calendario.prazos.vazio": { pt: "Nenhum prazo no mês", en: "No deadline this month", es: "Ningún plazo en el mes" },
