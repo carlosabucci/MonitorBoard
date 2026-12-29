@@ -183,12 +183,25 @@ export function Calendario({
     [eventos],
   );
 
-  const rotuloDia = (d: Date) => {
-    const indice = d.getDay();
-    return texto(DIAS_LONGOS[indice] as ChaveSemVariaveis);
+  const rotuloMes = texto(MESES[primeiroDia.getMonth()] as ChaveSemVariaveis);
+
+  /** "Hoje · 29 de dezembro" quando o dia escolhido e hoje; senao "Terca · 30 de dezembro". */
+  const tituloDoDia = () => {
+    const d = new Date(`${diaSelecionado}T12:00:00`);
+    const dia = texto(DIAS_LONGOS[d.getDay()] as ChaveSemVariaveis);
+    // Dentro da frase o mes vai em minuscula: "29 de dezembro", como na referencia.
+    const mes = texto(MESES[d.getMonth()] as ChaveSemVariaveis).toLowerCase();
+    return diaSelecionado === hoje
+      ? texto("calendario.diaTituloHoje", "pt", { d: d.getDate(), mes })
+      : texto("calendario.diaTitulo", "pt", { dia, d: d.getDate(), mes });
   };
 
-  const rotuloMes = texto(MESES[primeiroDia.getMonth()] as ChaveSemVariaveis);
+  /** Dias entre hoje e a data do prazo; negativo e prazo vencido. */
+  const diasAte = (data: string) => {
+    const [a, m, d] = data.split("-").map(Number);
+    const [ha, hm, hd] = hoje.split("-").map(Number);
+    return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(ha, hm - 1, hd)) / 86400000);
+  };
   /** A referencia mostra o ano no cabecalho e na barra: "Dezembro 2026". */
   const rotuloMesAno = `${rotuloMes} ${primeiroDia.getFullYear()}`;
 
@@ -352,7 +365,7 @@ export function Calendario({
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
           <CartaoPainel
-            titulo={rotuloDia(new Date(`${diaSelecionado}T12:00:00`))}
+            titulo={tituloDoDia()}
             subtitulo={texto("calendario.diaNota", "pt", { n: doDia.length })}
           >
             {doDia.length === 0 ? (
@@ -362,21 +375,46 @@ export function Calendario({
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 {doDia.map((e) => (
-                  <div key={e.id} style={{ display: "flex", gap: 10 }}>
-                    <div style={{ fontSize: 12, color: "var(--mb-text-3)", width: 40, flex: "0 0 auto", paddingTop: 1 }}>
-                      {e.hora ?? "—"}
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
-                      <span style={{ fontSize: 13, fontWeight: 500, lineHeight: 1.3 }}>{e.titulo}</span>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--mb-text-3)" }}>
+                  // Hora no quadrado de 34px, como na referencia: hora em cima,
+                  // minutos embaixo. Sem hora, o quadrado mostra a cor do tipo.
+                  <div key={e.id} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+                    <span
+                      style={{
+                        width: 34,
+                        height: 34,
+                        flex: "0 0 34px",
+                        border: "1px solid var(--mb-border)",
+                        borderRadius: 8,
+                        display: "grid",
+                        placeItems: "center",
+                        lineHeight: 1,
+                        textAlign: "center",
+                        fontVariantNumeric: "tabular-nums",
+                        background: "var(--mb-surface)",
+                      }}
+                    >
+                      {e.hora ? (
+                        <>
+                          <span style={{ fontSize: 11, color: "var(--mb-text-3)" }}>{e.hora.slice(0, 2)}</span>
+                          <b style={{ fontSize: 13.5, fontWeight: 600, marginTop: 1 }}>{e.hora.slice(3, 5)}</b>
+                        </>
+                      ) : (
                         <span
-                          style={{ width: 6, height: 6, borderRadius: 999, background: COR_TIPO[e.tipo] }}
+                          style={{ width: 8, height: 8, borderRadius: 999, background: COR_TIPO[e.tipo] }}
                           aria-hidden="true"
                         />
-                        {texto(CHAVE_TIPO[e.tipo])}
-                        {e.pessoas?.length ? ` · ${e.pessoas.join(", ")}` : ""}
+                      )}
+                    </span>
+                    <span style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {e.titulo}
                       </span>
-                    </div>
+                      <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>
+                        {[e.hora, e.pessoas?.length ? e.pessoas.join(", ") : texto(CHAVE_TIPO[e.tipo])]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </span>
                   </div>
                 ))}
               </div>
@@ -403,6 +441,15 @@ export function Calendario({
                         {e.titulo}
                       </span>
                       <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>{texto(CHAVE_TIPO[e.tipo])}</span>
+                    </span>
+                    <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>
+                      {(() => {
+                        const n = diasAte(e.data);
+                        if (n < 0) return texto("calendario.prazos.atrasado", "pt", { n: Math.abs(n) });
+                        if (n === 0) return texto("calendario.prazos.hoje");
+                        if (n === 1) return texto("calendario.prazos.emDia");
+                        return texto("calendario.prazos.emDias", "pt", { n });
+                      })()}
                     </span>
                   </div>
                 ))}

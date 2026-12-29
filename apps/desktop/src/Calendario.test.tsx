@@ -31,4 +31,23 @@ describe("Calendario — cabeçalho e navegação", () => {
     await userEvent.click(screen.getByRole("button", { name: "Mês anterior" }));
     expect(screen.getAllByText(/Novembro 2026/).length).toBeGreaterThan(0);
   });
+
+  it("o cartão do dia mostra hoje com a data por extenso e a hora do evento", () => {
+    render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
+
+    expect(screen.getByText("Hoje · 30 de dezembro")).toBeInTheDocument();
+    expect(screen.getByText("1 eventos")).toBeInTheDocument();
+    expect(screen.getAllByText("Revisão do plano").length).toBeGreaterThan(1);
+    expect(screen.getByText("10:00 · Reunião")).toBeInTheDocument();
+  });
+
+  it("o prazo do mês mostra quantos dias faltam", () => {
+    const comPrazo: EventoCalendario[] = [
+      ...eventos,
+      { id: "p1", titulo: "Fechamento financeiro", data: "2026-12-30", tipo: "prazo" },
+    ];
+    render(<Calendario mes="2026-12" eventos={comPrazo} hoje="2026-12-27" />);
+
+    expect(screen.getByText("em 3 dias")).toBeInTheDocument();
+  });
 });
