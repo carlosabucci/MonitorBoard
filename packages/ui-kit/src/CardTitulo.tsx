@@ -14,8 +14,8 @@ export type CardTituloProps = {
  * painel. Existe porque o mesmo par título+ação se repete em todos os cartões e
  * o alinhamento entre eles é o que faz a grade parecer reta.
  */
-export function CardTitulo({ children, tamanho = 15, acao, style }: CardTituloProps) {
-  const texto = { fontSize: tamanho, fontWeight: 600, color: "var(--p-texto, #1d1d1f)", letterSpacing: "-0.01em" } as const;
+export function CardTitulo({ children, tamanho = 14, acao, style }: CardTituloProps) {
+  const texto = { fontSize: tamanho, fontWeight: 600, color: "var(--p-texto, #1d1d1f)", letterSpacing: "-0.005em" } as const;
   if (!acao) return <div style={{ ...texto, ...style }}>{children}</div>;
   const titulo = <span style={texto}>{children}</span>;
   return (
