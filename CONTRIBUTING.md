@@ -52,7 +52,12 @@ cd apps/desktop && npm ci && npm run lint && npm run build && npm run test:cov
 cd server/nest-api && npm ci && npx prisma generate && npm run lint:ci && npm run build && npm test
 ```
 
-`lint:ci` é ESLint 9 (flat config) sem `--fix` e com `--max-warnings=0`. O `lint` com `--fix` continua para uso local.
+`lint:ci` é ESLint 9 (flat config) sem `--fix`. O `lint` com `--fix` continua para uso local.
+
+Duas coisas que o lint da API **não** faz, de propósito:
+
+- **não formata**: formatação é do Biome (`biome.json` na raiz). Prettier no ESLint da API e Biome na raiz são dois formatadores disputando o mesmo arquivo. As regras do ESLint aqui são de tipo.
+- **não reprova**: o preset `recommendedTypeChecked` acusa **514 problemas (472 erros, 42 avisos)** num código que nunca passou por lint de tipo. O passo roda no CI, publica o número no resumo e não derruba o PR. `--max-warnings=0` e o gate entram quando a lista zerar, regra por regra, como na rampa do Biome (#219).
 
 **Rust da API — job `API (Rust + axum)`**
 
