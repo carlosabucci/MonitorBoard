@@ -4,12 +4,14 @@ name: Notas da versão
 # título do squash é `emoji tipo(escopo): descrição (#n)`. O gerador
 # (scripts/changelog.mjs) agrupa por tipo e linka o PR de cada mudança.
 #
-# - tag `v*`        → gera as notas e publica a release.
-# - execução manual → ensaio: gera as notas e guarda como artefato, sem publicar.
+# Este workflow é o ensaio: gera as notas e guarda como artefato, sem publicar.
+# Quem publica de verdade é o `release.yml`, que gera as mesmas notas e as usa
+# como corpo da release junto com o build assinado (#187). A tag tem um dono só:
+# dois workflows criando release para a mesma tag é corrida.
+#
+# - execução manual → gera as notas e guarda como artefato.
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       versao:
@@ -63,14 +65,7 @@ jobs:
           cat notas.md
 
       - name: Guardar as notas como artefato
-        if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
         with:
           name: notas-${{ steps.gerar.outputs.versao }}
           path: notas.md
-
-      - name: Publicar a release
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notas.md
