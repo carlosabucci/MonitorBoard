@@ -222,6 +222,7 @@ const TEXTOS = {
     en: "{n} shout-outs this month · {p} people recognised · team health {s}",
     es: "{n} reconocimientos en el mes · {p} personas reconocidas · salud del equipo {s}",
   },
+  "pulse.demonstracao": { pt: "dados de demonstração", en: "demo data", es: "datos de demostración" },
   "pulse.darKudos": { pt: "Dar kudos", en: "Give kudos", es: "Dar kudos" },
   "pulse.acoes": { pt: "Ações do Pulse", en: "Pulse actions", es: "Acciones del Pulse" },
   "pulse.exportar": { pt: "Exportar CSV", en: "Export CSV", es: "Exportar CSV" },
