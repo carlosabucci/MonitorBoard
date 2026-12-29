@@ -178,15 +178,17 @@ impl UserRepository for Contas {
         user_id: &str,
         refresh_hash: &str,
         refresh_expires_at: OffsetDateTime,
-        _ip: Option<&str>,
+        ip: Option<&str>,
     ) -> Resposta<()> {
         let user_id = user_id.to_owned();
         let refresh_hash = refresh_hash.to_owned();
+        let ip = ip.map(str::to_owned);
         let mut contas = self.guardadas.lock().unwrap();
 
         if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
             conta.refresh_token = Some(refresh_hash);
             conta.refresh_token_exp = Some(refresh_expires_at);
+            conta.last_login_ip = ip;
         }
 
         Box::pin(async { Ok(()) })
@@ -295,6 +297,7 @@ fn conta(id: &str, status: AccountStatus, senha_hash: &str) -> Account {
         failed_login_reset_at: None,
         two_factor_enabled: false,
         two_factor_secret: None,
+        last_login_ip: None,
     }
 }
 
@@ -374,6 +377,27 @@ async fn chamar_com(
     if let Some(token) = token {
         request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
     }
+
+    let response = app
+        .oneshot(request.body(Body::from(corpo.to_string())).unwrap())
+        .await
+        .unwrap();
+    let status = response.status();
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+/// O mesmo `chamar`, com o `X-Forwarded-For` que o proxy manda.
+async fn chamar_de(app: Router, caminho: &str, corpo: Value, ip: &str) -> (StatusCode, Value) {
+    let request = Request::builder()
+        .method("POST")
+        .uri(caminho)
+        .header(header::CONTENT_TYPE, "application/json")
+        .header("x-forwarded-for", ip);
 
     let response = app
         .oneshot(request.body(Body::from(corpo.to_string())).unwrap())
@@ -1659,6 +1683,47 @@ async fn disabling_the_second_factor_sends_the_notice() {
 
     assert!(avisos.contains("2FA desativado na sua conta"), "{avisos}");
     assert!(avisos.contains("reative"), "{avisos}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn a_login_from_a_new_ip_sends_the_alert_once() {
+    let dir = std::env::temp_dir().join(format!("outbox-{}", uuid::Uuid::now_v7()));
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, _) = app_com_mail(Arc::clone(&contas), Some(&dir));
+
+    let entrada = serde_json::json!({ "email": "u1@teste.local", "password": SENHA });
+
+    let (status, _) = chamar_de(app.clone(), "/auth/login", entrada.clone(), "203.0.113.9").await;
+    assert_eq!(status, StatusCode::OK);
+
+    let avisos = avisos_do_outbox(&dir);
+    assert!(
+        avisos.contains("Novo acesso detectado na sua conta"),
+        "{avisos}"
+    );
+    assert!(avisos.contains("203.0.113.9"), "{avisos}");
+    assert_eq!(
+        avisos.matches("Novo acesso detectado").count(),
+        1,
+        "um aviso por login de IP novo"
+    );
+
+    // O mesmo IP de novo: a conta já tem este IP, então nada é enviado.
+    let (status, _) = chamar_de(app, "/auth/login", entrada, "203.0.113.9").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        avisos_do_outbox(&dir)
+            .matches("Novo acesso detectado")
+            .count(),
+        1,
+        "o segundo login do mesmo IP não avisa"
+    );
 
     let _ = std::fs::remove_dir_all(&dir);
 }
