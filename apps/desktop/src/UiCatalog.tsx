@@ -325,6 +325,21 @@ function Catalogo() {
         </Button>
       </Secao>
 
+      <Secao
+        titulo="Field · pequeno"
+        nota='26px · tamanho="sm" · para dividir a linha com as pílulas da barra de filtros; o rótulo fica oculto'
+      >
+        <div style={{ display: "flex", gap: 10, alignItems: "center", width: "100%" }}>
+          <div style={{ width: 300 }}>
+            <Field tamanho="sm" rotulo="Buscar tarefa" rotuloOculto placeholder="Buscar por título ou responsável" />
+          </div>
+          <Button tamanho="sm">Filtrar</Button>
+          <Button tamanho="sm" variante="fantasma">
+            Limpar
+          </Button>
+        </div>
+      </Secao>
+
       <Secao titulo="Field" nota="34px · rótulo, dica e erro · ícone à esquerda, sufixo à direita · multilinha">
         <div style={{ display: "grid", gridTemplateColumns: "260px 260px", gap: "16px 20px", alignItems: "start", width: "100%" }}>
           <Field rotulo="Nome do projeto" placeholder="Ex.: Onboarding" defaultValue="Redesign do painel" />
