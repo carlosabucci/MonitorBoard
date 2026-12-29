@@ -73,6 +73,8 @@ cd apps/desktop/src-tauri && cargo fmt --all --check && cargo clippy --all-targe
 
 O `src-tauri` nunca passava por `fmt` nem `clippy` no CI: o Rust do app era o único código do repositório sem gate. O job roda em **Linux e Windows** — clippy só no Linux nunca olha o código de `#[cfg(windows)]`, e Windows é o alvo principal do app.
 
+Ele fica no workflow `tauri.yml`, e não no `ci.yml`, porque o filtro de caminho (`paths`) é por workflow: só roda quando `apps/desktop/src-tauri/**` ou o próprio workflow mudam. Sem isso, toda PR pagaria dois builds de Tauri que não têm nada a ver com a mudança.
+
 **Migrações — job `Migrações (schema x banco)`**
 
 ```bash

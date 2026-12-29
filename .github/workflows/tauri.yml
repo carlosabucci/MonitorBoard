@@ -1,0 +1,68 @@
+name: Rust (Tauri)
+
+# Gate do Rust do app: `apps/desktop/src-tauri` nunca passava por fmt nem clippy
+# no CI (#23).
+#
+# Workflow próprio, e não um job do `ci.yml`, por causa do filtro de caminho: o
+# `paths` é por workflow, não por job. Sem ele, toda PR do repositório paga dois
+# builds de Tauri (Linux e Windows) que não têm nada a ver com a mudança.
+# Só roda quando o crate, o `tauri.conf.json` ou este arquivo mudam.
+#
+# Linux e Windows na matriz porque clippy só no Linux nunca olha o código de
+# `#[cfg(windows)]` — e Windows é o alvo principal do app.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/desktop/src-tauri/**'
+      - '.github/workflows/tauri.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/desktop/src-tauri/**'
+      - '.github/workflows/tauri.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: tauri-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tauri:
+    name: Rust (Tauri)
+    # Linux e Windows: clippy só no Linux nunca olha o código de `#[cfg(windows)]`,
+    # e o alvo principal do app é Windows. O fmt roda nos dois porque a
+    # formatação não depende de plataforma, mas o lint depende.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/desktop/src-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: Dependências de sistema do Tauri
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Formatação
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Testes
+        run: cargo test
+
