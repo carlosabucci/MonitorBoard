@@ -58,7 +58,6 @@ export type TarefasProps = {
   aoExcluir?: (tarefa: TarefaItem) => void | Promise<void>;
 };
 
-const POR_PAGINA = 10;
 
 const CHAVE_PRIORIDADE: Record<Prioridade, ChaveSemVariaveis> = {
   baixa: "prioridade.baixa",
@@ -117,7 +116,6 @@ function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: number }) {
 export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExcluir }: TarefasProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
-  const [pagina, setPagina] = useState(0);
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
   const [ocupada, setOcupada] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState<TarefaItem | null>(null);
@@ -157,9 +155,8 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     });
   }, [tarefas, filtro, busca]);
 
-  const totalPaginas = Math.max(1, Math.ceil(visiveis.length / POR_PAGINA));
-  const paginaAtual = Math.min(pagina, totalPaginas - 1);
-  const daPagina = visiveis.slice(paginaAtual * POR_PAGINA, paginaAtual * POR_PAGINA + POR_PAGINA);
+  // O mockup mostra a lista inteira, sem paginação; a tabela virtualiza sozinha.
+  const daPagina = visiveis;
 
   const contar = (status: StatusTarefa) => tarefas.filter((t) => t.status === status).length;
   const abertas = tarefas.filter((t) => t.status !== "concluida").length;
@@ -253,7 +250,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       titulo: texto("tarefas.coluna.prazo"),
       largura: 70,
       render: (l) => (
-        <span style={{ color: estaAtrasada(l) ? "var(--p-erro, #e81123)" : "var(--mb-text-3)", whiteSpace: "nowrap" }}>
+        <span style={{ color: "var(--p-fraco, var(--mb-text-3))", whiteSpace: "nowrap" }}>
           {l.prazo}
         </span>
       ),
@@ -334,9 +331,6 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
         meta={texto("tarefas.resumo", undefined, { abertas, atrasadas })}
         acoes={
           <>
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-              {texto("tarefas.nova")}
-            </Button>
             <Menu
               rotulo={texto("tarefas.acoes")}
               itens={[
@@ -350,6 +344,30 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       />
 
       <BarraFiltros
+        acoes={
+          <>
+            <Menu
+              rotulo={texto("tarefas.filtros")}
+              itens={pilulas.map((p) => ({ rotulo: texto(p.chave), onSelect: () => setFiltro(p.valor) }))}
+              gatilho={(props) => (
+                <button
+                  {...props}
+                  type="button"
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 7, height: 32, padding: "0 14px",
+                    borderRadius: 999, border: 0, background: "var(--p-chip-barra, #f1f1f1)",
+                    color: "var(--p-texto, var(--mb-text))", fontSize: 14, fontFamily: "inherit", cursor: "pointer",
+                  }}
+                >
+                  {texto("tarefas.filtros")}
+                </button>
+              )}
+            />
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("tarefas.nova")}
+            </Button>
+          </>
+        }
         filtros={
           <>
             <div style={{ width: 300 }}>
@@ -362,7 +380,6 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
                 value={busca}
                 onChange={(e) => {
                   setBusca(e.target.value);
-                  setPagina(0);
                 }}
               />
             </div>
@@ -373,7 +390,6 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
                 variante={filtro === p.valor ? "primaria" : "secundaria"}
                 onClick={() => {
                   setFiltro(p.valor);
-                  setPagina(0);
                 }}
               >
                 {texto(p.chave)}
@@ -404,39 +420,6 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
             vazio={texto("tarefas.vazio")}
             alturaLinha={36}
           />
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              paddingTop: 12,
-              marginTop: 4,
-              borderTop: "1px solid var(--mb-border)",
-              fontSize: 12.5,
-              color: "var(--mb-text-3)",
-            }}
-          >
-            <span>{texto("tarefas.rodape", undefined, { visiveis: daPagina.length, total: visiveis.length })}</span>
-            {selecionadas.length > 0 ? <span>{texto("tarefas.selecionadas", undefined, { n: selecionadas.length })}</span> : null}
-            <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8 }}>
-              <Button
-                tamanho="sm"
-                variante="secundaria"
-                disabled={paginaAtual === 0}
-                onClick={() => setPagina((p) => Math.max(0, p - 1))}
-              >
-                {texto("tarefas.anterior")}
-              </Button>
-              <Button
-                tamanho="sm"
-                variante="secundaria"
-                disabled={paginaAtual >= totalPaginas - 1}
-                onClick={() => setPagina((p) => Math.min(totalPaginas - 1, p + 1))}
-              >
-                {texto("tarefas.proxima")}
-              </Button>
-            </span>
-          </div>
           {erro ? (
             <p role="alert" style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--mb-danger)" }}>
               {erro}
