@@ -48,6 +48,9 @@ export function DeleteAccountModal({ aberto, aoFechar, aoExcluirConta }: DeleteA
       titulo="Excluir conta"
       descricao="Isto apaga sua conta e seus dados. Não dá para desfazer."
       tamanho="sm"
+      /* Clique fora não fecha: apagar conta não pode sair de um clique
+         distraído. O Esc continua fechando — é a saída do teclado. */
+      fecharNoVeu={false}
       acoes={
         <>
           <Button variante="fantasma" onClick={fechar}>
