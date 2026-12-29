@@ -1274,6 +1274,45 @@ async function main() {
       corpo: { token: TOKEN_PENDENTE, newPassword: 'Senha@1234' },
     }),
   );
+  // Corpo fora do schema: as duas respondem 400. O corpo do erro é o item 18 do doc
+  // de divergências (lista de `campo: motivo` no Nest, mensagem única no Rust), então
+  // aqui só o status é contrato.
+  const senhaFracaNest = await chamar(NEST, 'POST', '/auth/reset-password', {
+    corpo: { token: TOKEN_QUE_NAO_EXISTE, newPassword: 'senha' },
+  });
+  const senhaFracaRust = await chamar(RUST, 'POST', '/auth/reset-password', {
+    corpo: { token: TOKEN_QUE_NAO_EXISTE, newPassword: 'senha' },
+  });
+  comparar(
+    'POST /auth/reset-password com senha fraca (status)',
+    senhaFracaNest.status,
+    senhaFracaRust.status,
+  );
+
+  const tokenInvalidoNest = await chamar(NEST, 'POST', '/auth/reset-password', {
+    corpo: { token: 'nao-e-uuid', newPassword: 'Senha@1234' },
+  });
+  const tokenInvalidoRust = await chamar(RUST, 'POST', '/auth/reset-password', {
+    corpo: { token: 'nao-e-uuid', newPassword: 'Senha@1234' },
+  });
+  comparar(
+    'POST /auth/reset-password com token fora do formato (status)',
+    tokenInvalidoNest.status,
+    tokenInvalidoRust.status,
+  );
+
+  const emailInvalidoNest = await chamar(NEST, 'POST', '/auth/forgot-password', {
+    corpo: { email: 'nao-e-email' },
+  });
+  const emailInvalidoRust = await chamar(RUST, 'POST', '/auth/forgot-password', {
+    corpo: { email: 'nao-e-email' },
+  });
+  comparar(
+    'POST /auth/forgot-password com email inválido (status)',
+    emailInvalidoNest.status,
+    emailInvalidoRust.status,
+  );
+
   compararResposta(
     'POST /auth/reset-password com o token já usado',
     await chamar(NEST, 'POST', '/auth/reset-password', {
@@ -1569,17 +1608,6 @@ async function main() {
   });
   comparar('POST /feedback fora do schema no NestJS vira 500', relatoInvalidoNest.status, 500);
   comparar('POST /feedback fora do schema no Rust é 400', relatoInvalidoRust.status, 400);
-
-  // O zod das rotas de senha roda dentro do serviço, como no feedback: o mesmo corpo
-  // fora do schema é 500 no Nest e 400 aqui.
-  const senhaFracaNest = await chamar(NEST, 'POST', '/auth/reset-password', {
-    corpo: { token: TOKEN_ADMIN, newPassword: 'senha' },
-  });
-  const senhaFracaRust = await chamar(RUST, 'POST', '/auth/reset-password', {
-    corpo: { token: TOKEN_ADMIN, newPassword: 'senha' },
-  });
-  comparar('POST /auth/reset-password com senha fraca no NestJS vira 500', senhaFracaNest.status, 500);
-  comparar('POST /auth/reset-password com senha fraca no Rust é 400', senhaFracaRust.status, 400);
 
   const corpoInvalidoNest = await chamar(NEST, 'POST', '/tasks', {
     corpo: { title: 'x', assigneeIds: [] },
