@@ -323,8 +323,8 @@ export function Painel(_props: Record<string, unknown>) {
               linhas={recentes.map((t) => (<>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
                   <i style={{
-                    width: 15, height: 15, borderRadius: 4.5, flex: "0 0 auto",
-                    border: `1px solid ${t.feito ? T.verde : "var(--p-check-borda, #d6d6da)"}`,
+                    width: 15, height: 15, borderRadius: 4, flex: "0 0 auto",
+                    border: `1.5px solid ${t.feito ? T.verde : "var(--p-check-borda, #d4d4d8)"}`,
                     background: t.feito ? T.verde : "transparent",
                     display: "flex", alignItems: "center", justifyContent: "center",
                   }}>
@@ -336,31 +336,37 @@ export function Painel(_props: Record<string, unknown>) {
                   </i>
                   {t.titulo}
                 </span>
-                <span style={{ justifySelf: "start", color: "var(--p-chip-texto, #4b4b53)", fontSize: 11.5, padding: "2px 7px", borderRadius: "var(--p-chip-raio, 6px)", border: "1px solid var(--p-chip-borda, #e2e2e6)", background: "var(--p-chip-fundo, #f7f7f7)" }}>{t.projeto}</span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--p-dono-texto, #3a3a41)", fontSize: 12.5 }}>
+                <span style={{ justifySelf: "start", color: "var(--p-tag-texto, #616161)", fontSize: 12.5, padding: "1px 6px", borderRadius: "var(--p-chip-raio, 6px)", border: "1px solid var(--p-tag-borda, #e3e3e3)", background: "var(--p-tag-fundo, #f7f7f7)" }}>{t.projeto}</span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--p-dono-texto, #3a3a41)", fontSize: 13.5 }}>
                   <i style={{ width: 22, height: 22, borderRadius: 999, background: "var(--p-avatar, #f4f4f5)", color: "var(--p-avatar-texto, #55555b)", fontSize: 10, fontStyle: "normal", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600 }}>{t.ini}</i>
                   {t.dono}
                 </span>
-                <span style={{ color: T.suave, fontSize: 12.5 }}>{t.prazo}</span>
+                <span style={{ color: T.suave, fontSize: 13.5 }}>{t.prazo}</span>
                 <span style={{
-                  display: "inline-flex", alignItems: "center", gap: 5,
-                  fontSize: 13, fontWeight: 500, padding: "3px 9px", borderRadius: 999, justifySelf: "start",
-                  background: "var(--p-pill, #f2f2f4)", color: "var(--p-pill-texto, #3f3f46)",
+                  display: "inline-flex", alignItems: "center", gap: 6, height: 20,
+                  fontSize: 13, fontWeight: 500, padding: "0 8px", borderRadius: 8, justifySelf: "start",
+                  background: "var(--p-pill, #f1f1f1)", color: "var(--p-pill-texto, #303030)",
                 }}>
                   <i style={{
-                    width: 7, height: 7, borderRadius: 999,
+                    width: 6, height: 6, borderRadius: 999,
                     background: t.status === "Concluída" ? T.verde : t.status === "Atrasada" ? "var(--p-bolinha-atrasada, #a8524a)" : "var(--p-bolinha-neutra, #9a9aa0)",
                   }} />
                   {t.status}
                 </span>
-                <span style={{ color: T.fraco, textAlign: "right" }}>···</span>
+                <span style={{ color: "var(--p-fraco, #8e8e93)", textAlign: "right", display: "flex", justifyContent: "flex-end" }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.4" />
+                    <circle cx="12" cy="12" r="1.4" />
+                    <circle cx="19" cy="12" r="1.4" />
+                  </svg>
+                </span>
               </>))}
             />
           </div>
         </div>
 
-        <div style={{ ...cartaoPainel, paddingTop: 18, paddingBottom: 8 }}>
-          <CardTitulo acao={<span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>} style={{ alignItems: "baseline", gap: 8, justifyContent: "flex-start" }}>Carga da equipe</CardTitulo>
+        <div style={{ ...cartaoPainel, paddingTop: 16, paddingBottom: 16 }}>
+          <CardTitulo acao={<span style={{ fontSize: 12.5, color: T.fraco }}>esta semana</span>} style={{ alignItems: "baseline", gap: 8, justifyContent: "flex-start" }}>Carga da equipe</CardTitulo>
           <ListaComBarra
             variante="carga"
             itens={carga.map(c => ({ nome: c.nome, pct: c.pct, cor: c.cor, legenda: `${c.tarefas} tarefas` }))}
