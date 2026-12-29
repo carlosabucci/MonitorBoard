@@ -139,17 +139,7 @@ textarea.mb-field__input {
 
 /* Rótulo só para leitor de tela: a busca da barra de filtros é um campo com
    ícone no desenho, mas continua tendo nome acessível. */
-.mb-field__label--oculto {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
+/* A regra de esconder vive no `base.css` (`.mb-oculto`). */
 
 /*
  * Campo da barra de filtros: 26px, a mesma altura das pílulas e do botão da
