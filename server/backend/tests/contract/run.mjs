@@ -407,6 +407,55 @@ async function main() {
     canonico({ theme: 'light', density: 'compact' }),
   );
 
+  // Teto de 16 KB: as duas APIs medem o mesmo valor, no banco, com `octet_length` do jsonb
+  // depois do merge. O caso logo abaixo e o logo acima do teto é o que prova que as duas
+  // recusam exatamente o mesmo corpo.
+  const TETO_PREFERENCIAS = 16 * 1024;
+  const textoJsonb = (valor) => {
+    if (valor === null || typeof valor !== 'object') return JSON.stringify(valor) ?? 'null';
+    if (Array.isArray(valor)) return `[${valor.map(textoJsonb).join(', ')}]`;
+
+    const chaves = Object.keys(valor).sort();
+
+    return `{${chaves.map((chave) => `${JSON.stringify(chave)}: ${textoJsonb(valor[chave])}`).join(', ')}}`;
+  };
+
+  const antesDoTeto = await chamar(NEST, 'GET', '/users/me/preferences', { sub: ADMIN });
+  const baseDoTeto = textoJsonb(antesDoTeto.json?.data?.preferences ?? {});
+  // `"blob": "…"` ocupa 10 bytes além do valor; se já houver chave, o merge põe `, ` antes.
+  const extraDoBlob = (baseDoTeto === '{}' ? 0 : 2) + 10;
+  const cabendoNoTeto = {
+    blob: 'a'.repeat(TETO_PREFERENCIAS - 1 - baseDoTeto.length - extraDoBlob),
+  };
+
+  const cabeNest = await chamar(NEST, 'PATCH', '/users/me/preferences', {
+    sub: ADMIN,
+    corpo: cabendoNoTeto,
+  });
+  const cabeRust = await chamar(RUST, 'PATCH', '/users/me/preferences', {
+    sub: ADMIN,
+    corpo: cabendoNoTeto,
+  });
+  comparar('PATCH de preferências no teto (status)', cabeNest.status, cabeRust.status);
+  comparar('PATCH de preferências no teto aceita (200)', cabeNest.status, 200);
+
+  const passandoDoTeto = { blob: `${cabendoNoTeto.blob}aa` };
+  const passaNest = await chamar(NEST, 'PATCH', '/users/me/preferences', {
+    sub: ADMIN,
+    corpo: passandoDoTeto,
+  });
+  const passaRust = await chamar(RUST, 'PATCH', '/users/me/preferences', {
+    sub: ADMIN,
+    corpo: passandoDoTeto,
+  });
+  comparar('PATCH de preferências acima do teto (status)', passaNest.status, passaRust.status);
+  comparar('PATCH de preferências acima do teto recusa (400)', passaNest.status, 400);
+  comparar(
+    'PATCH de preferências acima do teto (mensagem)',
+    passaNest.json?.message,
+    passaRust.json?.message,
+  );
+
 
   console.log('\nProjetos');
   compararResposta(

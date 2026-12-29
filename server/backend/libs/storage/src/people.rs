@@ -452,14 +452,16 @@ impl PeopleRepository for PeopleStore {
 
         Box::pin(async move {
             // Merge no banco, numa instrução só: dois `PATCH` simultâneos do mesmo usuário
-            // não se perdem como aconteceria com leitura seguida de escrita.
+            // não se perdem como aconteceria com leitura seguida de escrita. O teto de
+            // bytes é medido aqui, com `octet_length` do jsonb, e não no app: é a mesma
+            // medida que o Nest usa, então os dois recusam exatamente o mesmo corpo.
             let linha: Option<(Option<Value>,)> = sqlx::query_as(
                 r#"UPDATE "User"
                    SET "preferences" = COALESCE("preferences", '{}'::jsonb) || $2::jsonb,
                        "updatedAt" = now()
                    WHERE "id" = $1
                      AND "deletedAt" IS NULL
-                     AND pg_column_size(COALESCE("preferences", '{}'::jsonb) || $2::jsonb) <= $3
+                     AND octet_length((COALESCE("preferences", '{}'::jsonb) || $2::jsonb)::text) <= $3
                    RETURNING "preferences""#,
             )
             .bind(id)

@@ -254,6 +254,9 @@ export class UsersService {
    *
    * O merge é uma instrução só no banco (`||` de jsonb), igual no Rust: ler e depois
    * gravar deixaria dois `PATCH` simultâneos do mesmo usuário perderem uma chave.
+   *
+   * O teto de 16 KB é medido num lugar só, no banco (`octet_length` do jsonb depois do
+   * merge), para as duas APIs recusarem exatamente o mesmo corpo.
    */
   async updatePreferences(userId: string, data: Record<string, unknown>) {
     if (data === null || typeof data !== 'object' || Array.isArray(data)) {
@@ -262,24 +265,21 @@ export class UsersService {
 
     const patch = JSON.stringify(data);
 
-    if (Buffer.byteLength(patch, 'utf8') > MAX_PREFERENCES_BYTES) {
-      throw new BadRequestException('Preferências acima do tamanho máximo');
-    }
-
     const [linha] = await this.prisma.$queryRaw<Array<{ preferences: unknown }>>`
       UPDATE "User"
          SET "preferences" = COALESCE("preferences", '{}'::jsonb) || ${patch}::jsonb,
              "updatedAt" = now()
        WHERE "id" = ${userId}
          AND "deletedAt" IS NULL
-         AND pg_column_size(COALESCE("preferences", '{}'::jsonb) || ${patch}::jsonb) <= ${MAX_PREFERENCES_BYTES}
+         AND octet_length((COALESCE("preferences", '{}'::jsonb) || ${patch}::jsonb)::text) <= ${MAX_PREFERENCES_BYTES}
       RETURNING "preferences"
     `;
 
     if (!linha) {
-      // Nenhuma linha: ou a conta não existe, ou o resultado passaria do teto.
-      const atual = await this.prisma.user.findUnique({
-        where: { id: userId },
+      // Nenhuma linha: ou a conta não existe, ou o resultado passaria do teto. A consulta
+      // de existência usa o mesmo filtro de `deletedAt` do `UPDATE`.
+      const atual = await this.prisma.user.findFirst({
+        where: { id: userId, deletedAt: null },
         select: { id: true },
       });
       if (!atual) throw new NotFoundException('Usuário não encontrado');

@@ -334,17 +334,17 @@ impl PeopleService {
     /// aninhado que venha no corpo substitui o objeto inteiro, que é o que a #151 pede e o
     /// que o app usa (tema, densidade, notificações).
     ///
+    /// O teto de 16 KB é medido no banco, na mesma instrução do merge, com a mesma função
+    /// que o Nest usa: uma medida só para as duas APIs.
+    ///
     /// # Errors
     ///
-    /// Returns [`PeopleError::Invalid`] for a body that is not an object or above the
-    /// size ceiling, and [`PeopleError::NotFound`] when the account is gone.
+    /// Returns [`PeopleError::Invalid`] for a body that is not an object or for a merged
+    /// result above the size ceiling, and [`PeopleError::NotFound`] when the account is
+    /// gone.
     pub async fn update_preferences(&self, id: &str, corpo: &Value) -> Result<Value, PeopleError> {
         if !corpo.is_object() {
             return Err(PeopleError::Invalid("Preferências precisam ser um objeto"));
-        }
-
-        if corpo.to_string().len() > MAX_PREFERENCES {
-            return Err(PeopleError::Invalid("Preferências acima do tamanho máximo"));
         }
 
         let mescladas = self
