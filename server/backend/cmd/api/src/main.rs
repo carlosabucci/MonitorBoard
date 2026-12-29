@@ -310,11 +310,14 @@ fn auth_service(users: &Arc<UserStore>) -> Option<AuthService> {
 
     let reset: Arc<dyn monitorboard_domain::PasswordResetRepository> =
         Arc::clone(users) as Arc<dyn monitorboard_domain::PasswordResetRepository>;
+    let dispositivos: Arc<dyn monitorboard_domain::SessionRepository> =
+        Arc::clone(users) as Arc<dyn monitorboard_domain::SessionRepository>;
 
     let users: Arc<dyn monitorboard_domain::UserRepository> = Arc::clone(users) as _;
 
     let servico = AuthService::new(users, Arc::new(access), Arc::new(refresh));
     let servico = servico.with_password_reset(reset);
+    let servico = servico.with_devices(dispositivos);
 
     // O e-mail sai pelo outbox enquanto nao ha credencial de provedor: a mensagem e
     // gravada, nao entregue. O adapter SMTP entra atras da mesma porta.

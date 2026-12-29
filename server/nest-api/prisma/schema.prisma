@@ -128,6 +128,25 @@ enum HiringStage {
 
 // ─── MODELS ───────────────────────────────────────────────────────────────────
 
+
+// Sessão por dispositivo (#502, item 5). O Nest ainda lê `User.refreshToken`; o Rust
+// grava a sessão aqui e mantém a coluna em dia para as duas APIs conviverem.
+model Session {
+  id               String    @id @default(uuid())
+  userId           String
+  refreshTokenHash String
+  expiresAt        DateTime
+  ip               String?   @db.VarChar(45)
+  userAgent        String?   @db.VarChar(200)
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 model AppSetting {
   id        String   @id @default(uuid())
   key       String   @unique
@@ -192,6 +211,7 @@ model User {
   calendarEventAttendances CalendarEventAttendee[]
   feedbacks        Feedback[]       @relation("FeedbackAuthor")
   feedbackAccess   FeedbackAccess?
+  sessions         Session[]
 
   @@index([email])
   @@index([roleName])
