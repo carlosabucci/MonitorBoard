@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, Card, CabecalhoPagina, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
@@ -15,6 +15,8 @@ import { texto, type ChaveSemVariaveis } from "./i18n";
  */
 
 export type TipoEvento = "reuniao" | "tarefa" | "prazo" | "evento";
+
+const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 export type EventoCalendario = {
   id: string;
@@ -34,30 +36,7 @@ export type CalendarioProps = {
   aoCriar?: () => void;
 };
 
-const EVENTOS_DEMO: EventoCalendario[] = [
-  { id: "e0a", titulo: "Planejamento da semana", data: "2026-12-01", hora: "09:00", tipo: "reuniao", pessoas: ["MP", "RN"] },
-  { id: "e0b", titulo: "Revisão do site do cliente", data: "2026-12-02", hora: "14:00", tipo: "tarefa", pessoas: ["BF"] },
-  { id: "e1", titulo: "Workshop de design", data: "2026-12-03", hora: "10:00", tipo: "evento", pessoas: ["MP", "BF"] },
-  { id: "e0c", titulo: "Enviar proposta do Ipê", data: "2026-12-07", tipo: "prazo" },
-  { id: "e0d", titulo: "Retrospectiva da sprint", data: "2026-12-10", hora: "16:00", tipo: "reuniao", pessoas: ["MP", "RN", "BF", "LC"] },
-  { id: "e0e", titulo: "Revisar contrato do Norte", data: "2026-12-11", hora: "11:00", tipo: "tarefa", pessoas: ["RN"] },
-  { id: "e2", titulo: "Reunião com Ipê Serviços", data: "2026-12-09", hora: "15:30", tipo: "reuniao", pessoas: ["MP", "RN"] },
-  { id: "e3", titulo: "Almoço de fim de ano", data: "2026-12-16", hora: "12:30", tipo: "evento", pessoas: ["MP", "RN", "BF", "LC"] },
-  { id: "e0f", titulo: "Fechar escopo da Aurora", data: "2026-12-18", hora: "15:00", tipo: "tarefa", pessoas: ["MP"] },
-  { id: "e0g", titulo: "Reunião de planejamento", data: "2026-12-22", hora: "10:00", tipo: "reuniao", pessoas: ["MP", "RN"] },
-  { id: "e4", titulo: "Revisar proposta da Aurora", data: "2026-12-28", hora: "09:00", tipo: "tarefa", pessoas: ["MP"] },
-  { id: "e5", titulo: "Daily do time", data: "2026-12-28", hora: "09:30", tipo: "reuniao", pessoas: ["MP", "RN", "BF"] },
-  { id: "e6", titulo: "Fechar contrato do Cais Digital", data: "2026-12-28", hora: "14:00", tipo: "tarefa", pessoas: ["RN"] },
-  { id: "e7", titulo: "Onboarding da equipe de campo", data: "2026-12-29", hora: "10:00", tipo: "evento", pessoas: ["BF", "MP"] },
-  { id: "e8", titulo: "Subir relatório de outubro", data: "2026-12-30", hora: "11:00", tipo: "tarefa", pessoas: ["MP"] },
-  { id: "e9", titulo: "Reunião de sócios", data: "2026-12-30", hora: "16:00", tipo: "reuniao", pessoas: ["MP", "RN"] },
-  { id: "e10", titulo: "Fechamento do mês", data: "2026-12-31", tipo: "prazo" },
-  { id: "e11", titulo: "Retrospectiva do trimestre", data: "2027-01-02", hora: "10:00", tipo: "reuniao", pessoas: ["MP", "RN", "BF", "LC"] },
-  { id: "e12", titulo: "Entrega do app de campo", data: "2027-01-05", tipo: "prazo" },
-  { id: "e13", titulo: "Planejamento do ano", data: "2027-01-08", hora: "09:00", tipo: "evento", pessoas: ["MP", "RN"] },
-  { id: "e14", titulo: "Revisão salarial", data: "2027-01-15", hora: "14:00", tipo: "reuniao", pessoas: ["MP"] },
-  { id: "e15", titulo: "Kickoff Norte Engenharia", data: "2027-01-22", hora: "11:00", tipo: "evento", pessoas: ["RN", "LC"] },
-];
+
 
 // Cores do tema, não soltas: no escuro o ponto do evento sumiria no fundo.
 const COR_TIPO: Record<TipoEvento, string> = {
@@ -90,23 +69,23 @@ const MESES = [
 ] as const;
 
 const DIAS = [
+  "calendario.dia.dom",
   "calendario.dia.seg",
   "calendario.dia.ter",
   "calendario.dia.qua",
   "calendario.dia.qui",
   "calendario.dia.sex",
   "calendario.dia.sab",
-  "calendario.dia.dom",
 ] as const;
 
 const DIAS_LONGOS = [
+  "calendario.diaLongo.dom",
   "calendario.diaLongo.seg",
   "calendario.diaLongo.ter",
   "calendario.diaLongo.qua",
   "calendario.diaLongo.qui",
   "calendario.diaLongo.sex",
   "calendario.diaLongo.sab",
-  "calendario.diaLongo.dom",
 ] as const;
 
 const IconeTresPontos = () => (
@@ -130,7 +109,7 @@ const chaveDia = (d: Date) =>
 /** Segunda-feira da semana que contém a data. */
 const segundaDa = (d: Date) => {
   const copia = new Date(d);
-  const diaSemana = (copia.getDay() + 6) % 7;
+  const diaSemana = copia.getDay();
   copia.setDate(copia.getDate() - diaSemana);
   return copia;
 };
@@ -151,7 +130,7 @@ const CHAVE_VISAO: Record<Visao, ChaveSemVariaveis> = {
 
 export function Calendario({
   mes = "2026-12",
-  eventos = EVENTOS_DEMO,
+  eventos = [],
   hoje = "2026-12-28",
   aoCriar,
 }: CalendarioProps) {
@@ -191,52 +170,63 @@ export function Calendario({
   );
 
   const rotuloDia = (d: Date) => {
-    const indice = (d.getDay() + 6) % 7;
+    const indice = d.getDay();
     return texto(DIAS_LONGOS[indice] as ChaveSemVariaveis);
   };
 
   const rotuloMes = texto(MESES[primeiroDia.getMonth()] as ChaveSemVariaveis);
 
+  // Prazos do mês: os eventos do tipo prazo, em ordem de data.
+  const prazosDoMes = useMemo(
+    () => eventosDoMes.filter((e) => e.tipo === "prazo").sort((a, b) => a.data.localeCompare(b.data)),
+    [eventosDoMes],
+  );
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>
-            {texto("calendario.titulo")}
-          </h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("calendario.resumo", "pt", { mes: rotuloMes, n: eventosDoMes.length })}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-            {texto("calendario.novoEvento")}
-          </Button>
-          <Menu
-            rotulo={texto("calendario.acoes")}
-            itens={[
-              { rotulo: texto("calendario.exportar"), onSelect: () => undefined },
-              { rotulo: texto("calendario.assinar"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("calendario.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", gap: 6 }}>
-          {(["mes", "semana", "agenda"] as Visao[]).map((v) => (
-            <Button key={v} tamanho="sm" variante={visao === v ? "primaria" : "secundaria"} onClick={() => setVisao(v)}>
-              {texto(CHAVE_VISAO[v])}
+      <CabecalhoPagina
+        titulo={texto("calendario.titulo")}
+        subtitulo={texto("calendario.resumo", undefined, { mes: rotuloMes, n: eventosDoMes.length })}
+        acoes={
+          <>
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("calendario.novoEvento")}
             </Button>
-          ))}
-        </div>
-        <div style={{ fontSize: 13, color: "var(--mb-text-2)", fontWeight: 500 }}>{rotuloMes} 2026</div>
-      </div>
+            <Menu
+              rotulo={texto("calendario.acoes")}
+              itens={[
+                { rotulo: texto("calendario.exportar"), onSelect: () => undefined },
+                { rotulo: texto("calendario.assinar"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("calendario.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
+
+      <BarraFiltros
+        filtros={
+          <>
+            <Button tamanho="sm" variante="secundaria" onClick={() => setDiaSelecionado(hoje)}>
+              {texto("calendario.hoje")}
+            </Button>
+            <span style={{ fontSize: 13, fontWeight: 500, color: "var(--mb-text-2)" }}>{rotuloMes}</span>
+          </>
+        }
+        acoes={
+          <span style={{ display: "inline-flex", gap: 6 }}>
+            {(["mes", "semana", "agenda"] as Visao[]).map((v) => (
+              <Button key={v} tamanho="sm" variante={visao === v ? "primaria" : "secundaria"} onClick={() => setVisao(v)}>
+                {texto(CHAVE_VISAO[v])}
+              </Button>
+            ))}
+          </span>
+        }
+      />
 
       {visao === "mes" ? (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 320px", gap: 16, alignItems: "start" }}>
-          <Card>
+        <>
+        <Card>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 1 }}>
               {DIAS.map((d) => (
                 <div
@@ -328,9 +318,10 @@ export function Calendario({
                 );
               })}
             </div>
-          </Card>
+        </Card>
 
-          <Card
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+          <CartaoPainel
             titulo={rotuloDia(new Date(`${diaSelecionado}T12:00:00`))}
             subtitulo={texto("calendario.diaNota", "pt", { n: doDia.length })}
           >
@@ -360,8 +351,36 @@ export function Calendario({
                 ))}
               </div>
             )}
-          </Card>
-        </div>
+          </CartaoPainel>
+
+          <CartaoPainel titulo={texto("calendario.prazos.titulo")} subtitulo={texto("calendario.prazos.nota")}>
+            {prazosDoMes.length === 0 ? (
+              <div style={{ padding: "18px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
+                {texto("calendario.prazos.vazio")}
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 6 }}>
+                {prazosDoMes.map((e) => (
+                  <div key={e.id} style={{ display: "grid", gridTemplateColumns: "34px minmax(0, 1fr) auto", alignItems: "center", gap: 10 }}>
+                    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1.1 }}>
+                      <span style={{ fontSize: 10.5, color: "var(--mb-text-3)", textTransform: "uppercase" }}>
+                        {MESES_CURTOS[Number(e.data.slice(5, 7)) - 1] ?? ""}
+                      </span>
+                      <span style={{ fontSize: 14, fontWeight: 600 }}>{e.data.slice(8)}</span>
+                    </span>
+                    <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                      <span style={{ fontSize: 12.5, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {e.titulo}
+                      </span>
+                      <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>{texto(CHAVE_TIPO[e.tipo])}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CartaoPainel>
+          </div>
+        </>
       ) : null}
 
       {visao === "semana" ? (
@@ -384,7 +403,7 @@ export function Calendario({
                       borderBottom: "1px solid var(--mb-border)",
                     }}
                   >
-                    {texto(DIAS[(d.getDay() + 6) % 7] as ChaveSemVariaveis)} {d.getDate()}
+                    {texto(DIAS[d.getDay()] as ChaveSemVariaveis)} {d.getDate()}
                   </div>
                   {lista.length === 0 ? (
                     <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>—</span>
