@@ -5,6 +5,7 @@
  * Animações: fadeUp, pageEnter, spin do App.css.
  */
 
+import { formatarComFormato } from "./format";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   type TeamMember, type Activity, type Task, type CalendarEvent, type ApiUser, type ApiKudos,
@@ -110,7 +111,7 @@ function fmtRel(iso: string) {
   const h = Math.floor(m / 60); if (h < 24) return `${h}h`;
   return `${Math.floor(h / 24)}d`;
 }
-function fmtDate(iso: string) { try { return new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }); } catch { return "—"; } }
+function fmtDate(iso: string) { try { return formatarComFormato(new Date(iso), { day: "numeric", month: "short" }); } catch { return "—"; } }
 
 function deptCol(dept: string) {
   const k = dept.toLowerCase();

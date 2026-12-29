@@ -15,6 +15,7 @@ import {
   type CreateTransactionPayload,
 } from "./api";
 
+import { formatarComFormato } from "./format";
 // ─── EXTENDED API ─────────────────────────────────────────────────────────────
 const BASE = import.meta.env.DEV
   ? "http://localhost:3000/api/v1"
@@ -164,7 +165,7 @@ function exportToXLSX(transactions: FinanceTransaction[], title = "Financeiro") 
   const totalTrf  = transactions.filter(t => t.type === "transfer").reduce((a, t) => a + t.amount, 0);
 
   const csvLines = [
-    `"${title} — Exportado em ${new Date().toLocaleString("pt-BR")}"`,
+    `"${title} — Exportado em ${formatarComFormato(new Date(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}"`,
     "",
     headers.map(h => `"${h}"`).join(","),
     ...rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")),
