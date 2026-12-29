@@ -287,7 +287,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
         return (
           <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
             <span style={{ color: "var(--mb-text-2)", whiteSpace: "nowrap" }}>{texto(CHAVE_PRIORIDADE[l.prioridade])}</span>
-            {itens.length > 0 ? (
+            {aoConcluir || aoReabrir || aoExcluir ? (
               <span className="mb-tabela-acoes" style={{ marginLeft: "auto" }}>
                 <Menu
                   rotulo={`Ações da tarefa ${l.titulo}`}
