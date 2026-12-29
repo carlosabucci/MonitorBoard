@@ -34,6 +34,7 @@ if (import.meta.env.DEV) {
 
 
 import { canAccessPage, filterNavLinks } from "./permissions";
+import { GrupoNavegacao, ItemNavegacao } from "./casca/NavegacaoLateral";
 import { AuthScreen } from "./AuthScreen";
 import { PageCalendar } from "./PageCalendar";
 import { PageFinances } from "./PageFinances";
@@ -3376,39 +3377,38 @@ function quandoDoComunicado(iso: string | null | undefined): string {
 
             <label className="casca-busca">
               <Icon name="search" size={14} sw={1.6} />
-              <input type="text" placeholder="Buscar" />
-              <span className="casca-atalho">⌘K</span>
+              {/* O rótulo visível é o ícone: sem nome acessível o campo fica
+                  mudo para leitor de tela, e o placeholder some ao digitar. */}
+              <input type="text" placeholder="Buscar" aria-label="Buscar" />
+              <span className="casca-atalho" aria-hidden="true">⌘K</span>
             </label>
 
-            <div className="nav-group">
+            <GrupoNavegacao rotulo="Navegação principal">
               {navLinks.map(l => (
-                <div
+                <ItemNavegacao
                   key={l.page}
-                  className={`nav-link${page === l.page ? " active" : ""}`}
-                  onClick={() => nav(l.page)}
-                  onMouseEnter={() => void PREFETCH[l.page]?.()}
-                  onFocus={() => void PREFETCH[l.page]?.()}
-                  onPointerDown={() => void PREFETCH[l.page]?.()}
-                >
-                  <div className="nav-icon"><Icon name={l.icon} size={23} sw={1.75} filled /></div>
-                  <span className="nav-link-label">{l.label}</span>
-                  {l.count != null && l.count > 0 && <span className={`nav-count${l.countClass ? " " + l.countClass : ""}`}>{l.count}</span>}
-                </div>
+                  rotulo={l.label}
+                  icone={<Icon name={l.icon} size={23} sw={1.75} filled />}
+                  ativo={page === l.page}
+                  contador={l.count}
+                  classeContador={l.countClass}
+                  aoAbrir={() => nav(l.page)}
+                  aoPreaquecer={() => void PREFETCH[l.page]?.()}
+                />
               ))}
-            </div>
+            </GrupoNavegacao>
           </div>
 
           <div className="sidebar-bottom">
-            <div
-              className={`nav-link${page === "settings" ? " active" : ""}`}
-              onClick={() => nav("settings")}
-              onMouseEnter={() => void PREFETCH.settings?.()}
-              onFocus={() => void PREFETCH.settings?.()}
-              onPointerDown={() => void PREFETCH.settings?.()}
-            >
-              <div className="nav-icon"><Icon name="settings" size={15} sw={1.6} filled /></div>
-              <span className="nav-link-label">Configurações</span>
-            </div>
+            <GrupoNavegacao rotulo="Conta">
+              <ItemNavegacao
+                rotulo="Configurações"
+                icone={<Icon name="settings" size={15} sw={1.6} filled />}
+                ativo={page === "settings"}
+                aoAbrir={() => nav("settings")}
+                aoPreaquecer={() => void PREFETCH.settings?.()}
+              />
+            </GrupoNavegacao>
 
             <div className="user-pill">
               <div style={{ position: "relative", flexShrink: 0 }}>
