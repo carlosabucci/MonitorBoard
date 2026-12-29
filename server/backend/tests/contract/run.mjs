@@ -66,6 +66,9 @@ async function chamar(base, metodo, caminho, { sub = DONO, corpo } = {}) {
       authorization: `Bearer ${token(sub)}`,
       'x-user-id': sub,
       'x-role': PAPEIS[sub] ?? 'employee',
+      // Id de requisição fixo: as duas APIs ecoam o mesmo valor no cabeçalho e no corpo
+      // de erro, então o corpo comparado não difere só pelo id que cada uma cunhou.
+      'x-request-id': 'contrato-do-teste',
       ...(corpo === undefined ? {} : { 'content-type': 'application/json' }),
     },
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
