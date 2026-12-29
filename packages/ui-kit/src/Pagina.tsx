@@ -1,6 +1,6 @@
 import { CabecalhoFaixa } from "./CabecalhoFaixa";
-import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import type { ButtonHTMLAttributes, CSSProperties } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import "./pagina.css";
 import type { ReactNode } from "react";
 
@@ -88,14 +88,19 @@ export function CabecalhoPagina({ titulo, subtitulo, acoes }: CabecalhoPaginaPro
 
 export type PilulaFiltroProps = {
   children: ReactNode;
+  /** Ícone à esquerda, como nas pílulas de filtro do mockup. */
+  icone?: ReactNode;
   /** Mostra a seta de "abre opções". */
   seta?: boolean;
   /** Com ação, a pílula vira um botão (gatilho de menu, por exemplo). */
   onClick?: () => void;
-};
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "children" | "type">;
 
 /** Pílula de filtro: fundo `--p-inset`, 34px de altura, seta opcional. */
-export function PilulaFiltro({ children, seta = true, onClick }: PilulaFiltroProps) {
+export const PilulaFiltro = forwardRef<HTMLButtonElement, PilulaFiltroProps>(function PilulaFiltro(
+  { children, icone, seta = true, onClick, ...resto },
+  ref,
+) {
   const estilo: CSSProperties = {
         display: "inline-flex",
         alignItems: "center",
@@ -110,6 +115,7 @@ export function PilulaFiltro({ children, seta = true, onClick }: PilulaFiltroPro
       };
   const conteudo = (
     <>
+      {icone ? <span style={{ display: "inline-flex", color: "var(--p-suave, var(--mb-text-2))" }}>{icone}</span> : null}
       {children}
       {seta ? (
         <svg width="14" height="14" viewBox="0 0 10 10" fill="none" aria-hidden="true">
@@ -118,11 +124,15 @@ export function PilulaFiltro({ children, seta = true, onClick }: PilulaFiltroPro
       ) : null}
     </>
   );
-  if (onClick) {
-    return <button type="button" onClick={onClick} style={estilo}>{conteudo}</button>;
+  if (onClick || Object.keys(resto).length > 0) {
+    return (
+      <button ref={ref} type="button" onClick={onClick} style={estilo} {...resto}>
+        {conteudo}
+      </button>
+    );
   }
   return <span style={estilo}>{conteudo}</span>;
-}
+});
 
 export type BarraFiltrosProps = {
   /** Filtros à esquerda, normalmente `PilulaFiltro`. */
