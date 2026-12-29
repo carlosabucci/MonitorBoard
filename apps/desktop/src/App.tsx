@@ -35,6 +35,7 @@ if (import.meta.env.DEV) {
 
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { GrupoNavegacao, ItemNavegacao } from "./casca/NavegacaoLateral";
+import { focarTelaQuandoMontar } from "./a11y/foco-tela";
 import { AuthScreen } from "./AuthScreen";
 import { PageCalendar } from "./PageCalendar";
 import { PageFinances } from "./PageFinances";
@@ -2504,6 +2505,21 @@ export default function App() {
     setSidebarOpen(false);
   }, [roleName]);
 
+  /**
+   * Foco na troca de tela (#170): quem navega por teclado ou leitor de tela
+   * precisa saber que a tela mudou. O foco vai para o título da tela nova e não
+   * fica preso no item da lateral. A tela de entrada não rouba o foco de quem
+   * acabou de fazer login.
+   */
+  const primeiraTela = useRef(true);
+  useEffect(() => {
+    if (primeiraTela.current) {
+      primeiraTela.current = false;
+      return;
+    }
+    return focarTelaQuandoMontar();
+  }, [page]);
+
   // Badge count: isNew da API E ainda não marcado como lido localmente
   const notifCount = notifications.filter(n => n.isNew && !readNotifIds.has(n.id)).length;
 
@@ -3350,6 +3366,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
 
       <div className="app">
+        {/* Primeiro foco do documento: pula a lateral inteira (#170). */}
+        <a className="casca-pular" href="#conteudo">
+          Pular para o conteúdo
+        </a>
         <div className="casca-faixa" data-tauri-drag-region>
           <button aria-label="Minimizar" tabIndex={-1} onClick={() => acaoJanela("minimize")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M2 6h8"/></svg></button>
           <button aria-label="Maximizar" tabIndex={-1} onClick={() => acaoJanela("toggleMaximize")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1.2"/></svg></button>
@@ -3427,7 +3447,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           </div>
         </aside>
 
-        <div className="main">
+        <main id="conteudo" className="main" tabIndex={-1}>
           <div className="content content--faixa-cheia">
             <Pagina ativa={page === "overview"} visitada={visitadas.has("overview")}>
               {telaNova("overview") ? (
@@ -3672,7 +3692,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 />
             </Pagina>
           </div>
-        </div>
+        </main>
       </div>
     </>
   );
