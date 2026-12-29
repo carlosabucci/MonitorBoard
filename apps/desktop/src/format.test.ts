@@ -7,6 +7,7 @@ import {
   formatarDataHora,
   formatarHora,
   formatarMoeda,
+  formatarMoedaCompacta,
   formatarNumero,
   formatarPercentual,
   formatarRelativo,
@@ -70,6 +71,19 @@ describe("formatarNumero, formatarMoeda e formatarPercentual", () => {
     expect(normal(formatarMoeda(1234.56, "pt"))).toContain("1.234,56");
     expect(normal(formatarMoeda(1234.56, "en"))).toContain("1,234.56");
     expect(normal(formatarMoeda(1234.56, "pt"))).toContain("R$");
+  });
+
+  it("moeda compacta usa a escala do idioma", () => {
+    expect(normal(formatarMoedaCompacta(1_500_000, "pt"))).toBe("R$ 1,5 mi");
+    expect(normal(formatarMoedaCompacta(1_500_000, "en"))).toBe("R$1.5M");
+    expect(normal(formatarMoedaCompacta(1_500_000, "es"))).toBe("1,5 M R$");
+  });
+
+  it("o símbolo da moeda aparece nos três idiomas", () => {
+    // Sem `narrowSymbol`, o espanhol escreve "BRL" e o real some da tela.
+    for (const idioma of ["pt", "en", "es"] as const) {
+      expect(normal(formatarMoeda(1234.56, idioma))).toContain("R$");
+    }
   });
 
   it("percentual a partir de pontos percentuais", () => {
