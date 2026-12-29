@@ -108,6 +108,8 @@ pub struct SessionService {
     pub(crate) users: Arc<dyn UserRepository>,
     pub(crate) tokens: Arc<AccessTokens>,
     pub(crate) refresh: Arc<RefreshTokens>,
+    /// A porta da redefinição de senha, ligada pela composição do processo.
+    pub(crate) reset: Option<Arc<dyn monitorboard_domain::PasswordResetRepository>>,
 }
 
 impl SessionService {
@@ -122,7 +124,21 @@ impl SessionService {
             users,
             tokens,
             refresh,
+            reset: None,
         }
+    }
+
+    /// Liga a porta da redefinição de senha.
+    ///
+    /// Sem ela as duas rotas de redefinição respondem 503: o processo não tem onde
+    /// gravar o token, e é melhor dizer isso do que aceitar o pedido em vão.
+    #[must_use]
+    pub fn with_password_reset(
+        mut self,
+        reset: Arc<dyn monitorboard_domain::PasswordResetRepository>,
+    ) -> Self {
+        self.reset = Some(reset);
+        self
     }
 
     /// Autentica e abre a sessão, ou pede o segundo fator.

@@ -10,4 +10,4 @@ pub mod outbox;
 pub mod templates;
 
 pub use outbox::OutboxMailer;
-pub use templates::{verification_code, welcome};
+pub use templates::{password_changed, password_reset, verification_code, welcome};

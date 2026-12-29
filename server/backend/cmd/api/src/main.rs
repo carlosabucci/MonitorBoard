@@ -265,9 +265,13 @@ fn auth_service(users: &Arc<UserStore>) -> Option<AuthService> {
         return None;
     };
 
+    let reset: Arc<dyn monitorboard_domain::PasswordResetRepository> =
+        Arc::clone(users) as Arc<dyn monitorboard_domain::PasswordResetRepository>;
+
     let users: Arc<dyn monitorboard_domain::UserRepository> = Arc::clone(users) as _;
 
     let servico = AuthService::new(users, Arc::new(access), Arc::new(refresh));
+    let servico = servico.with_password_reset(reset);
 
     // O e-mail sai pelo outbox enquanto nao ha credencial de provedor: a mensagem e
     // gravada, nao entregue. O adapter SMTP entra atras da mesma porta.
@@ -275,6 +279,11 @@ fn auth_service(users: &Arc<UserStore>) -> Option<AuthService> {
     let servico = servico.with_mail(Arc::new(monitorboard_mail::OutboxMailer::new(outbox)));
     let servico = match std::env::var("COMPANY_INVITE_CODE") {
         Ok(codigo) => servico.with_master_invite(codigo),
+        Err(_error) => servico,
+    };
+
+    let servico = match std::env::var("FRONTEND_URL") {
+        Ok(url) => servico.with_frontend_url(url),
         Err(_error) => servico,
     };
 

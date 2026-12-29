@@ -18,6 +18,13 @@ pub struct AuthService {
     pub mail: Option<Arc<dyn monitorboard_domain::MailTransport>>,
     /// `COMPANY_INVITE_CODE`, quando o ambiente define.
     pub master_invite: Option<String>,
+    /// Base do link que vai no e-mail de redefinição.
+    frontend_url: Option<String>,
+    /// As peças que o `SessionService` guarda, para poder ser remontado com a porta
+    /// de redefinição ligada.
+    users: Arc<dyn monitorboard_domain::UserRepository>,
+    tokens: Arc<AccessTokens>,
+    refresh: Arc<RefreshTokens>,
 }
 
 impl AuthService {
@@ -31,9 +38,9 @@ impl AuthService {
         let sessions = Arc::new(SessionService::new(
             Arc::clone(&users),
             Arc::clone(&tokens),
-            refresh,
+            Arc::clone(&refresh),
         ));
-        let authenticator = Authenticator::new(tokens, users);
+        let authenticator = Authenticator::new(Arc::clone(&tokens), Arc::clone(&users));
 
         Self {
             sessions,
@@ -41,7 +48,37 @@ impl AuthService {
             totp_issuer: monitorboard_auth::totp::DEFAULT_ISSUER.to_owned(),
             mail: None,
             master_invite: None,
+            frontend_url: None,
+            users,
+            tokens,
+            refresh,
         }
+    }
+
+    /// Liga a porta da redefinição de senha, remontando o serviço de sessão.
+    ///
+    /// O `SessionService` é imutável atrás do `Arc`; guardar as peças aqui é o que
+    /// permite ligar a porta depois de `new`, sem mudar a assinatura de quem monta.
+    #[must_use]
+    pub fn with_password_reset(
+        mut self,
+        reset: Arc<dyn monitorboard_domain::PasswordResetRepository>,
+    ) -> Self {
+        let sessions = SessionService::new(
+            Arc::clone(&self.users),
+            Arc::clone(&self.tokens),
+            Arc::clone(&self.refresh),
+        )
+        .with_password_reset(reset);
+        self.sessions = Arc::new(sessions);
+        self
+    }
+
+    /// Define a base do link do e-mail de redefinição (`FRONTEND_URL`).
+    #[must_use]
+    pub fn with_frontend_url(mut self, url: String) -> Self {
+        self.frontend_url = Some(url);
+        self
     }
 
     /// Liga o transporte de e-mail, quando o ambiente tem um.
@@ -76,6 +113,11 @@ impl AuthService {
 
         let estado = match self.mail.as_ref() {
             Some(mail) => estado.with_mail(Arc::clone(mail)),
+            None => estado,
+        };
+
+        let estado = match self.frontend_url.as_ref() {
+            Some(url) => estado.with_frontend_url(url.clone()),
             None => estado,
         };
 
