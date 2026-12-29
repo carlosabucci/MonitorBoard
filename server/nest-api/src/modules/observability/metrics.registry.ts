@@ -101,8 +101,8 @@ export class MetricsRegistry {
    * quantil cai. Aproximação é o que um histograma de baldes fixos oferece, e para alerta basta:
    * a pergunta é "passou de 2 s?", não "quanto foi exatamente".
    */
-  quantil(nome: string, quantil: number): number | null {
-    const series = [...(this.histograms.get(nome)?.values() ?? [])];
+  quantil(nome: string, quantil: number, casar: (labels: Labels) => boolean = () => true): number | null {
+    const series = [...(this.histograms.get(nome)?.values() ?? [])].filter((serie) => casar(serie.labels));
     if (series.length === 0) return null;
 
     const total = series.reduce((soma, serie) => soma + serie.count, 0);
@@ -122,6 +122,15 @@ export class MetricsRegistry {
     }
 
     return baldes[baldes.length - 1];
+  }
+
+  /** Rotas distintas que já apareceram num histograma. Usado para avaliar latência por rota. */
+  rotasDoHistograma(nome: string): string[] {
+    const rotas = new Set<string>();
+    for (const serie of this.histograms.get(nome)?.values() ?? []) {
+      if (serie.labels.route) rotas.add(serie.labels.route);
+    }
+    return [...rotas].sort();
   }
 
   render(): string {

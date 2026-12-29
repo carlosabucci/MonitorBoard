@@ -1,4 +1,4 @@
-import { AlertsService, lerLimites } from './alerts.service';
+import { AlertsService, lerLimites, numeroDoAmbiente } from './alerts.service';
 import { MetricsRegistry } from './metrics.registry';
 
 function montar() {
@@ -80,16 +80,22 @@ describe('AlertsService — alertas sobre as métricas', () => {
     expect(depoisDoCooldown).toHaveLength(1);
   });
 
-  it('alerta de latência quando o p95 passa do limite', async () => {
+  it('alerta de latência nomeando a rota lenta, não a média de todas', async () => {
     const { registry, service } = montar();
     requisicoes(registry, 10, 0);
     registry.observe('http_request_duration_seconds', 3, { method: 'GET', route: '/lento' });
+    for (let i = 0; i < 20; i += 1) {
+      registry.observe('http_request_duration_seconds', 0.05, { method: 'GET', route: '/rapido' });
+    }
     await service.avaliar(1_000);
 
     requisicoes(registry, 1, 0);
     const alertas = await service.avaliar(2_000);
 
-    expect(alertas.map((a) => a.regra)).toContain('latencia');
+    const latencia = alertas.find((a) => a.regra === 'latencia');
+    expect(latencia).toBeDefined();
+    expect(latencia?.resumo).toContain('/lento');
+    expect(latencia?.resumo).not.toContain('/rapido');
   });
 
   it('entrega no webhook quando ALERT_WEBHOOK_URL está configurada', async () => {
@@ -130,5 +136,69 @@ describe('AlertsService — alertas sobre as métricas', () => {
     process.env.ALERT_P95_SECONDS = '0.5';
 
     expect(lerLimites()).toMatchObject({ erroPct: 12, p95Segundos: 0.5 });
+  });
+
+  it('zero é um limite válido: "avisa em qualquer erro"', () => {
+    process.env.ALERT_ERROR_PCT = '0';
+
+    expect(lerLimites().erroPct).toBe(0);
+  });
+
+  it('valor inválido ou vazio cai no padrão, sem virar NaN', () => {
+    expect(numeroDoAmbiente('', 5)).toBe(5);
+    expect(numeroDoAmbiente(undefined, 5)).toBe(5);
+    expect(numeroDoAmbiente('abc', 5)).toBe(5);
+    expect(numeroDoAmbiente('-1', 5)).toBe(5);
+    expect(numeroDoAmbiente('0', 5)).toBe(0);
+  });
+
+  it('falha de entrega não queima o cooldown: a próxima avaliação tenta de novo', async () => {
+    process.env.ALERT_WEBHOOK_URL = 'https://exemplo.invalid/hook';
+    const fetchFalso = jest.fn().mockRejectedValue(new Error('rede fora'));
+    (global as any).fetch = fetchFalso;
+
+    const { registry, service } = montar();
+    requisicoes(registry, 10, 0);
+    await service.avaliar(1_000);
+
+    requisicoes(registry, 10, 5);
+    expect(await service.avaliar(2_000)).toHaveLength(1);
+
+    requisicoes(registry, 10, 5);
+    expect(await service.avaliar(3_000)).toHaveLength(1);
+    expect(fetchFalso).toHaveBeenCalledTimes(2);
+  });
+
+  it('webhook que responde erro também não marca cooldown', async () => {
+    process.env.ALERT_WEBHOOK_URL = 'https://exemplo.invalid/hook';
+    const fetchFalso = jest.fn().mockResolvedValue({ ok: false, status: 500 });
+    (global as any).fetch = fetchFalso;
+
+    const { registry, service } = montar();
+    requisicoes(registry, 10, 0);
+    await service.avaliar(1_000);
+
+    requisicoes(registry, 10, 5);
+    await service.avaliar(2_000);
+
+    requisicoes(registry, 10, 5);
+    await service.avaliar(3_000);
+
+    expect(fetchFalso).toHaveBeenCalledTimes(2);
+  });
+
+  it('a entrega manda timeout no fetch: webhook pendurado não segura a avaliação', async () => {
+    process.env.ALERT_WEBHOOK_URL = 'https://exemplo.invalid/hook';
+    const fetchFalso = jest.fn().mockResolvedValue({ ok: true, status: 200 });
+    (global as any).fetch = fetchFalso;
+
+    const { registry, service } = montar();
+    requisicoes(registry, 10, 0);
+    await service.avaliar(1_000);
+    requisicoes(registry, 10, 5);
+    await service.avaliar(2_000);
+
+    const [, opcoes] = fetchFalso.mock.calls[0];
+    expect(opcoes.signal).toBeDefined();
   });
 });

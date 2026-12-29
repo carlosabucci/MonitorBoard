@@ -23,10 +23,23 @@ const PADRAO: LimitesDeAlerta = {
   cooldownMs: 15 * 60_000,
 };
 
+/**
+ * Lê um número do ambiente sem engolir o zero.
+ *
+ * `Number(valor) || padrao` transforma `ALERT_ERROR_PCT=0` no padrão, e zero é justamente o limite
+ * que alguém escolhe para "avisa em qualquer erro". Vazio ou ausente é que cai no padrão.
+ */
+export function numeroDoAmbiente(valor: string | undefined, padrao: number): number {
+  if (valor === undefined || valor.trim() === '') return padrao;
+
+  const numero = Number(valor);
+  return Number.isFinite(numero) && numero >= 0 ? numero : padrao;
+}
+
 export function lerLimites(ambiente = process.env): LimitesDeAlerta {
   return {
-    erroPct: Number(ambiente.ALERT_ERROR_PCT) || PADRAO.erroPct,
-    p95Segundos: Number(ambiente.ALERT_P95_SECONDS) || PADRAO.p95Segundos,
+    erroPct: numeroDoAmbiente(ambiente.ALERT_ERROR_PCT, PADRAO.erroPct),
+    p95Segundos: numeroDoAmbiente(ambiente.ALERT_P95_SECONDS, PADRAO.p95Segundos),
     cooldownMs: PADRAO.cooldownMs,
   };
 }
@@ -89,49 +102,76 @@ export class AlertsService {
       }
     }
 
-    const p95 = this.registry.quantil('http_request_duration_seconds', 0.95);
-    if (p95 !== null && p95 > limites.p95Segundos) {
+    // p95 por rota, não global: uma rota lenta some na média de todas as rápidas, e é a rota que
+    // diz onde olhar.
+    const porRota = this.registry
+      .rotasDoHistograma('http_request_duration_seconds')
+      .map((rota) => ({
+        rota,
+        p95: this.registry.quantil('http_request_duration_seconds', 0.95, (rotulos) => rotulos.route === rota),
+      }))
+      .filter((item): item is { rota: string; p95: number } => item.p95 !== null && item.p95 > limites.p95Segundos)
+      .sort((a, b) => b.p95 - a.p95);
+
+    if (porRota.length > 0) {
+      const pior = porRota[0];
       alertas.push({
         regra: 'latencia',
-        resumo: `p95 em ${p95}s, acima do limite de ${limites.p95Segundos}s`,
-        valores: { p95Segundos: p95, limiteSegundos: limites.p95Segundos },
+        resumo: `p95 em ${pior.p95}s na rota ${pior.rota}, acima do limite de ${limites.p95Segundos}s`,
+        valores: { p95Segundos: pior.p95, limiteSegundos: limites.p95Segundos, rotasAcima: porRota.length },
       });
     }
 
-    const paraEnviar = alertas.filter((alerta) => this.podeAvisar(alerta.regra, agora, limites.cooldownMs));
-    for (const alerta of paraEnviar) await this.entregar(alerta);
+    const paraEnviar: Alerta[] = [];
+    for (const alerta of alertas) {
+      if (this.emCooldown(alerta.regra, agora, limites.cooldownMs)) continue;
+      paraEnviar.push(alerta);
+      await this.entregar(alerta, agora);
+    }
 
     return paraEnviar;
   }
 
-  private podeAvisar(regra: string, agora: number, cooldownMs: number): boolean {
+  /** Só consulta: quem marca o horário é a entrega, não a tentativa. */
+  private emCooldown(regra: string, agora: number, cooldownMs: number): boolean {
     const ultimo = this.ultimoAviso.get(regra);
-    // `undefined` é "nunca avisou": comparar com 0 faria o primeiro aviso esperar o cooldown inteiro.
-    if (ultimo !== undefined && agora - ultimo < cooldownMs) return false;
-
-    this.ultimoAviso.set(regra, agora);
-    return true;
+    if (ultimo === undefined) return false;
+    return agora - ultimo < cooldownMs;
   }
 
-  private async entregar(alerta: Alerta): Promise<void> {
+  /**
+   * Entrega e **só então** marca o cooldown. Marcar antes da entrega transforma uma falha de rede em
+   * quinze minutos de silêncio, que é o pior momento para ficar sem aviso.
+   */
+  private async entregar(alerta: Alerta, agora: number): Promise<void> {
     const webhook = process.env.ALERT_WEBHOOK_URL;
 
     if (!webhook) {
       this.logger.warn(`[alerta:${alerta.regra}] ${alerta.resumo} (ALERT_WEBHOOK_URL não configurada)`);
+      this.ultimoAviso.set(alerta.regra, agora);
       return;
     }
 
     try {
-      await fetch(webhook, {
+      const resposta = await fetch(webhook, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: `MonitorBoard: ${alerta.resumo}`,
           regra: alerta.regra,
           valores: alerta.valores,
-          em: new Date().toISOString(),
+          em: new Date(agora).toISOString(),
         }),
+        // Sem teto, um webhook pendurado segura a avaliação inteira.
+        signal: AbortSignal.timeout(5_000),
       });
+
+      if (!resposta.ok) {
+        this.logger.error(`Webhook recusou o alerta ${alerta.regra}: HTTP ${resposta.status}`);
+        return; // sem marcar cooldown: a próxima avaliação tenta de novo
+      }
+
+      this.ultimoAviso.set(alerta.regra, agora);
     } catch (erro) {
       this.logger.error(`Falha ao entregar alerta ${alerta.regra}: ${(erro as Error).message}`);
     }
