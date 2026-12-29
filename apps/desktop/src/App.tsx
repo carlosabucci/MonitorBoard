@@ -3514,12 +3514,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             <Pagina ativa={page === "hiring"} visitada={visitadas.has("hiring")}>
               {telaNova("hiring") ? (
                 /*
-                 * Não existe módulo de contratação no backend (#419), então a
-                 * tela nova roda vazia: zero vagas, nenhum candidato e tempo de
-                 * fechamento indisponível. Candidato de exemplo aqui passaria
-                 * por dado real.
+                 * Não existe módulo de contratação no backend (#419). A tela
+                 * roda com o conteúdo de demonstração da referência, com o
+                 * rótulo "dados de demonstração" na faixa.
                  */
-                <Recrutamento candidatos={[]} vagasAbertas={0} tempoFechamentoDias={null} />
+                <Recrutamento />
               ) : (
                 <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />
               )}
