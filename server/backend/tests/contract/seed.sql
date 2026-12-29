@@ -21,12 +21,15 @@ DELETE FROM "Project";
 DELETE FROM "User";
 
 -- Ids são UUID porque o corpo do POST/PATCH valida `assigneeId`/`projectId` como uuid.
+-- O manager e a employee têm hash bcrypt de `Contrato@123`: o contrato de auth precisa
+-- de uma senha que as duas APIs aceitem para exercitar login, refresh e troca. O admin
+-- não serve porque o bloco de redefinição troca a senha dele antes.
 INSERT INTO "User" ("id", "email", "passwordHash", "name", "initials", "roleName", "updatedAt")
 VALUES
     ('11111111-1111-4111-8111-111111111111', 'owner@contrato.local', 'nao-usado-no-contrato', 'Ana Owner', 'AO', 'owner', CURRENT_TIMESTAMP),
     ('22222222-2222-4222-8222-222222222222', 'admin@contrato.local', 'nao-usado-no-contrato', 'Bruno Admin', 'BA', 'admin', CURRENT_TIMESTAMP),
-    ('33333333-3333-4333-8333-333333333333', 'manager@contrato.local', 'nao-usado-no-contrato', 'Bia Manager', 'BM', 'manager', CURRENT_TIMESTAMP),
-    ('44444444-4444-4444-8444-444444444444', 'employee@contrato.local', 'nao-usado-no-contrato', 'Carla Employee', 'CE', 'employee', CURRENT_TIMESTAMP),
+    ('33333333-3333-4333-8333-333333333333', 'manager@contrato.local', '$2b$12$8HMwdU8Cpu0N2t04ZZz9a.Hrj3JOFMVkR322RQtO16VUfI54rdD2e', 'Bia Manager', 'BM', 'manager', CURRENT_TIMESTAMP),
+    ('44444444-4444-4444-8444-444444444444', 'employee@contrato.local', '$2b$12$8HMwdU8Cpu0N2t04ZZz9a.Hrj3JOFMVkR322RQtO16VUfI54rdD2e', 'Carla Employee', 'CE', 'employee', CURRENT_TIMESTAMP),
     ('55555555-5555-4555-8555-555555555555', 'pending@contrato.local', 'nao-usado-no-contrato', 'Davi Pendente', 'DP', 'pending', CURRENT_TIMESTAMP);
 
 INSERT INTO "Project" ("id", "name", "updatedAt")
