@@ -9,6 +9,7 @@ import {
   CartaoPainel,
   IconButton,
   Menu,
+  PilulaFiltro,
   Table,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
@@ -75,6 +76,26 @@ function corEstado(e: EstadoConvite): string {
   return "var(--mb-text-3)";
 }
 
+function IconePessoas() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9.7" cy="8.5" r="3.5" />
+      <path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7" />
+      <path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5" />
+      <path d="M17.6 15.1c1.7.6 2.8 1.9 2.8 3.9" />
+    </svg>
+  );
+}
+
+function IconeAcesso() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.1" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+    </svg>
+  );
+}
+
 function IconeMais() {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -102,10 +123,16 @@ export function Gestao({
   aoLimparExpirados,
 }: GestaoProps) {
   const [papel, setPapel] = useState<PapelEquipe | "todos">("todos");
+  const [time, setTime] = useState<string>("__todos");
+
+  const times = useMemo(() => ["__todos", ...Array.from(new Set(membros.map((m) => m.departamento).filter(Boolean)))], [membros]);
 
   const pessoas = useMemo(
-    () => (papel === "todos" ? membros : membros.filter((m) => m.papel === papel)),
-    [membros, papel],
+    () =>
+      membros.filter(
+        (m) => (papel === "todos" || m.papel === papel) && (time === "__todos" || m.departamento === time),
+      ),
+    [membros, papel, time],
   );
 
   const admins = membros.filter((m) => ehAdmin(m.papel)).length;
@@ -137,7 +164,22 @@ export function Gestao({
       titulo: texto("gestao.coluna.time"),
       largura: "15%",
       comparar: (a, b) => a.departamento.localeCompare(b.departamento, "pt-BR"),
-      render: (m) => <span style={{ color: "var(--mb-text-2)" }}>{m.departamento}</span>,
+      render: (m) => (
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            height: 22,
+            padding: "0 8px",
+            borderRadius: 6,
+            background: "var(--p-inset, var(--mb-surface-2))",
+            color: "var(--mb-text-2)",
+            fontSize: 12,
+          }}
+        >
+          {m.departamento}
+        </span>
+      ),
     },
     {
       chave: "acesso",
@@ -150,6 +192,22 @@ export function Gestao({
       titulo: texto("gestao.coluna.ultimoLogin"),
       largura: 110,
       render: (m) => <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{m.ultimoAcesso || "—"}</span>,
+    },
+    {
+      chave: "acoes",
+      titulo: "",
+      largura: 44,
+      render: (m) => (
+        <Menu
+          rotulo={`${texto("gestao.acoes")} · ${m.nome}`}
+          itens={[
+            { rotulo: texto("gestao.acao.abrir"), onSelect: () => undefined },
+            { rotulo: texto("gestao.acao.acesso"), onSelect: () => undefined },
+            { rotulo: texto("gestao.acao.remover"), onSelect: () => undefined },
+          ]}
+          gatilho={(props) => <IconButton {...props} rotulo={`${texto("gestao.acoes")} · ${m.nome}`} icone={<IconeTresPontos />} />}
+        />
+      ),
     },
     {
       chave: "status",
@@ -174,37 +232,53 @@ export function Gestao({
         titulo={texto("gestao.titulo")}
         subtitulo={texto("gestao.resumoPessoas", undefined, { pessoas: membros.length, admins })}
         acoes={
-          <>
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoConvidar}>
-              {texto("gestao.convidar")}
-            </Button>
-            <Menu
-              rotulo={texto("gestao.acoes")}
-              itens={acoes}
-              gatilho={(props) => <IconButton {...props} rotulo={texto("gestao.acoes")} icone={<IconeTresPontos />} />}
-            />
-          </>
+          <Menu
+            rotulo={texto("gestao.acoes")}
+            itens={acoes}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("gestao.acoes")} icone={<IconeTresPontos />} />}
+          />
         }
       />
 
       <BarraFiltros
         filtros={
           <>
-            <Button tamanho="sm" variante={papel === "todos" ? "primaria" : "secundaria"} onClick={() => setPapel("todos")}>
-              {texto("gestao.filtro.todos")}
-            </Button>
-            {(["admin", "manager", "membro", "financeiro"] as PapelEquipe[]).map((p) => (
-              <Button key={p} tamanho="sm" variante={papel === p ? "primaria" : "secundaria"} onClick={() => setPapel(p)}>
-                {texto(CHAVE_PAPEL[p])}
-              </Button>
-            ))}
+            <Menu
+              rotulo={texto("gestao.filtro.times")}
+              itens={times.map((t) => ({ rotulo: t === "__todos" ? texto("gestao.filtro.times") : t, onSelect: () => setTime(t) }))}
+              gatilho={(props) => (
+                <PilulaFiltro {...props} icone={<IconePessoas />}>
+                  {time === "__todos" ? texto("gestao.filtro.times") : time}
+                </PilulaFiltro>
+              )}
+            />
+            <Menu
+              rotulo={texto("gestao.filtro.acesso")}
+              itens={[
+                { rotulo: texto("gestao.filtro.todos"), onSelect: () => setPapel("todos") },
+                ...(["admin", "manager", "membro", "financeiro"] as PapelEquipe[]).map((p) => ({
+                  rotulo: texto(CHAVE_PAPEL[p]),
+                  onSelect: () => setPapel(p),
+                })),
+              ]}
+              gatilho={(props) => (
+                <PilulaFiltro {...props} icone={<IconeAcesso />}>
+                  {papel === "todos" ? texto("gestao.filtro.acesso") : texto(CHAVE_PAPEL[papel])}
+                </PilulaFiltro>
+              )}
+            />
           </>
+        }
+        acoes={
+          <Button variante="primaria" icone={<IconeMais />} onClick={aoConvidar}>
+            {texto("gestao.convidar")}
+          </Button>
         }
       />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
         <CartaoNumero titulo={texto("gestao.kpi.pessoas")} valor={String(membros.length)} forma="abertas" />
-        <CartaoNumero titulo={texto("gestao.kpi.admins")} valor={String(admins)} forma="concluidas" />
+        <CartaoNumero titulo={texto("gestao.kpi.admins")} valor={String(admins)} forma="horas" />
         <CartaoNumero titulo={texto("gestao.kpi.pendentes")} valor={String(pendentes.length)} forma="projetos" />
         <CartaoNumero titulo={texto("gestao.kpi.ultimoAcesso")} valor={ultimoAcesso} forma="horas" />
       </div>
