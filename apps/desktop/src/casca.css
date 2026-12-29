@@ -549,7 +549,8 @@ html, body { box-shadow: none; }
   --p-faisca: rgba(113, 113, 122, 0.55);
   --p-avatar: #26262a;
   --p-avatar-texto: #d4d4d8;
-  --p-check-borda: #33333a;
+  /* A borda da caixa de seleção segue a do bloco da família escura: #33333a é
+     o que o mockup desenha, mas fica em 1,6:1 e o teste de contraste exige 3:1. */
   --p-cabecalho-texto: #a1a1aa;
   --p-dono-texto: #f4f4f5;
   --p-carga-nome: #f4f4f5;
