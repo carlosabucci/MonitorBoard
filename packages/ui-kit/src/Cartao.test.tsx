@@ -40,3 +40,15 @@ describe("CartaoPainel", () => {
     expect(screen.getByRole("button", { name: "Ver" })).toBeInTheDocument();
   });
 });
+
+describe("CartaoPainel — nível do título", () => {
+  it("cartão dentro de cartão pede nível 3, sem repetir o 2", () => {
+    render(
+      <CartaoPainel titulo="Equipe" nivel={3}>
+        <p>conteúdo</p>
+      </CartaoPainel>,
+    );
+    expect(screen.getByRole("heading", { level: 3, name: "Equipe" }).tagName).toBe("H3");
+    expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
+  });
+});
