@@ -58,8 +58,11 @@ pub enum TokenError {
     #[error("token expirado")]
     Expired,
     /// O token é temporário de 2FA e não serve como acesso geral.
-    #[error("token temporário de 2FA não pode ser usado como acesso geral")]
+    #[error("Token temporário de 2FA não pode ser usado como acesso geral")]
     Temporary2fa,
+    /// O token é válido, mas não é o desta rota.
+    #[error("Token inválido para este endpoint")]
+    NotTwoFactor,
     /// Assinatura, emissor, público ou claims não conferem.
     #[error("token inválido: {0}")]
     Invalid(String),
@@ -290,7 +293,7 @@ impl AccessTokens {
             })?;
 
         if !decoded.claims.is_temporary_2fa() {
-            return Err(TokenError::Invalid("nao e token de 2FA".to_owned()));
+            return Err(TokenError::NotTwoFactor);
         }
 
         if decoded.claims.exp <= now.unix_timestamp() {
