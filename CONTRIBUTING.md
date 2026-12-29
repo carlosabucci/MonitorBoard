@@ -73,6 +73,10 @@ cd apps/desktop/src-tauri && cargo fmt --all --check && cargo clippy --all-targe
 
 O `src-tauri` nunca passava por `fmt` nem `clippy` no CI: o Rust do app era o único código do repositório sem gate. O job roda em **Linux e Windows** — clippy só no Linux nunca olha o código de `#[cfg(windows)]`, e Windows é o alvo principal do app.
 
+Ele fica no workflow `tauri.yml`, e não no `ci.yml`, porque o build é caro (dois, ~8 min cada). Mas o gatilho **não** usa `paths`: um check que não aparece deixa o PR travado esperando, quando ele for obrigatório (#216). O workflow roda sempre, e um job barato (`O crate mudou?`) decide se o build roda — então o check aparece como `skipped` quando o crate não muda, e `skipped` a proteção de branch aceita.
+
+O filtro olha `apps/desktop/src-tauri/**`, `LICENSE` (o `Cargo.toml` aponta para ele em `license-file`) e o próprio workflow.
+
 **Migrações — job `Migrações (schema x banco)`**
 
 ```bash
