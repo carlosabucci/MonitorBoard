@@ -9,6 +9,7 @@ import {
   CabecalhoPagina,
   Card,
   CartaoPainel,
+  EmptyState,
   IconButton,
   Menu,
   Modal,
@@ -259,9 +260,20 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
 
       {visiveis.length === 0 ? (
         <Card>
-          <div style={{ padding: "28px 0", textAlign: "center", color: "var(--mb-text-3)", fontSize: 13.5 }}>
-            {texto("projetos.vazio")}
-          </div>
+          {/* Vazio de tela vazia e vazio de filtro não são a mesma coisa: um pede
+              criar o primeiro projeto, o outro pede voltar para "Todos". */}
+          <EmptyState
+            tamanho="sm"
+            titulo={projetos.length === 0 ? texto("projetos.vazioTela") : texto("projetos.vazio")}
+            descricao={projetos.length === 0 ? texto("projetos.vazioTelaDescricao") : undefined}
+            acao={
+              projetos.length === 0
+                ? aoCriar
+                  ? { rotulo: texto("projetos.novo"), aoClicar: aoCriar }
+                  : undefined
+                : { rotulo: texto("projetos.verTodos"), aoClicar: () => setFiltro("todos") }
+            }
+          />
         </Card>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16 }}>
