@@ -13,6 +13,15 @@ export default defineConfig(async () => {
         // O ui-kit é consumido direto da fonte: sem build intermediário, sem
         // pacote publicado. Quem edita o kit vê a mudança no app na hora.
         "@monitorboard/ui-kit": path.resolve(__dirname, "../../packages/ui-kit/src/index.ts"),
+        // Mesma ideia para os dados de demonstração: `npm run dev:mock` importa
+        // `@monitorboard/mocks/browser` direto da fonte. Sem o alias o Vite
+        // devolvia o index.html no lugar do módulo e o app abria em branco.
+        // Um alias por subcaminho: o alias do pacote casa por prefixo e
+        // transformaria `mocks/server` em `index.ts/server`.
+        "@monitorboard/mocks/browser": path.resolve(__dirname, "../../packages/mocks/src/browser.ts"),
+        "@monitorboard/mocks/server": path.resolve(__dirname, "../../packages/mocks/src/server.ts"),
+        "@monitorboard/mocks/handlers": path.resolve(__dirname, "../../packages/mocks/src/handlers.ts"),
+        "@monitorboard/mocks": path.resolve(__dirname, "../../packages/mocks/src/index.ts"),
         // Os testes moram ao lado dos componentes, em packages/ui-kit/src, e
         // esse pacote não tem node_modules próprio: as libs de teste são
         // resolvidas aqui, no projeto do app, que é quem as instala.
