@@ -50,4 +50,20 @@ describe("Calendario — cabeçalho e navegação", () => {
 
     expect(screen.getByText("em 3 dias")).toBeInTheDocument();
   });
+
+  it("o filtro da barra esconde o tipo desmarcado", async () => {
+    const dois: EventoCalendario[] = [
+      ...eventos,
+      { id: "p1", titulo: "Fechamento financeiro", data: "2026-12-30", tipo: "prazo" },
+    ];
+    render(<Calendario mes="2026-12" eventos={dois} hoje="2026-12-30" />);
+
+    expect(screen.getByText("2 eventos")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Filtrar" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "✓ Prazo" }));
+
+    expect(screen.getByText("1 evento")).toBeInTheDocument();
+    expect(screen.queryByText("Fechamento financeiro")).not.toBeInTheDocument();
+  });
 });
