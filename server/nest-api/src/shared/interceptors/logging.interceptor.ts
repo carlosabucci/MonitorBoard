@@ -1,6 +1,7 @@
 import { Injectable, NestInterceptor, ExecutionContext, CallHandler, Logger } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
+import { currentRequestId } from '../context/request-context';
 
 /** Extrai o IP real do cliente com a seguinte prioridade:
  *  1. X-Forwarded-For (primeiro IP da lista, inserido pelo proxy/load-balancer)
@@ -19,6 +20,11 @@ function extractIp(req: any): string {
   if (xri) return (Array.isArray(xri) ? xri[0] : xri).trim();
 
   return req.ip || req.socket?.remoteAddress || '0.0.0.0';
+}
+
+function idDaRequisicao(): string {
+  const id = currentRequestId();
+  return id ? ` [rid:${id.slice(0, 8)}]` : '';
 }
 
 @Injectable()
@@ -40,12 +46,12 @@ export class LoggingInterceptor implements NestInterceptor {
           const res    = context.switchToHttp().getResponse();
           const ms     = Date.now() - start;
           const userId = req.user?.id ? ` [uid:${req.user.id.slice(0, 8)}]` : '';
-          this.logger.log(`[${method}] ${url} ${res.statusCode} - ${ms}ms${userId} - IP: ${ip}`);
+          this.logger.log(`[${method}] ${url} ${res.statusCode} - ${ms}ms${userId}${idDaRequisicao()} - IP: ${ip}`);
         },
         error: (err) => {
           const ms         = Date.now() - start;
           const statusCode = err.status || 500;
-          this.logger.error(`[${method}] ${url} ${statusCode} - ${ms}ms - IP: ${ip} - Error: ${err.message}`);
+          this.logger.error(`[${method}] ${url} ${statusCode} - ${ms}ms${idDaRequisicao()} - IP: ${ip} - Error: ${err.message}`);
         },
       }),
     );

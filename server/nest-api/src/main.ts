@@ -10,6 +10,7 @@ import { AllExceptionsFilter as GlobalExceptionsFilter } from './shared/filters/
 import { AllExceptionsFilter as HttpExceptionsFilter } from './shared/filters/http-exception.filter';
 import { TransformInterceptor } from './shared/interceptors/transform.interceptor';
 import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
+import { requestIdMiddleware } from './shared/middleware/request-id.middleware';
 import { MailService } from './shared/mail/mail.service';
 
 // ─── Parser de ALLOW_SERVERS ─────────────────────────────────────────────────
@@ -113,6 +114,8 @@ async function bootstrap() {
   });
 
   // ─── Middlewares ───────────────────────────────────────────────────────────
+  // Primeiro de todos: o resto da cadeia (e o log) roda com o id da requisição no contexto.
+  app.use(requestIdMiddleware);
   app.use(compression());
   app.use(cookieParser());
 
