@@ -2743,6 +2743,9 @@ export default function App() {
     const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
     const hoje = new Date();
     const chaveDia = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    // Comparar dias por instante do começo do dia: a chave em texto acima serve
+    // de identidade, não de ordem ("2026-11-5" ordena errado contra "2026-9-20").
+    const inicioDoDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     const hojeChave = chaveDia(hoje);
     const amanha = new Date(hoje); amanha.setDate(hoje.getDate() + 1);
     const ontem = new Date(hoje); ontem.setDate(hoje.getDate() - 1);
@@ -2822,6 +2825,13 @@ export default function App() {
         prazo: prazo(t),
         prioridade: prioridade(t),
         status: statusTarefas(t),
+        // Atrasada é vencida e aberta, comparando o dia do prazo com hoje: a
+        // tarefa que vence hoje ainda não está atrasada.
+        atrasada:
+          !t.done && t.status !== "done" && !!t.dueDate && !Number.isNaN(new Date(t.dueDate).getTime())
+            ? inicioDoDia(new Date(t.dueDate)) < inicioDoDia(hoje)
+            : false,
+        concluidaEm: t.completedAt ?? null,
       })) as TarefaItem[],
     };
   })();

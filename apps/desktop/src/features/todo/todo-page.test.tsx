@@ -1,7 +1,8 @@
 /**
  * A tela de tarefas nasceu só de leitura: não dava para concluir, reabrir nem
  * excluir (#384). Estes testes prendem as três ações e a confirmação da
- * exclusão.
+ * exclusão. As ações moram no menu ⋯ de cada linha, então abrir o menu faz parte
+ * do caminho.
  */
 import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -14,12 +15,18 @@ const tarefas: TarefaItem[] = [
   { id: "t2", titulo: "Fechar contrato", projeto: "Cais", responsavel: "Rafael", prazo: "ontem", prioridade: "normal", status: "concluida" },
 ];
 
+/** Abre o menu ⋯ da linha e devolve o item pedido. */
+async function acaoDaLinha(titulo: string, acao: "Concluir" | "Reabrir" | "Excluir") {
+  await userEvent.click(screen.getByRole("button", { name: `Ações da tarefa ${titulo}` }));
+  return screen.findByRole("menuitem", { name: acao });
+}
+
 describe("TodoPage — ações", () => {
   it("concluir chama a ação com a tarefa certa", async () => {
     const concluir = vi.fn().mockResolvedValue(undefined);
     render(<TodoPage tarefas={tarefas} aoConcluir={concluir} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Concluir" }));
+    await userEvent.click(await acaoDaLinha("Revisar proposta", "Concluir"));
 
     await waitFor(() => expect(concluir).toHaveBeenCalledTimes(1));
     expect(concluir.mock.calls[0][0].id).toBe("t1");
@@ -29,8 +36,8 @@ describe("TodoPage — ações", () => {
     const reabrir = vi.fn().mockResolvedValue(undefined);
     render(<TodoPage tarefas={tarefas} aoReabrir={reabrir} />);
 
-    expect(screen.queryByRole("button", { name: "Concluir" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Reabrir" }));
+    expect(screen.queryByRole("button", { name: /Ações da tarefa Revisar proposta/ })).toBeInTheDocument();
+    await userEvent.click(await acaoDaLinha("Fechar contrato", "Reabrir"));
 
     await waitFor(() => expect(reabrir).toHaveBeenCalledTimes(1));
     expect(reabrir.mock.calls[0][0].id).toBe("t2");
@@ -40,7 +47,7 @@ describe("TodoPage — ações", () => {
     const excluir = vi.fn().mockResolvedValue(undefined);
     render(<TodoPage tarefas={tarefas} aoExcluir={excluir} />);
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Excluir" })[0]);
+    await userEvent.click(await acaoDaLinha("Revisar proposta", "Excluir"));
     expect(excluir).not.toHaveBeenCalled();
 
     const modal = within(await screen.findByRole("dialog"));
@@ -55,14 +62,13 @@ describe("TodoPage — ações", () => {
     const concluir = vi.fn().mockRejectedValue(new Error("Sem permissão"));
     render(<TodoPage tarefas={tarefas} aoConcluir={concluir} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Concluir" }));
+    await userEvent.click(await acaoDaLinha("Revisar proposta", "Concluir"));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sem permissão");
   });
 
   it("sem as ações, a coluna de ações não aparece", () => {
     render(<TodoPage tarefas={tarefas} />);
-    expect(screen.queryByRole("button", { name: "Concluir" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ações da tarefa/ })).not.toBeInTheDocument();
   });
 });
