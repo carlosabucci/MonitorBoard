@@ -160,9 +160,12 @@ export function Painel(_props: Record<string, unknown>) {
   return (
     <div style={{ margin: "0", padding: "0 0 12px 0", display: "flex", flexDirection: "column", gap: 13 }}>
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
+      {/* O divisor do cabeçalho vai de ponta a ponta do painel, como no mockup;
+          por isso a linha fica no invólucro e o conteúdo mantém o recuo. */}
+      <div style={{ margin: "0 -19px 0 -21px", borderBottom: `1px solid ${T.linha}` }}>
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-        margin: "0 -19px 0 -5px", padding: "4px 22px 16px 22px", borderBottom: `1px solid ${T.linha}`,
+        padding: "4px 22px 16px 22px",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flex: "0 0 auto", marginRight: 2 }}>
@@ -171,10 +174,27 @@ export function Painel(_props: Record<string, unknown>) {
             <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
             <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
           </svg>
-          <span style={{ fontSize: 17, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>Visão geral</span>
-          <span style={{ fontSize: 12.5, color: T.fraco }}>Atualizado hoje às 07:55 · dados de demonstração</span>
+          <span style={{ fontSize: 16, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>Visão geral</span>
+          <span style={{ fontSize: 14, color: T.suave }}>Atualizado hoje às 07:55 · dados de demonstração</span>
         </div>
-        <span style={{ color: T.fraco, fontSize: 16, letterSpacing: 2 }}>···</span>
+        {/* No mockup o ⋯ é um botão redondo de 32px com borda, não texto solto. */}
+        <button
+          type="button"
+          aria-label="Mais opções"
+          aria-haspopup="menu"
+          style={{
+            width: 32, height: 32, borderRadius: 999, border: `1px solid ${T.linha}`,
+            background: "var(--p-btn, #fff)", display: "inline-flex", alignItems: "center",
+            justifyContent: "center", color: T.suave, padding: 0, cursor: "pointer", flex: "0 0 32px",
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.7" />
+            <circle cx="12" cy="12" r="1.7" />
+            <circle cx="19" cy="12" r="1.7" />
+          </svg>
+        </button>
+      </div>
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 18, paddingRight: 0 }}>
