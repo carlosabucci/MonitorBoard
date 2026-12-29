@@ -9,9 +9,10 @@ import { texto } from "./i18n";
  * número no estilo da Visão geral e o quadro por etapa.
  *
  * **Sem backend, sem número.** O sistema não tem módulo de contratação (é a
- * #419), então a tela nasce vazia: cada coluna diz que não há candidato, os
- * cartões mostram 0 ou "—" e o tempo médio de fechamento fica indisponível.
- * Nenhum candidato de exemplo entra aqui.
+ * #419), então em produção a tela nasce vazia: cada coluna diz que não há
+ * candidato, os cartões mostram 0 ou "—" e o tempo médio de fechamento fica
+ * indisponível. O conteúdo da referência só aparece no modo de demonstração do
+ * dev server (`VITE_MOCKS=1`), com o rótulo na faixa, igual às outras telas.
  */
 
 export type Etapa = "triagem" | "entrevista" | "proposta" | "contratado";
@@ -141,10 +142,10 @@ export function Recrutamento({
   vagasAbertas,
   tempoFechamentoDias,
 }: RecrutamentoProps) {
-  // Sem lista da API, a tela roda em demonstração: conteúdo da referência e o
-  // rótulo na linha de resumo, como a Visão geral faz.
-  const demonstracao = candidatos === undefined;
-  const lista = candidatos ?? DEMO_CANDIDATOS;
+  // Demonstração só no modo de demonstração do dev server: sem API e sem
+  // `VITE_MOCKS`, a tela nasce vazia. Produção não abre com candidato de exemplo.
+  const demonstracao = candidatos === undefined && Boolean(import.meta.env.VITE_MOCKS);
+  const lista = candidatos ?? (demonstracao ? DEMO_CANDIDATOS : []);
   const vagas = vagasAbertas ?? (demonstracao ? 3 : 0);
   const tempo = tempoFechamentoDias === undefined ? (demonstracao ? 18 : null) : tempoFechamentoDias;
 
@@ -195,14 +196,14 @@ export function Recrutamento({
       />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
-        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(candidatosAtivos)} variacao="serie" serie={SERIE_CANDIDATOS} corFaisca={CINZA} />
-        <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} variacao="serie" serie={SERIE_ENTREVISTA} corFaisca={CINZA} />
-        <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} variacao="serie" serie={SERIE_PROPOSTA} corFaisca={CINZA} />
+        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(candidatosAtivos)} variacao={demonstracao ? "serie" : "padrao"} serie={demonstracao ? SERIE_CANDIDATOS : undefined} corFaisca={CINZA} />
+        <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} variacao={demonstracao ? "serie" : "padrao"} serie={demonstracao ? SERIE_ENTREVISTA : undefined} corFaisca={CINZA} />
+        <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} variacao={demonstracao ? "serie" : "padrao"} serie={demonstracao ? SERIE_PROPOSTA : undefined} corFaisca={CINZA} />
         <CartaoNumero
           titulo={texto("contratacao.tempoFechamento")}
           valor={tempo === null ? "—" : `${tempo} dias`}
           nota={tempo === null ? texto("relatorios.indisponivel") : undefined}
-          variacao="serie" serie={SERIE_TEMPO} corFaisca={CINZA}
+          variacao={demonstracao ? "serie" : "padrao"} serie={demonstracao ? SERIE_TEMPO : undefined} corFaisca={CINZA}
         />
       </div>
 
