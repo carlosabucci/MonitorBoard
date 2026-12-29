@@ -49,8 +49,10 @@ cd apps/desktop && npm ci && npm run lint && npm run build && npm run test:cov
 **API NestJS — job `API (NestJS + Prisma)`**
 
 ```bash
-cd server/nest-api && npm ci && npx prisma generate && npm run build && npm test
+cd server/nest-api && npm ci && npx prisma generate && npm run lint:ci && npm run build && npm test
 ```
+
+`lint:ci` é ESLint 9 (flat config) sem `--fix` e com `--max-warnings=0`. O `lint` com `--fix` continua para uso local.
 
 **Rust da API — job `API (Rust + axum)`**
 

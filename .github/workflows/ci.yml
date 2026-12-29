@@ -51,6 +51,10 @@ jobs:
         run: npm ci
       - name: Gerar client do Prisma
         run: npx prisma generate
+      - name: Lint
+        # `lint:ci` é sem `--fix`: no CI, `--fix` conserta o workspace
+        # descartável e o job passa verde com o repositório ainda errado.
+        run: npm run lint:ci
       - name: Build
         run: npm run build
       - name: Testes
