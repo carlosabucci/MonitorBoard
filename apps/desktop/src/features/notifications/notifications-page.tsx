@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -118,10 +118,18 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
   const porTipo = (t: TipoNotificacao) => notificacoes.filter((n) => !removidas.has(n.id) && n.tipo === t).length;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("notificacoes.titulo")}
-        subtitulo={texto("notificacoes.resumo", undefined, { naoLidas })}
+        meta={texto("notificacoes.resumo", undefined, { naoLidas })}
         acoes={
           <>
             <Button
@@ -169,7 +177,7 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 16, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {configurando ? (
-            <CartaoPainel titulo={texto("notificacoes.prefs.titulo")} subtitulo={texto("notificacoes.prefs.nota")}>
+            <CartaoPainel titulo={texto("notificacoes.prefs.titulo")} meta={texto("notificacoes.prefs.nota")}>
               <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 8 }}>
                 {(Object.keys(prefs) as TipoNotificacao[]).map((t) => (
                   <label key={t} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, cursor: "pointer" }}>
