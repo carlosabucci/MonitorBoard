@@ -420,6 +420,7 @@ type UsuarioDaBusca = { id: string; name: string; initials: string; avatarGradie
 import type { ProjetoItem } from "./features/projects/projects-page";
 import type { ObjetivoOkr } from "./Okrs";
 import type { Comunicado } from "./features/announcements/announcements-page";
+import { formatarComFormato } from "./format";
 
 async function tryApi<T>(fn: () => Promise<T>, fallback?: T): Promise<T | undefined> {
   try { 
@@ -442,7 +443,7 @@ function normalizeTask(t: TarefaDaApi): Task {
     title:            t.title,
     tag:              t.tag      ?? "Geral",
     tagClass:         t.tagClass ?? "tag-default",
-    date:             t.date ?? (t.dueDate ? new Date(t.dueDate).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }) : "Sem prazo"),
+    date:             t.date ?? (t.dueDate ? formatarComFormato(new Date(t.dueDate), { day: "numeric", month: "short" }) : "Sem prazo"),
     assigneeInitials: t.assigneeInitials ?? t.assignee?.initials      ?? "??",
     assigneeColor:    t.assigneeColor    ?? t.assignee?.avatarGradient ?? "#0071e3",
     done:             t.done ?? (t.status === "done"),

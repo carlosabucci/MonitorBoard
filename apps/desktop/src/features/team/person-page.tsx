@@ -5,6 +5,7 @@ import { texto } from "../../i18n";
 import type { Task } from "../../api";
 import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
 import type { MembroEquipe } from "./team-page";
+import { formatarComFormato } from "../../format";
 
 /**
  * Página da pessoa, fiel a `docs/design/mockups/detalhe.html`.
@@ -37,7 +38,7 @@ function prazo(iso: string | null | undefined): string {
   if (!iso) return "—";
   const data = new Date(iso);
   if (Number.isNaN(data.getTime())) return "—";
-  return data.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+  return formatarComFormato(data, { day: "2-digit", month: "short" });
 }
 
 export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }: PessoaProps) {

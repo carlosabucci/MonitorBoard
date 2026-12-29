@@ -23,6 +23,26 @@ export const MOEDA_PADRAO = "BRL";
 
 type OpcoesData = Intl.DateTimeFormatOptions;
 
+/**
+ * O idioma que está valendo na interface.
+ *
+ * A tela não recebe idioma por prop: quem sabe o idioma é a preferência salva, e
+ * ela chega aqui por `definirIdiomaAtivo` quando o app carrega ou quando a pessoa
+ * troca em Configurações. Sem isto, cada formatação caía em "pt-BR" fixo e o app
+ * tinha três idiomas só no texto.
+ */
+let idiomaAtivo: Idioma = "pt";
+
+/** Diz qual idioma as formatações usam daqui para frente. */
+export function definirIdiomaAtivo(idioma: Idioma): void {
+  idiomaAtivo = idioma;
+}
+
+/** O idioma ativo hoje. Para teste e para quem precisa montar a chave de texto. */
+export function idiomaEmUso(): Idioma {
+  return idiomaAtivo;
+}
+
 const cacheData = new Map<string, Intl.DateTimeFormat>();
 const cacheNumero = new Map<string, Intl.NumberFormat>();
 
@@ -59,14 +79,14 @@ function paraData(valor: string | number | Date): Date {
 }
 
 /** Data curta: `28/12/2026`, `12/28/2026`, `28/12/2026`. */
-export function formatarData(valor: string | number | Date, idioma: Idioma = "pt", fuso: string = FUSO_PADRAO): string {
+export function formatarData(valor: string | number | Date, idioma: Idioma = idiomaAtivo, fuso: string = FUSO_PADRAO): string {
   const d = paraData(valor);
   if (Number.isNaN(d.getTime())) return "—";
   return dataFormatter(idioma, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: fuso }).format(d);
 }
 
 /** Data e hora: `28/12/2026 14:30`. */
-export function formatarDataHora(valor: string | number | Date, idioma: Idioma = "pt", fuso: string = FUSO_PADRAO): string {
+export function formatarDataHora(valor: string | number | Date, idioma: Idioma = idiomaAtivo, fuso: string = FUSO_PADRAO): string {
   const d = paraData(valor);
   if (Number.isNaN(d.getTime())) return "—";
   return dataFormatter(idioma, {
@@ -80,7 +100,7 @@ export function formatarDataHora(valor: string | number | Date, idioma: Idioma =
 }
 
 /** Só a hora: `14:30`. */
-export function formatarHora(valor: string | number | Date, idioma: Idioma = "pt", fuso: string = FUSO_PADRAO): string {
+export function formatarHora(valor: string | number | Date, idioma: Idioma = idiomaAtivo, fuso: string = FUSO_PADRAO): string {
   const d = paraData(valor);
   if (Number.isNaN(d.getTime())) return "—";
   return dataFormatter(idioma, { hour: "2-digit", minute: "2-digit", timeZone: fuso }).format(d);
@@ -93,7 +113,7 @@ export function formatarHora(valor: string | number | Date, idioma: Idioma = "pt
  */
 export function formatarRelativo(
   valor: string | number | Date,
-  idioma: Idioma = "pt",
+  idioma: Idioma = idiomaAtivo,
   agora: Date = new Date(),
 ): string {
   const d = paraData(valor);
@@ -114,7 +134,7 @@ export function formatarRelativo(
 }
 
 /** Número com separador de milhar do idioma. */
-export function formatarNumero(valor: number, idioma: Idioma = "pt", opcoes: Intl.NumberFormatOptions = {}): string {
+export function formatarNumero(valor: number, idioma: Idioma = idiomaAtivo, opcoes: Intl.NumberFormatOptions = {}): string {
   if (!Number.isFinite(valor)) return "—";
   return numeroFormatter(idioma, opcoes).format(valor);
 }
@@ -122,7 +142,7 @@ export function formatarNumero(valor: number, idioma: Idioma = "pt", opcoes: Int
 /** Moeda dos dados (BRL por padrão), formatada por locale. Não converte. */
 export function formatarMoeda(
   valor: number,
-  idioma: Idioma = "pt",
+  idioma: Idioma = idiomaAtivo,
   moeda: string = MOEDA_PADRAO,
 ): string {
   if (!Number.isFinite(valor)) return "—";
@@ -130,13 +150,36 @@ export function formatarMoeda(
 }
 
 /** Percentual: `34,9%` (o valor entra em pontos percentuais, não em fração). */
-export function formatarPercentual(valor: number, idioma: Idioma = "pt", casas = 1): string {
+export function formatarPercentual(valor: number, idioma: Idioma = idiomaAtivo, casas = 1): string {
   if (!Number.isFinite(valor)) return "—";
   return numeroFormatter(idioma, {
     style: "percent",
     minimumFractionDigits: casas,
     maximumFractionDigits: casas,
   }).format(valor / 100);
+}
+
+/**
+ * Data com as opções do `Intl` na mão, para o caso que os atalhos acima não
+ * cobrem (dia da semana por extenso, mês abreviado, hora junto da data).
+ *
+ * O fuso é o do sistema, igual ao `toLocaleDateString` que estas chamadas
+ * usavam antes: trocar de idioma não pode mudar o dia que a pessoa vê.
+ */
+export function formatarComFormato(
+  valor: string | number | Date,
+  opcoes: Intl.DateTimeFormatOptions,
+  idioma: Idioma = idiomaAtivo,
+): string {
+  const d = paraData(valor);
+  if (Number.isNaN(d.getTime())) return "—";
+  const k = `local|${idioma}|${JSON.stringify(opcoes)}`;
+  let f = cacheData.get(k);
+  if (!f) {
+    f = new Intl.DateTimeFormat(localeDe(idioma), opcoes);
+    cacheData.set(k, f);
+  }
+  return f.format(d);
 }
 
 /** Só para teste: quantos formatters estão em cache. */

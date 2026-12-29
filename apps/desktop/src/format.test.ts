@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   _tamanhoDoCache,
+  definirIdiomaAtivo,
+  formatarComFormato,
   formatarData,
   formatarDataHora,
   formatarHora,
@@ -90,5 +92,38 @@ describe("cache de formatters", () => {
     }
     const depois = _tamanhoDoCache();
     expect(depois - antes).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("idioma ativo", () => {
+  it("a formatação segue o idioma que a interface está usando", () => {
+    definirIdiomaAtivo("en");
+    try {
+      expect(formatarData("2026-12-28T12:00:00-03:00")).toBe("12/28/2026");
+      expect(formatarComFormato(new Date("2026-12-28T12:00:00-03:00"), { month: "short" })).toBe("Dec");
+    } finally {
+      definirIdiomaAtivo("pt");
+    }
+  });
+
+  it("o idioma explícito vence o ativo", () => {
+    definirIdiomaAtivo("en");
+    try {
+      expect(formatarData("2026-12-28T12:00:00-03:00", "pt")).toBe("28/12/2026");
+    } finally {
+      definirIdiomaAtivo("pt");
+    }
+  });
+});
+
+describe("formatarComFormato", () => {
+  it("mantém o dia que a pessoa vê, sem deslocar por fuso", () => {
+    // O caso que as telas usavam: data sem hora, lida no fuso do sistema.
+    const d = new Date("2026-12-26T00:00:00");
+    expect(formatarComFormato(d, { day: "2-digit", month: "short" }, "pt")).toBe("26 de dez.");
+  });
+
+  it("valor inválido vira travessão", () => {
+    expect(formatarComFormato(new Date("nao-e-data"), { day: "2-digit" })).toBe("—");
   });
 });
