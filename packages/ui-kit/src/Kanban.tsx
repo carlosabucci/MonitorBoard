@@ -52,10 +52,10 @@ export function ColunaKanban({ titulo, cor, contagem, vazio, children, style, ao
         background: "var(--p-painel, var(--mb-surface))",
         border: "1px solid var(--p-linha, var(--mb-border))",
         borderRadius: 12,
-        padding: "14px 18px 16px 23px",
+        padding: 11,
         display: "flex",
         flexDirection: "column",
-        gap: 10,
+        gap: 9,
         minHeight: 420,
         minWidth: 0,
         ...style,
@@ -63,15 +63,16 @@ export function ColunaKanban({ titulo, cor, contagem, vazio, children, style, ao
     >
       <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         {cor ? <span style={{ width: 7, height: 7, borderRadius: 999, background: cor }} aria-hidden="true" /> : null}
-        <span style={{ fontSize: 15, fontWeight: 600, color: "var(--p-texto, var(--mb-text))", letterSpacing: "-0.01em" }}>{titulo}</span>
+        <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--p-texto, var(--mb-text))" }}>{titulo}</span>
         <span
           style={{
-            fontSize: 11.5,
-            fontWeight: 600,
-            color: "var(--p-chip-texto, var(--mb-text-2))",
+            fontSize: 12,
+            fontWeight: 500,
+            color: "var(--p-suave, var(--mb-text-3))",
             background: "var(--p-chip-fundo, var(--mb-surface-2))",
+            border: "1px solid var(--p-linha, var(--mb-border))",
             borderRadius: 6,
-            padding: "1px 7px",
+            padding: "0 6px",
           }}
         >
           {contagem}
@@ -81,7 +82,7 @@ export function ColunaKanban({ titulo, cor, contagem, vazio, children, style, ao
         // Linhas de altura igual: todos os cartões da coluna ficam com a altura
         // do mais alto, sem reservar espaço dentro do cartão. A sobra aparece
         // acima do rodapé, que é empurrado para baixo pelo `marginTop: auto`.
-        <div className="mb-stagger" style={{ display: "grid", gridAutoRows: "1fr", gap: 10 }}>{children}</div>
+        <div className="mb-stagger" style={{ display: "grid", gridAutoRows: "1fr", gap: 9 }}>{children}</div>
       ) : (
         <div style={{ fontSize: 12.5, color: "var(--p-suave, var(--mb-text-2))", padding: "10px 2px" }}>{vazio}</div>
       )}
@@ -149,11 +150,11 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover 
       style={{
         background: "var(--p-painel, var(--mb-surface))",
         border: "1px solid var(--p-linha, var(--mb-border))",
-        borderRadius: 12,
-        padding: "14px 18px 12px 23px",
+        borderRadius: 10,
+        padding: 10,
         display: "flex",
         flexDirection: "column",
-        gap: 8,
+        gap: 7,
       }}
     >
       {/*
@@ -161,20 +162,20 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover 
         título ou o subtítulo quebram, o cartão nao cresce e todos os cartoes do
         quadro ficam com a mesma altura naquela largura. Nada e cortado.
       */}
-      <div style={{ fontSize: 14.5, fontWeight: 600, lineHeight: "19px", minHeight: 38, color: "var(--p-texto, var(--mb-text))" }}>{titulo}</div>
-      {meta ? <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 34, color: "var(--p-suave, var(--mb-text-2))" }}>{meta}</div> : null}
+      <div style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.45, color: "var(--p-texto, var(--mb-text))" }}>{titulo}</div>
+      {meta ? <div style={{ fontSize: 12, lineHeight: 1.45, color: "var(--p-suave, var(--mb-text-3))" }}>{meta}</div> : null}
       {tags.length > 0 ? (
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", minHeight: 23 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {tags.map((tag) => (
             <span
               key={tag}
               style={{
-                fontSize: 11.5,
+                fontSize: 12.5,
                 color: "var(--p-chip-texto, var(--mb-text-2))",
                 background: "var(--p-chip-fundo, var(--mb-surface-2))",
                 border: "1px solid var(--p-chip-borda, var(--mb-border-strong))",
                 borderRadius: 6,
-                padding: "2px 8px",
+                padding: "1px 6px",
                 lineHeight: 1.35,
               }}
             >
@@ -184,10 +185,8 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover 
         </div>
       ) : null}
       {dono || selo ? (
-        // Sempre em duas linhas: dono em cima, selo de etapa embaixo à direita.
-        // Assim todo cartão do quadro tem o mesmo desenho e nenhum nome é cortado,
-        // em qualquer largura.
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: "auto", paddingTop: 2 }}>
+        // Uma linha só, como o `.kfoot` do mockup: dono à esquerda, selo à direita.
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
           {dono ? (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, whiteSpace: "nowrap", minWidth: 0, color: "var(--p-dono-texto, var(--mb-text))" }}>
               <span
@@ -210,10 +209,8 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover 
               </span>
               <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{dono.nome}</span>
             </span>
-          ) : (
-            <span />
-          )}
-          {selo ? <span style={{ flex: "0 0 auto", alignSelf: "flex-end" }}>{selo}</span> : null}
+          ) : null}
+          {selo ? <span style={{ marginLeft: "auto", display: "inline-flex", flex: "0 0 auto" }}>{selo}</span> : null}
         </div>
       ) : null}
     </div>
