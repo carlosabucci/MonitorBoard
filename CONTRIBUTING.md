@@ -138,7 +138,8 @@ node --test scripts/auditoria.test.mjs
 ```
 
 O workflow `Auditoria de dependências` roda no PR, toda segunda e sob demanda, e publica a tabela no
-resumo do job. É **relatório**: quem bloqueia dependência nova é o `Vulnerabilidade em dependência nova`
+resumo do job. O job `Rust (Cargo.lock)` faz o mesmo para `apps/desktop/src-tauri/Cargo.lock` e
+`server/backend/Cargo.lock` com `cargo audit` — dependência de Rust não aparece em `npm audit`. É **relatório**: quem bloqueia dependência nova é o `Vulnerabilidade em dependência nova`
 (dependency-review).
 
 Estado de 29/12/2026:

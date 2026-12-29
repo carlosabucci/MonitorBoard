@@ -1,6 +1,7 @@
 name: Auditoria de dependências
 
-# Separa vulnerabilidade de runtime da de ferramenta de build (#214).
+# Separa vulnerabilidade de runtime da de ferramenta de build (#214), no npm e
+# no Cargo.lock — dependência de Rust não aparece em `npm audit`.
 #
 # Roda no PR, toda segunda e sob demanda. É relatório: o número publicado no
 # resumo do job é o que decide se um PR precisa atualizar dependência antes de
@@ -56,3 +57,37 @@ jobs:
         with:
           name: auditoria-dependencias
           path: auditoria.md
+
+  rust:
+    name: Rust (Cargo.lock)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: taiki-e/install-action@cargo-audit
+
+      - name: Auditoria do app (Tauri)
+        working-directory: apps/desktop/src-tauri
+        run: |
+          set -o pipefail
+          cargo audit --quiet 2>&1 | tee /tmp/audit-app.txt || true
+          {
+            echo "### Cargo.lock do app (Tauri)"
+            echo ""
+            echo '```'
+            cat /tmp/audit-app.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Auditoria da API (Rust)
+        working-directory: server/backend
+        run: |
+          set -o pipefail
+          cargo audit --quiet 2>&1 | tee /tmp/audit-api.txt || true
+          {
+            echo "### Cargo.lock da API (Rust)"
+            echo ""
+            echo '```'
+            cat /tmp/audit-api.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   avisosGraves,
   contar,
+  inconsistencias,
   somenteDesenvolvimento,
   tabelaMarkdown,
 } from "./auditoria.mjs";
@@ -37,10 +38,15 @@ test("desenvolvimento é o que sobra de produção", () => {
   });
 });
 
-test("nunca fica negativo quando a produção tem mais que o total", () => {
-  const dev = somenteDesenvolvimento(contar(auditoria(0, 1, 0, 0)), contar(auditoria(0, 3, 0, 0)));
-  assert.equal(dev.high, 0);
-  assert.equal(dev.total, 0);
+test("diferença negativa não é escondida: vira inconsistência", () => {
+  const todos = contar(auditoria(0, 1, 0, 0));
+  const producao = contar(auditoria(0, 3, 0, 0));
+  const dev = somenteDesenvolvimento(todos, producao);
+  assert.equal(dev.high, -2);
+  assert.deepEqual(inconsistencias([{ nome: "API", todos, producao }]), ["API"]);
+  const texto = tabelaMarkdown([{ nome: "API", todos, producao, graves: [] }]);
+  assert.match(texto, /Relatório inconsistente/);
+  assert.match(texto, /\| API \| desenvolvimento \| 0 \| -2 \| 0 \| 0 \| -2 \|/);
 });
 
 test("aviso grave traz título e se existe correção", () => {
