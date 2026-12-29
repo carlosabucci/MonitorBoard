@@ -232,6 +232,7 @@ export function Relatorios({
                 ? [{ nome: texto("relatorios.grafico.serieAnterior"), valores: semanas.map((s) => s.anterior), cor: "var(--mb-border-strong, #c7c7cc)", tracejada: true }]
                 : []),
             ]}
+            altura={215}
             style={{ marginTop: 6 }}
           />
         </CartaoPainel>
