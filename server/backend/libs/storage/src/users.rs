@@ -508,7 +508,7 @@ impl UserRepository for UserStore {
             sqlx::query(
                 r#"UPDATE "User"
                    SET "failedLoginCount" = "failedLoginCount" + 1,
-                       "failedLoginResetAt" = $2 + make_interval(mins => $4),
+                       "failedLoginResetAt" = $2 + make_interval(mins => $4::int),
                        "lastFailedLoginAt" = $2,
                        "updatedAt" = now()
                    WHERE "id" = $1"#,
