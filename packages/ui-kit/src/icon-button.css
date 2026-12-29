@@ -44,3 +44,17 @@
   border-color: var(--mb-danger);
   color: #fff;
 }
+
+/* O alvo mínimo de 32×32 (WCAG 2.2 AA) está no tamanho do próprio botão; o que
+   falta aqui é o movimento: a compressão do toque não pode acontecer para quem
+   pediu menos movimento. */
+@media (prefers-reduced-motion: reduce) {
+  .mb-iconbtn:active:not(:disabled) {
+    /* O componente não tem keyframes hoje, mas a invariante do kit exige o
+       `animation: none` declarado em todo CSS que anima; o que precisa zerar
+       aqui é a transição do toque. */
+    animation: none;
+    transition-duration: 1ms;
+    transform: none;
+  }
+}
