@@ -86,4 +86,11 @@ describe("movimento do ui-kit", () => {
     expect(css).toMatch(/\.mb-menu__item:active\s*\{[^}]*transform:\s*scale\(0?\.98\)/);
     expect(css).toMatch(/transform var\(--mb-t-instant\) var\(--mb-ease-spring\)/);
   });
+  it("o gráfico se desenha: traço com dashoffset e fatia de rosca em sequência (#53)", () => {
+    const css = conteudo("base.css");
+    expect(css).toMatch(/@keyframes mb-desenho-traco\s*\{\s*from\s*\{[^}]*stroke-dashoffset:\s*1/);
+    expect(css).toMatch(/\.mb-traco-desenho\s*\{[^}]*stroke-dasharray:\s*1/);
+    expect(css).toMatch(/\.mb-traco-desenho\s*\{[^}]*animation:\s*mb-desenho-traco\s+700ms\s+var\(--mb-ease-standard\)/);
+    expect(css).toMatch(/\.mb-fatia-entra\s*\{[^}]*animation:\s*mb-fade-in/);
+  });
 });

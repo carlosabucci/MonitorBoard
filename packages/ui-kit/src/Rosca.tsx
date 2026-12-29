@@ -63,19 +63,22 @@ export function Rosca({
                 const deslocamento = -percorrido * circunferencia;
                 percorrido += parte;
                 if (parte === 0) return null;
+                const ordem = fatias.findIndex((f) => f.rotulo === fatia.rotulo);
                 return (
-                  <circle
-                    key={fatia.rotulo}
-                    cx={tamanho / 2}
-                    cy={tamanho / 2}
-                    r={raio}
-                    fill="none"
-                    stroke={fatia.cor}
-                    strokeWidth={espessura}
-                    strokeDasharray={dash}
-                    strokeDashoffset={deslocamento}
-                    strokeLinecap="butt"
-                  />
+                  /* #53: cada fatia entra na sua vez, na ordem da legenda. */
+                  <g key={fatia.rotulo} className="mb-fatia-entra" style={{ animationDelay: `${ordem * 90}ms` }}>
+                    <circle
+                      cx={tamanho / 2}
+                      cy={tamanho / 2}
+                      r={raio}
+                      fill="none"
+                      stroke={fatia.cor}
+                      strokeWidth={espessura}
+                      strokeDasharray={dash}
+                      strokeDashoffset={deslocamento}
+                      strokeLinecap="butt"
+                    />
+                  </g>
                 );
               })
             : null}
