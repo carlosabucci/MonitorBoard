@@ -133,6 +133,16 @@ mod tests {
         );
     }
 
+    /// Valor cifrado pela API em Nest (`totp-secret.ts`), com a mesma chave: as
+    /// duas metades do produto precisam abrir o mesmo banco.
+    #[test]
+    fn opens_a_secret_encrypted_by_the_nest_api() {
+        let chave = chave();
+        let do_nest = "enc:v1:2yj6CDEVvwLxtJLTca/3zdTJ8Zy+9yR3BVodWOMqrKCZc80+CKHkqhySNIc=";
+
+        assert_eq!(chave.decrypt(do_nest).as_deref(), Some("JBSWY3DPEHPK3PXP"));
+    }
+
     #[test]
     fn a_secret_goes_in_encrypted_and_comes_back_the_same() {
         let chave = chave();
