@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Project, Task, TeamMember } from "./api";
-import { montarRelatorios } from "./relatorios-dados";
+import { montarRelatorios, statusDoProjeto } from "./relatorios-dados";
 
 const time: TeamMember[] = [
   { id: "u1", name: "Ana", initials: "AN", role: "Dev", roleBg: "", roleColor: "", dept: "Engenharia", status: "online", avatarGradient: "" },
@@ -117,5 +117,27 @@ describe("montarRelatorios", () => {
     const dados = montarRelatorios([], [], [], HOJE);
     expect(dados.tempoMedioCiclo).toBeNull();
     expect(dados.horasRegistradas).toBeNull();
+  });
+});
+
+describe("statusDoProjeto", () => {
+  it("traduz os rótulos que a API manda hoje, em português", () => {
+    expect(statusDoProjeto("No prazo")).toBe("noPrazo");
+    expect(statusDoProjeto("Em risco")).toBe("emRisco");
+    expect(statusDoProjeto("Atrasado")).toBe("atrasado");
+    expect(statusDoProjeto("Em andamento")).toBe("emAndamento");
+    expect(statusDoProjeto("Em dia")).toBe("noPrazo");
+  });
+
+  it("aceita os códigos em inglês, sem acento e em qualquer caixa", () => {
+    expect(statusDoProjeto("on_track")).toBe("noPrazo");
+    expect(statusDoProjeto("AT RISK")).toBe("emRisco");
+    expect(statusDoProjeto("Overdue")).toBe("atrasado");
+    expect(statusDoProjeto("in_progress")).toBe("emAndamento");
+  });
+
+  it("estado desconhecido cai em andamento, nunca em erro", () => {
+    expect(statusDoProjeto("")).toBe("emAndamento");
+    expect(statusDoProjeto("qualquer coisa")).toBe("emAndamento");
   });
 });

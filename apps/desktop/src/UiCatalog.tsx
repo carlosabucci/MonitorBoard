@@ -198,8 +198,8 @@ const RELATORIOS_CATALOGO: DadosRelatorios = {
   ],
   situacao: { concluidas: 38, emAndamento: 12, aFazer: 21, atrasadas: 4 },
   projetos: [
-    { id: "p1", nome: "Redesign do app", dono: "Ana Ribeiro", iniciais: "AR", progresso: 82, prazo: "28 dez", status: "No prazo" },
-    { id: "p2", nome: "API em Rust", dono: "Diego Prado", iniciais: "DP", progresso: 46, prazo: "30 dez", status: "Em risco" },
+    { id: "p1", nome: "Redesign do app", dono: "Ana Ribeiro", iniciais: "AR", progresso: 82, prazo: "2026-12-28", status: "noPrazo" },
+    { id: "p2", nome: "API em Rust", dono: "Diego Prado", iniciais: "DP", progresso: 46, prazo: "2026-12-30", status: "emRisco" },
   ],
   tempoMedioCiclo: null,
   horasRegistradas: null,

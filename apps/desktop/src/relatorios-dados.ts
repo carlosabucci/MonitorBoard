@@ -19,6 +19,28 @@ export type SemanaRelatorio = { rotulo: string; valor: number; anterior: number 
 
 export type AreaRelatorio = { area: string; valor: number };
 
+/** O estado do projeto em código, não no texto: o texto é da tradução. */
+export type StatusProjetoRelatorio = "noPrazo" | "emRisco" | "atrasado" | "emAndamento";
+
+/**
+ * Traduz o `status` do projeto (que o banco guarda como texto) para o código.
+ *
+ * A API devolve rótulo livre, em português hoje. Comparar com o rótulo faria a
+ * tela quebrar em inglês e espanhol, e o tom do selo saía de regex na palavra:
+ * por isso o casamento é por palavra-chave, nos dois idiomas.
+ */
+export function statusDoProjeto(bruto: string): StatusProjetoRelatorio {
+  const texto = bruto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+
+  if (texto.includes("risco") || texto.includes("risk")) return "emRisco";
+  if (texto.includes("atras") || texto.includes("late") || texto.includes("overdue")) return "atrasado";
+  if (texto.includes("prazo") || texto.includes("track") || texto.includes("dia")) return "noPrazo";
+  return "emAndamento";
+}
+
 export type ProjetoRelatorio = {
   id: string;
   nome: string;
@@ -26,7 +48,7 @@ export type ProjetoRelatorio = {
   iniciais: string;
   progresso: number;
   prazo: string;
-  status: string;
+  status: StatusProjetoRelatorio;
 };
 
 export type DadosRelatorios = {
@@ -143,7 +165,7 @@ export function montarRelatorios(
       iniciais: dono?.initials ?? "—",
       progresso: p.progress,
       prazo: p.deadline,
-      status: p.status,
+      status: statusDoProjeto(p.status),
     };
   });
 
