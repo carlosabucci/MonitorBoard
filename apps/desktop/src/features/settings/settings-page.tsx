@@ -8,6 +8,8 @@ import { TwoFactorModal } from "./two-factor-modal";
 import { SessionsModal, type SessaoAtiva } from "./sessions-modal";
 import { DeleteAccountModal } from "./delete-account-modal";
 
+type ChaveDaSecao = "conta" | "seguranca" | "notificacoes" | "aparencia" | "privacidade" | "integracoes" | "sobre";
+
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
  *
@@ -268,6 +270,20 @@ export function SettingsPage({
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
   /**
+   * Seção aberta na coluna da esquerda, como na referência: são sete grupos de
+   * preferência, e mostrar todos de uma vez deixa a tela com quatro rolagens.
+   */
+  const [secao, setSecao] = useState<ChaveDaSecao>("conta");
+  const SECOES: { chave: ChaveDaSecao; rotulo: string }[] = [
+    { chave: "conta", rotulo: texto("preferencias.secao.conta") },
+    { chave: "seguranca", rotulo: texto("preferencias.secao.seguranca") },
+    { chave: "notificacoes", rotulo: texto("preferencias.secao.notificacoes") },
+    { chave: "aparencia", rotulo: texto("preferencias.secao.aparencia") },
+    { chave: "privacidade", rotulo: texto("preferencias.secao.privacidade") },
+    { chave: "integracoes", rotulo: texto("preferencias.secao.integracoes") },
+    { chave: "sobre", rotulo: "Sobre o app" },
+  ];
+  /**
    * O aviso de "salvo" some sozinho depois de 2 s. O timer precisa de id para
    * ser cancelado: sem isso ele dispara depois de a tela desmontar (no teste,
    * depois de o jsdom sumir) e o callback roda no vazio — o Vitest marca erro
@@ -406,8 +422,44 @@ export function SettingsPage({
         </Button>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, alignItems: "start" }}>
-        {(
+      <div style={{ display: "grid", gridTemplateColumns: "196px minmax(0, 1fr)", gap: 20, alignItems: "start" }}>
+        {/*
+          Coluna de seções, como na referência: item de 30px, raio 8, a seção
+          aberta em cinza claro. Sem ícone por seção por enquanto — os da
+          referência são desenho, não informação.
+        */}
+        <nav aria-label={texto("preferencias.titulo")} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          {SECOES.map((item) => {
+            const ativa = secao === item.chave;
+            return (
+              <button
+                key={item.chave}
+                type="button"
+                aria-current={ativa ? "page" : undefined}
+                onClick={() => setSecao(item.chave)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  height: 30,
+                  padding: "0 10px",
+                  border: 0,
+                  borderRadius: 8,
+                  background: ativa ? "var(--p-inset, var(--mb-surface-2))" : "transparent",
+                  color: ativa ? "var(--p-texto, var(--mb-text))" : "var(--p-suave, var(--mb-text-2))",
+                  fontWeight: ativa ? 500 : 400,
+                  fontSize: 13.5,
+                  textAlign: "left",
+                  cursor: "pointer",
+                }}
+              >
+                {item.rotulo}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+        {secao === "conta" && (
           <Card titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 12 }}>
               <span
@@ -503,7 +555,7 @@ export function SettingsPage({
           </Card>
         )}
 
-        {(
+        {secao === "seguranca" && (
           <Card titulo={texto("preferencias.secao.seguranca")} subtitulo={texto("preferencias.seguranca.nota")}>
             <Linha
               titulo={texto("preferencias.seguranca.doisFatores")}
@@ -559,7 +611,7 @@ export function SettingsPage({
           </Card>
         )}
 
-        {(
+        {secao === "notificacoes" && (
           <Card titulo={texto("preferencias.secao.notificacoes")} subtitulo={texto("preferencias.notificacoes.nota")}>
             <Linha
               titulo={texto("preferencias.notificacoes.push")}
@@ -595,7 +647,7 @@ export function SettingsPage({
           </Card>
         )}
 
-        {(
+        {secao === "aparencia" && (
           <Card titulo={texto("preferencias.secao.aparencia")} subtitulo={texto("preferencias.aparencia.nota")}>
             <Linha
               titulo={texto("preferencias.aparencia.tema")}
@@ -648,7 +700,7 @@ export function SettingsPage({
           </Card>
         )}
 
-        {(
+        {secao === "privacidade" && (
           <Card titulo={texto("preferencias.secao.privacidade")} subtitulo={texto("preferencias.privacidade.nota")}>
             <Linha
               titulo={texto("preferencias.privacidade.compartilhar")}
@@ -673,7 +725,7 @@ export function SettingsPage({
           </Card>
         )}
 
-        {(
+        {secao === "integracoes" && (
           <Card titulo={texto("preferencias.secao.integracoes")} subtitulo={texto("preferencias.integracoes.nota")}>
             {integracoes.map((i) => (
               <Linha
@@ -710,7 +762,7 @@ export function SettingsPage({
           </Card>
         )}
 
-        {aoVerificarAtualizacao || aoInstalarAtualizacao ? (
+        {(aoVerificarAtualizacao || aoInstalarAtualizacao) && secao === "sobre" ? (
           <Card titulo="Sobre o app" subtitulo="Versão instalada e atualização">
             <Linha
               titulo="MonitorBoard"
@@ -739,6 +791,7 @@ export function SettingsPage({
             ) : null}
           </Card>
         ) : null}
+        </div>
       </div>
     </div>
   );
