@@ -5,6 +5,9 @@
 --   psql "$DATABASE_URL" -f tests/contract/seed.sql
 
 DELETE FROM "Activity";
+DELETE FROM "Message";
+DELETE FROM "PulseSurvey";
+DELETE FROM "Feedback";
 DELETE FROM "FinanceTransaction";
 DELETE FROM "Notification";
 DELETE FROM "CalendarEvent";
@@ -69,3 +72,15 @@ VALUES
     ('99999999-9999-4999-8999-999999999994', 'Anúncios', 800.00, 'expense', 'Marketing', 'Campanha', 'var(--purple)', '2026-11-18 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('99999999-9999-4999-8999-999999999995', 'Projeto', 9500.00, 'revenue', 'Vendas', 'Projeto', 'var(--green)', '2026-12-02 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('99999999-9999-4999-8999-999999999996', 'Equipe', 3200.25, 'expense', 'Pessoas', 'Mensal', 'var(--blue)', '2026-12-15 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Duas mensagens e uma pesquisa de pulse: os relatórios contam mensagens e leem o
+-- NPS da última pesquisa.
+INSERT INTO "Message" ("id", "subject", "body", "senderId", "createdAt", "updatedAt")
+VALUES
+    ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', 'Contrato', 'Mensagem do contrato',
+     '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2', 'Contrato 2', 'Outra mensagem',
+     '44444444-4444-4444-8444-444444444444', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+INSERT INTO "PulseSurvey" ("id", "week", "year", "satisfaction", "responseCount", "totalExpected", "createdAt")
+VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 51, 2026, 74, 12, 20, CURRENT_TIMESTAMP);

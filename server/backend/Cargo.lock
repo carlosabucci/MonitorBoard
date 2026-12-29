@@ -1043,6 +1043,7 @@ dependencies = [
  "monitorboard-mail",
  "monitorboard-observability",
  "monitorboard-projects",
+ "monitorboard-reports",
  "monitorboard-storage",
  "monitorboard-system",
  "monitorboard-tasks",
@@ -1208,6 +1209,23 @@ dependencies = [
 
 [[package]]
 name = "monitorboard-projects"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
+]
+
+[[package]]
+name = "monitorboard-reports"
 version = "0.1.0"
 dependencies = [
  "axum",
