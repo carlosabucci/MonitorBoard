@@ -38,19 +38,22 @@ const base: CSSProperties = {
 };
 
 const variantes: Record<string, CSSProperties> = {
+  // No escuro o mockup inverte o primário: fundo claro e texto escuro
+  // (`[data-theme="dark"] .btn.primary`). Os três tokens deixam a inversão no
+  // tema, sem a tela precisar saber qual é o tema.
   primario: {
     padding: "0 15.5px",
-    background: "linear-gradient(180deg, #3d3d40 0%, #17171a 50%, #0d0d0f 100%)",
+    background: "var(--p-primario-fundo, linear-gradient(180deg, #3d3d40 0%, #17171a 50%, #0d0d0f 100%))",
     color: "var(--p-primario-texto, #ffffff)",
-    border: "none",
-    boxShadow: "inset 0 0 0 1px #141416, inset 0 0 0 2px #3e3e3e, inset 0 -5px 7px -3px rgba(255,255,255,0.18), 0 1px 2px rgba(0,0,0,0.30)",
+    border: "1px solid var(--p-primario-borda, transparent)",
+    boxShadow: "var(--p-primario-sombra, inset 0 0 0 1px #141416, inset 0 0 0 2px #3e3e3e, inset 0 -5px 7px -3px rgba(255,255,255,0.18), 0 1px 2px rgba(0,0,0,0.30))",
   },
 
   secundario: {
     background: "var(--p-btn, #ffffff)",
     color: "var(--p-texto, #17171a)",
     border: "1px solid var(--p-btn-borda, #d4d4d8)",
-    boxShadow: "inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 2px rgba(0,0,0,0.06)",
+    boxShadow: "var(--p-btn-sombra, inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 2px rgba(0,0,0,0.06))",
   },
 };
 

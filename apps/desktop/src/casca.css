@@ -433,6 +433,10 @@ html, body { box-shadow: none; }
   --p-verde: #0f7a4f;
   --p-verde-claro: #e8f3ee;
   --p-btn: #ffffff;
+  --p-btn-borda: #d4d4d8;      /* --border-strong do mockup */
+  --p-btn-sombra: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --p-primario-borda: transparent;
+  --p-primario-sombra: inset 0 0 0 1px #141416, inset 0 0 0 2px #3e3e3e, inset 0 -5px 7px -3px rgba(255, 255, 255, 0.18), 0 1px 2px rgba(0, 0, 0, 0.30);
   --p-primario: #1d1d1f;
   --p-primario-texto: #ffffff;
   --p-trilho: #eceef0;
@@ -513,6 +517,14 @@ html, body { box-shadow: none; }
      do avatar ficava escuro sobre avatar escuro. */
   --p-chip-fundo: rgba(255, 255, 255, 0.10);
   --p-chip-texto: #e5e5ea;
+  --p-btn: #151517;   /* --surface do mockup: faixa do cabeçalho, ⋯ e botão secundário */
+  --p-btn-borda: #33333a;
+  --p-btn-sombra: none;
+  /* O primário inverte no escuro, como `[data-theme="dark"] .btn.primary`. */
+  --p-primario-fundo: #f4f4f5;
+  --p-primario-borda: #f4f4f5;
+  --p-primario-sombra: none;
+  --p-primario-texto: #18181b;
   --p-tag-borda: #26262a;
   --p-tag-fundo: #1a1a1d;
   --p-tag-texto: #a1a1aa;
