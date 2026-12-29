@@ -1,4 +1,4 @@
-import { Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Table } from "@monitorboard/ui-kit";
+import { Button, CabecalhoFaixa, CartaoNumero, CartaoPainel, IconButton, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 
 import { texto } from "../../i18n";
@@ -78,10 +78,18 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={membro.nome}
-        subtitulo={[membro.cargo, membro.departamento].filter(Boolean).join(" · ")}
+        meta={[membro.cargo, membro.departamento].filter(Boolean).join(" · ")}
         acoes={
           <>
             {aoAnterior ? (
