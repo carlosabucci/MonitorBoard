@@ -1230,6 +1230,60 @@ async function main() {
     rhProibidoRust.json,
   );
 
+  console.log('\nRedefinição de senha');
+
+  const TOKEN_ADMIN = 'cccc1111-1111-4111-8111-cccc11111111';
+  const TOKEN_PENDENTE = 'cccc2222-2222-4222-8222-cccc22222222';
+  const TOKEN_QUE_NAO_EXISTE = 'cccc9999-9999-4999-8999-cccc99999999';
+
+  compararResposta(
+    'POST /auth/forgot-password de um email que existe',
+    await chamar(NEST, 'POST', '/auth/forgot-password', {
+      corpo: { email: 'owner@contrato.local' },
+    }),
+    await chamar(RUST, 'POST', '/auth/forgot-password', {
+      corpo: { email: 'owner@contrato.local' },
+    }),
+  );
+  compararResposta(
+    'POST /auth/forgot-password de um email que não existe',
+    await chamar(NEST, 'POST', '/auth/forgot-password', {
+      corpo: { email: 'ninguem@contrato.local' },
+    }),
+    await chamar(RUST, 'POST', '/auth/forgot-password', {
+      corpo: { email: 'ninguem@contrato.local' },
+    }),
+  );
+  compararResposta(
+    'POST /auth/reset-password com token que não existe',
+    await chamar(NEST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_QUE_NAO_EXISTE, newPassword: 'Senha@1234' },
+    }),
+    await chamar(RUST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_QUE_NAO_EXISTE, newPassword: 'Senha@1234' },
+    }),
+  );
+
+  // Cada API gasta o seu token: a troca apaga a coluna.
+  compararResposta(
+    'POST /auth/reset-password',
+    await chamar(NEST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_ADMIN, newPassword: 'Senha@1234' },
+    }),
+    await chamar(RUST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_PENDENTE, newPassword: 'Senha@1234' },
+    }),
+  );
+  compararResposta(
+    'POST /auth/reset-password com o token já usado',
+    await chamar(NEST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_ADMIN, newPassword: 'Senha@1234' },
+    }),
+    await chamar(RUST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_ADMIN, newPassword: 'Senha@1234' },
+    }),
+  );
+
   console.log('\nFeedback');
 
   const RELATO = 'eeeeeeee-1111-4111-8111-eeeeeeeeeeee';
@@ -1515,6 +1569,17 @@ async function main() {
   });
   comparar('POST /feedback fora do schema no NestJS vira 500', relatoInvalidoNest.status, 500);
   comparar('POST /feedback fora do schema no Rust é 400', relatoInvalidoRust.status, 400);
+
+  // O zod das rotas de senha roda dentro do serviço, como no feedback: o mesmo corpo
+  // fora do schema é 500 no Nest e 400 aqui.
+  const senhaFracaNest = await chamar(NEST, 'POST', '/auth/reset-password', {
+    corpo: { token: TOKEN_ADMIN, newPassword: 'senha' },
+  });
+  const senhaFracaRust = await chamar(RUST, 'POST', '/auth/reset-password', {
+    corpo: { token: TOKEN_ADMIN, newPassword: 'senha' },
+  });
+  comparar('POST /auth/reset-password com senha fraca no NestJS vira 500', senhaFracaNest.status, 500);
+  comparar('POST /auth/reset-password com senha fraca no Rust é 400', senhaFracaRust.status, 400);
 
   const corpoInvalidoNest = await chamar(NEST, 'POST', '/tasks', {
     corpo: { title: 'x', assigneeIds: [] },

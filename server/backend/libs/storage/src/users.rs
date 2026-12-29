@@ -9,7 +9,8 @@ use std::pin::Pin;
 
 use monitorboard_domain::{
     Account, AccountStatus, AuditEntry, CurrentSession, Invite, LoginHistoryEntry, NewUser,
-    RoleName, SessionsFuture, User, UserProfile, UserRepository, UserStoreError,
+    PasswordResetRepository, RoleName, SessionsFuture, User, UserProfile, UserRepository,
+    UserStoreError,
 };
 use sqlx::{FromRow, PgPool};
 use time::{OffsetDateTime, PrimitiveDateTime};
@@ -712,6 +713,87 @@ impl UserRepository for UserStore {
                 .commit()
                 .await
                 .map_err(|error| unavailable(&error))?;
+
+            Ok(())
+        })
+    }
+}
+
+impl PasswordResetRepository for UserStore {
+    fn start(
+        &self,
+        user_id: &str,
+        token: &str,
+        expires_at: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+        let token = token.to_owned();
+
+        Box::pin(async move {
+            sqlx::query(
+                r#"UPDATE "User"
+                   SET "passwordResetToken" = $2,
+                       "passwordResetExp" = $3,
+                       "updatedAt" = now()
+                   WHERE "id" = $1"#,
+            )
+            .bind(user_id)
+            .bind(token)
+            .bind(expires_at)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(())
+        })
+    }
+
+    fn find_by_token(
+        &self,
+        token: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Account>, UserStoreError>> + Send + '_>> {
+        let token = token.to_owned();
+
+        Box::pin(async move {
+            let sql = format!(
+                "{SELECT_ACCOUNT} WHERE u.\"passwordResetToken\" = $1 AND u.\"passwordResetExp\" > $2"
+            );
+            let row = sqlx::query_as::<_, AccountRow>(sqlx::AssertSqlSafe(sql))
+                .bind(token)
+                .bind(now)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            row.map(AccountRow::into_account).transpose()
+        })
+    }
+
+    fn reset_password(
+        &self,
+        user_id: &str,
+        password_hash: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+        let password_hash = password_hash.to_owned();
+
+        Box::pin(async move {
+            sqlx::query(
+                r#"UPDATE "User"
+                   SET "passwordHash" = $2,
+                       "refreshToken" = NULL,
+                       "refreshTokenExp" = NULL,
+                       "passwordResetToken" = NULL,
+                       "passwordResetExp" = NULL,
+                       "updatedAt" = now()
+                   WHERE "id" = $1"#,
+            )
+            .bind(user_id)
+            .bind(password_hash)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
 
             Ok(())
         })
