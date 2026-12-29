@@ -46,11 +46,12 @@
   padding: 9px 10px;
 }
 
-/* Hover: a moldura escurece um degrau. Não vale para erro (a borda vermelha
-   manda) nem para desabilitado (que não responde ao ponteiro). */
-.mb-field:not(.mb-field--erro):not(.mb-field--desabilitado) .mb-field__control:hover {
-  border-color: var(--mb-border-strong);
-}
+/*
+ * Sem estado de hover na moldura: o mockup não tem um, e a regra que existia
+ * aqui pintava a borda com a cor que ela já tinha (nada mudava na tela) e, por
+ * ser mais específica que `.mb-field__control:focus-within`, apagava o contorno
+ * de destaque de um campo focado quando o ponteiro passava por cima.
+ */
 
 /* O anel é do wrapper: ícone, texto e sufixo ficam sob o mesmo contorno. */
 .mb-field__control:focus-within {
