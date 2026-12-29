@@ -460,6 +460,141 @@ async function main() {
     semTimestamp(removidoRust.json),
   );
 
+
+  console.log('\nCalendário');
+  const EVENTO_CALENDARIO = '77777777-7777-4777-8777-777777777777';
+
+  // A lista compara o corpo inteiro: as duas APIs leem as mesmas linhas do seed.
+  compararResposta(
+    'GET /calendar/events como criador',
+    await chamar(NEST, 'GET', '/calendar/events', { sub: DONO }),
+    await chamar(RUST, 'GET', '/calendar/events', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /calendar/events como participante',
+    await chamar(NEST, 'GET', '/calendar/events', { sub: FUNCIONARIA }),
+    await chamar(RUST, 'GET', '/calendar/events', { sub: FUNCIONARIA }),
+  );
+
+  const eventoNest = await chamar(NEST, 'POST', '/calendar/events', {
+    sub: DONO,
+    corpo: {
+      title: 'Evento do contrato',
+      date: '2026-12-30',
+      time: '09:00',
+      endTime: '10:00',
+      attendeeIds: [FUNCIONARIA],
+    },
+  });
+  const eventoRust = await chamar(RUST, 'POST', '/calendar/events', {
+    sub: DONO,
+    corpo: {
+      title: 'Evento do contrato',
+      date: '2026-12-30',
+      time: '09:00',
+      endTime: '10:00',
+      attendeeIds: [FUNCIONARIA],
+    },
+  });
+  comparar('POST /calendar/events (status)', eventoNest.status, eventoRust.status);
+  comparar(
+    'POST /calendar/events (campos)',
+    Object.keys(eventoNest.json?.data ?? {}).sort(),
+    Object.keys(eventoRust.json?.data ?? {}).sort(),
+  );
+  comparar(
+    'POST /calendar/events (cor e tipo padrao)',
+    { color: eventoNest.json?.data?.color, type: eventoNest.json?.data?.type },
+    { color: eventoRust.json?.data?.color, type: eventoRust.json?.data?.type },
+  );
+  comparar(
+    'POST /calendar/events (participantes: criador mais convidado)',
+    [...(eventoNest.json?.data?.attendees ?? [])].map((a) => a.id).sort(),
+    [...(eventoRust.json?.data?.attendees ?? [])].map((a) => a.id).sort(),
+  );
+  comparar(
+    'POST /calendar/events (campos do participante)',
+    Object.keys(eventoNest.json?.data?.attendees?.[0] ?? {}).sort(),
+    Object.keys(eventoRust.json?.data?.attendees?.[0] ?? {}).sort(),
+  );
+
+  const idEventoNest = eventoNest.json?.data?.id;
+  const idEventoRust = eventoRust.json?.data?.id;
+
+  const edicaoEventoNest = await chamar(NEST, 'PATCH', `/calendar/events/${idEventoNest}`, {
+    sub: DONO,
+    corpo: { title: 'Evento editado', time: '11:00' },
+  });
+  const edicaoEventoRust = await chamar(RUST, 'PATCH', `/calendar/events/${idEventoRust}`, {
+    sub: DONO,
+    corpo: { title: 'Evento editado', time: '11:00' },
+  });
+  comparar('PATCH /calendar/events/:id (status)', edicaoEventoNest.status, edicaoEventoRust.status);
+  comparar(
+    'PATCH /calendar/events/:id (campos que mudaram)',
+    { title: edicaoEventoNest.json?.data?.title, time: edicaoEventoNest.json?.data?.time },
+    { title: edicaoEventoRust.json?.data?.title, time: edicaoEventoRust.json?.data?.time },
+  );
+
+  // Participante não edita nem remove o evento de outra pessoa.
+  const participanteEditaNest = await chamar(NEST, 'PATCH', `/calendar/events/${EVENTO_CALENDARIO}`, {
+    sub: FUNCIONARIA,
+    corpo: { title: 'nao pode' },
+  });
+  const participanteEditaRust = await chamar(RUST, 'PATCH', `/calendar/events/${EVENTO_CALENDARIO}`, {
+    sub: FUNCIONARIA,
+    corpo: { title: 'nao pode' },
+  });
+  comparar(
+    'PATCH /calendar/events/:id como participante (status)',
+    participanteEditaNest.status,
+    participanteEditaRust.status,
+  );
+  comparar(
+    'PATCH /calendar/events/:id como participante (corpo)',
+    participanteEditaNest.json,
+    participanteEditaRust.json,
+  );
+
+  const participanteRemoveNest = await chamar(NEST, 'DELETE', `/calendar/events/${EVENTO_CALENDARIO}`, {
+    sub: FUNCIONARIA,
+  });
+  const participanteRemoveRust = await chamar(RUST, 'DELETE', `/calendar/events/${EVENTO_CALENDARIO}`, {
+    sub: FUNCIONARIA,
+  });
+  comparar(
+    'DELETE /calendar/events/:id como participante (status)',
+    participanteRemoveNest.status,
+    participanteRemoveRust.status,
+  );
+  comparar(
+    'DELETE /calendar/events/:id como participante (corpo)',
+    participanteRemoveNest.json,
+    participanteRemoveRust.json,
+  );
+
+  compararResposta(
+    'PATCH /calendar/events/:id que nao existe',
+    await chamar(NEST, 'PATCH', '/calendar/events/00000000-0000-4000-8000-0000000000aa', {
+      sub: DONO,
+      corpo: { title: 'x' },
+    }),
+    await chamar(RUST, 'PATCH', '/calendar/events/00000000-0000-4000-8000-0000000000aa', {
+      sub: DONO,
+      corpo: { title: 'x' },
+    }),
+  );
+
+  // Cada API remove o evento que ela mesma criou.
+  const removeEventoNest = await chamar(NEST, 'DELETE', `/calendar/events/${idEventoNest}`, { sub: DONO });
+  const removeEventoRust = await chamar(RUST, 'DELETE', `/calendar/events/${idEventoRust}`, { sub: DONO });
+  comparar('DELETE /calendar/events/:id (status)', removeEventoNest.status, removeEventoRust.status);
+  comparar(
+    'DELETE /calendar/events/:id (corpo)',
+    semTimestamp(removeEventoNest.json),
+    semTimestamp(removeEventoRust.json),
+  );
+
   console.log('\nConvites');
   const conviteNest = await chamar(NEST, 'POST', '/invites', {
     sub: ADMIN,
