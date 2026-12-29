@@ -52,4 +52,12 @@ describe("movimento reduzido nas folhas do app", () => {
     expect(bloco).toMatch(/animation:\s*mb-rise-in var\(--mb-t-quick\) var\(--mb-ease-standard\)/);
     expect(bloco).not.toMatch(/pageEnter/);
   });
+  it("a lateral recolhe em 350ms e os rótulos somem em 120ms antes (#54)", () => {
+    const css = conteudo("casca.css");
+    expect(css).toMatch(/\.sidebar\s*\{[^}]*width 350ms/);
+    expect(css).toMatch(/\.sidebar \.nav-link-label[^{]*\{[^}]*opacity 120ms/);
+    expect(css).toMatch(/\.sidebar\.sidebar-recolhida\s*\{[^}]*width:\s*64px/);
+    // Rótulo fora do fluxo ao recolher: no fluxo, o ícone sairia cortado na borda.
+    expect(css).toMatch(/\.sidebar\.sidebar-recolhida \.nav-link-label[^{]*\{[^}]*position:\s*absolute/);
+  });
 });
