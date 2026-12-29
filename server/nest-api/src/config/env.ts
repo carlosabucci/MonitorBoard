@@ -35,6 +35,13 @@ const envSchema = z.object({
   TOTP_ISSUER: z.string().default('Inserth'),
   TOTP_WINDOW: z.coerce.number().default(1),
 
+  // Chave que cifra o segredo de 2FA no banco. Sem default de propósito: sem ela
+  // o 2FA gravaria segredo em texto claro, então a subida falha aqui — igual à
+  // API em Rust, que sai com o nome da variável que faltou.
+  TOTP_ENC_KEY: z
+    .string({ error: () => 'TOTP_ENC_KEY is required (no default on purpose)' })
+    .min(32, 'TOTP_ENC_KEY must be at least 32 chars'),
+
   // Código mestre do cadastro. Sem default de propósito: um valor escrito no
   // repositório deixa o cadastro aberto em qualquer ambiente que não o defina.
   COMPANY_INVITE_CODE: z
