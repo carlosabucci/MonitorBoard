@@ -104,7 +104,7 @@ export function Recrutamento({
   const propostas = demonstracao ? 1 : lista.filter((c) => c.etapa === "proposta").length;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("contratacao.titulo")}
         subtitulo={
