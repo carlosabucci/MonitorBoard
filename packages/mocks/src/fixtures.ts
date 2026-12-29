@@ -83,12 +83,12 @@ export const tarefas: TarefaFixture[] = [
 ];
 
 export const projetos = [
-  { id: "p-001", name: "Expansão Sul", color: "#6d5efc", progress: 62, team: ["BS", "CN", "FS"], deadline: "2027-02-15", status: "Em dia", statusBg: "#e7f8ef", statusColor: "#0a7d4f" },
-  { id: "p-002", name: "Plano 2027", color: "#2f80ed", progress: 38, team: ["AR", "HA"], deadline: "2027-01-10", status: "Atenção", statusBg: "#fff4e5", statusColor: "#b25e09" },
-  { id: "p-003", name: "Plataforma", color: "#11998e", progress: 81, team: ["DM", "FS", "GL"], deadline: "2026-12-31", status: "Em dia", statusBg: "#e7f8ef", statusColor: "#0a7d4f" },
-  { id: "p-004", name: "Marca 2027", color: "#f857a6", progress: 24, team: ["CN"], deadline: "2027-03-01", status: "Atrasado", statusBg: "#fdeaf1", statusColor: "#a0104f" },
-  { id: "p-005", name: "Operação", color: "#f2994a", progress: 55, team: ["EP", "HA"], deadline: "2027-01-20", status: "Em dia", statusBg: "#e7f8ef", statusColor: "#0a7d4f" },
-  { id: "p-006", name: "Dados", color: "#43cea2", progress: 47, team: ["DM", "GL"], deadline: "2027-02-01", status: "Em dia", statusBg: "#e7f8ef", statusColor: "#0a7d4f" },
+  { id: "p-001", name: "Redesign do app", color: "#6d5efc", progress: 82, team: ["AR"], owner: "Ana Ribeiro", deadline: "2026-12-28", status: "Em dia", tasks: { done: 24, total: 29 } },
+  { id: "p-002", name: "API em Rust", color: "#2f80ed", progress: 46, team: ["DP"], owner: "Diego Prado", deadline: "2026-12-30", status: "Em risco", tasks: { done: 11, total: 24 } },
+  { id: "p-003", name: "Onboarding", color: "#11998e", progress: 91, team: ["MA"], owner: "Marina Alves", deadline: "2026-12-22", status: "Em dia", tasks: { done: 20, total: 22 } },
+  { id: "p-004", name: "Financeiro 2.0", color: "#f857a6", progress: 34, team: ["CN"], owner: "Carla Nunes", deadline: "2027-01-15", status: "Em risco", tasks: { done: 7, total: 21 } },
+  { id: "p-005", name: "Contratação", color: "#f2994a", progress: 58, team: ["RL"], owner: "Rafael Lima", deadline: "2027-01-20", status: "Em dia", tasks: { done: 9, total: 16 } },
+  { id: "p-006", name: "Pulse", color: "#43cea2", progress: 71, team: ["BS"], owner: "Bruno Salles", deadline: "2027-01-10", status: "Em dia", tasks: { done: 12, total: 17 } },
 ];
 
 const pessoasDaCaixa = [
