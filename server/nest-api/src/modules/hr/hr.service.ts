@@ -69,7 +69,14 @@ export class HrService {
     const existe = await this.prisma.hiringRole.findUnique({ where: { id }, select: { id: true } });
     if (!existe) throw new NotFoundException('Vaga não encontrada');
 
-    return this.prisma.hiringRole.update({ where: { id }, data: data as any });
+    try {
+      return await this.prisma.hiringRole.update({ where: { id }, data: data as any });
+    } catch (erro) {
+      // Corrida: outra requisição apagou a vaga entre a checagem e o update. O P2025 não
+      // chega ao filtro que o traduz, então a tradução para 404 fica aqui.
+      if ((erro as any)?.code === 'P2025') throw new NotFoundException('Vaga não encontrada');
+      throw erro;
+    }
   }
 
   /**

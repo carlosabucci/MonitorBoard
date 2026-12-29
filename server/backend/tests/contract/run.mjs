@@ -1975,10 +1975,10 @@ async function main() {
   );
 
   console.log('\nDivergências registradas (o doc diz que são de propósito)');
-  // O Nest não checa existência antes do delete: o Prisma estoura e vira 500.
+  // Item 15 resolvido: os dois respondem 404 para OKR que não existe.
   const removeOkrAusenteNest = await chamar(NEST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO });
   const removeOkrAusenteRust = await chamar(RUST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO });
-  comparar('DELETE /okr/:id que nao existe no NestJS vira 500', removeOkrAusenteNest.status, 500);
+  comparar('DELETE /okr/:id que nao existe no NestJS é 404', removeOkrAusenteNest.status, 404);
   comparar('DELETE /okr/:id que nao existe no Rust é 404', removeOkrAusenteRust.status, 404);
   // No Nest, `+page` com texto vira NaN, e NaN é falsy: o `|| 1` devolve a página 1.
   const paginaInvalidaNest = await chamar(NEST, 'GET', '/tasks?page=abc');

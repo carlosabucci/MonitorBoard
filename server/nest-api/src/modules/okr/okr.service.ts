@@ -40,7 +40,16 @@ export class OkrService {
     const existe = await this.prisma.oKR.findUnique({ where: { id }, select: { id: true } });
     if (!existe) throw new NotFoundException('OKR não encontrado');
 
-    await this.prisma.oKR.delete({ where: { id } });
+    try {
+      await this.prisma.oKR.delete({ where: { id } });
+    } catch (erro) {
+      // Corrida: outra requisição apagou entre a checagem e o delete. O P2025 não chega
+      // ao filtro que o traduz (o `HttpExceptionsFilter` responde tudo), então a
+      // tradução para 404 fica aqui.
+      if ((erro as any)?.code === 'P2025') throw new NotFoundException('OKR não encontrado');
+      throw erro;
+    }
+
     return { message: 'OKR removido' };
   }
 }
