@@ -1040,6 +1040,7 @@ dependencies = [
  "monitorboard-invites",
  "monitorboard-mail",
  "monitorboard-observability",
+ "monitorboard-projects",
  "monitorboard-storage",
  "monitorboard-system",
  "monitorboard-tasks",
@@ -1098,6 +1099,7 @@ dependencies = [
 name = "monitorboard-domain"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "serde_json",
  "thiserror",
  "time",
@@ -1166,6 +1168,23 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "monitorboard-projects"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
 ]
 
 [[package]]
