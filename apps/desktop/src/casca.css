@@ -365,6 +365,15 @@ button, input, select, textarea { font-family: inherit; }
   overflow: hidden;
 }
 
+/* Tela com faixa de cabecalho de ponta a ponta (#58): o recuo do painel sai do
+   conteudo e passa a ser da propria tela, senao o recorte horizontal do .page
+   corta a faixa antes da borda do painel. */
+.content--faixa-cheia {
+  padding-top: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
 /* botao fechar da faixa: vermelho no hover, como o padrao do sistema */
 .casca-faixa button.casca-fechar:hover { background: #e81123; color: #fff; }
 /* com decorations: false a janela perde a sombra do sistema; a sombra vem daqui */
