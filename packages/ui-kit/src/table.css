@@ -45,9 +45,9 @@
 
 .mb-table__th {
   height: 36px;
-  padding: 0 12px;
-  font-size: 13px;
-  font-weight: 600;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--mb-text-2);
   text-align: left;
   white-space: nowrap;
