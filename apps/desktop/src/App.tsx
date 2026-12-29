@@ -2350,7 +2350,15 @@ export default function App() {
 
   // ── Restaurar sessão salva ("Lembrar de mim") ────────────────────────────
   useEffect(() => {
-    authApi.tryRestoreSession()
+    // Modo de demonstração: ninguém digita senha. A sessão é aberta com a API
+    // de demonstração que o dev server serve; daqui para baixo o caminho é o
+    // mesmo de uma sessão restaurada de verdade.
+    (async () => {
+      if (import.meta.env.VITE_MOCKS === "1") {
+        await authApi.login({ email: "demo@inserth.com", password: "demo" }).catch(() => {});
+      }
+      return authApi.tryRestoreSession();
+    })()
       .then(async (userData) => {
         if (userData) {
           // Precarregar todos os dados do painel em paralelo

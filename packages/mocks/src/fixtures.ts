@@ -124,10 +124,16 @@ export const financeiro = {
   ],
 };
 
+/**
+ * Forma do `Activity` da API (`{ id, dotColor, text, time }`), não a forma que
+ * o mock tinha antes (`tipo`, `texto`, `quando`). A diferença passou despercebida
+ * enquanto o mock só rodava em teste de rota; quando o app passou a consumir de
+ * verdade, a tela quebrou com `text` indefinido.
+ */
 export const atividade = [
-  { id: "a-001", tipo: "task.done", texto: "Bruno concluiu “Revisar contrato Vitta”", quando: "há 12 min" },
-  { id: "a-002", tipo: "message.sent", texto: "Ana enviou um comunicado para 8 pessoas", quando: "há 40 min" },
-  { id: "a-003", tipo: "member.joined", texto: "Gabi entrou no time de Engenharia", quando: "ontem" },
+  { id: "a-001", dotColor: "var(--green)", text: "Bruno concluiu “Revisar contrato Vitta”", time: "há 12 min" },
+  { id: "a-002", dotColor: "var(--blue)", text: "Ana enviou um comunicado para 8 pessoas", time: "há 40 min" },
+  { id: "a-003", dotColor: "var(--purple)", text: "Gabi entrou no time de Engenharia", time: "ontem" },
 ];
 
 export const convites = { total: 12, usados: 7, pendentes: 4, expirados: 1, revogados: 0 };
