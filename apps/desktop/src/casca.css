@@ -441,7 +441,10 @@ html, body { box-shadow: none; }
   --p-pontilhado: #cfcfd4;
   --p-seta: #8b8b90;
   --p-ponto: #ffffff;
-  --p-check-borda: #d4d4d8;
+  /* A caixa de seleção continua em #8a8a8f: o mockup desenha #d4d4d8, mas o
+     teste de contraste exige 3:1 na borda do componente e essa cor dá 1,48:1.
+     A decisão entre mockup e o mínimo do WCAG está com o usuário. */
+  --p-check-borda: #8a8a8f;
   /* Chip de projeto da tabela: é o .tag do mockup, com borda --border e texto --text-2. */
   --p-tag-borda: #e3e3e3;
   --p-tag-fundo: #f7f7f7;
