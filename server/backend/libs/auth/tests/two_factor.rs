@@ -340,3 +340,24 @@ async fn another_key_cannot_open_the_stored_secret() {
 
     assert_eq!(erro, TwoFactorError::NotStarted);
 }
+
+/// Sem a chave o serviço não grava o segredo em texto claro: falha fechada.
+#[tokio::test]
+async fn without_the_key_the_secret_is_not_stored_in_plain_text() {
+    let (contas, servico) = com_conta().await;
+
+    let erro = servico
+        .setup_two_factor("u1", "Inserth")
+        .await
+        .unwrap_err();
+
+    assert!(
+        matches!(erro, TwoFactorError::MissingKey),
+        "esperava MissingKey, veio {erro:?}"
+    );
+    assert_eq!(
+        contas.conta("u1").two_factor_secret,
+        None,
+        "nada de segredo em claro no banco"
+    );
+}
