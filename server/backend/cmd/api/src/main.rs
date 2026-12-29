@@ -717,9 +717,18 @@ mod tests {
         let body: Value = serde_json::from_slice(&bytes).unwrap();
 
         assert_eq!(
-            body,
-            serde_json::json!({ "message": "Cannot GET /api/v1/nao-existe" }),
-            "o corpo de erro é só a mensagem, como no NestJS"
+            body["message"],
+            Value::from("Cannot GET /api/v1/nao-existe"),
+            "a mensagem é a do Express, como no NestJS"
+        );
+        assert!(
+            body["requestId"].as_str().is_some_and(|id| !id.is_empty()),
+            "o corpo de erro leva o requestId, como no NestJS desde a #631"
+        );
+        assert_eq!(
+            body.as_object().map(serde_json::Map::len),
+            Some(2),
+            "o corpo de erro tem só mensagem e requestId"
         );
     }
 
