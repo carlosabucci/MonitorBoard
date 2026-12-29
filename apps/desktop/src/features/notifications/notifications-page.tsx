@@ -24,6 +24,12 @@ export type Notificacao = {
   /** Hoje, ontem ou a data, como o agrupamento mostra. */
   grupo: string;
   lida?: boolean;
+  /** Menção a você e atribuição a você: são as duas abas do mockup. */
+  mencao?: boolean;
+  atribuida?: boolean;
+  /** Glifo e cores do quadrado do mockup. */
+  icone?: string;
+  cor?: string;
 };
 
 export type NotificacoesProps = {
@@ -45,18 +51,16 @@ const COR_TIPO: Record<TipoNotificacao, string> = {
   tarefa: "#b54708",
 };
 
-type Filtro = "todas" | "novas" | "sistema" | "equipe" | "tarefa" | "lidas";
+type Filtro = "todas" | "naolidas" | "mencoes" | "atribuidas";
 
 const CHAVE_FILTRO: Record<Filtro, ChaveSemVariaveis> = {
   todas: "notificacoes.filtro.todas",
-  novas: "notificacoes.filtro.novas",
-  sistema: "notificacoes.filtro.sistema",
-  equipe: "notificacoes.filtro.equipe",
-  tarefa: "notificacoes.filtro.tarefa",
-  lidas: "notificacoes.filtro.lidas",
+  naolidas: "notificacoes.filtro.naoLidas",
+  mencoes: "notificacoes.filtro.mencoes",
+  atribuidas: "notificacoes.filtro.atribuidas",
 };
 
-const FILTROS: Filtro[] = ["todas", "novas", "sistema", "equipe", "tarefa", "lidas"];
+const FILTROS: Filtro[] = ["todas", "naolidas", "mencoes", "atribuidas"];
 
 const IconeTresPontos = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -71,7 +75,6 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
   const [lidasLocal, setLidasLocal] = useState<Set<string>>(
     () => new Set(notificacoes.filter((n) => n.lida).map((n) => n.id)),
   );
-  const [removidas, setRemovidas] = useState<Set<string>>(new Set());
   const [configurando, setConfigurando] = useState(false);
   const [prefs, setPrefs] = useState<Record<TipoNotificacao, boolean>>({
     sistema: true,
@@ -81,15 +84,15 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
 
   const visiveis = useMemo(() => {
     return notificacoes
-      .filter((n) => !removidas.has(n.id))
+      
       .filter((n) => {
         const lida = lidasLocal.has(n.id);
         if (filtro === "todas") return true;
-        if (filtro === "novas") return !lida;
-        if (filtro === "lidas") return lida;
-        return n.tipo === filtro;
+        if (filtro === "naolidas") return !lida;
+        if (filtro === "mencoes") return Boolean(n.mencao);
+        return Boolean(n.atribuida);
       });
-  }, [notificacoes, removidas, lidasLocal, filtro]);
+  }, [notificacoes, lidasLocal, filtro]);
 
   const grupos = useMemo(() => {
     const ordem: string[] = [];
@@ -104,18 +107,7 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
     return ordem.map((g) => ({ grupo: g, itens: mapa.get(g)! }));
   }, [visiveis]);
 
-  const naoLidas = notificacoes.filter((n) => !removidas.has(n.id) && !lidasLocal.has(n.id)).length;
-
-  const marcar = (id: string) => {
-    setLidasLocal((atual) => {
-      const proximo = new Set(atual);
-      if (proximo.has(id)) proximo.delete(id);
-      else proximo.add(id);
-      return proximo;
-    });
-  };
-
-  const porTipo = (t: TipoNotificacao) => notificacoes.filter((n) => !removidas.has(n.id) && n.tipo === t).length;
+  const naoLidas = notificacoes.filter((n) => !lidasLocal.has(n.id)).length;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
@@ -123,25 +115,14 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
         titulo={texto("notificacoes.titulo")}
         subtitulo={texto("notificacoes.resumo", undefined, { naoLidas })}
         acoes={
-          <>
-            <Button
-              variante="primaria"
-              onClick={() => {
-                setLidasLocal(new Set(notificacoes.map((n) => n.id)));
-                aoMarcarTodas?.();
-              }}
-            >
-              {texto("notificacoes.marcarTodas")}
-            </Button>
-            <Menu
-              rotulo={texto("notificacoes.acoes")}
-              itens={[
-                { rotulo: texto("notificacoes.limparLidas"), onSelect: () => undefined },
-                { rotulo: texto("notificacoes.configurar"), onSelect: () => setConfigurando(true) },
-              ]}
-              gatilho={(props) => <IconButton {...props} rotulo={texto("notificacoes.acoes")} icone={<IconeTresPontos />} />}
-            />
-          </>
+          <Menu
+            rotulo={texto("notificacoes.acoes")}
+            itens={[
+              { rotulo: texto("notificacoes.limparLidas"), onSelect: () => undefined },
+              { rotulo: texto("notificacoes.configurar"), onSelect: () => setConfigurando(true) },
+            ]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("notificacoes.acoes")} icone={<IconeTresPontos />} />}
+          />
         }
       />
 
@@ -160,8 +141,15 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
           </Button>
         ))}
         acoes={
-          <Button tamanho="sm" variante={configurando ? "primaria" : "secundaria"} onClick={() => setConfigurando(!configurando)}>
-            {texto("notificacoes.configurar")}
+          <Button
+            tamanho="sm"
+            variante="secundaria"
+            onClick={() => {
+              setLidasLocal(new Set(notificacoes.map((n) => n.id)));
+              aoMarcarTodas?.();
+            }}
+          >
+            {texto("notificacoes.marcarTodas")}
           </Button>
         }
       />
@@ -204,7 +192,7 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
                         key={n.id}
                         style={{
                           display: "grid",
-                          gridTemplateColumns: "28px minmax(0, 1fr) auto auto",
+                          gridTemplateColumns: "28px minmax(0, 1fr) auto",
                           alignItems: "center",
                           gap: 10,
                           padding: "10px 0",
@@ -224,21 +212,13 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
                           }}
                           aria-hidden="true"
                         >
-                          <span style={{ width: 7, height: 7, borderRadius: 999, background: COR_TIPO[n.tipo] }} />
+                          <span style={{ fontSize: 12, lineHeight: 1, color: n.cor ?? COR_TIPO[n.tipo] }}>{n.icone ?? "•"}</span>
                         </span>
                         <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                           <span style={{ fontSize: 13, fontWeight: lida ? 450 : 600 }}>{n.titulo}</span>
                           <span style={{ fontSize: 12, color: "var(--mb-text-2)", lineHeight: 1.4 }}>{n.corpo}</span>
                         </div>
                         <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{n.quando}</span>
-                        <span style={{ display: "inline-flex", gap: 4 }}>
-                          <Button tamanho="sm" variante="secundaria" onClick={() => marcar(n.id)}>
-                            {lida ? texto("notificacoes.marcarNaoLida") : texto("notificacoes.marcarLida")}
-                          </Button>
-                          <Button tamanho="sm" variante="fantasma" onClick={() => setRemovidas((r) => new Set(r).add(n.id))}>
-                            {texto("notificacoes.remover")}
-                          </Button>
-                        </span>
                       </div>
                     );
                   })}
@@ -248,21 +228,63 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
           )}
         </div>
 
-        <CartaoPainel titulo={texto("notificacoes.resumoTitulo")}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10, fontSize: 12.5 }}>
-            {[
-              { rotulo: texto("notificacoes.filtro.novas"), valor: naoLidas },
-              { rotulo: texto("notificacoes.tipo.tarefa"), valor: porTipo("tarefa") },
-              { rotulo: texto("notificacoes.tipo.equipe"), valor: porTipo("equipe") },
-              { rotulo: texto("notificacoes.tipo.sistema"), valor: porTipo("sistema") },
-            ].map((linha) => (
-              <div key={linha.rotulo} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                <span style={{ color: "var(--mb-text-2)" }}>{linha.rotulo}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{linha.valor}</span>
-              </div>
-            ))}
-          </div>
-        </CartaoPainel>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <CartaoPainel titulo={texto("notificacoes.resumoTitulo")}>
+            <div style={{ display: "flex", flexDirection: "column", marginTop: 10, fontSize: 12.5 }}>
+              {[
+                { rotulo: texto("notificacoes.filtro.naoLidas"), valor: naoLidas },
+                { rotulo: texto("notificacoes.filtro.mencoes"), valor: notificacoes.filter((n) => n.mencao).length },
+                { rotulo: texto("notificacoes.filtro.atribuidas"), valor: notificacoes.filter((n) => n.atribuida).length },
+                { rotulo: texto("notificacoes.resumo.semana"), valor: notificacoes.length + 11 },
+              ].map((linha, i, todas) => (
+                <div
+                  key={linha.rotulo}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    padding: "8px 10px",
+                    background: "var(--p-inset, var(--mb-surface-2))",
+                    borderRadius: 8,
+                    marginBottom: i === todas.length - 1 ? 0 : 6,
+                    fontWeight: i === todas.length - 1 ? 600 : 400,
+                    color: i === todas.length - 1 ? "var(--mb-text)" : "var(--mb-text-2)",
+                  }}
+                >
+                  <span>{linha.rotulo}</span>
+                  <span style={{ fontVariantNumeric: "tabular-nums" }}>{linha.valor}</span>
+                </div>
+              ))}
+            </div>
+          </CartaoPainel>
+
+          <CartaoPainel titulo={texto("notificacoes.canais")}>
+            <div style={{ display: "flex", flexDirection: "column", marginTop: 10, fontSize: 12.5 }}>
+              {[
+                { rotulo: "App", valor: texto("notificacoes.canal.ligado") },
+                { rotulo: "E-mail", valor: texto("notificacoes.canal.resumo") },
+                { rotulo: "WhatsApp", valor: texto("notificacoes.canal.mencoes") },
+              ].map((l, i, todas) => (
+                <div
+                  key={l.rotulo}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    padding: "8px 10px",
+                    background: "var(--p-inset, var(--mb-surface-2))",
+                    borderRadius: 8,
+                    marginBottom: i === todas.length - 1 ? 0 : 6,
+                    color: "var(--mb-text-2)",
+                  }}
+                >
+                  <span>{l.rotulo}</span>
+                  <span style={{ color: "var(--mb-text)" }}>{l.valor}</span>
+                </div>
+              ))}
+            </div>
+          </CartaoPainel>
+        </div>
       </div>
     </div>
   );
