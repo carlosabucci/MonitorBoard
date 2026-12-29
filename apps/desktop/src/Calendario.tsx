@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { BarraFiltros, Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { idiomaEmUso, texto, type ChaveSemVariaveis } from "./i18n";
 import { textoPlural } from "./i18n-plural";
 
 /**
@@ -386,7 +386,7 @@ export function Calendario({
                   data-dia={chave}
                   role="button"
                   aria-pressed={selecionado}
-                  aria-label={`${d.getDate()} · ${textoPlural("contagem.eventosNoDia", "pt", lista.length)}`}
+                  aria-label={`${d.getDate()} · ${textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}`}
                   /* Só o dia escolhido entra na ordem do Tab e as setas andam
                      entre os dias (#170): sem isso a grade virava 35 paradas de
                      Tab e o teclado não chegava em dia nenhum. */
@@ -459,7 +459,7 @@ export function Calendario({
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
           <CartaoPainel
             titulo={tituloDoDia()}
-            subtitulo={textoPlural("contagem.eventosNoDia", "pt", doDia.length)}
+            subtitulo={textoPlural("contagem.eventosNoDia", idiomaEmUso(), doDia.length)}
           >
             {doDia.length === 0 ? (
               <div style={{ padding: "18px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
