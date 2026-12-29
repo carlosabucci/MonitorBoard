@@ -164,10 +164,13 @@ function KudosModal({ open, onClose, onSave, members, meId }: {
   const [message,  setMessage]  = useState("");
   const [category, setCategory] = useState("inovacao");
   const [error,    setError]    = useState("");
+  /** Qual campo falhou: a mensagem é uma só, e marcar os dois como inválidos
+   *  quando só um falhou é mentira para quem usa leitor de tela. */
+  const [erroCampo, setErroCampo] = useState<"destinatario" | "mensagem" | null>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (open) { setToId(""); setMessage(""); setCategory("inovacao"); setError(""); setTimeout(() => taRef.current?.focus(), 80); }
+    if (open) { setToId(""); setMessage(""); setCategory("inovacao"); setError(""); setErroCampo(null); setTimeout(() => taRef.current?.focus(), 80); }
   }, [open]);
 
   useEffect(() => {
@@ -180,8 +183,9 @@ function KudosModal({ open, onClose, onSave, members, meId }: {
   const recipient = members.find(m => m.id === toId);
 
   const submit = () => {
-    if (!toId)         { setError("Selecione um destinatário."); return; }
-    if (!message.trim()){ setError("Escreva uma mensagem."); return; }
+    setErroCampo(null);
+    if (!toId)         { setError("Selecione um destinatário."); setErroCampo("destinatario"); return; }
+    if (!message.trim()){ setError("Escreva uma mensagem."); setErroCampo("mensagem"); return; }
     if (!me)           { setError("Usuário não identificado."); return; }
     onSave({ fromId: me.id, fromName: me.name, fromInitials: me.initials, fromGradient: me.avatarGradient, toId, toName: recipient!.name, toInitials: recipient!.initials, toGradient: recipient!.avatarGradient, message: message.trim(), category });
     onClose();
@@ -213,9 +217,9 @@ function KudosModal({ open, onClose, onSave, members, meId }: {
             <select
               id="kudos-para"
               className="mf-input"
-              required
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? "kudos-erro" : undefined}
+              aria-required="true"
+              aria-invalid={erroCampo === "destinatario" ? true : undefined}
+              aria-describedby={erroCampo === "destinatario" ? "kudos-erro" : undefined}
               value={toId} onChange={e => setToId(e.target.value)}
             >
               <option value="">Selecione um membro…</option>
@@ -239,13 +243,31 @@ function KudosModal({ open, onClose, onSave, members, meId }: {
           {/* Category */}
           <div className="mf">
             <span className="mf-label" id="kudos-categoria">Categoria</span>
-            <div role="radiogroup" aria-labelledby="kudos-categoria" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <div
+              role="radiogroup"
+              aria-labelledby="kudos-categoria"
+              /* Escolha única com setas: no padrão de grupo de opções, seta anda
+                 e já escolhe; Tab entra e sai do grupo, não percorre as quatro. */
+              onKeyDown={(evento) => {
+                const passo = evento.key === "ArrowRight" || evento.key === "ArrowDown" ? 1
+                  : evento.key === "ArrowLeft" || evento.key === "ArrowUp" ? -1 : 0;
+                if (!passo) return;
+                evento.preventDefault();
+                const atual = KUDOS_CATEGORIES.findIndex((c) => c.value === category);
+                const proximo = (atual + passo + KUDOS_CATEGORIES.length) % KUDOS_CATEGORIES.length;
+                setCategory(KUDOS_CATEGORIES[proximo].value);
+                const opcoes = evento.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]');
+                opcoes[proximo]?.focus();
+              }}
+              style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
+            >
               {KUDOS_CATEGORIES.map(cat => (
                 <button
                   key={cat.value}
                   type="button"
                   role="radio"
                   aria-checked={category === cat.value}
+                  tabIndex={category === cat.value ? 0 : -1}
                   onClick={() => setCategory(cat.value)}
                   style={{
                   display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px",
@@ -268,9 +290,9 @@ function KudosModal({ open, onClose, onSave, members, meId }: {
               id="kudos-mensagem"
               ref={taRef}
               className="mf-input"
-              required
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? "kudos-erro kudos-contador" : "kudos-contador"}
+              aria-required="true"
+              aria-invalid={erroCampo === "mensagem" ? true : undefined}
+              aria-describedby={erroCampo === "mensagem" ? "kudos-erro kudos-contador" : "kudos-contador"}
               value={message} onChange={e => setMessage(e.target.value)}
               placeholder="Reconheça o trabalho incrível desta pessoa…" rows={3} maxLength={280}
             />
