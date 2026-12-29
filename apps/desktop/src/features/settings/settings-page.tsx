@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 import { Button, CabecalhoPagina, Card, IconButton, Menu, Segmentado } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { EditProfileModal, type PerfilEditado } from "./edit-profile-modal";
@@ -176,6 +176,16 @@ function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar: ()
   );
 }
 
+/** Iniciais de quem ainda não tem foto: duas letras, no máximo. */
+function iniciais(nome: string) {
+  return nome
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 /** Caixa de texto do formulário da conta: largura fixa, como no mockup. */
 const IconeSalvar = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -275,6 +285,8 @@ export function SettingsPage({
   aoSalvar,
   aoExportar,
   aoSair,
+  foto = null,
+  aoTrocarFoto,
   versao = null,
   atualizacao,
   aoVerificarAtualizacao,
@@ -294,6 +306,7 @@ export function SettingsPage({
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
   const [idioma, setIdioma] = useState<Idioma>(idiomaInicial);
+  const arquivoRef = useRef<HTMLInputElement>(null);
   // Formulário da conta: edita em memória e salva no botão da barra, como o mockup.
   const [formConta, setFormConta] = useState({ nome, email, cargo });
   const [inicioSemana, setInicioSemana] = useState("segunda");
@@ -340,6 +353,15 @@ export function SettingsPage({
   const [doisFatoresAtivo, setDoisFatoresAtivo] = useState(doisFatores);
 
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
+
+  function escolherFoto(e: ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    if (!arquivo || !aoTrocarFoto) return;
+    const leitor = new FileReader();
+    leitor.onload = (ev) => aoTrocarFoto(typeof ev.target?.result === "string" ? ev.target.result : null);
+    leitor.readAsDataURL(arquivo);
+    e.target.value = "";
+  }
 
   async function salvar() {
     if (!aoSalvar) return;
@@ -492,6 +514,65 @@ export function SettingsPage({
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
         {secao === "conta" && (
           <Card titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
+            {/* O perfil (foto e edição) continua aqui: o mockup não o mostra, mas
+                é o único lugar da tela onde se troca a foto e o nome. */}
+            <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 12 }}>
+              <span
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 999,
+                  background: "rgba(128,128,128,0.16)",
+                  color: "var(--mb-text-2)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  flex: "0 0 auto",
+                  overflow: "hidden",
+                }}
+                aria-hidden="true"
+              >
+                {foto ? <img src={foto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : iniciais(nome)}
+              </span>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{nome}</div>
+                <div style={{ fontSize: 12, color: "var(--mb-text-3)" }}>
+                  {cargo} · {area}
+                </div>
+              </div>
+              <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+                {aoTrocarFoto ? (
+                  <>
+                    <input
+                      ref={arquivoRef}
+                      type="file"
+                      accept="image/*"
+                      aria-label="Escolher foto do perfil"
+                      style={{ display: "none" }}
+                      onChange={escolherFoto}
+                    />
+                    <Button tamanho="sm" variante="secundaria" onClick={() => arquivoRef.current?.click()}>
+                      {foto ? "Trocar foto" : "Adicionar foto"}
+                    </Button>
+                    {foto ? (
+                      <Button tamanho="sm" variante="fantasma" onClick={() => aoTrocarFoto(null)}>
+                        Remover foto
+                      </Button>
+                    ) : null}
+                  </>
+                ) : null}
+                <Button
+                  tamanho="sm"
+                  variante="secundaria"
+                  onClick={aoSalvarPerfil ? () => setEditandoPerfil(true) : undefined}
+                  disabled={!aoSalvarPerfil}
+                >
+                  {texto("preferencias.conta.editar")}
+                </Button>
+              </div>
+            </div>
             <Linha
               colunaFixa
               titulo={texto("preferencias.conta.nome")}
@@ -554,6 +635,20 @@ export function SettingsPage({
               titulo={texto("preferencias.conta.formatoData")}
               descricao={texto("preferencias.conta.formatoDataNota")}
               direita={<Campo valor="28 dez 2026" aoMudar={() => undefined} />}
+            />
+            <Linha
+              titulo={texto("preferencias.conta.senha")}
+              descricao={texto("preferencias.conta.senhaNota")}
+              direita={
+                <Button
+                  tamanho="sm"
+                  variante="secundaria"
+                  onClick={aoAlterarSenha ? () => setTrocandoSenha(true) : undefined}
+                  disabled={!aoAlterarSenha}
+                >
+                  {texto("preferencias.conta.alterar")}
+                </Button>
+              }
             />
             <Linha
               colunaFixa
