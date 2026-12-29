@@ -11,7 +11,7 @@ import {
   IconButton,
   Menu,
 } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto } from "./i18n";
 
 /**
  * OKR — refeita fiel a `docs/design/mockups/okr.html`.
@@ -57,19 +57,26 @@ export type ObjetivoOkr = {
   resultados?: ResultadoChave[];
 };
 
+/** O check-in da semana, como o cartão da referência mostra. */
+export type CheckinSemana = {
+  /** Data do check-in no formato curto do mockup: "27 dez". */
+  data: string;
+  atualizados: number;
+  total: number;
+  /** Quem ainda não fez o check-in. */
+  pendentes: string[];
+};
+
 export type OkrsProps = {
   objetivos?: ObjetivoOkr[];
   trimestreAtual?: string;
   aoCriar?: () => void;
+  /** Sem este dado, o cartão de check-in não aparece: a tela não inventa número. */
+  checkin?: CheckinSemana;
+  aoFazerCheckin?: () => void;
 };
 
 
-
-const CHAVE_ESTADO: Record<EstadoOkr, ChaveSemVariaveis> = {
-  andamento: "okrs.estado.andamento",
-  risco: "okrs.estado.risco",
-  concluido: "okrs.estado.concluido",
-};
 
 const COR_ESTADO: Record<EstadoOkr, string> = {
   andamento: "var(--mb-accent)",
@@ -85,13 +92,20 @@ const IconeTresPontos = () => (
   </svg>
 );
 
+const IconeCheck = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3.7" y="3.7" width="16.6" height="16.6" rx="5.2" />
+    <path d="m8.5 12.1 2.4 2.4 4.6-5" />
+  </svg>
+);
+
 const IconeMais = () => (
   <svg viewBox="0 0 12 12" aria-hidden="true">
     <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 );
 
-export function Okrs({ objetivos = [], trimestreAtual, aoCriar }: OkrsProps) {
+export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazerCheckin }: OkrsProps) {
   const [trimestre, setTrimestre] = useState<string>("todos");
 
   const trimestres = useMemo(() => {
@@ -181,10 +195,6 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar }: OkrsProps) {
                     {o.dono && o.dono !== "—" ? o.dono : texto("okrs.semDono")}
                   </span>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 12, color: "var(--mb-text-3)" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                      <span style={{ width: 6, height: 6, borderRadius: 999, background: COR_ESTADO[o.estado] }} aria-hidden="true" />
-                      {texto(CHAVE_ESTADO[o.estado])}
-                    </span>
                     {texto("okrs.resultadosChave", undefined, { n: o.resultados?.length ?? 0 })}
                   </span>
                 </div>
@@ -216,6 +226,10 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar }: OkrsProps) {
             ))}
           </div>
 
+          {/* A coluna da direita empilha progresso e check-in: sem este contêiner
+              o cartão de check-in virava a terceira célula do grid, numa linha
+              nova abaixo dos objetivos. */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           <CartaoPainel titulo={texto("okrs.progressoTrimestre")}>
             <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
               {visiveis.map((o) => (
@@ -235,6 +249,22 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar }: OkrsProps) {
               </div>
             </div>
           </CartaoPainel>
+
+          {checkin ? (
+            <CartaoPainel titulo={texto("okrs.checkin.titulo")} subtitulo={checkin.data}>
+              <p style={{ margin: "10px 0 12px", fontSize: 12.5, lineHeight: 1.5, color: "var(--mb-text-2)" }}>
+                {texto("okrs.checkin.resumo", undefined, {
+                  atualizados: checkin.atualizados,
+                  total: checkin.total,
+                  pendentes: checkin.pendentes.join(" e "),
+                })}
+              </p>
+              <Button variante="primaria" icone={<IconeCheck />} onClick={aoFazerCheckin} style={{ width: "100%", justifyContent: "center" }}>
+                {texto("okrs.checkin.fazer")}
+              </Button>
+            </CartaoPainel>
+          ) : null}
+          </div>
         </div>
       )}
     </div>
