@@ -33,17 +33,25 @@ describe('requestIdMiddleware — correlação por requisição', () => {
     expect(idDentroDoNext).toBe(request.requestId);
   });
 
-  it('descarta caractere perigoso de cabeçalho e corta o tamanho', () => {
+  it('id de fora com caractere perigoso é recusado e a API gera o seu', () => {
     const { request } = montar({ 'x-request-id': 'abc\r\nSet-Cookie: x=1' });
 
-    expect(request.requestId).toBe('abcSet-Cookie:x1');
     expect(request.requestId).not.toContain('\n');
+    expect(request.requestId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it('sanitizarRequestId aceita só o alfabeto seguro', () => {
-    expect(sanitizarRequestId('a b/c\\d')).toBe('abcd');
+  it('id de fora curto demais é recusado: "fixar" o id em uma letra embaralha a correlação', () => {
+    const { request } = montar({ 'x-request-id': 'a' });
+
+    expect(request.requestId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('sanitizarRequestId aceita só o alfabeto seguro e a faixa de tamanho', () => {
+    expect(sanitizarRequestId('pedido-1234')).toBe('pedido-1234');
+    expect(sanitizarRequestId('a b/c\\d')).toBe('');
     expect(sanitizarRequestId(undefined)).toBe('');
-    expect(sanitizarRequestId('x'.repeat(200))).toHaveLength(128);
+    expect(sanitizarRequestId('curto')).toBe('');
+    expect(sanitizarRequestId('x'.repeat(200))).toBe('');
   });
 
   it('chama o próximo passo da cadeia', () => {

@@ -4,13 +4,28 @@ import { runWithRequestId } from '../context/request-context';
 /** Tamanho máximo aceito de um id recebido de fora: cabeçalho não é lugar de payload. */
 const TAMANHO_MAXIMO = 128;
 
+/** Tamanho mínimo: id de um caractere não correlaciona nada e é o que se usa para "fixar" o id. */
+const TAMANHO_MINIMO = 8;
+
+/** Alfabeto seguro em cabeçalho e em log: nada de espaço, quebra de linha ou aspas. */
+const ALFABETO = /^[A-Za-z0-9._:-]+$/;
+
 /**
- * Aceita só o que é seguro em cabeçalho: id de fora pode vir com quebra de linha, e quebra de linha
- * em cabeçalho é como se injeta resposta.
+ * Decide se o id que veio de fora pode ser usado como id da requisição.
+ *
+ * O id **não é credencial**: aceitar o do chamador é justamente o que liga a chamada do app à linha
+ * de log da API. Mas aceitar qualquer coisa é dar ao chamador o poder de escolher a chave do log —
+ * um id de um caractere, ou repetido em todas as requisições, embaralha a correlação em vez de
+ * ajudar. Então: alfabeto seguro, entre 8 e 128 caracteres; fora disso, a API gera o seu.
  */
 export function sanitizarRequestId(valor: unknown): string {
   if (typeof valor !== 'string') return '';
-  return valor.replace(/[^A-Za-z0-9._:-]/g, '').slice(0, TAMANHO_MAXIMO);
+
+  const candidato = valor.trim();
+  if (candidato.length < TAMANHO_MINIMO || candidato.length > TAMANHO_MAXIMO) return '';
+  if (!ALFABETO.test(candidato)) return '';
+
+  return candidato;
 }
 
 /**
