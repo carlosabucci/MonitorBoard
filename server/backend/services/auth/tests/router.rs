@@ -1601,10 +1601,13 @@ async fn the_reset_limit_is_5_per_15_minutes() {
 
 /// Junta os corpos que o outbox gravou, para o teste procurar o aviso certo.
 fn avisos_do_outbox(dir: &std::path::Path) -> String {
-    let mut arquivos: Vec<_> = std::fs::read_dir(dir)
-        .unwrap()
-        .map(|entrada| entrada.unwrap().path())
-        .collect();
+    // O diretório só existe depois do primeiro envio, e o envio do login pode estar
+    // em voo: ausência de diretório aqui quer dizer "nada enviado ainda".
+    let Ok(entradas) = std::fs::read_dir(dir) else {
+        return String::new();
+    };
+
+    let mut arquivos: Vec<_> = entradas.map(|entrada| entrada.unwrap().path()).collect();
     arquivos.sort();
 
     arquivos
@@ -1612,6 +1615,20 @@ fn avisos_do_outbox(dir: &std::path::Path) -> String {
         .map(|arquivo| std::fs::read_to_string(arquivo).unwrap())
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// Espera o aviso aparecer no outbox: o envio do login é fora do caminho da resposta.
+async fn aguardar_outbox(dir: &std::path::Path, trecho: &str, vezes: usize) -> String {
+    for _ in 0..40 {
+        let avisos = avisos_do_outbox(dir);
+        if avisos.matches(trecho).count() >= vezes {
+            return avisos;
+        }
+        // `sleep` do tokio, não da std: o envio roda numa tarefa deste mesmo runtime.
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+
+    avisos_do_outbox(dir)
 }
 
 /// O código do instante do teste, do mesmo TOTP que a conta gravou.
@@ -1714,7 +1731,7 @@ async fn a_login_from_a_new_ip_sends_the_alert_once() {
     let (status, _) = chamar_de(app.clone(), "/auth/login", entrada.clone(), "203.0.113.9").await;
     assert_eq!(status, StatusCode::OK);
 
-    let avisos = avisos_do_outbox(&dir);
+    let avisos = aguardar_outbox(&dir, "Novo acesso detectado", 1).await;
     assert!(
         avisos.contains("Novo acesso detectado na sua conta"),
         "{avisos}"
@@ -1729,6 +1746,8 @@ async fn a_login_from_a_new_ip_sends_the_alert_once() {
     // O mesmo IP de novo: a conta já tem este IP, então nada é enviado.
     let (status, _) = chamar_de(app, "/auth/login", entrada, "203.0.113.9").await;
     assert_eq!(status, StatusCode::OK);
+    // Dá tempo de um envio fora do caminho da resposta aparecer, se fosse acontecer.
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     assert_eq!(
         avisos_do_outbox(&dir)
             .matches("Novo acesso detectado")

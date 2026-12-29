@@ -18,6 +18,8 @@ axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 time.workspace = true
+# `spawn`: o aviso de acesso novo sai fora do caminho da resposta do login.
+tokio.workspace = true
 tracing.workspace = true
 uuid.workspace = true
 
