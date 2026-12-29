@@ -166,31 +166,34 @@ export class CalendarEventsService {
       .map(a => a.userId)
       .filter(uid => uid !== userId);
 
-    // 1. Apaga as notificações antigas do evento ANTES de criar a de cancelamento. Na
-    // ordem inversa a de cancelamento nascia com `calendarEventId: id` e era apagada na
-    // linha seguinte, então ninguém ficava sabendo do cancelamento (#466).
-    if ((existing.notifications as any[])?.length > 0) {
-      await this.prisma.notification.deleteMany({
-        where: { calendarEventId: id },
-      });
-    }
+    // 1. Limpa as notificações antigas do evento, cria o aviso de cancelamento e faz o
+    // soft delete na mesma transação. Fora dela, uma falha no meio deixaria o evento
+    // removido sem aviso; e a limpeza condicional (só quando a leitura achava notificação)
+    // deixava passar notificação criada depois da leitura (#466).
+    await this.prisma.$transaction(async (tx) => {
+      await tx.notification.deleteMany({ where: { calendarEventId: id } });
 
-    // 2. Avisa os participantes de que o evento foi cancelado
-    if (attendeeUserIds.length > 0) {
-      await this.sendEventNotifications(attendeeUserIds, {
-        eventId: id,
-        title: `🚫 Evento cancelado: ${existing.title}`,
-        body: `O evento "${existing.title}" foi cancelado.`,
-        icon: '🚫',
-        iconBg: 'rgba(255,59,48,0.10)',
-        iconColor: 'var(--red)',
-      });
-    }
+      if (attendeeUserIds.length > 0) {
+        await tx.notification.createMany({
+          data: attendeeUserIds.map(userId => ({
+            userId,
+            title: `🚫 Evento cancelado: ${existing.title}`,
+            body: `O evento "${existing.title}" foi cancelado.`,
+            icon: '🚫',
+            iconBg: 'rgba(255,59,48,0.10)',
+            iconColor: 'var(--red)',
+            calendarEventId: id,
+            type: 'calendar' as any,
+            isNew: true,
+          })),
+          skipDuplicates: true,
+        });
+      }
 
-    // 3. Soft-delete the event
-    await this.prisma.calendarEvent.update({
-      where: { id },
-      data: { deletedAt: new Date() } as any,
+      await tx.calendarEvent.update({
+        where: { id },
+        data: { deletedAt: new Date() } as any,
+      });
     });
 
     return { message: 'Evento removido e notificações limpas' };

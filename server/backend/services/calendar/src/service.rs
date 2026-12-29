@@ -213,13 +213,12 @@ impl CalendarService {
             .filter(|destino| *destino != autor.id)
             .collect();
 
-        // Apaga as notificações antigas do evento ANTES de criar a de cancelamento. Na
-        // ordem inversa a de cancelamento nascia com `calendarEventId` e era apagada em
-        // seguida, então ninguém ficava sabendo do cancelamento (#466).
-        self.events.clear_notifications(id).await?;
-
+        // Uma transação só: apaga as notificações antigas, cria a de cancelamento e faz o
+        // soft delete. Na ordem inversa (ou fora de transação) o aviso nascia e era
+        // apagado na linha seguinte, e ninguém ficava sabendo do cancelamento (#466).
         self.events
-            .notify(
+            .cancel_event(
+                id,
                 CalendarNotification {
                     user_ids: destinatarios,
                     title: format!("🚫 Evento cancelado: {}", atual.title),
@@ -232,8 +231,6 @@ impl CalendarService {
                 now,
             )
             .await?;
-
-        self.events.soft_delete(id, now).await?;
 
         Ok("Evento removido e notificações limpas".to_owned())
     }
