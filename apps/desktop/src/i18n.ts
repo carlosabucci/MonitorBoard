@@ -487,6 +487,8 @@ const TEXTOS = {
     es: "{pessoas} personas · {admins} administradores",
   },
   "gestao.convidar": { pt: "Convidar pessoa", en: "Invite person", es: "Invitar persona" },
+  "gestao.convitesDemo": { pt: "demonstração", en: "demo", es: "demostración" },
+  "gestao.reenviar": { pt: "Reenviar convites", en: "Resend invites", es: "Reenviar invitaciones" },
   "gestao.filtro.times": { pt: "Todos os times", en: "All teams", es: "Todos los equipos" },
   "gestao.filtro.acesso": { pt: "Acesso", en: "Access", es: "Acceso" },
   "gestao.acao.abrir": { pt: "Abrir pessoa", en: "Open person", es: "Abrir persona" },
