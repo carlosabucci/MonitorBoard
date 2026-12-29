@@ -534,6 +534,22 @@ async fn verify_two_factor(
 fn two_factor_error(error: &TwoFactorError) -> ApiError {
     match error {
         TwoFactorError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
+        // O motivo (configuração do servidor) fica no log, não na resposta.
+        TwoFactorError::MissingKey => {
+            tracing::error!("TOTP_ENC_KEY ausente: 2FA indisponível nesta instância");
+
+            ApiError::unavailable("2FA indisponível")
+        }
+        // Chave rotacionada sem migração, ou linha antiga em texto claro: é
+        // configuração do servidor, então a resposta é a mesma de chave ausente e
+        // o motivo fica no log.
+        TwoFactorError::UnreadableSecret => {
+            tracing::error!(
+                "segredo de 2FA não abre com a TOTP_ENC_KEY atual: falta migrar as linhas antigas"
+            );
+
+            ApiError::unavailable("2FA indisponível")
+        }
         TwoFactorError::NotFound => {
             ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
         }

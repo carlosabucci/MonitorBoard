@@ -26,7 +26,23 @@ fn unix() -> u64 {
     u64::try_from(agora().unix_timestamp()).unwrap()
 }
 
+/// Chave de teste: os testes de 2FA rodam como produção, com o segredo cifrado.
+fn chave_de_teste() -> std::sync::Arc<monitorboard_auth::secrets::TotpKey> {
+    std::sync::Arc::new(
+        monitorboard_auth::secrets::TotpKey::from_env_value(&"k".repeat(32)).unwrap(),
+    )
+}
+
+/// Serviço sem chave de criptografia: só para o teste de falha fechada.
+fn servico_sem_chave(contas: &Contas) -> SessionService {
+    servico_base(contas)
+}
+
 fn servico(contas: &Contas) -> SessionService {
+    servico_base(contas).with_totp_key(chave_de_teste())
+}
+
+fn servico_base(contas: &Contas) -> SessionService {
     let tokens = Arc::new(
         AccessTokens::new(TokenSettings::new(SEGREDO, Some("Inserth".to_owned()), None).unwrap())
             .unwrap(),
@@ -70,11 +86,12 @@ async fn the_setup_returns_a_secret_and_a_qr_without_enabling_anything() {
 
     assert_eq!(setup.secret.len(), 32);
     assert!(setup.qr_code.starts_with("data:image/png;base64,"));
-    assert_eq!(
-        contas.conta("u1").two_factor_secret.as_deref(),
-        Some(setup.secret.as_str()),
-        "o segredo fica gravado desde o setup"
+    let guardado = contas.conta("u1").two_factor_secret.unwrap();
+    assert!(
+        guardado.starts_with("enc:v1:"),
+        "o segredo fica gravado desde o setup, cifrado: {guardado}"
     );
+    assert_ne!(guardado, setup.secret, "sem o segredo em claro no banco");
     assert!(
         !contas.conta("u1").two_factor_enabled,
         "setup não liga o 2FA"
@@ -83,11 +100,10 @@ async fn the_setup_returns_a_secret_and_a_qr_without_enabling_anything() {
 
 #[tokio::test]
 async fn the_setup_is_refused_when_the_second_factor_is_already_on() {
-    let (contas, servico) = com_conta().await;
-    servico.setup_two_factor("u1", "Inserth").await.unwrap();
-    let segredo = contas.conta("u1").two_factor_secret.unwrap();
+    let (_contas, servico) = com_conta().await;
+    let setup = servico.setup_two_factor("u1", "Inserth").await.unwrap();
     servico
-        .enable_two_factor("u1", &codigo(&segredo), None, agora())
+        .enable_two_factor("u1", &codigo(&setup.secret), None, agora())
         .await
         .unwrap();
 
@@ -318,7 +334,10 @@ async fn the_secret_goes_to_the_database_encrypted() {
     assert!(contas.conta("u1").two_factor_enabled);
 }
 
-/// Chave diferente da que cifrou não abre: a conta responde como sem segredo.
+/// Chave diferente da que cifrou não abre: indisponível, não "sem segredo".
+///
+/// É configuração do servidor (chave rotacionada sem migração), então a resposta
+/// própria evita dizer à pessoa que ela não tem 2FA quando ela tem.
 #[tokio::test]
 async fn another_key_cannot_open_the_stored_secret() {
     let (contas, _base) = com_conta().await;
@@ -338,5 +357,24 @@ async fn another_key_cannot_open_the_stored_secret() {
         .await
         .unwrap_err();
 
-    assert_eq!(erro, TwoFactorError::NotStarted);
+    assert_eq!(erro, TwoFactorError::UnreadableSecret);
+}
+
+/// Sem a chave o serviço não grava o segredo em texto claro: falha fechada.
+#[tokio::test]
+async fn without_the_key_the_secret_is_not_stored_in_plain_text() {
+    let (contas, _com_chave) = com_conta().await;
+    let servico = servico_sem_chave(&contas);
+
+    let erro = servico.setup_two_factor("u1", "Inserth").await.unwrap_err();
+
+    assert!(
+        matches!(erro, TwoFactorError::MissingKey),
+        "esperava MissingKey, veio {erro:?}"
+    );
+    assert_eq!(
+        contas.conta("u1").two_factor_secret,
+        None,
+        "nada de segredo em claro no banco"
+    );
 }
