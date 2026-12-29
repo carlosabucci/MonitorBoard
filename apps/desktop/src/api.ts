@@ -354,14 +354,14 @@ async function request<T>(
       flushQueue(newToken);
       headers["Authorization"] = `Bearer ${newToken}`;
       const retry = await fetch(`${BASE_URL}${path}`, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
-      if (!retry.ok) { const err = await retry.json().catch(() => ({})); throw new ApiError(retry.status, (err as any).message ?? "Erro na requisição"); }
+      if (!retry.ok) { const err = await retry.json().catch(() => ({})); throw new ApiError(retry.status, (err as { message?: string }).message ?? "Erro na requisição"); }
       const rj = await retry.json();
       return (rj?.data !== undefined ? rj.data : rj) as T;
     } finally { isRefreshing = false; }
   }
 
   if (!res.ok) {
-    const p = await res.json().catch(() => ({})) as any;
+    const p = (await res.json().catch(() => ({}))) as ErroDaApi;
     throw new ApiError(res.status, p.message ?? p.data?.message ?? "Erro na requisição", p.errors ?? p.data?.errors);
   }
   if (res.status === 204) return undefined as T;
@@ -372,6 +372,48 @@ async function request<T>(
     throw new ApiError(res.status, MENSAGEM_PARSE, undefined, "parse");
   }
 }
+
+/** Corpo de erro que a API devolve: mensagem direta ou aninhada em `data`. */
+type ErroDeCampo = { field: string; message: string };
+
+type ErroDaApi = {
+  message?: string;
+  errors?: ErroDeCampo[];
+  data?: { message?: string; errors?: ErroDeCampo[] };
+};
+
+/** Tarefa como chega da API: campos soltos, às vezes aninhados em `assignee`/`project`. */
+type TarefaDaApi = {
+  id: string;
+  title: string;
+  tag?: string | null;
+  tagClass?: string | null;
+  date?: string | null;
+  dueDate?: string | null;
+  description?: string | null;
+  priority?: string | null;
+  status?: string | null;
+  done?: boolean | null;
+  completedAt?: string | null;
+  assigneeId?: string | null;
+  assigneeName?: string | null;
+  assigneeInitials?: string | null;
+  assigneeColor?: string | null;
+  creatorId?: string | null;
+  creatorName?: string | null;
+  projectId?: string | null;
+  projectName?: string | null;
+  assignee?: { id?: string; name?: string; initials?: string; avatarGradient?: string } | null;
+  creator?: { id?: string; name?: string } | null;
+  project?: { id?: string; name?: string } | null;
+};
+
+/** Usuário na busca do "para quem enviar". */
+type UsuarioDaBusca = { id: string; name: string; initials: string; avatarGradient: string; roleName: string; dept: string };
+
+import type { ProjetoItem } from "./features/projects/projects-page";
+import type { ObjetivoOkr } from "./Okrs";
+import type { Comunicado } from "./features/announcements/announcements-page";
 
 async function tryApi<T>(fn: () => Promise<T>, fallback?: T): Promise<T | undefined> {
   try { 
@@ -388,7 +430,7 @@ function isLocalOptimisticId(id: string): boolean {
   return !UUID_RE.test(id);
 }
 
-function normalizeTask(t: any): Task {
+function normalizeTask(t: TarefaDaApi): Task {
   return {
     id:               t.id,
     title:            t.title,
@@ -399,8 +441,8 @@ function normalizeTask(t: any): Task {
     assigneeColor:    t.assigneeColor    ?? t.assignee?.avatarGradient ?? "#0071e3",
     done:             t.done ?? (t.status === "done"),
     description:      t.description  ?? undefined,
-    priority:         t.priority     ?? undefined,
-    status:           t.status       ?? undefined,
+    priority:         (t.priority as Task["priority"]) ?? undefined,
+    status:           (t.status as Task["status"]) ?? undefined,
     assigneeId:       t.assigneeId   ?? t.assignee?.id   ?? undefined,
     assigneeName:     t.assigneeName ?? t.assignee?.name ?? undefined,
     creatorId:        t.creatorId    ?? t.creator?.id    ?? undefined,
@@ -497,20 +539,20 @@ export async function fetchMessages(): Promise<Message[] | undefined> {
 }
 
 export async function fetchTasks(filter?: "pending" | "done"): Promise<Task[]> {
-  return tryApi(async () => {
+  return (await tryApi(async () => {
     const qs = filter ? `?filter=${filter}` : "";
-    const res = await request<{ data: any[] } | any[]>("GET", `/tasks${qs}`);
-    const arr = Array.isArray(res) ? res : (res as any).data ?? [];
+    const res = await request<{ data: TarefaDaApi[] } | TarefaDaApi[]>("GET", `/tasks${qs}`);
+    const arr = Array.isArray(res) ? res : res.data ?? [];
     return arr.map(normalizeTask);
-  });
+  })) ?? [];
 }
 
 export async function fetchNotifications() { return tryApi(() => request<Notification[]>("GET", "/notifications")); }
 export async function fetchTeam() { return tryApi(() => request<TeamMember[]>("GET", "/team")); }
 export async function fetchActivity() { return tryApi(() => request<Activity[]>("GET", "/activity")); }
-export async function fetchProjects() { return tryApi(() => request<any[]>("GET", "/projects")); }
-export async function fetchOKRs() { return tryApi(() => request<any[]>("GET", "/okr")); }
-export async function fetchAnnouncements() { return tryApi(() => request<any[]>("GET", "/announcements")); }
+export async function fetchProjects() { return tryApi(() => request<ProjetoItem[]>("GET", "/projects")); }
+export async function fetchOKRs() { return tryApi(() => request<ObjetivoOkr[]>("GET", "/okr")); }
+export async function fetchAnnouncements() { return tryApi(() => request<Comunicado[]>("GET", "/announcements")); }
 
 export async function updateProfile(name: string, dept: string) { return request<User>("PATCH", "/users/me", { name, dept }); }
 export async function markNotificationRead(id: string) { return request<void>("PATCH", `/notifications/${id}/read`); }
@@ -520,19 +562,19 @@ export async function createTask(payload: {
   title: string; tag?: string; tagClass?: string; priority?: string;
   description?: string; assigneeId?: string; dueDate?: string; projectId?: string;
 }): Promise<Task> {
-  const raw = await request<any>("POST", "/tasks", payload);
+  const raw = await request<TarefaDaApi>("POST", "/tasks", payload);
   return normalizeTask(raw);
 }
 
 export async function toggleTask(id: string, done: boolean): Promise<Task> {
   if (isLocalOptimisticId(id)) throw new Error("Tarefa ainda não sincronizada — toggle ignorado.");
-  const raw = await request<any>("PATCH", `/tasks/${id}`, { done });
+  const raw = await request<TarefaDaApi>("PATCH", `/tasks/${id}`, { done });
   return normalizeTask(raw);
 }
 
-export async function updateTask(id: string, payload: Record<string, any>): Promise<Task> {
+export async function updateTask(id: string, payload: Record<string, unknown>): Promise<Task> {
   if (isLocalOptimisticId(id)) throw new Error("Tarefa ainda não sincronizada — update ignorado.");
-  const raw = await request<any>("PATCH", `/tasks/${id}`, payload);
+  const raw = await request<TarefaDaApi>("PATCH", `/tasks/${id}`, payload);
   return normalizeTask(raw);
 }
 
@@ -697,10 +739,10 @@ export const messagesApi = {
   /** Search users to send messages to */
   searchUsers: async (q: string): Promise<{ id: string; name: string; initials: string; avatarGradient: string; roleName: string; dept: string }[]> => {
     try {
-      const res = await request<any>("GET", `/users?search=${encodeURIComponent(q)}&limit=10`);
+      const res = await request<{ data?: UsuarioDaBusca[] } | UsuarioDaBusca[]>("GET", `/users?search=${encodeURIComponent(q)}&limit=10`);
       // GET /users returns paginated: { data: [...], total, page, limit }
-      const arr = Array.isArray(res) ? res : (res?.data ?? []);
-      return arr as { id: string; name: string; initials: string; avatarGradient: string; roleName: string; dept: string }[];
+      const arr = Array.isArray(res) ? res : (res.data ?? []);
+      return arr;
     } catch {
       return [];
     }
@@ -814,6 +856,16 @@ export interface ApiUser {
   createdAt: string; lastLoginAt: string | null;
 }
 
+/** Linha do registro de auditoria. Campos além destes passam como `unknown`. */
+export interface RegistroDeAuditoria {
+  id?: string;
+  action?: string;
+  at?: string;
+  actor?: string;
+  target?: string;
+  [campo: string]: unknown;
+}
+
 export interface InviteCode {
   code: string;
   status: "active" | "used" | "revoked" | "expired";
@@ -831,9 +883,9 @@ export interface InviteStats {
 
 // ─── API GENÉRICA COM TOKEN (para uso fora do request() principal) ────────────
 
-export async function apiPost<T = any>(
+export async function apiPost<T = unknown>(
   path: string,
-  body: Record<string, any>,
+  body: Record<string, unknown>,
 ): Promise<{ data?: T; error?: string }> {
   try {
     const res = await fetch(`${BASE_URL}${path}`, {
@@ -843,12 +895,12 @@ export async function apiPost<T = any>(
       body: JSON.stringify(body),
     });
     if (!res.ok) {
-      const json = await res.json().catch(() => ({}));
-      return { error: (json as any)?.message || `Erro ${res.status}` };
+      const json = (await res.json().catch(() => ({}))) as ErroDaApi;
+      return { error: json.message || `Erro ${res.status}` };
     }
     return { data: await res.json() };
-  } catch (e: any) {
-    return { error: e?.message || "Falha na conexão com o servidor." };
+  } catch (e) {
+    return { error: e instanceof Error && e.message ? e.message : "Falha na conexão com o servidor." };
   }
 }
 
@@ -864,7 +916,7 @@ async function authedReq<T>(method: string, path: string, body?: unknown): Promi
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({})) as any;
+    const err = (await res.json().catch(() => ({}))) as ErroDaApi;
     throw new Error(err.message ?? err.data?.message ?? `Erro ${res.status}`);
   }
   if (res.status === 204) return undefined as T;
@@ -876,13 +928,13 @@ async function authedReq<T>(method: string, path: string, body?: unknown): Promi
 
 export const usersApi = {
   list: (limit = 200) =>
-    authedReq<any>("GET", `/users?limit=${limit}`),
+    authedReq<ApiUser[] | { data?: ApiUser[] }>("GET", `/users?limit=${limit}`),
 
   getActivity: (limit = 30) =>
-    authedReq<any[]>("GET", `/activity?limit=${limit}`),
+    authedReq<Record<string, unknown>[] | { data?: Record<string, unknown>[] }>("GET", `/activity?limit=${limit}`),
 
   getAudit: (userId: string, limit = 30) =>
-    authedReq<any>("GET", `/audit?userId=${userId}&limit=${limit}`),
+    authedReq<RegistroDeAuditoria[] | { data?: RegistroDeAuditoria[] }>("GET", `/audit?userId=${userId}&limit=${limit}`),
 
   updateRole: (userId: string, roleName: string) =>
     authedReq<void>("PATCH", `/users/${userId}/role`, { roleName }),
@@ -1023,10 +1075,22 @@ export const reportsApi = {
 };
 // ─── FINANCE TYPES ────────────────────────────────────────────────────────────
 
+/** Tipo de lançamento do extrato. */
+export type FinanceTxType = "revenue" | "expense" | "transfer";
+
+/** Ponto do gráfico de receita e despesa por mês. */
+export interface FinanceTrendPoint {
+  month: string;
+  revenue: number;
+  expenses: number;
+  profit: number;
+  margin: number;
+}
+
 export interface FinanceOverview {
   kpis: { mrr: number; arr: number; expenses: number; profit: number; profitMargin: number };
-  trend: any[];
-  transactions: any[];
+  trend: FinanceTrendPoint[];
+  transactions: FinanceTransaction[];
   byCategory: { category: string; val: number; pct: number }[];
 }
 
