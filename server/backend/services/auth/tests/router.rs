@@ -16,6 +16,7 @@ use monitorboard_domain::{
     Account, AccountStatus, AuditEntry, Invite, NewUser, RoleName, User, UserProfile,
     UserRepository, UserStoreError,
 };
+use secrecy::SecretString;
 use serde_json::Value;
 use time::OffsetDateTime;
 use tower::ServiceExt;
@@ -413,7 +414,7 @@ async fn chamar_de(app: Router, caminho: &str, corpo: Value, ip: &str) -> (Statu
 }
 
 async fn senha_hash() -> String {
-    monitorboard_auth::password::hash_password(SENHA.to_owned())
+    monitorboard_auth::password::hash_password(SecretString::from(SENHA.to_owned()))
         .await
         .unwrap()
 }

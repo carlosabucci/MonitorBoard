@@ -8,6 +8,7 @@ use monitorboard_domain::{AuditEntry, CurrentSession, LoginHistoryEntry, UserPro
 
 use crate::login::SessionService;
 use crate::password;
+use secrecy::SecretString;
 
 /// Falha ao ler o perfil ou trocar a senha, com a mensagem do Nest.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -110,7 +111,12 @@ impl SessionService {
             .await?
             .ok_or(ProfileError::NotFound)?;
 
-        if !password::verify(current.to_owned(), account.password_hash.clone()).await {
+        if !password::verify(
+            SecretString::from(current.to_owned()),
+            account.password_hash.clone(),
+        )
+        .await
+        {
             return Err(ProfileError::WrongPassword);
         }
 
@@ -120,7 +126,7 @@ impl SessionService {
 
         strong_password(new)?;
 
-        let hash = password::hash_password(new.to_owned())
+        let hash = password::hash_password(SecretString::from(new.to_owned()))
             .await
             .map_err(|error| ProfileError::Store(error.to_string()))?;
 
