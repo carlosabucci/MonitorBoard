@@ -1,0 +1,64 @@
+name: Qualidade (Biome)
+
+# Rampa da #219. Roda o Biome no repositório inteiro e publica quantas violações
+# cada regra tem, no resumo do job.
+#
+# Não bloqueia de propósito: são milhares de violações hoje, e transformar isso
+# em gate deixa a fila vermelha para todo mundo — inclusive para os PRs que já
+# estão abertos. Cada regra vira bloqueante quando chega a zero, e o commit que
+# zerou fica citado no CONTRIBUTING. O gate de estilo do dia a dia continua
+# sendo o ESLint (`ci.yml`).
+#
+# O número é de relatório: quem quiser ver a lista completa de arquivos roda
+# `npm run qualidade` ou abre o artefato do run.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: qualidade-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  biome:
+    name: Relatório do Biome
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Instalar o Biome
+        run: npm ci
+
+      - name: Testar o resumo
+        run: node --test scripts/qualidade.test.mjs
+
+      - name: Relatório por regra
+        run: |
+          set -euo pipefail
+          node scripts/qualidade.mjs --saida qualidade.md --top 20
+          {
+            echo "### Biome por regra"
+            echo ""
+            echo "Relatório, não gate: a rampa (#219) só bloqueia regra que chegou a zero."
+            echo ""
+            cat qualidade.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar o relatório
+        uses: actions/upload-artifact@v4
+        with:
+          name: qualidade-biome
+          path: qualidade.md
