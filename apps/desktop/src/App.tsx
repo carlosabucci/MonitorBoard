@@ -3424,9 +3424,9 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           </div>
 
           <div className="sidebar-bottom">
-            <GrupoNavegacao rotulo="Conta">
+            <GrupoNavegacao rotulo={texto("nav.conta")}>
               <ItemNavegacao
-                rotulo="Configurações"
+                rotulo={texto("nav.configuracoes")}
                 icone={<Icon name="settings" size={15} sw={1.6} filled />}
                 ativo={page === "settings"}
                 aoAbrir={() => nav("settings")}

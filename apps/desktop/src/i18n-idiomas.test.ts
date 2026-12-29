@@ -44,6 +44,7 @@ const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "nav.okr",
   "nav.pulse",
   "nav.feedback",
+  "painel.coluna.status",
 ]);
 
 /**
