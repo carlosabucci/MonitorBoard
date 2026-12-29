@@ -330,7 +330,9 @@ impl PeopleService {
     }
 
     /// Grava as preferências mesclando com o que já está gravado: `PATCH` com uma
-    /// chave só preserva as outras, igual ao Nest.
+    /// chave só preserva as outras, igual ao Nest. O merge é raso de propósito: um objeto
+    /// aninhado que venha no corpo substitui o objeto inteiro, que é o que a #151 pede e o
+    /// que o app usa (tema, densidade, notificações).
     ///
     /// # Errors
     ///
@@ -345,26 +347,24 @@ impl PeopleService {
             return Err(PeopleError::Invalid("Preferências acima do tamanho máximo"));
         }
 
-        let atual = self
+        let mescladas = self
             .people
-            .preferences(id)
-            .await?
-            .ok_or(PeopleError::NotFound)?;
-        let mut mescladas = atual.as_object().cloned().unwrap_or_default();
+            .merge_preferences(
+                id,
+                corpo.clone(),
+                i64::try_from(MAX_PREFERENCES).unwrap_or(i64::MAX),
+            )
+            .await?;
 
-        if let Some(novo) = corpo.as_object() {
-            for (chave, valor) in novo {
-                mescladas.insert(chave.clone(), valor.clone());
-            }
+        if let Some(valor) = mescladas {
+            return Ok(valor);
         }
 
-        let mescladas = Value::Object(mescladas);
-
-        if mescladas.to_string().len() > MAX_PREFERENCES {
-            return Err(PeopleError::Invalid("Preferências acima do tamanho máximo"));
+        // Nenhuma linha tocada: ou a conta não existe, ou o resultado passaria do teto.
+        match self.people.preferences(id).await? {
+            Some(_) => Err(PeopleError::Invalid("Preferências acima do tamanho máximo")),
+            None => Err(PeopleError::NotFound),
         }
-
-        Ok(self.people.set_preferences(id, mescladas).await?)
     }
 }
 

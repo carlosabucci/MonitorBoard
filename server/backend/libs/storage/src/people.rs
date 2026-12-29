@@ -442,6 +442,39 @@ impl PeopleRepository for PeopleStore {
         })
     }
 
+    fn merge_preferences(
+        &self,
+        id: &str,
+        patch: Value,
+        max_bytes: i64,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Value>, PeopleStoreError>> + Send + '_>> {
+        let id = id.to_owned();
+
+        Box::pin(async move {
+            // Merge no banco, numa instrução só: dois `PATCH` simultâneos do mesmo usuário
+            // não se perdem como aconteceria com leitura seguida de escrita.
+            let linha: Option<(Option<Value>,)> = sqlx::query_as(
+                r#"UPDATE "User"
+                   SET "preferences" = COALESCE("preferences", '{}'::jsonb) || $2::jsonb,
+                       "updatedAt" = now()
+                   WHERE "id" = $1
+                     AND "deletedAt" IS NULL
+                     AND pg_column_size(COALESCE("preferences", '{}'::jsonb) || $2::jsonb) <= $3
+                   RETURNING "preferences""#,
+            )
+            .bind(id)
+            .bind(patch)
+            .bind(max_bytes)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(linha.map(|(preferencias,)| {
+                preferencias.unwrap_or_else(|| Value::Object(serde_json::Map::new()))
+            }))
+        })
+    }
+
     fn audit(
         &self,
         entry: PeopleAudit,

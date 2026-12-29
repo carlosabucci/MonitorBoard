@@ -250,38 +250,42 @@ export class UsersService {
 
   /**
    * `PATCH` faz merge raso: a chave que não veio no corpo continua gravada, que é a
-   * semântica da #151 e o que o app espera ao trocar só o tema. Ler e gravar na mesma
-   * transação, como o Rust faz na mesma leva.
+   * semântica da #151 e o que o app espera ao trocar só o tema.
+   *
+   * O merge é uma instrução só no banco (`||` de jsonb), igual no Rust: ler e depois
+   * gravar deixaria dois `PATCH` simultâneos do mesmo usuário perderem uma chave.
    */
   async updatePreferences(userId: string, data: Record<string, unknown>) {
     if (data === null || typeof data !== 'object' || Array.isArray(data)) {
       throw new BadRequestException('Preferências precisam ser um objeto');
     }
 
-    if (Buffer.byteLength(JSON.stringify(data), 'utf8') > MAX_PREFERENCES_BYTES) {
+    const patch = JSON.stringify(data);
+
+    if (Buffer.byteLength(patch, 'utf8') > MAX_PREFERENCES_BYTES) {
       throw new BadRequestException('Preferências acima do tamanho máximo');
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const atual = await tx.user.findUnique({
+    const [linha] = await this.prisma.$queryRaw<Array<{ preferences: unknown }>>`
+      UPDATE "User"
+         SET "preferences" = COALESCE("preferences", '{}'::jsonb) || ${patch}::jsonb,
+             "updatedAt" = now()
+       WHERE "id" = ${userId}
+         AND "deletedAt" IS NULL
+         AND pg_column_size(COALESCE("preferences", '{}'::jsonb) || ${patch}::jsonb) <= ${MAX_PREFERENCES_BYTES}
+      RETURNING "preferences"
+    `;
+
+    if (!linha) {
+      // Nenhuma linha: ou a conta não existe, ou o resultado passaria do teto.
+      const atual = await this.prisma.user.findUnique({
         where: { id: userId },
-        select: { preferences: true },
+        select: { id: true },
       });
       if (!atual) throw new NotFoundException('Usuário não encontrado');
+      throw new BadRequestException('Preferências acima do tamanho máximo');
+    }
 
-      const guardadas = (atual.preferences ?? {}) as Record<string, unknown>;
-      const mescladas = { ...guardadas, ...data };
-
-      if (Buffer.byteLength(JSON.stringify(mescladas), 'utf8') > MAX_PREFERENCES_BYTES) {
-        throw new BadRequestException('Preferências acima do tamanho máximo');
-      }
-
-      const user = await tx.user.update({
-        where: { id: userId },
-        data: { preferences: mescladas as any },
-        select: { preferences: true },
-      });
-      return { preferences: user.preferences };
-    });
+    return { preferences: linha.preferences ?? {} };
   }
 }
