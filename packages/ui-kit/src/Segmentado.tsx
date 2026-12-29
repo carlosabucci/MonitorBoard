@@ -29,7 +29,9 @@ export function Segmentado<T extends string>({ opcoes, valor, aoMudar, larguraCh
         alignItems: "center",
         padding: 2,
         borderRadius: 999,
-        background: "var(--p-seg-fundo, #f1f1f1)",
+        // Trilho e pílula saem dos tokens do painel: #f1f1f1/#ffffff fixos
+        // deixavam uma pílula branca no meio da lista no tema escuro.
+        background: "var(--p-seg-fundo, var(--p-chip-barra, #f1f1f1))",
       }}
     >
       {opcoes.map((o) => {
@@ -47,7 +49,7 @@ export function Segmentado<T extends string>({ opcoes, valor, aoMudar, larguraCh
               padding: "0 13px",
               border: 0,
               borderRadius: 999,
-              background: ativo ? "var(--p-seg-ativo, #ffffff)" : "transparent",
+              background: ativo ? "var(--p-seg-ativo, var(--p-painel, #ffffff))" : "transparent",
               color: ativo ? "var(--p-texto, #1d1d1f)" : "var(--p-suave, #6e6e73)",
               fontFamily: "inherit",
               fontSize: 13.5,
