@@ -73,13 +73,14 @@ export type CabecalhoPaginaProps = {
 };
 
 export function CabecalhoPagina({ titulo, subtitulo, acoes }: CabecalhoPaginaProps) {
-  const { referencia } = useCabecalhoGrudado();
+  const { referencia, grudado } = useCabecalhoGrudado();
 
   // Todas as telas abrem com a mesma faixa do mockup. O cabeçalho antigo (título
   // de 24px solto sobre o conteúdo) não existe mais: quem chama `CabecalhoPagina`
-  // recebe a faixa com o ícone, o título de 16px e o resumo de 14px.
+  // recebe a faixa com o ícone, o título de 16px e o resumo de 14px. A classe do
+  // cabeçalho fica no contêiner para a rolagem continuar podendo marcá-lo.
   return (
-    <div ref={referencia}>
+    <div ref={referencia} className={`mb-cabecalho${grudado ? " mb-cabecalho--grudado" : ""}`}>
       <CabecalhoFaixa titulo={titulo} meta={subtitulo} acoes={acoes} />
     </div>
   );
