@@ -460,9 +460,6 @@ CREATE UNIQUE INDEX "ProjectMember_projectId_userId_key" ON "ProjectMember"("pro
 CREATE INDEX "Message_senderId_idx" ON "Message"("senderId");
 
 -- CreateIndex
-CREATE INDEX "Message_recipientId_idx" ON "Message"("recipientId");
-
--- CreateIndex
 CREATE INDEX "Message_isBroadcast_idx" ON "Message"("isBroadcast");
 
 -- CreateIndex
@@ -473,12 +470,6 @@ CREATE INDEX "Message_recipientId_createdAt_idx" ON "Message"("recipientId", "cr
 
 -- CreateIndex
 CREATE INDEX "Message_createdAt_idx" ON "Message"("createdAt");
-
--- CreateIndex
-CREATE INDEX "Notification_userId_idx" ON "Notification"("userId");
-
--- CreateIndex
-CREATE INDEX "Notification_isNew_idx" ON "Notification"("isNew");
 
 -- CreateIndex
 CREATE INDEX "Notification_userId_isNew_idx" ON "Notification"("userId", "isNew");
@@ -497,9 +488,6 @@ CREATE INDEX "OKR_projectId_idx" ON "OKR"("projectId");
 
 -- CreateIndex
 CREATE INDEX "Announcement_createdAt_idx" ON "Announcement"("createdAt");
-
--- CreateIndex
-CREATE INDEX "AuditLog_userId_idx" ON "AuditLog"("userId");
 
 -- CreateIndex
 CREATE INDEX "AuditLog_action_idx" ON "AuditLog"("action");
@@ -548,9 +536,6 @@ CREATE INDEX "CalendarEvent_creatorId_idx" ON "CalendarEvent"("creatorId");
 
 -- CreateIndex
 CREATE INDEX "CalendarEvent_date_idx" ON "CalendarEvent"("date");
-
--- CreateIndex
-CREATE INDEX "CalendarEvent_deletedAt_idx" ON "CalendarEvent"("deletedAt");
 
 -- CreateIndex
 CREATE INDEX "CalendarEvent_deletedAt_date_idx" ON "CalendarEvent"("deletedAt", "date");
