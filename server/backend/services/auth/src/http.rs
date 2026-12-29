@@ -369,47 +369,72 @@ async fn setup_two_factor(
 }
 
 async fn enable_two_factor(
-    State(sessions): State<Arc<SessionService>>,
+    State(state): State<AuthState>,
     CurrentUser(user): CurrentUser,
     headers: HeaderMap,
     corpo: Result<Json<VerifyCodeRequest>, JsonRejection>,
 ) -> Result<ApiResponse<MessageResponse>, ApiError> {
     let pedido = session::verify_code_request(corpo).map_err(CorpoInvalido::into_api)?;
     let ip = ip(&headers);
+    let agora = OffsetDateTime::now_utc();
 
-    sessions
-        .enable_two_factor(
-            &user.id,
-            &pedido.token,
-            ip.as_deref(),
-            OffsetDateTime::now_utc(),
-        )
+    state
+        .sessions
+        .enable_two_factor(&user.id, &pedido.token, ip.as_deref(), agora)
         .await
         .map_err(|erro| two_factor_error(&erro))?;
+
+    avisar_dois_fatores(&state, &user, ip.as_deref(), agora, true).await;
 
     Ok(ApiResponse::new(MessageResponse {
         message: "2FA ativado com sucesso".to_owned(),
     }))
 }
 
+/// Manda o aviso de 2FA ligado ou desligado, como o `send2FA*` do Nest.
+async fn avisar_dois_fatores(
+    state: &AuthState,
+    user: &monitorboard_domain::User,
+    ip: Option<&str>,
+    agora: OffsetDateTime,
+    ativado: bool,
+) {
+    let Some(mail) = state.mail.as_ref() else {
+        return;
+    };
+
+    let quando = agora
+        .format(&time::format_description::well_known::Rfc3339)
+        .unwrap_or_else(|_error| agora.to_string());
+    let endereco = ip.unwrap_or("não identificado");
+    let (assunto, corpo) = if ativado {
+        monitorboard_mail::templates::two_factor_enabled(&user.name, endereco, &quando)
+    } else {
+        monitorboard_mail::templates::two_factor_disabled(&user.name, endereco, &quando)
+    };
+
+    if let Err(erro) = mail.send(&user.email, &assunto, &corpo).await {
+        tracing::warn!(%erro, "falha ao enviar o aviso de 2FA");
+    }
+}
+
 async fn disable_two_factor(
-    State(sessions): State<Arc<SessionService>>,
+    State(state): State<AuthState>,
     CurrentUser(user): CurrentUser,
     headers: HeaderMap,
     corpo: Result<Json<VerifyCodeRequest>, JsonRejection>,
 ) -> Result<ApiResponse<MessageResponse>, ApiError> {
     let pedido = session::verify_code_request(corpo).map_err(CorpoInvalido::into_api)?;
     let ip = ip(&headers);
+    let agora = OffsetDateTime::now_utc();
 
-    sessions
-        .disable_two_factor(
-            &user.id,
-            &pedido.token,
-            ip.as_deref(),
-            OffsetDateTime::now_utc(),
-        )
+    state
+        .sessions
+        .disable_two_factor(&user.id, &pedido.token, ip.as_deref(), agora)
         .await
         .map_err(|erro| two_factor_error(&erro))?;
+
+    avisar_dois_fatores(&state, &user, ip.as_deref(), agora, false).await;
 
     Ok(ApiResponse::new(MessageResponse {
         message: "2FA desativado".to_owned(),

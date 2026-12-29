@@ -1562,3 +1562,103 @@ async fn the_reset_limit_is_5_per_15_minutes() {
         serde_json::json!("Muitas tentativas. Aguarde 15 minutos.")
     );
 }
+
+/// Junta os corpos que o outbox gravou, para o teste procurar o aviso certo.
+fn avisos_do_outbox(dir: &std::path::Path) -> String {
+    let mut arquivos: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entrada| entrada.unwrap().path())
+        .collect();
+    arquivos.sort();
+
+    arquivos
+        .iter()
+        .map(|arquivo| std::fs::read_to_string(arquivo).unwrap())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// O código do instante do teste, do mesmo TOTP que a conta gravou.
+fn codigo_agora(segredo: &str) -> String {
+    monitorboard_auth::Totp::from_secret(segredo, "Inserth", "u1@teste.local")
+        .unwrap()
+        .code_at(u64::try_from(OffsetDateTime::now_utc().unix_timestamp()).unwrap())
+}
+
+/// Liga o segundo fator pela HTTP e devolve o app, o token e o segredo.
+async fn com_segundo_fator_ligado(dir: &std::path::Path) -> (Router, String, String) {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app_com_mail(Arc::clone(&contas), Some(dir));
+    let token = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(
+        app.clone(),
+        "POST",
+        "/auth/2fa/setup",
+        serde_json::json!({}),
+        Some(&token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED);
+    let segredo = body["data"]["secret"].as_str().unwrap().to_owned();
+
+    let (status, _) = chamar_com(
+        app.clone(),
+        "POST",
+        "/auth/2fa/enable",
+        serde_json::json!({ "token": codigo_agora(&segredo) }),
+        Some(&token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    (app, token, segredo)
+}
+
+#[tokio::test]
+async fn enabling_the_second_factor_sends_the_notice() {
+    let dir = std::env::temp_dir().join(format!("outbox-{}", uuid::Uuid::now_v7()));
+    let _app = com_segundo_fator_ligado(&dir).await;
+
+    let avisos = avisos_do_outbox(&dir);
+
+    assert!(avisos.contains("2FA ativado na sua conta"), "{avisos}");
+    assert!(avisos.contains("u1@teste.local"), "{avisos}");
+    assert!(avisos.contains("Se não foi você"), "{avisos}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn disabling_the_second_factor_sends_the_notice() {
+    let dir = std::env::temp_dir().join(format!("outbox-{}", uuid::Uuid::now_v7()));
+    let (app, token, segredo) = com_segundo_fator_ligado(&dir).await;
+
+    let (status, _) = chamar_com(
+        app,
+        "POST",
+        "/auth/2fa/disable",
+        serde_json::json!({ "token": codigo_agora(&segredo) }),
+        Some(&token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let avisos = avisos_do_outbox(&dir);
+
+    assert!(avisos.contains("2FA desativado na sua conta"), "{avisos}");
+    assert!(avisos.contains("reative"), "{avisos}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
