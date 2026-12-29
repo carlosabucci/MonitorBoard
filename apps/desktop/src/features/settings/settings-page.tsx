@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
-import { Button, CabecalhoPagina, Card, FaiscaSerie, IconButton, Menu, Segmentado } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, FaiscaSerie, IconButton, Menu, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { EditProfileModal } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
@@ -20,7 +20,7 @@ type CanalIntegracao = {
   metricas?: { rotulo: string; valor: string }[];
 };
 
-type ChaveDaSecao = "conta" | "seguranca" | "notificacoes" | "aparencia" | "privacidade" | "integracoes" | "sobre";
+type ChaveDaSecao = "conta" | "seguranca" | "notificacoes" | "aparencia" | "integracoes" | "cobranca";
 
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
@@ -34,7 +34,7 @@ type ChaveDaSecao = "conta" | "seguranca" | "notificacoes" | "aparencia" | "priv
  * Os valores vêm por prop; a ligação com a API entra na #286.
  */
 
-export type SecaoPreferencias = "conta" | "seguranca" | "notificacoes" | "aparencia" | "privacidade" | "integracoes";
+export type SecaoPreferencias = "conta" | "seguranca" | "notificacoes" | "aparencia" | "integracoes" | "cobranca";
 
 export type Tema = "claro" | "escuro" | "automatico";
 export type Densidade = "confortavel" | "compacta";
@@ -206,6 +206,21 @@ function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar: ()
   );
 }
 
+/**
+ * Bloco de uma seção de Configurações. O mockup usa um cartão só para a tela
+ * inteira (`.setwrap`, com a coluna de seções dentro); por isso o bloco não
+ * desenha borda própria, só o título, a nota e as linhas.
+ */
+function Bloco({ titulo, subtitulo, children }: { titulo: string; subtitulo?: string; children: ReactNode }) {
+  return (
+    <section style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+      <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "var(--mb-text)" }}>{titulo}</h2>
+      {subtitulo ? <p style={{ margin: "2px 0 10px", fontSize: 12.5, color: "var(--mb-text-3)" }}>{subtitulo}</p> : null}
+      {children}
+    </section>
+  );
+}
+
 /** Iniciais de quem ainda não tem foto: duas letras, no máximo. */
 function iniciais(nome: string) {
   return nome
@@ -278,6 +293,68 @@ function Linha({
       </div>
       {direita}
     </div>
+  );
+}
+
+/** Ícones da coluna de seções, os mesmos traços do mockup. */
+function IconeSecao({ chave }: { chave: ChaveDaSecao }) {
+  const comum = {
+    width: 15,
+    height: 15,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  if (chave === "conta") {
+    return (
+      <svg {...comum} strokeWidth={1.9}>
+        <circle cx="12" cy="12" r="3.1" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+      </svg>
+    );
+  }
+  if (chave === "seguranca") {
+    return (
+      <svg {...comum} strokeWidth={1.9}>
+        <circle cx="12" cy="12" r="8.4" />
+        <circle cx="12" cy="12" r="4.5" />
+        <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (chave === "notificacoes") {
+    return (
+      <svg {...comum} strokeWidth={1.9}>
+        <path d="M12 3.6a5.6 5.6 0 0 1 5.6 5.6c0 4.1 1.3 5.7 1.3 5.7H5.1s1.3-1.6 1.3-5.7A5.6 5.6 0 0 1 12 3.6Z" />
+        <path d="M10.5 19.1a2 2 0 0 0 3 0" />
+      </svg>
+    );
+  }
+  if (chave === "aparencia") {
+    return (
+      <svg {...comum} strokeWidth={1.6}>
+        <rect x="3" y="4.5" width="18" height="15" rx="3.2" />
+        <path d="M9.2 9v6" />
+      </svg>
+    );
+  }
+  if (chave === "integracoes") {
+    return (
+      <svg {...comum} strokeWidth={1.6}>
+        <path d="M21 12a9 9 0 1 1-2.6-6.4" />
+        <path d="M21 3v5h-5" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...comum} strokeWidth={1.9}>
+      <rect x="3.6" y="6.2" width="16.8" height="13" rx="4.6" />
+      <path d="M3.6 10.5h9.6c1.1 0 2 .9 2 2s-.9 2-2 2H3.6" />
+      <circle cx="16.2" cy="12.5" r="1.05" fill="currentColor" stroke="none" />
+    </svg>
   );
 }
 
@@ -370,9 +447,8 @@ export function SettingsPage({
     { chave: "seguranca", rotulo: texto("preferencias.secao.seguranca") },
     { chave: "notificacoes", rotulo: texto("preferencias.secao.notificacoes") },
     { chave: "aparencia", rotulo: texto("preferencias.secao.aparencia") },
-    { chave: "privacidade", rotulo: texto("preferencias.secao.privacidade") },
     { chave: "integracoes", rotulo: texto("preferencias.secao.integracoes") },
-    { chave: "sobre", rotulo: "Sobre o app" },
+    { chave: "cobranca", rotulo: "Cobrança" },
   ];
   /**
    * O aviso de "salvo" some sozinho depois de 2 s. O timer precisa de id para
@@ -513,19 +589,10 @@ export function SettingsPage({
 
       {/* Barra da referência: o que se está editando à esquerda, a ação de
           salvar à direita, colada no formulário. */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          padding: "10px 14px",
-          border: "1px solid var(--mb-border)",
-          borderRadius: 10,
-          background: "var(--p-painel, var(--mb-surface))",
-        }}
-      >
-        <span style={{ fontSize: 13, fontWeight: 500 }}>{texto("preferencias.barra")}</span>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <PilulaFiltro seta={false} icone={<IconeSecao chave={secao} />}>
+          {SECOES.find((s) => s.chave === secao)?.rotulo ?? texto("preferencias.titulo")}
+        </PilulaFiltro>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 14 }}>
           <button
             type="button"
@@ -540,13 +607,27 @@ export function SettingsPage({
         </span>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "196px minmax(0, 1fr)", gap: 20, alignItems: "start" }}>
+      {/* Um cartão só para a tela, com a coluna de seções dentro: `.setwrap`
+          do mockup (190px + conteúdo, borda única, raio 12). */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "190px minmax(0, 1fr)",
+          border: "1px solid var(--mb-border)",
+          borderRadius: 12,
+          background: "var(--p-painel, var(--mb-surface))",
+          overflow: "hidden",
+          minHeight: 520,
+        }}
+      >
         {/*
-          Coluna de seções, como na referência: item de 30px, raio 8, a seção
-          aberta em cinza claro. Sem ícone por seção por enquanto — os da
-          referência são desenho, não informação.
+          Coluna de seções: item de 30px, raio 8, a seção aberta em cinza claro,
+          com o ícone de cada seção, como no mockup.
         */}
-        <nav aria-label={texto("preferencias.titulo")} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <nav
+          aria-label={texto("preferencias.titulo")}
+          style={{ display: "flex", flexDirection: "column", gap: 2, padding: 10, borderRight: "1px solid var(--mb-border)" }}
+        >
           {SECOES.map((item) => {
             const ativa = secao === item.chave;
             return (
@@ -568,17 +649,19 @@ export function SettingsPage({
                   fontSize: 13.5,
                   textAlign: "left",
                   cursor: "pointer",
+                  gap: 8,
                 }}
               >
+                <IconeSecao chave={item.chave} />
                 {item.rotulo}
               </button>
             );
           })}
         </nav>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0, padding: "18px 20px 22px" }}>
         {secao === "conta" && (
-          <Card titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
+          <Bloco titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
             <Linha
               colunaFixa
               titulo="Foto do perfil"
@@ -708,11 +791,11 @@ export function SettingsPage({
                 </Button>
               }
             />
-          </Card>
+          </Bloco>
         )}
 
         {secao === "seguranca" && (
-          <Card titulo={texto("preferencias.secao.seguranca")} subtitulo={texto("preferencias.seguranca.nota")}>
+          <Bloco titulo={texto("preferencias.secao.seguranca")} subtitulo={texto("preferencias.seguranca.nota")}>
             <Linha
               titulo={texto("preferencias.seguranca.doisFatores")}
               descricao={texto("preferencias.seguranca.doisFatoresNota")}
@@ -765,6 +848,26 @@ export function SettingsPage({
               }
             />
             <Linha
+              titulo={texto("preferencias.privacidade.compartilhar")}
+              descricao={texto("preferencias.privacidade.compartilharNota")}
+              direita={<Interruptor ligado={compartilhar} aoMudar={() => setCompartilhar((v) => !v)} rotulo={texto("preferencias.privacidade.compartilhar")} />}
+            />
+            <Linha
+              titulo={texto("preferencias.privacidade.analytics")}
+              descricao={texto("preferencias.privacidade.analyticsNota")}
+              direita={<Interruptor ligado={analytics} aoMudar={() => setAnalytics((v) => !v)} rotulo={texto("preferencias.privacidade.analytics")} />}
+            />
+            <Linha
+              titulo={texto("preferencias.privacidade.exportar")}
+              descricao={texto("preferencias.privacidade.exportarNota")}
+              direita={
+                <Button tamanho="sm" variante="secundaria" onClick={aoExportar ?? (() => undefined)}>
+                  {texto("preferencias.privacidade.exportarAcao")}
+                </Button>
+              }
+            />
+            <Linha titulo={texto("preferencias.privacidade.lgpd")} descricao={texto("preferencias.privacidade.lgpdNota")} />
+            <Linha
               titulo={texto("preferencias.conta.senha")}
               descricao={texto("preferencias.conta.senhaNota")}
               direita={
@@ -792,11 +895,11 @@ export function SettingsPage({
                 </Button>
               }
             />
-          </Card>
+          </Bloco>
         )}
 
         {secao === "notificacoes" && (
-          <Card titulo={texto("preferencias.secao.notificacoes")} subtitulo={texto("preferencias.notificacoes.nota")}>
+          <Bloco titulo={texto("preferencias.secao.notificacoes")} subtitulo={texto("preferencias.notificacoes.nota")}>
             <Linha
               titulo={texto("preferencias.notificacoes.push")}
               descricao={texto("preferencias.notificacoes.pushNota")}
@@ -828,11 +931,11 @@ export function SettingsPage({
                 />
               }
             />
-          </Card>
+          </Bloco>
         )}
 
         {secao === "aparencia" && (
-          <Card titulo={texto("preferencias.secao.aparencia")} subtitulo={texto("preferencias.aparencia.nota")}>
+          <Bloco titulo={texto("preferencias.secao.aparencia")} subtitulo={texto("preferencias.aparencia.nota")}>
             <Linha
               titulo={texto("preferencias.aparencia.tema")}
               descricao={texto("preferencias.aparencia.temaNota")}
@@ -881,42 +984,18 @@ export function SettingsPage({
                 </Button>
               }
             />
-          </Card>
+          </Bloco>
         )}
 
-        {secao === "privacidade" && (
-          <Card titulo={texto("preferencias.secao.privacidade")} subtitulo={texto("preferencias.privacidade.nota")}>
-            <Linha
-              titulo={texto("preferencias.privacidade.compartilhar")}
-              descricao={texto("preferencias.privacidade.compartilharNota")}
-              direita={<Interruptor ligado={compartilhar} aoMudar={() => setCompartilhar((v) => !v)} rotulo={texto("preferencias.privacidade.compartilhar")} />}
-            />
-            <Linha
-              titulo={texto("preferencias.privacidade.analytics")}
-              descricao={texto("preferencias.privacidade.analyticsNota")}
-              direita={<Interruptor ligado={analytics} aoMudar={() => setAnalytics((v) => !v)} rotulo={texto("preferencias.privacidade.analytics")} />}
-            />
-            <Linha
-              titulo={texto("preferencias.privacidade.exportar")}
-              descricao={texto("preferencias.privacidade.exportarNota")}
-              direita={
-                <Button tamanho="sm" variante="secundaria" onClick={aoExportar ?? (() => undefined)}>
-                  {texto("preferencias.privacidade.exportarAcao")}
-                </Button>
-              }
-            />
-            <Linha titulo={texto("preferencias.privacidade.lgpd")} descricao={texto("preferencias.privacidade.lgpdNota")} />
-          </Card>
-        )}
 
         {secao === "integracoes" && (
-          <Card titulo={texto("preferencias.secao.integracoes")} subtitulo={texto("preferencias.integracoes.nota")}>
+          <Bloco titulo={texto("preferencias.secao.integracoes")} subtitulo={texto("preferencias.integracoes.nota")}>
             <Linha
               titulo="Inscrever novos canais automaticamente"
               descricao="quando um canal novo for conectado"
               direita={<Interruptor ligado={inscreverCanais} aoMudar={() => setInscreverCanais((v) => !v)} rotulo="Inscrever novos canais automaticamente" />}
             />
-            <div style={{ borderTop: "1px solid var(--mb-border)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ borderTop: "1px solid var(--mb-border)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 2, maxWidth: 400 }}>
               {canais.map((canal) => {
                 const aberto = canalAberto === canal.id;
                 return (
@@ -928,12 +1007,13 @@ export function SettingsPage({
                       style={{
                         display: "flex",
                         alignItems: "center",
-                        gap: 12,
+                        gap: 10,
                         width: "100%",
-                        padding: "10px 12px",
+                        padding: "11px 13px",
                         borderRadius: 10,
-                        border: aberto ? "1px solid var(--mb-border)" : "1px solid transparent",
-                        background: aberto ? "var(--mb-surface-2, rgba(128,128,128,0.08))" : "transparent",
+                        border: 0,
+                        color: "var(--mb-text)",
+                        background: aberto ? "var(--p-inset, rgba(128,128,128,0.10))" : "transparent",
                         cursor: "pointer",
                         textAlign: "left",
                       }}
@@ -948,20 +1028,25 @@ export function SettingsPage({
                         }}
                         aria-hidden="true"
                       />
-                      <span style={{ fontSize: 13.5, fontWeight: 500 }}>{canal.nome}</span>
-                      <span style={{ marginLeft: "auto", fontSize: 12.5, color: "var(--mb-text-2)" }}>{canal.preco}</span>
-                      <FaiscaSerie valores={[3, 3, 2, 4, 3, 5, 4]} />
+                      <span style={{ fontSize: 14, fontWeight: 500 }}>{canal.nome}</span>
+                      <span style={{ marginLeft: "auto", fontSize: 14, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{canal.preco}</span>
+                      <span style={{ marginLeft: 10, color: "var(--mb-accent)", display: "inline-flex" }}>
+                        <FaiscaSerie valores={[3, 3, 2, 4, 3, 5, 4]} />
+                      </span>
                     </button>
 
                     {aberto ? (
                       <div
                         style={{
-                          margin: "6px 0 10px 12px",
-                          maxWidth: 372,
-                          borderRadius: 12,
+                          position: "absolute",
+                          left: -14,
+                          top: "calc(100% + 6px)",
+                          zIndex: 30,
+                          width: 448,
+                          borderRadius: 16,
                           border: "1px solid var(--mb-border)",
                           background: "var(--mb-surface)",
-                          boxShadow: "0 10px 26px rgba(0,0,0,0.10)",
+                          boxShadow: "0 14px 34px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.06)",
                           overflow: "hidden",
                         }}
                       >
@@ -993,9 +1078,13 @@ export function SettingsPage({
                           {canal.metricas ? (
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 18px", marginTop: 10 }}>
                               {canal.metricas.map((m) => (
-                                <div key={m.rotulo} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--mb-text-2)" }}>
-                                  {m.rotulo} <b style={{ color: "var(--mb-text)" }}>{m.valor}</b>
-                                  <FaiscaSerie valores={[3, 2, 4, 3, 5, 4, 5]} />
+                                <div key={m.rotulo} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, color: "var(--mb-text-2)", whiteSpace: "nowrap" }}>
+                                  {m.rotulo}{" "}
+                                  <b style={{ color: "var(--mb-text)", fontWeight: 600, fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{m.valor}</b>
+                                  <span style={{ color: "var(--mb-accent)", display: "inline-flex" }}>
+                                    <FaiscaSerie valores={[3, 2, 4, 3, 5, 4, 5]} />
+                                  </span>
+                                  <span style={{ color: "var(--mb-text-3)", letterSpacing: "0.06em", fontSize: 12 }}>--</span>
                                 </div>
                               ))}
                             </div>
@@ -1039,126 +1128,29 @@ export function SettingsPage({
                 );
               })}
             </div>
-          </Card>
+          </Bloco>
         )}
 
-        {secao === "aparencia" && (
-          <Card titulo={texto("preferencias.secao.aparencia")} subtitulo={texto("preferencias.aparencia.nota")}>
+        {secao === "cobranca" && (
+          <Bloco titulo="Cobrança" subtitulo="Plano e faturas da conta">
             <Linha
-              titulo={texto("preferencias.aparencia.tema")}
-              descricao={texto("preferencias.aparencia.temaNota")}
-              direita={
-                <span style={{ display: "inline-flex", gap: 6 }}>
-                  {(["claro", "escuro", "automatico"] as Tema[]).map((t) => (
-                    <Button key={t} tamanho="sm" variante={tema === t ? "primaria" : "secundaria"} onClick={() => setTema(t)}>
-                      {texto(CHAVE_TEMA[t])}
-                    </Button>
-                  ))}
-                </span>
-              }
+              titulo="Plano atual"
+              descricao="por pessoa, por mês"
+              direita={<span style={{ fontSize: 13, fontWeight: 500 }}>Grátis</span>}
             />
             <Linha
-              titulo={texto("preferencias.aparencia.densidade")}
-              descricao={texto("preferencias.aparencia.densidadeNota")}
+              titulo="Faturas"
+              descricao="nenhuma cobrança nesta conta"
               direita={
-                <span style={{ display: "inline-flex", gap: 6 }}>
-                  {(["confortavel", "compacta"] as Densidade[]).map((d) => (
-                    <Button key={d} tamanho="sm" variante={densidade === d ? "primaria" : "secundaria"} onClick={() => setDensidade(d)}>
-                      {texto(CHAVE_DENSIDADE[d])}
-                    </Button>
-                  ))}
-                </span>
-              }
-            />
-            <Linha
-              titulo={texto("preferencias.aparencia.idioma")}
-              descricao={texto("preferencias.aparencia.idiomaNota")}
-              direita={
-                <span style={{ display: "inline-flex", gap: 6 }}>
-                  {(["pt", "en", "es"] as Idioma[]).map((i) => (
-                    <Button key={i} tamanho="sm" variante={idioma === i ? "primaria" : "secundaria"} onClick={() => setIdioma(i)}>
-                      {texto(CHAVE_IDIOMA[i])}
-                    </Button>
-                  ))}
-                </span>
-              }
-            />
-            <Linha
-              titulo={texto("preferencias.aparencia.papel")}
-              descricao={texto("preferencias.aparencia.papelNota")}
-              direita={
-                <Button tamanho="sm" variante="secundaria">
-                  {texto("preferencias.aparencia.escolher")}
+                <Button tamanho="sm" variante="secundaria" disabled title="Sem backend ainda: cobrança não está no sistema.">
+                  Ver faturas
                 </Button>
               }
             />
-          </Card>
+          </Bloco>
         )}
-
-        {secao === "privacidade" && (
-          <Card titulo={texto("preferencias.secao.privacidade")} subtitulo={texto("preferencias.privacidade.nota")}>
-            <Linha
-              titulo={texto("preferencias.privacidade.compartilhar")}
-              descricao={texto("preferencias.privacidade.compartilharNota")}
-              direita={<Interruptor ligado={compartilhar} aoMudar={() => setCompartilhar((v) => !v)} rotulo={texto("preferencias.privacidade.compartilhar")} />}
-            />
-            <Linha
-              titulo={texto("preferencias.privacidade.analytics")}
-              descricao={texto("preferencias.privacidade.analyticsNota")}
-              direita={<Interruptor ligado={analytics} aoMudar={() => setAnalytics((v) => !v)} rotulo={texto("preferencias.privacidade.analytics")} />}
-            />
-            <Linha
-              titulo={texto("preferencias.privacidade.exportar")}
-              descricao={texto("preferencias.privacidade.exportarNota")}
-              direita={
-                <Button tamanho="sm" variante="secundaria" onClick={aoExportar ?? (() => undefined)}>
-                  {texto("preferencias.privacidade.exportarAcao")}
-                </Button>
-              }
-            />
-            <Linha titulo={texto("preferencias.privacidade.lgpd")} descricao={texto("preferencias.privacidade.lgpdNota")} />
-          </Card>
-        )}
-
-        {secao === "integracoes" && (
-          <Card titulo={texto("preferencias.secao.integracoes")} subtitulo={texto("preferencias.integracoes.nota")}>
-            {integracoes.map((i) => (
-              <Linha
-                key={i.id}
-                titulo={i.nome}
-                descricao={i.descricao}
-                direita={
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--mb-text-2)" }}>
-                      <span
-                        style={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: 999,
-                          background: i.conectado ? "var(--mb-accent)" : "var(--mb-text-3)",
-                        }}
-                        aria-hidden="true"
-                      />
-                      {i.conectado ? texto("preferencias.integracoes.conectado") : texto("preferencias.integracoes.desconectado")}
-                    </span>
-                    <Button
-                      tamanho="sm"
-                      variante="secundaria"
-                      disabled={!aoGerenciarIntegracao}
-                      onClick={aoGerenciarIntegracao ? () => aoGerenciarIntegracao(i.id) : undefined}
-                      title={aoGerenciarIntegracao ? undefined : "Sem backend ainda: conectar integração não é salvo em lugar nenhum."}
-                    >
-                      {i.conectado ? texto("preferencias.integracoes.gerenciar") : texto("preferencias.integracoes.conectar")}
-                    </Button>
-                  </span>
-                }
-              />
-            ))}
-          </Card>
-        )}
-
-        {(aoVerificarAtualizacao || aoInstalarAtualizacao) && secao === "sobre" ? (
-          <Card titulo="Sobre o app" subtitulo="Versão instalada e atualização">
+        {(aoVerificarAtualizacao || aoInstalarAtualizacao) && secao === "conta" ? (
+          <Bloco titulo="Sobre o app" subtitulo="Versão instalada e atualização">
             <Linha
               titulo="MonitorBoard"
               descricao={versao ? `Versão ${versao}` : "Versão não informada"}
@@ -1184,7 +1176,7 @@ export function SettingsPage({
                 Você está usando a versão mais recente.
               </p>
             ) : null}
-          </Card>
+          </Bloco>
         ) : null}
         </div>
       </div>
