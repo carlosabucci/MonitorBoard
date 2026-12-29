@@ -30,20 +30,27 @@ deploy da API é o da Nest.
 - Acesso ao banco de produção (para as migrations).
 - `main` verde: os sete checks do PR já rodaram; nada entra quebrado.
 
-### 1.2 Antes de subir: migrations
+### 1.2 Antes de subir: o schema do banco
 
-Migrations rodam **antes** do código novo, e cada migration precisa ser compatível com a versão
-anterior — o rollback é re-deploy do código antigo, e banco não volta sozinho.
+**Estado real hoje: a API Nest não tem migrations versionadas.** O `server/nest-api/prisma/` tem só
+`schema.prisma` e `seed.ts` (não existe `prisma/migrations`), e a imagem de produção roda
+`node dist/main` sem aplicar schema. Então `npx prisma migrate deploy` roda, responde
+"No migration found" e **não faz nada** — o passo antigo deste runbook dava a impressão de que a
+migration tinha aplicado. O acompanhamento está na #197 (migrations versionadas).
 
-```bash
-cd server/nest-api
-npm ci --legacy-peer-deps
-npx prisma migrate deploy      # aplica o que está em prisma/migrations
-npx prisma migrate status      # "Database schema is up to date!"
-```
+A API em Rust tem o caminho oposto: as migrations são SQL versionado em `server/backend/migrations/`
+(`0001_init.sql` em diante), aplicadas pelo próprio binário. Ao cortar para o Rust (#317), esta seção
+passa a ser a do Rust.
 
-Se `migrate status` reclamar de migration pendente ou de drift, **pare**. Drift em produção se
-resolve com alguém olhando, não com `migrate reset` (isso apaga o banco).
+Enquanto a Nest for a de produção, mudança de schema é passo **manual e revisado**, e o runbook não
+escreve um procedimento que ninguém verificou: quem for subir confirma com quem subiu a última vez qual
+foi o comando usado, e registra aqui no mesmo PR. O que **não** se faz em produção, em nenhum caso:
+
+- `npx prisma migrate reset` — apaga o banco;
+- `db push` sem ler a lista de mudanças — ele propõe apagar coluna quando o schema remove campo.
+
+Verificação antes de seguir: o schema que está no banco tem que bater com o `schema.prisma` do commit
+que vai subir. Se não bater, **pare** e resolva antes do deploy.
 
 ### 1.3 Build da imagem (conferência local)
 
@@ -229,6 +236,9 @@ Escrito com honestidade, porque runbook que finge cobertura é pior que runbook 
   repositório: o primeiro `v*` é a primeira execução de verdade, e ela depende dos dois segredos de
   assinatura estarem configurados. A instalação limpa em máquina virgem (#190) e os dois canais
   (`stable`/`beta`, #188) continuam por fazer.
+- **A API Nest não tem migrations versionadas.** `server/nest-api/prisma/` tem só o schema e o seed, e
+o container não aplica schema na subida: mudança de banco é passo manual, sem procedimento verificado
+(§1.2). #197 é a issue que fecha isso.
 - **Nenhum deploy automatizado da API.** O Render ainda é painel; #187/#188 não tocam nisso.
 - **A versão do manifesto está atrás da versão do app** (`update-manifest.json` em 1.0.0,
   `tauri.conf.json` em 1.0.1): hoje o updater não ofereceria atualização para quem está em 1.0.1.
