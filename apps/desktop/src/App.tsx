@@ -3379,7 +3379,7 @@ export default function App() {
             />}
             </Pagina>
             <Pagina ativa={page === "team"} visitada={visitadas.has("team")}>
-              <TeamPage membros={dadosReaisDeListas.membros} aoConvidar={() => setConviteAberto(true)} />
+              <TeamPage membros={dadosReaisDeListas.membros} tarefas={tasks} aoConvidar={() => setConviteAberto(true)} />
             </Pagina>
             <Pagina ativa={page === "projects"} visitada={visitadas.has("projects")}>
               <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
