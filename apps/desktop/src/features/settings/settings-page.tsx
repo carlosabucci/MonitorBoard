@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { Button, CabecalhoPagina, Card, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
@@ -267,6 +267,20 @@ export function SettingsPage({
   const [compartilhar, setCompartilhar] = useState(compartilharInicial);
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
+  /**
+   * O aviso de "salvo" some sozinho depois de 2 s. O timer precisa de id para
+   * ser cancelado: sem isso ele dispara depois de a tela desmontar (no teste,
+   * depois de o jsdom sumir) e o callback roda no vazio — o Vitest marca erro
+   * não tratado e o job do app fica vermelho sem teste nenhum ter falhado (#469).
+   */
+  const timerDoSalvo = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timerDoSalvo.current !== null) window.clearTimeout(timerDoSalvo.current);
+    },
+    []
+  );
   const [erroSalvar, setErroSalvar] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState(analyticsInicial);
 
@@ -296,7 +310,8 @@ export function SettingsPage({
     try {
       await aoSalvar({ tema, densidade, idioma, notificacoes, compartilharDados: compartilhar, analytics });
       setSalvo(true);
-      window.setTimeout(() => setSalvo(false), 2000);
+      if (timerDoSalvo.current !== null) window.clearTimeout(timerDoSalvo.current);
+      timerDoSalvo.current = window.setTimeout(() => setSalvo(false), 2000);
     } catch (e) {
       setErroSalvar(e instanceof Error && e.message ? e.message : "Não foi possível salvar as preferências.");
     } finally {
