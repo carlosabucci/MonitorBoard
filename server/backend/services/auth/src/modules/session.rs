@@ -5,6 +5,7 @@
 
 use axum::extract::Json;
 use axum::extract::rejection::JsonRejection;
+use secrecy::ExposeSecret;
 
 use crate::dto::{
     ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, RefreshRequest,
@@ -71,7 +72,9 @@ pub fn reset_request(
         });
     }
 
-    if let Err(motivo) = monitorboard_auth::password::strong_password(&pedido.new_password) {
+    if let Err(motivo) =
+        monitorboard_auth::password::strong_password(pedido.new_password.expose_secret())
+    {
         return Err(CorpoInvalido { motivo });
     }
 
@@ -96,13 +99,13 @@ pub fn login_request(
         });
     }
 
-    if pedido.password.is_empty() {
+    if pedido.password.expose_secret().is_empty() {
         return Err(CorpoInvalido {
             motivo: "Senha obrigatoria",
         });
     }
 
-    if pedido.password.len() > 128 {
+    if pedido.password.expose_secret().len() > 128 {
         return Err(CorpoInvalido {
             motivo: "Senha deve ter no maximo 128 caracteres",
         });
@@ -153,13 +156,15 @@ pub fn change_password_request(
         motivo: "Corpo invalido",
     })?;
 
-    if pedido.current_password.is_empty() {
+    if pedido.current_password.expose_secret().is_empty() {
         return Err(CorpoInvalido {
             motivo: "Senha obrigatoria",
         });
     }
 
-    if pedido.current_password.len() > 128 || pedido.new_password.len() > 128 {
+    if pedido.current_password.expose_secret().len() > 128
+        || pedido.new_password.expose_secret().len() > 128
+    {
         return Err(CorpoInvalido {
             motivo: "Senha deve ter no maximo 128 caracteres",
         });

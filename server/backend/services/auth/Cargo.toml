@@ -12,6 +12,8 @@ monitorboard-auth.workspace = true
 monitorboard-domain.workspace = true
 monitorboard-http.workspace = true
 monitorboard-mail.workspace = true
+# A senha do DTO é `SecretString`: zerada ao sair de escopo e escondida no `Debug`.
+secrecy.workspace = true
 axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -21,7 +23,6 @@ uuid.workspace = true
 
 [dev-dependencies]
 monitorboard-mail.workspace = true
-secrecy.workspace = true
 uuid.workspace = true
 http-body-util.workspace = true
 tokio.workspace = true

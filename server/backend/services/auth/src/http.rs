@@ -16,6 +16,7 @@ use monitorboard_http::auth::CurrentUser;
 use monitorboard_http::envelope::{ApiResponse, Created};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::ratelimit::{self, Limite, RateLimiter};
+use secrecy::ExposeSecret;
 use serde_json::{Value, json};
 use time::OffsetDateTime;
 
@@ -174,7 +175,12 @@ async fn login(
 
     match state
         .sessions
-        .login(&pedido.email, &pedido.password, ip.as_deref(), agora)
+        .login(
+            &pedido.email,
+            pedido.password.expose_secret(),
+            ip.as_deref(),
+            agora,
+        )
         .await
     {
         Ok(LoginOutcome::Session(sessao)) => {
@@ -284,8 +290,8 @@ async fn change_password(
     sessions
         .change_password(
             &user.id,
-            &pedido.current_password,
-            &pedido.new_password,
+            pedido.current_password.expose_secret(),
+            pedido.new_password.expose_secret(),
             ip.as_deref(),
         )
         .await
@@ -572,7 +578,7 @@ async fn register(
         .register(
             &pedido.email,
             &pedido.name,
-            &pedido.password,
+            pedido.password.expose_secret(),
             &pedido.invite_code,
             state.master_invite.as_deref(),
             agora,
@@ -685,7 +691,7 @@ async fn reset_password(
         .sessions
         .reset_password(
             pedido.token.trim(),
-            &pedido.new_password,
+            pedido.new_password.expose_secret(),
             agora,
             ip.as_deref(),
         )
