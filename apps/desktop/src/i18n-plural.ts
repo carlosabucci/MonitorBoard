@@ -43,6 +43,11 @@ const PLURAIS = {
     en: { zero: "no pending invites", one: "{n} pending invite", other: "{n} pending invites" },
     es: { zero: "ninguna invitación pendiente", one: "{n} invitación pendiente", other: "{n} invitaciones pendientes" },
   },
+  "contagem.eventosNoDia": {
+    pt: { zero: "nenhum evento", one: "{n} evento", other: "{n} eventos" },
+    en: { zero: "no events", one: "{n} event", other: "{n} events" },
+    es: { zero: "ningún evento", one: "{n} evento", other: "{n} eventos" },
+  },
   "contagem.pessoasOnline": {
     pt: { zero: "ninguém online", one: "{n} pessoa online", other: "{n} pessoas online" },
     en: { zero: "nobody online", one: "{n} person online", other: "{n} people online" },
