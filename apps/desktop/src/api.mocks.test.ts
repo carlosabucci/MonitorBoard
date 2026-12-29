@@ -74,7 +74,7 @@ describe("api.ts sobre os mocks", () => {
   it("projetos e OKRs de demonstração", async () => {
     const projetos = await projectsApi.list();
     expect(projetos.length).toBeGreaterThanOrEqual(6);
-    expect(projetos[0].name).toBe("Expansão Sul");
+    expect(projetos[0].name).toBe("Redesign do app");
     const okrs = await okrApi.list();
     expect(okrs).toHaveLength(3);
     expect(okrs[0].quarter).toBe("Q4");
