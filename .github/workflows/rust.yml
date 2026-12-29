@@ -129,6 +129,10 @@ jobs:
       - name: Comparar as duas APIs
         working-directory: server/backend
         run: node tests/contract/run.mjs
+      - name: Medir a latência das duas APIs
+        working-directory: server/backend
+        continue-on-error: true
+        run: node tests/contract/bench.mjs
       - name: Logs das duas APIs
         if: failure()
         run: cat /tmp/nest.log /tmp/rust.log
