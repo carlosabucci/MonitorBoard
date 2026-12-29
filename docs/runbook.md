@@ -226,6 +226,43 @@ O `0_init` em `prisma/migrations` é a **linha de base**: o schema como ele já 
 `migrate deploy` passa a aplicar apenas o que for novo. Faça isso com o backup do §3.1 feito e o
 caminho dele na thread do deploy.
 
+### 3.1 Backup
+
+```bash
+DATABASE_URL=postgres://... node scripts/db-backup.mjs                 # grava em ./backups
+DATABASE_URL=postgres://... node scripts/db-backup.mjs --saida /var/backups
+node scripts/db-backup.mjs --dry-run                                   # só mostra o comando
+```
+
+Sai um `.dump` em formato custom do `pg_dump`, com carimbo em UTC (`monitorboard-20261229-211000.dump`).
+O script imprime caminho, tamanho e **sha256** — copie os três para a thread do deploy. Sem `pg_dump`
+instalado na máquina (cliente do Postgres), o script falha antes de escrever qualquer coisa.
+
+A senha sai da URL e vai por `PGPASSWORD` no ambiente do processo: argumento de linha de comando
+aparece em `ps` para qualquer usuário da máquina. O hash é calculado em fluxo, então dump grande não
+precisa caber na memória.
+
+O backup mora fora do banco: guarde em disco ou bucket que não seja o mesmo do banco. Backup no mesmo
+servidor do banco não conta como backup.
+
+### 3.2 Restauração
+
+```bash
+node scripts/db-restore.mjs backups/monitorboard-20261229-211000.dump                    # só mostra o que faria
+DATABASE_URL=postgres://... node scripts/db-restore.mjs backups/....dump --confirmar     # restaura
+DATABASE_URL=postgres://... node scripts/db-restore.mjs backups/....dump --confirmar --limpar
+```
+
+Sem `--confirmar` o script **não restaura nada**: ele mostra o arquivo, o sha256 e o banco (senha
+mascarada), que é o momento de conferir se a URL é a de produção mesmo.
+
+Passe `--sha256 <hash>` com o valor registrado na thread do deploy: o script calcula o hash do arquivo
+e **recusa restaurar** se não bater. Restaurar o arquivo errado é pior que não restaurar. `--limpar` recria os objetos (`--clean
+--if-exists`) em vez de sobrepor; sem ele, `pg_restore` reclama de objeto existente.
+
+Depois de restaurar: rode as migrations pendentes (`npx prisma migrate deploy`), confira o login com o
+`curl` do §1.5 e só então libere o tráfego.
+
 ### 3.3 Escrever uma migration que não derruba o deploy
 
 Migration roda **antes** do codigo novo (§1.2) e o rollback é re-deploy do código antigo: o banco não
@@ -240,6 +277,7 @@ volta sozinho. Por isso, mudança destrutiva em duas etapas:
 Renomear coluna é remover + criar: dizer isso no PR evita a surpresa de um `ALTER TABLE` que trava a
 tabela em produção. Migration destrutiva entra com o plano de rollback escrito no PR (o que fazer com
 o dado para voltar) e com backup feito antes.
+
 
 ---
 
