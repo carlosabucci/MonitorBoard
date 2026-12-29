@@ -35,6 +35,7 @@ if (import.meta.env.DEV) {
 
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { GrupoNavegacao, ItemNavegacao } from "./casca/NavegacaoLateral";
+import { PillPicker } from "./components/PillPicker";
 import { focarTelaQuandoMontar } from "./a11y/foco-tela";
 import { AuthScreen } from "./AuthScreen";
 import { PageCalendar } from "./PageCalendar";
@@ -624,58 +625,6 @@ const PRIORITY_OPTIONS: { key: PriorityKey; label: string; color: string; bg: st
   { key: "urgent", label: "Crítica", color: "var(--red)",    bg: "var(--red-tint)"       },
 ];
 
-// ── Componente picker de pills estilo Apple ──────────────────────────────────
-function PillPicker<T extends string>({
-  label, options, value, onChange,
-}: {
-  label: string;
-  options: { key: T; label: string; color?: string; bg?: string; svgIcon?: React.ReactElement }[];
-  value: T;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="mf">
-      <label className="mf-label">{label}</label>
-      <div style={{
-        display: "flex", flexWrap: "wrap", gap: 6, padding: "9px 10px",
-        background: "var(--surface-inset)", borderRadius: 10,
-        border: "1.5px solid var(--input-border)",
-      }}>
-        {options.map(o => {
-          const active = value === o.key;
-          return (
-            <button
-              key={o.key}
-              type="button"
-              onClick={() => onChange(o.key)}
-              style={{
-                display: "flex", alignItems: "center", gap: 5,
-                padding: "5px 11px", borderRadius: 20, border: "none",
-                cursor: "pointer", fontSize: 12.5, fontWeight: active ? 700 : 500,
-                fontFamily: "var(--font)",
-                background: active ? (o.bg || "var(--blue-tint)") : "transparent",
-                color: active ? (o.color || "var(--blue)") : "var(--text3)",
-                boxShadow: active
-                  ? `0 0 0 1.5px ${o.color || "var(--blue)"}40, inset 0 1px 0 rgba(255,255,255,0.25)`
-                  : "none",
-                transition: "all 0.16s cubic-bezier(0.2,0.8,0.2,1)",
-                transform: active ? "scale(1.04)" : "scale(1)",
-              }}
-            >
-              {o.svgIcon && (
-                <span style={{ display: "flex", alignItems: "center", opacity: active ? 1 : 0.55 }}>
-                  {o.svgIcon}
-                </span>
-              )}
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 // ── Picker de membros estilo Apple (rolagem por cargo) ───────────────────────
 function MemberPicker({
   team, value, onChange,
@@ -981,9 +930,10 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
 
           {/* Título */}
           <div className="mf">
-            <label className="mf-label">Título</label>
+            <label className="mf-label" htmlFor="nova-tarefa-titulo">Título</label>
             <input
-              className="mf-input" type="text"
+              id="nova-tarefa-titulo"
+              className="mf-input" type="text" required
               placeholder="Ex: Revisar PRs do sprint #15"
               value={title} onChange={e => setTitle(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleAdd()}
@@ -993,10 +943,11 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
 
           {/* Descrição */}
           <div className="mf">
-            <label className="mf-label">
+            <label className="mf-label" htmlFor="nova-tarefa-descricao">
               Descrição&nbsp;<span style={{ color: "var(--text4)", fontWeight: 400, textTransform: "none" }}>opcional</span>
             </label>
             <textarea
+              id="nova-tarefa-descricao"
               className="mf-input" rows={2}
               placeholder="Detalhes ou contexto..."
               value={description} onChange={e => setDescription(e.target.value)}
@@ -1030,10 +981,11 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
 
           {/* Data de entrega */}
           <div className="mf">
-            <label className="mf-label">
+            <label className="mf-label" htmlFor="nova-tarefa-prazo">
               Data de entrega&nbsp;<span style={{ color: "var(--text4)", fontWeight: 400, textTransform: "none" }}>opcional</span>
             </label>
             <input
+              id="nova-tarefa-prazo"
               className="mf-input" type="date" value={date}
               onChange={e => setDate(e.target.value)}
               min={new Date().toISOString().split("T")[0]}
