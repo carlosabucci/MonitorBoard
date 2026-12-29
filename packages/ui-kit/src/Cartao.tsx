@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 
 /**
  * Cartões do design aprovado, como primitivo do kit.
@@ -119,6 +120,62 @@ export function FaiscaForma({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma
   );
 }
 
+/**
+ * Número que conta ao entrar em cena (#52).
+ *
+ * Só conta número inteiro escrito como string: valor formatado ("R$ 1.2k",
+ * "—", "12%") entra como está, porque animar texto formatado mentiria sobre o
+ * formato no meio da contagem.
+ *
+ * A contagem começa quando o cartão aparece na tela, não na montagem: numa
+ * lista de cartões, os de baixo não gastam quadro à toa. Onde não dá para
+ * animar (teste sem `IntersectionObserver`, navegador antigo) ou onde o usuário
+ * pediu menos movimento, o valor final entra direto — nunca um zero parado.
+ */
+function useContagemAoEntrar(valor: ReactNode, alvo: RefObject<HTMLDivElement | null>): ReactNode {
+  const [exibido, setExibido] = useState<ReactNode>(valor);
+
+  useEffect(() => {
+    setExibido(valor);
+    if (typeof valor !== "string" || !/^\d{1,7}$/.test(valor)) return;
+    if (typeof IntersectionObserver === "undefined" || typeof requestAnimationFrame === "undefined") return;
+    if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const fim = Number(valor);
+    if (fim <= 0) return;
+    const elemento = alvo.current;
+    if (!elemento) return;
+
+    let quadro = 0;
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (!entradas.some((entrada) => entrada.isIntersecting)) return;
+        observador.disconnect();
+        const inicio = performance.now();
+        setExibido("0");
+        const passo = (agora: number) => {
+          const parte = Math.min(1, (agora - inicio) / 600);
+          if (parte < 1) {
+            setExibido(String(Math.round(fim * parte)));
+            quadro = requestAnimationFrame(passo);
+            return;
+          }
+          setExibido(valor);
+        };
+        quadro = requestAnimationFrame(passo);
+      },
+      { threshold: 0.4 }
+    );
+    observador.observe(elemento);
+
+    return () => {
+      observador.disconnect();
+      if (quadro) cancelAnimationFrame(quadro);
+    };
+  }, [valor, alvo]);
+
+  return exibido;
+}
+
 export type CartaoNumeroProps = {
   titulo: string;
   valor: ReactNode;
@@ -149,6 +206,8 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
   // original, pixel a pixel. Cartão com série de dado real usa a caixa de altura
   // fixa, que mantém o valor na mesma altura mesmo com título de duas linhas.
   const arranjoAprovado = forma !== undefined && variacao === "padrao";
+  const caixaDoValor = useRef<HTMLDivElement | null>(null);
+  const valorExibido = useContagemAoEntrar(valor, caixaDoValor);
 
   return (
     <div
@@ -206,8 +265,11 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
             </span>
           </div>
         )}
-        <div style={{ fontSize: 17, fontWeight: 500, lineHeight: "20px", color: T.texto, marginTop: arranjoAprovado ? 4 : 0 }}>
-          {valor}
+        <div
+          ref={caixaDoValor}
+          style={{ fontSize: 17, fontWeight: 500, lineHeight: "20px", color: T.texto, marginTop: arranjoAprovado ? 4 : 0 }}
+        >
+          {valorExibido}
         </div>
       </div>
       {variacao === "serie" && serie && serie.length > 1 ? <FaiscaSerie valores={serie} /> : null}
