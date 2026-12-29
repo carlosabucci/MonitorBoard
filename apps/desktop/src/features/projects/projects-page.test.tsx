@@ -62,3 +62,24 @@ describe("ProjectsPage — excluir", () => {
     expect(screen.queryByRole("button", { name: /Ações do projeto/ })).not.toBeInTheDocument();
   });
 });
+
+describe("ProjectsPage — vazio", () => {
+  it("sem nenhum projeto, o vazio pede para criar o primeiro e a ação existe", async () => {
+    const criar = vi.fn();
+    render(<ProjectsPage projetos={[]} aoCriar={criar} />);
+
+    expect(screen.getAllByText("Nenhum projeto ainda.").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Crie o primeiro projeto/)).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole("button", { name: "Novo projeto" })[0]);
+    expect(criar).toHaveBeenCalled();
+  });
+
+  it("filtro sem resultado oferece voltar para Todos em vez de criar", async () => {
+    render(<ProjectsPage projetos={projetos} aoCriar={() => undefined} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Concluídos" }));
+    expect(screen.getAllByText("Nenhum projeto neste filtro.").length).toBeGreaterThan(0);
+    await userEvent.click(screen.getAllByRole("button", { name: "Ver todos" })[0]);
+    expect(screen.getAllByText("Redesign do painel").length).toBeGreaterThan(0);
+  });
+});
