@@ -346,10 +346,7 @@ async fn another_key_cannot_open_the_stored_secret() {
 async fn without_the_key_the_secret_is_not_stored_in_plain_text() {
     let (contas, servico) = com_conta().await;
 
-    let erro = servico
-        .setup_two_factor("u1", "Inserth")
-        .await
-        .unwrap_err();
+    let erro = servico.setup_two_factor("u1", "Inserth").await.unwrap_err();
 
     assert!(
         matches!(erro, TwoFactorError::MissingKey),
