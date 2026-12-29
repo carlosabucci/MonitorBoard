@@ -2706,15 +2706,24 @@ export default function App() {
     };
 
     return {
-      projetos: projects.map((p) => ({
-        id: p.id,
-        nome: p.name,
-        cliente: p.status || "—",
-        progresso: p.progress,
-        status: statusProjeto(p.status),
-        prazo: dia(p.deadline),
-        equipe: p.team ?? [],
-      })) as ProjetoItem[],
+      projetos: projects.map((p) => {
+        // Contagem real de tarefas do projeto: total e concluídas. Sem tarefa
+        // nenhuma, o campo fica indefinido e a tela mostra "—".
+        const doProjeto = tasks.filter((t) => t.projectId === p.id);
+        return {
+          id: p.id,
+          nome: p.name,
+          cliente: p.status || "—",
+          progresso: p.progress,
+          status: statusProjeto(p.status),
+          prazo: dia(p.deadline),
+          equipe: p.team ?? [],
+          tarefas:
+            doProjeto.length > 0
+              ? { feitas: doProjeto.filter((t) => t.done || t.status === "done").length, total: doProjeto.length }
+              : undefined,
+        };
+      }) as ProjetoItem[],
       membros: team.map((m) => ({
         id: m.id,
         nome: m.name,
