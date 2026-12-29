@@ -14,6 +14,7 @@ use uuid::Uuid;
 use crate::password;
 use crate::refresh::RefreshTokens;
 use crate::token::AccessTokens;
+use secrecy::SecretString;
 
 /// Tentativas seguidas antes do bloqueio, como no `AuthService`.
 pub const MAX_FAILED_ATTEMPTS: i32 = 10;
@@ -158,7 +159,7 @@ impl SessionService {
         let email = email.trim().to_lowercase();
         let Some(account) = self.users.find_by_email(&email).await? else {
             // Sem conta, o tempo de resposta é o de uma conferência real.
-            password::verify_dummy(password.to_owned()).await;
+            password::verify_dummy(SecretString::from(password.to_owned())).await;
             self.users
                 .audit(AuditEntry {
                     user_id: None,
@@ -177,7 +178,11 @@ impl SessionService {
             return Err(LoginError::InvalidCredentials);
         };
 
-        let senha_ok = password::verify(password.to_owned(), account.password_hash.clone()).await;
+        let senha_ok = password::verify(
+            SecretString::from(password.to_owned()),
+            account.password_hash.clone(),
+        )
+        .await;
         if !senha_ok || account.user.account_status == AccountStatus::Deleted {
             self.registrar_falha(&account, &email, ip, now).await?;
             return Err(LoginError::InvalidCredentials);
@@ -196,7 +201,7 @@ impl SessionService {
         // Hash antigo (bcrypt) é trocado por Argon2id aqui, com a senha em mãos. Se a
         // troca falhar, o login segue: o hash antigo continua valendo na próxima vez.
         if password::needs_rehash(&account.password_hash)
-            && let Ok(novo) = password::hash_password(password.to_owned()).await
+            && let Ok(novo) = password::hash_password(SecretString::from(password.to_owned())).await
         {
             let _ = self.users.set_password(&account.user.id, &novo).await;
         }
@@ -225,9 +230,12 @@ impl SessionService {
             .sign(&account.user.id, &Uuid::now_v7().to_string(), now)
             .map_err(|error| LoginError::Store(error.to_string()))?;
 
-        let refresh_hash = password::hash(refresh_token.clone(), password::REFRESH_COST)
-            .await
-            .map_err(|error| LoginError::Store(error.to_string()))?;
+        let refresh_hash = password::hash(
+            SecretString::from(refresh_token.clone()),
+            password::REFRESH_COST,
+        )
+        .await
+        .map_err(|error| LoginError::Store(error.to_string()))?;
 
         // Comparado antes de gravar: o `record_login` já sobrescreve o IP da conta.
         let new_ip = ip.is_some_and(|atual| account.last_login_ip.as_deref() != Some(atual));
@@ -279,7 +287,7 @@ impl SessionService {
             return Err(RefreshError::NoSession);
         };
 
-        if !password::verify(token.to_owned(), gravado).await {
+        if !password::verify(SecretString::from(token.to_owned()), gravado).await {
             self.users.clear_refresh_token(&account.user.id).await?;
             return Err(RefreshError::Stolen);
         }

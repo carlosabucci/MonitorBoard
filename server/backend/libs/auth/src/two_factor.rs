@@ -12,6 +12,7 @@ use crate::login::{Session, SessionService, TEMP_2FA_TTL};
 use crate::password;
 use crate::token::TokenError;
 use crate::totp::{DEFAULT_ISSUER, Totp, TotpError};
+use secrecy::SecretString;
 
 /// Falha nas rotas de 2FA, com a mensagem que o Nest responde.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -270,9 +271,12 @@ impl SessionService {
             .sign(&account.user.id, &Uuid::now_v7().to_string(), now)
             .map_err(|error| TwoFactorError::Store(error.to_string()))?;
 
-        let refresh_hash = password::hash(refresh_token.clone(), password::REFRESH_COST)
-            .await
-            .map_err(|error| TwoFactorError::Store(error.to_string()))?;
+        let refresh_hash = password::hash(
+            SecretString::from(refresh_token.clone()),
+            password::REFRESH_COST,
+        )
+        .await
+        .map_err(|error| TwoFactorError::Store(error.to_string()))?;
 
         let new_ip = ip.is_some_and(|atual| account.last_login_ip.as_deref() != Some(atual));
 
