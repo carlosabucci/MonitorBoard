@@ -150,7 +150,10 @@ export function Recrutamento({
 
   // O mockup mostra "6 em processo" no cabeçalho e "26" no cartão de candidatos
   // ativos: são números diferentes (em processo exclui contratado).
-  const emProcesso = demonstracao ? lista.filter((c) => c.etapa !== "contratado").length : lista.length;
+  // Dois números diferentes, como no mockup: o cabeçalho conta quem está em
+  // processo (sem os contratados) e o cartão conta todos os candidatos ativos.
+  const emProcesso = lista.filter((c) => c.etapa !== "contratado").length;
+  const candidatosAtivos = demonstracao ? 26 : lista.length;
   const emEntrevista = demonstracao ? 2 : lista.filter((c) => c.etapa === "entrevista").length;
   const propostas = demonstracao ? 1 : lista.filter((c) => c.etapa === "proposta").length;
 
@@ -192,7 +195,7 @@ export function Recrutamento({
       />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
-        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(emProcesso)} variacao="serie" serie={SERIE_CANDIDATOS} corFaisca={CINZA} />
+        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(candidatosAtivos)} variacao="serie" serie={SERIE_CANDIDATOS} corFaisca={CINZA} />
         <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} variacao="serie" serie={SERIE_ENTREVISTA} corFaisca={CINZA} />
         <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} variacao="serie" serie={SERIE_PROPOSTA} corFaisca={CINZA} />
         <CartaoNumero
