@@ -2036,28 +2036,32 @@ function PageFeedback({ isOwner, currentUserId }: { isOwner: boolean; currentUse
             <div className="modal-body">
               {/* tipo */}
               <div className="mf-field">
-                <label className="mf-label">Tipo</label>
-                <div className="fb-type-seg">
-                  <button className={`fb-type-btn${fType === "bug_report" ? " active bug" : ""}`} onClick={() => setFType("bug_report")}>
+                {/* Grupo, não rótulo solto: o tipo é escolhido entre botões, e
+                    cada um anuncia se está escolhido (#175). */}
+                <span className="mf-label" id="fb-tipo">Tipo</span>
+                <div className="fb-type-seg" role="group" aria-labelledby="fb-tipo">
+                  <button type="button" className={`fb-type-btn${fType === "bug_report" ? " active bug" : ""}`} aria-pressed={fType === "bug_report"} onClick={() => setFType("bug_report")}>
                     <Icon name="bug" size={14} sw={1.5} />Bug
                   </button>
-                  <button className={`fb-type-btn${fType === "suggestion" ? " active sug" : ""}`} onClick={() => setFType("suggestion")}>
+                  <button type="button" className={`fb-type-btn${fType === "suggestion" ? " active sug" : ""}`} aria-pressed={fType === "suggestion"} onClick={() => setFType("suggestion")}>
                     <Icon name="lightbulb" size={14} sw={1.5} />Sugestão
                   </button>
                 </div>
               </div>
               {/* título */}
               <div className="mf-field">
-                <label className="mf-label">Título <span className="mf-required">*</span></label>
-                <input className="mf-input" placeholder={fType === "bug_report" ? "Ex: Botão de salvar não funciona na tela de tarefas" : "Ex: Adicionar filtro por data no calendário"} value={fTitle} onChange={e => setFTitle(e.target.value)} maxLength={300} />
+                <label className="mf-label" htmlFor="fb-titulo">Título <span className="mf-required" aria-hidden="true">*</span></label>
+                <input id="fb-titulo" className="mf-input" aria-required="true" placeholder={fType === "bug_report" ? "Ex: Botão de salvar não funciona na tela de tarefas" : "Ex: Adicionar filtro por data no calendário"} value={fTitle} onChange={e => setFTitle(e.target.value)} maxLength={300} />
               </div>
               {/* prioridade */}
               <div className="mf-field">
-                <label className="mf-label">Prioridade</label>
-                <div className="fb-prio-seg">
+                <span className="mf-label" id="fb-prioridade">Prioridade</span>
+                <div className="fb-prio-seg" role="group" aria-labelledby="fb-prioridade">
                   {(["low","medium","high","critical"] as const).map(p => (
-                    <button key={p} className={`fb-prio-btn${fPrio === p ? " active" : ""}`} data-prio={p} onClick={() => setFPrio(p)}>
-                      <span className="fb-prio-dot" style={{ background: PRIO_LABELS[p].color }} />
+                    <button type="button" key={p} className={`fb-prio-btn${fPrio === p ? " active" : ""}`} aria-pressed={fPrio === p} data-prio={p} onClick={() => setFPrio(p)}>
+                      {/* A cor do ponto é reforço: o rótulo ao lado é o que
+                          diz a prioridade para quem não vê cor. */}
+                      <span className="fb-prio-dot" aria-hidden="true" style={{ background: PRIO_LABELS[p].color }} />
                       {PRIO_LABELS[p].label}
                     </button>
                   ))}
@@ -2065,13 +2069,13 @@ function PageFeedback({ isOwner, currentUserId }: { isOwner: boolean; currentUse
               </div>
               {/* descrição */}
               <div className="mf-field">
-                <label className="mf-label">Descrição <span className="mf-required">*</span></label>
-                <textarea className="mf-input mf-textarea" placeholder={fType === "bug_report" ? "Descreva o bug: o que aconteceu, como reproduzir, qual era o comportamento esperado..." : "Descreva sua sugestão: qual problema resolve, como deveria funcionar..."} value={fDesc} onChange={e => setFDesc(e.target.value)} rows={5} maxLength={5000} />
-                <div className="mf-counter">{fDesc.length} / 5000</div>
+                <label className="mf-label" htmlFor="fb-descricao">Descrição <span className="mf-required" aria-hidden="true">*</span></label>
+                <textarea id="fb-descricao" className="mf-input mf-textarea" aria-required="true" aria-describedby="fb-contador" placeholder={fType === "bug_report" ? "Descreva o bug: o que aconteceu, como reproduzir, qual era o comportamento esperado..." : "Descreva sua sugestão: qual problema resolve, como deveria funcionar..."} value={fDesc} onChange={e => setFDesc(e.target.value)} rows={5} maxLength={5000} />
+                <div className="mf-counter" id="fb-contador">{fDesc.length} / 5000</div>
               </div>
               {fError && (
-                <div className="fb-form-error">
-                  <Icon name="alert-circle" size={14} sw={2} />{fError}
+                <div className="fb-form-error" role="alert">
+                  <Icon name="alert-circle" size={14} sw={2} aria-hidden="true" />{fError}
                 </div>
               )}
             </div>
