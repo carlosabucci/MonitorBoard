@@ -100,12 +100,12 @@ function Grafico() {
     <svg width="100%" height={alt + 26} viewBox={`0 0 ${larg} ${alt + 26}`} preserveAspectRatio="none" style={{ marginTop: 6 }}>
       {[0, 5, 10, 15, 20].map(v => (
         <g key={v}>
-          <line x1="46" y1={py(v)} x2={larg - 12} y2={py(v)} stroke={T.linha} strokeDasharray={v === 0 ? "0" : "3.5 3.5"} />
+          <line x1="46" y1={py(v)} x2={larg - 12} y2={py(v)} stroke={T.texto} opacity={v === 0 ? 0.22 : 0.22} strokeDasharray={v === 0 ? "0" : "2 4"} />
           <text x="37" y={py(v) + 3} fontSize="10.5" fill={T.fraco} textAnchor="end">{v}</text>
         </g>
       ))}
-      <path d={linha(semanaPassada)} fill="none" stroke="var(--p-passada, #c4c4c9)" strokeWidth="1.6" strokeDasharray="4 4" />
-      <path d={linha(estaSemana)} fill="none" stroke={T.verde} strokeWidth="2" />
+      <path d={linha(semanaPassada)} fill="none" stroke="var(--p-passada, #a1a1aa)" strokeWidth="1.8" strokeDasharray="4 3" strokeLinecap="round" />
+      <path d={linha(estaSemana)} fill="none" stroke={T.verde} strokeWidth="2.2" strokeLinecap="round" />
       {estaSemana.map((v, i) => <circle key={i} cx={px(i)} cy={py(v)} r="2.6" fill="var(--p-ponto, #fff)" stroke={T.verde} strokeWidth="1.6" />)}
       {dias.map((d, i) => <text key={d} x={px(i)} y={alt + 11} fontSize="10.5" fill={T.fraco} textAnchor="middle">{d}</text>)}
     </svg>
@@ -156,7 +156,7 @@ const resumo = [
 ];
 
 export function Painel(_props: Record<string, unknown>) {
-  const [periodo] = useState("Dez 21–27, 2026");
+  const [periodo] = useState("Dez 21 – 27, 2026");
   return (
     <div style={{ margin: "0", padding: "0 0 12px 0", display: "flex", flexDirection: "column", gap: 13 }}>
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
@@ -253,8 +253,8 @@ export function Painel(_props: Record<string, unknown>) {
                   <div style={{ fontSize: 15, fontWeight: 600, color: T.texto, lineHeight: 1.1 }}>{p.dia}</div>
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 12, color: T.texto }}>{p.titulo}</div>
-                  <div style={{ fontSize: 10.5, color: T.fraco }}>{p.dono}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, color: T.texto }}>{p.titulo}</div>
+                  <div style={{ fontSize: 12.5, color: T.fraco }}>{p.dono}</div>
                 </div>
               </div>
             ))}
@@ -274,8 +274,8 @@ export function Painel(_props: Record<string, unknown>) {
                   display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 600, flex: "0 0 auto",
                 }}>{p.ini}</div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: 12, color: T.texto }}>{p.nome}</div>
-                  <div style={{ fontSize: 10.5, color: T.fraco }}>{p.papel}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, color: T.texto }}>{p.nome}</div>
+                  <div style={{ fontSize: 12, color: T.fraco }}>{p.papel}</div>
                 </div>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10.5, color: T.suave }}>
                   <i style={{ width: 5, height: 5, borderRadius: 999, background: p.estado === "online" ? T.verde : "var(--p-passada, #c4c4c9)" }} />
