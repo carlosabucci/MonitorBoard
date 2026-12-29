@@ -536,6 +536,7 @@ fn two_factor_error(error: &TwoFactorError) -> ApiError {
         TwoFactorError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
         // O motivo (configuração do servidor) fica no log, não na resposta.
         TwoFactorError::MissingKey => {
+            // Vale para gravação e leitura: sem a chave nenhuma das duas acontece.
             tracing::error!("TOTP_ENC_KEY ausente: 2FA indisponível nesta instância");
 
             ApiError::unavailable("2FA indisponível")
@@ -544,8 +545,13 @@ fn two_factor_error(error: &TwoFactorError) -> ApiError {
         // configuração do servidor, então a resposta é a mesma de chave ausente e
         // o motivo fica no log.
         TwoFactorError::UnreadableSecret => {
+            // Existe migração (`cargo run -p monitorboard-api --bin encrypt-totp`,
+            // runbook §1.4.1) para as linhas gravadas em texto claro antes da
+            // chave. Se o operador não rodar, o caminho é a pessoa recadastrar o
+            // segundo fator: sem a chave original o segredo não abre.
             tracing::error!(
-                "segredo de 2FA não abre com a TOTP_ENC_KEY atual: falta migrar as linhas antigas"
+                "segredo de 2FA não abre com a TOTP_ENC_KEY atual: rode encrypt-totp (runbook 1.4.1) \
+                 ou o usuário precisa recadastrar o segundo fator"
             );
 
             ApiError::unavailable("2FA indisponível")

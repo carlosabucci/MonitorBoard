@@ -88,9 +88,17 @@ Variáveis de ambiente que o serviço precisa ter (o código falha cedo se falta
 
 ### 1.4.1 Migração do segredo de 2FA (uma vez, à mão)
 
-O segredo TOTP passou a ser gravado cifrado (`enc:v1:`). Quem já tem segredo em texto claro
-continua entrando, porque a leitura aceita os dois formatos. A migração é um passo manual e
-**não** roda na subida nem no deploy:
+O segredo TOTP passou a ser gravado cifrado (`enc:v1:`). **O que foi gravado antes da
+`TOTP_ENC_KEY` existir está em texto claro no banco** — qualquer leitura do banco entrega o
+segundo fator inteiro —, e o serviço não lê mais esse formato: sem o prefixo `enc:v1:` a
+verificação responde **503 "2FA indisponível"** (falha fechada), não 400. São duas saídas, e
+uma delas precisa ser escolhida:
+
+1. rodar a migração abaixo, que re-cifra as linhas sem o prefixo; ou
+2. não rodar nada e pedir para essas pessoas **recadastrarem o segundo fator** no app
+   (desligar e ligar de novo o 2FA), o que grava um segredo novo já cifrado.
+
+A migração é um passo manual e **não** roda na subida nem no deploy:
 
 ```bash
 cd server/backend
