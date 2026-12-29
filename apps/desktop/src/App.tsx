@@ -2826,11 +2826,16 @@ export default function App() {
     })) as MensagemInbox[];
   })();
 
-/** "Q4 2026" vira "out – dez 2026": é como o mockup escreve o trimestre na faixa. */
+/** "Q4 2026" vira "Q4 2026 · out – dez": é como o mockup escreve o trimestre
+ *  na faixa. Os meses saem do idioma ativo, não de uma lista fixa em português. */
 function rotuloTrimestre(trimestre: string, ano: number): string {
-  const MESES: Record<string, string> = { Q1: "jan – mar", Q2: "abr – jun", Q3: "jul – set", Q4: "out – dez" };
-  const meses = MESES[trimestre];
-  return meses ? `${meses} ${ano}` : `${trimestre} ${ano}`.trim();
+  const casa = /^Q([1-4])$/.exec(trimestre);
+  if (!casa || !ano) return `${trimestre} ${ano}`.trim();
+  const primeiroMes = (Number(casa[1]) - 1) * 3;
+  const curto = (data: Date) => formatarComFormato(data, { month: "short" }).replace(".", "");
+  const inicio = curto(new Date(ano, primeiroMes, 1));
+  const fim = curto(new Date(ano, primeiroMes + 2, 1));
+  return `${trimestre} ${ano} · ${inicio} – ${fim}`;
 }
 
 /** "2026-12-28" vira "28 dez 2026" (cartão) ou "28 dez" (tabela), sem passar
