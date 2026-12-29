@@ -1,7 +1,8 @@
 /**
  * "Responder" e "Encaminhar" existiam como botão e não faziam nada (#384).
- * Agora responder abre o compositor endereçado a quem mandou; encaminhar
- * segue desligado até ter escolha de destinatário.
+ * Agora os dois vivem no menu de ações da conversa (o mockup não tem botão
+ * solto no cabeçalho): responder abre o compositor endereçado a quem mandou e
+ * encaminhar segue desligado até ter escolha de destinatário.
  */
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
@@ -29,7 +30,8 @@ describe("InboxPage — ações da mensagem", () => {
     render(<InboxPage mensagens={mensagens} aoResponder={responder} />);
 
     await userEvent.click(screen.getByRole("button", { name: /Proposta da Aurora/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Responder" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ações da conversa" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Responder" }));
 
     expect(responder).toHaveBeenCalledTimes(1);
     expect(responder.mock.calls[0][0].id).toBe("m1");
@@ -40,7 +42,8 @@ describe("InboxPage — ações da mensagem", () => {
     render(<InboxPage mensagens={mensagens} aoEncaminhar={encaminhar} />);
 
     await userEvent.click(screen.getByRole("button", { name: /Proposta da Aurora/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Encaminhar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ações da conversa" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Encaminhar" }));
 
     expect(encaminhar).toHaveBeenCalledTimes(1);
     expect(encaminhar.mock.calls[0][0].id).toBe("m1");
@@ -51,8 +54,9 @@ describe("InboxPage — ações da mensagem", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Proposta da Aurora/ }));
 
-    expect(screen.getByRole("button", { name: "Responder" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Encaminhar" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Ações da conversa" }));
+    expect(screen.getByRole("menuitem", { name: "Responder" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Encaminhar" })).toBeDisabled();
   });
 
   it("mensagem sem id de quem mandou não deixa responder", async () => {
@@ -62,6 +66,7 @@ describe("InboxPage — ações da mensagem", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Proposta da Aurora/ }));
 
-    expect(screen.getByRole("button", { name: "Responder" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Ações da conversa" }));
+    expect(screen.getByRole("menuitem", { name: "Responder" })).toBeDisabled();
   });
 });

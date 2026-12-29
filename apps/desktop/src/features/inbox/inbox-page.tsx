@@ -128,7 +128,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoFaixa
         icone={
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -286,9 +286,13 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                     <Menu
                       rotulo={texto("inbox.acoesDaConversa")}
                       itens={[
-                        { rotulo: texto("inbox.responder"), onSelect: () => aoResponder?.(selecionada) },
-                        { rotulo: texto("inbox.encaminhar"), onSelect: () => aoEncaminhar?.(selecionada) },
-                        { rotulo: texto("inbox.marcarTudo"), onSelect: () => aoMarcarTodasLidas?.() },
+                        {
+                          rotulo: texto("inbox.responder"),
+                          desabilitado: !aoResponder || !selecionada.remetenteId,
+                          onSelect: () => aoResponder?.(selecionada),
+                        },
+                        { rotulo: texto("inbox.encaminhar"), desabilitado: !aoEncaminhar, onSelect: () => aoEncaminhar?.(selecionada) },
+                        { rotulo: texto("inbox.marcarTudo"), desabilitado: !aoMarcarTodasLidas, onSelect: () => aoMarcarTodasLidas?.() },
                       ]}
                       gatilho={(props) => (
                         <IconButton {...props} rotulo={texto("inbox.acoesDaConversa")} icone={<IconeTresPontos />} />
