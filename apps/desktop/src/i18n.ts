@@ -106,6 +106,7 @@ const TEXTOS = {
   "projetos.acoes": { pt: "Ações dos projetos", en: "Project actions", es: "Acciones de proyectos" },
   "projetos.exportarCsv": { pt: "Exportar CSV", en: "Export CSV", es: "Exportar CSV" },
   "projetos.arquivar": { pt: "Arquivar concluídos", en: "Archive completed", es: "Archivar completados" },
+  "projetos.escopo": { pt: "Esfera dos projetos", en: "Project scope", es: "Ámbito de los proyectos" },
   "projetos.escopo.empresa": { pt: "Toda a empresa", en: "Whole company", es: "Toda la empresa" },
   "projetos.filtro.status": { pt: "Status", en: "Status", es: "Estado" },
   "projetos.filtro.todos": { pt: "Todos os status", en: "All statuses", es: "Todos los estados" },

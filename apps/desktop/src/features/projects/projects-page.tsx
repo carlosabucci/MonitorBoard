@@ -112,8 +112,12 @@ const IconeMais = () => (
 
 type Filtro = "todos" | StatusProjeto;
 
+/** Esfera do filtro: a empresa inteira ou um responsável. */
+type Escopo = "empresa" | string;
+
 export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [escopo, setEscopo] = useState<Escopo>("empresa");
   const [confirmando, setConfirmando] = useState<ProjetoItem | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -134,12 +138,20 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
   }
 
   const visiveis = useMemo(
-    () => (filtro === "todos" ? projetos : projetos.filter((p) => p.status === filtro)),
-    [projetos, filtro],
+    () =>
+      projetos
+        .filter((p) => (escopo === "empresa" ? true : p.dono === escopo))
+        .filter((p) => (filtro === "todos" ? true : p.status === filtro)),
+    [projetos, filtro, escopo],
   );
 
   const ativos = projetos.filter((p) => p.status !== "concluido" && p.status !== "pausado").length;
   const emRisco = projetos.filter((p) => p.status === "emRisco").length;
+
+  const donos = useMemo(
+    () => [...new Set(projetos.map((p) => p.dono).filter((d): d is string => Boolean(d)))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [projetos],
+  );
 
   const pilulas: { valor: Filtro; chave: ChaveSemVariaveis }[] = [
     { valor: "todos", chave: "projetos.filtro.todos" },
@@ -280,21 +292,31 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
             {/* O mockup tem dois menus aqui. A empresa é a única esfera que a
                 API entrega hoje, então ela é uma pílula sem menu (não há o que
                 escolher); o status é menu de verdade, com os quatro estados. */}
-            <PilulaFiltro seta={false} icone={<IconeEmpresa />}>
-              {texto("projetos.escopo.empresa")}
-            </PilulaFiltro>
+            <Menu
+              rotulo={texto("projetos.escopo")}
+              itens={[
+                { rotulo: texto("projetos.escopo.empresa"), selecionado: escopo === "empresa", onSelect: () => setEscopo("empresa") },
+                ...donos.map((d) => ({ rotulo: d, selecionado: escopo === d, onSelect: () => setEscopo(d) })),
+              ]}
+              gatilho={(props) => (
+                <PilulaFiltro {...props} icone={<IconeEmpresa />}>
+                  {escopo === "empresa" ? texto("projetos.escopo.empresa") : escopo}
+                </PilulaFiltro>
+              )}
+            />
             <Menu
               rotulo={texto("projetos.filtro.status")}
               itens={pilulas.map((p) => ({
                 rotulo: texto(p.chave),
+                selecionado: filtro === p.valor,
                 onSelect: () => setFiltro(p.valor),
               }))}
               gatilho={(props) => (
-                <span {...props} style={{ display: "inline-flex" }}>
-                  <PilulaFiltro icone={<IconeFunil />}>
-                    {filtro === "todos" ? texto("projetos.filtro.status") : texto(pilulas.find((p) => p.valor === filtro)!.chave)}
-                  </PilulaFiltro>
-                </span>
+                <PilulaFiltro {...props} icone={<IconeFunil />}>
+                  {filtro === "todos"
+                    ? texto("projetos.filtro.status")
+                    : texto(pilulas.find((p) => p.valor === filtro)?.chave ?? "projetos.filtro.status")}
+                </PilulaFiltro>
               )}
             />
           </>
