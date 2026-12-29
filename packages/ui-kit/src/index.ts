@@ -47,6 +47,9 @@ export { Table } from "./Table";
 export type { TableProps, Coluna, Ordenacao } from "./Table";
 
 export { Card } from "./Card";
+
+export { CartaoPainel, CartaoNumero, FaiscaSerie, FaiscaForma, FAISCAS, cartaoPainel } from "./Cartao";
+export type { CartaoPainelProps, CartaoNumeroProps } from "./Cartao";
 export type { CardProps } from "./Card";
 
 export { CardTitulo } from "./CardTitulo";

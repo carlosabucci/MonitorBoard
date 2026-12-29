@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { BarraProgresso, Badge, Button, IconButton, Menu, Table } from "@monitorboard/ui-kit";
-import { CartaoNumero, CartaoPainel } from "./features/painel/cartoes";
+import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel } from "@monitorboard/ui-kit";
+
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
 import type { DadosRelatorios, ProjetoRelatorio } from "./relatorios-dados";

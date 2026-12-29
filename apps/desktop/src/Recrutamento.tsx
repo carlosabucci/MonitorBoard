@@ -1,6 +1,6 @@
-import { Badge, Button, IconButton, Menu } from "@monitorboard/ui-kit";
+import { Badge, Button, IconButton, Menu, CartaoNumero, CartaoPainel } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
-import { CartaoNumero, CartaoPainel } from "./features/painel/cartoes";
+
 
 /**
  * Contratação — refeita fiel à referência (`docs/design/mockups/contratacao.html`
@@ -134,11 +134,12 @@ function CartaoCandidato({ candidato }: { candidato: Candidato }) {
               key={tag}
               style={{
                 fontSize: 11.5,
-                color: "var(--p-chip-texto, #4b4b53)",
-                background: "var(--p-chip-fundo, #f7f7f7)",
-                border: "1px solid var(--p-chip-borda, #e0e0e4)",
+                color: "var(--p-chip-texto, var(--p-texto, #4b4b53))",
+                background: "var(--p-chip-fundo, var(--p-chip, #f7f7f7))",
+                border: "1px solid var(--p-chip-borda, #8a8a8f)",
                 borderRadius: 6,
-                padding: "1px 7px",
+                padding: "2px 8px",
+                lineHeight: 1.35,
               }}
             >
               {tag}
@@ -155,8 +156,8 @@ function CartaoCandidato({ candidato }: { candidato: Candidato }) {
               width: 22,
               height: 22,
               borderRadius: 999,
-              background: "var(--p-avatar, #f4f4f5)",
-              color: "var(--p-avatar-texto, #55555b)",
+              background: "var(--p-avatar, rgba(255,255,255,0.10))",
+              color: "var(--p-avatar-texto, var(--p-texto, #55555b))",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
@@ -228,13 +229,14 @@ export function Recrutamento({
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
-        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(emProcesso)} />
-        <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} />
-        <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} />
+        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(emProcesso)} serie={demonstracao ? [14, 17, 16, 20, 19, 23, 22, 26] : undefined} />
+        <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} serie={demonstracao ? [1, 2, 1, 3, 2, 2, 3, 2] : undefined} />
+        <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} serie={demonstracao ? [0, 1, 1, 2, 1, 1, 2, 1] : undefined} />
         <CartaoNumero
           titulo={texto("contratacao.tempoFechamento")}
           valor={tempo === null ? "—" : `${tempo} dias`}
           nota={tempo === null ? texto("relatorios.indisponivel") : undefined}
+          serie={demonstracao ? [24, 22, 23, 20, 21, 19, 18, 18] : undefined}
         />
       </div>
 
