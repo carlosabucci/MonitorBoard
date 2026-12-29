@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, Rosca } from "@monitorboard/ui-kit";
+import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, Rosca, GraficoLinhas } from "@monitorboard/ui-kit";
 
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
@@ -55,88 +55,6 @@ function CartaoKpi({
   );
 }
 
-function Grafico({ dados }: { dados: DadosRelatorios["semanas"] }) {
-  const maximo = Math.max(...dados.map((d) => Math.max(d.valor, d.anterior)), 1);
-  const altura = 150;
-  const larguraBarra = 20;
-  const espaco = 14;
-  const largura = dados.length * (larguraBarra * 2 + 6 + espaco) - espaco;
-
-  return (
-    <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          height: altura,
-          fontSize: 11,
-          color: "var(--mb-text-3)",
-          fontVariantNumeric: "tabular-nums",
-        }}
-      >
-        <span>{maximo}</span>
-        <span>{Math.round(maximo / 2)}</span>
-        <span>0</span>
-      </div>
-
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <svg
-          width="100%"
-          height={altura}
-          viewBox={`0 0 ${largura} ${altura}`}
-          preserveAspectRatio="none"
-          role="img"
-          aria-label={texto("relatorios.grafico.titulo")}
-          style={{ display: "block", overflow: "hidden" }}
-        >
-          {[0, 0.5, 1].map((fracao) => (
-            <line
-              key={fracao}
-              x1={0}
-              x2={largura}
-              y1={altura * fracao}
-              y2={altura * fracao}
-              stroke="var(--mb-border)"
-              strokeWidth={1}
-            />
-          ))}
-          {dados.map((semana, i) => {
-            const x = i * (larguraBarra * 2 + 6 + espaco);
-            const alturaAtual = Math.max(2, (semana.valor / maximo) * altura);
-            const alturaAnterior = Math.max(2, (semana.anterior / maximo) * altura);
-            return (
-              <g key={semana.rotulo}>
-                <rect
-                  x={x}
-                  y={altura - alturaAnterior}
-                  width={larguraBarra}
-                  height={alturaAnterior}
-                  rx={4}
-                  fill="var(--mb-surface-3)"
-                />
-                <rect
-                  x={x + larguraBarra + 6}
-                  y={altura - alturaAtual}
-                  width={larguraBarra}
-                  height={alturaAtual}
-                  rx={4}
-                  fill="var(--mb-accent)"
-                />
-              </g>
-            );
-          })}
-        </svg>
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 11, color: "var(--mb-text-3)" }}>
-          {dados.map((semana) => (
-            <span key={semana.rotulo}>{semana.rotulo}</span>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function Relatorios({
   concluidasNoMes,
   semanas,
@@ -153,6 +71,23 @@ export function Relatorios({
   const melhor = semanas.reduce((melhor, s) => (s.valor > melhor.valor ? s : melhor), semanas[0] ?? { rotulo: "—", valor: 0, anterior: 0 });
   const totalArea = porArea.reduce((soma, a) => soma + a.valor, 0);
   const totalSituacao = situacao.concluidas + situacao.emAndamento + situacao.aFazer + situacao.atrasadas;
+
+  const colunasAreas: Coluna<{ area: string; valor: number }>[] = [
+    {
+      chave: "area",
+      titulo: texto("relatorios.coluna.area"),
+      comparar: (a, b) => a.valor - b.valor,
+      render: (l) => <span>{l.area}</span>,
+    },
+    {
+      chave: "valor",
+      titulo: texto("relatorios.coluna.tarefas"),
+      largura: 90,
+      alinhar: "direita",
+      comparar: (a, b) => a.valor - b.valor,
+      render: (l) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{l.valor}</span>,
+    },
+  ];
 
   const colunasProjetos: Coluna<ProjetoRelatorio>[] = [
     {
@@ -288,19 +223,17 @@ export function Relatorios({
               {texto("relatorios.grafico.resumo", undefined, { valor: melhor.valor, semana: melhor.rotulo })}
             </span>
           </div>
-          <Grafico dados={semanas} />
-          <div style={{ display: "flex", gap: 16, marginTop: 10, fontSize: 12, color: "var(--mb-text-2)" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 999, background: "var(--mb-accent)" }} aria-hidden="true" />
-              {texto("relatorios.grafico.serieAtual")}
-            </span>
-            {comparar ? (
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <span style={{ width: 8, height: 8, borderRadius: 999, background: "var(--mb-surface-3)" }} aria-hidden="true" />
-                {texto("relatorios.grafico.serieAnterior")}
-              </span>
-            ) : null}
-          </div>
+          <GraficoLinhas
+            rotulo={texto("relatorios.grafico.titulo")}
+            rotulos={semanas.map((s) => s.rotulo)}
+            series={[
+              { nome: texto("relatorios.grafico.serieAtual"), valores: semanas.map((s) => s.valor), cor: "var(--mb-accent)" },
+              ...(comparar
+                ? [{ nome: texto("relatorios.grafico.serieAnterior"), valores: semanas.map((s) => s.anterior), cor: "var(--mb-border-strong, #c7c7cc)", tracejada: true }]
+                : []),
+            ]}
+            style={{ marginTop: 6 }}
+          />
         </CartaoPainel>
 
         <CartaoPainel titulo={texto("relatorios.area.titulo")} subtitulo={texto("relatorios.grafico.nota12")}>
@@ -308,15 +241,27 @@ export function Relatorios({
             {porArea.length === 0 ? (
               <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("relatorios.indisponivel")}</span>
             ) : (
-              porArea.map((area) => (
-                <div key={area.area} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
-                    <span>{area.area}</span>
-                    <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-2)" }}>{area.valor}</span>
-                  </div>
-                  <BarraProgresso pct={totalArea === 0 ? 0 : (area.valor / totalArea) * 100} altura={5} mt={0} />
+              <>
+                <Table
+                  rotulo={texto("relatorios.area.titulo")}
+                  colunas={colunasAreas}
+                  linhas={porArea}
+                  chave={(a) => a.area}
+                />
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    paddingTop: 8,
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                  }}
+                >
+                  <span>{texto("relatorios.area.total")}</span>
+                  <span style={{ fontVariantNumeric: "tabular-nums" }}>{totalArea}</span>
                 </div>
-              ))
+              </>
             )}
             {/* A referência fecha o card com a rosca do total e a legenda das
                 quatro situações; os números são os mesmos da lista abaixo. */}
@@ -358,26 +303,6 @@ export function Relatorios({
                 </div>
               </div>
             ) : null}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                gap: 8,
-                marginTop: 6,
-                paddingTop: 10,
-                borderTop: "1px solid var(--mb-border)",
-                fontSize: 12.5,
-              }}
-            >
-              <span style={{ color: "var(--mb-text-2)" }}>{texto("relatorios.situacao.concluidas")}</span>
-              <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{situacao.concluidas}</span>
-              <span style={{ color: "var(--mb-text-2)" }}>{texto("relatorios.situacao.emAndamento")}</span>
-              <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{situacao.emAndamento}</span>
-              <span style={{ color: "var(--mb-text-2)" }}>{texto("relatorios.situacao.aFazer")}</span>
-              <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{situacao.aFazer}</span>
-              <span style={{ color: "var(--mb-text-2)" }}>{texto("relatorios.situacao.atrasadas")}</span>
-              <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{situacao.atrasadas}</span>
-            </div>
           </div>
         </CartaoPainel>
       </div>
