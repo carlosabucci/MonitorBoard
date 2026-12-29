@@ -165,7 +165,7 @@ export function Painel(_props: Record<string, unknown>) {
       <div style={{ margin: "0 -22px 0 -21px", background: "var(--p-btn, #fff)", borderBottom: `1px solid ${T.linha}` }}>
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-        padding: "4px 0 16px 0",
+        padding: "4px 22px 16px 21px",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flex: "0 0 auto", marginRight: 2 }}>
