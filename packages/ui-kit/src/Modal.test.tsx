@@ -67,3 +67,30 @@ describe("Modal", () => {
     expect(onFechar).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Modal — nome, descrição e fechar pelo véu", () => {
+  it("o nome vem do título na tela (aria-labelledby), não de um aria-label paralelo", () => {
+    render(
+      <Modal aberto onFechar={() => {}} titulo="Nova tarefa" descricao="Preencha os campos">
+        corpo
+      </Modal>,
+    );
+    const dialogo = screen.getByRole("dialog", { name: "Nova tarefa" });
+    const titulo = screen.getByRole("heading", { name: "Nova tarefa" });
+    expect(dialogo).toHaveAttribute("aria-labelledby", titulo.id);
+    expect(dialogo).not.toHaveAttribute("aria-label");
+    expect(dialogo).toHaveAccessibleDescription("Preencha os campos");
+  });
+
+  it("com fecharNoVeu={false} o clique no véu não fecha", async () => {
+    const onFechar = vi.fn();
+    render(
+      <Modal aberto onFechar={onFechar} titulo="Excluir conta" fecharNoVeu={false}>
+        <p>corpo</p>
+      </Modal>,
+    );
+    const fundo = document.querySelector(".mb-modal__fundo") as HTMLElement;
+    await userEvent.click(fundo);
+    expect(onFechar).not.toHaveBeenCalled();
+  });
+});
