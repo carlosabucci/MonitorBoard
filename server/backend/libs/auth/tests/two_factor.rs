@@ -100,7 +100,7 @@ async fn the_setup_returns_a_secret_and_a_qr_without_enabling_anything() {
 
 #[tokio::test]
 async fn the_setup_is_refused_when_the_second_factor_is_already_on() {
-    let (contas, servico) = com_conta().await;
+    let (_contas, servico) = com_conta().await;
     let setup = servico.setup_two_factor("u1", "Inserth").await.unwrap();
     servico
         .enable_two_factor("u1", &codigo(&setup.secret), None, agora())
