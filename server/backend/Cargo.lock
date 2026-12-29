@@ -1037,6 +1037,7 @@ dependencies = [
  "monitorboard-calendar",
  "monitorboard-config",
  "monitorboard-domain",
+ "monitorboard-finance",
  "monitorboard-http",
  "monitorboard-invites",
  "monitorboard-mail",
@@ -1121,6 +1122,23 @@ dependencies = [
  "serde_json",
  "thiserror",
  "time",
+]
+
+[[package]]
+name = "monitorboard-finance"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
 ]
 
 [[package]]
