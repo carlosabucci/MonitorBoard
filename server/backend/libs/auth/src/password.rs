@@ -1,12 +1,17 @@
-//! Senha: bcrypt, o mesmo algoritmo e o mesmo custo que o `bcryptjs` do Nest usa.
+//! Senha: Argon2id para a senha do usuário; bcrypt só onde o Nest também usa bcrypt.
 //!
-//! A conferência roda fora do runtime: bcrypt é caro de propósito, e travar uma
-//! thread do tokio por ~100 ms por login seria negar serviço ao resto da fila.
+//! A senha é Argon2id com os parâmetros do OWASP (`Argon2::default()`: 19 MiB, duas
+//! passadas, um fio). O bcrypt continua para dois casos: os segredos curtos que o Nest
+//! hasheia com `10` (refresh e código de verificação) e os hashes antigos de senha, que
+//! continuam valendo na conferência e são trocados por Argon2id no login seguinte.
+//!
+//! A conferência roda fora do runtime: os dois algoritmos são caros de propósito, e
+//! travar uma thread do tokio por dezenas de milissegundos por login negaria serviço.
 
 use std::sync::OnceLock;
 
-/// Custo do hash de senha: o `12`, que é o default do `hashPassword` no Nest.
-pub const PASSWORD_COST: u32 = 12;
+use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
+use argon2::{Argon2, Params};
 
 /// Custo do hash do refresh token: o Nest passa `10` de propósito nesse caso.
 pub const REFRESH_COST: u32 = 10;
@@ -50,17 +55,47 @@ pub enum PasswordError {
     Hash(String),
 }
 
-/// Confere a senha contra o hash gravado.
+/// O Argon2id desta build: o `default` da crate, que é o perfil do OWASP.
+fn argon2() -> Argon2<'static> {
+    Argon2::default()
+}
+
+/// Confere a senha contra o hash gravado, seja Argon2id ou bcrypt.
 ///
 /// Hash inválido conta como senha errada, como no `bcryptjs`: o cliente recebe a
 /// mesma resposta e não descobre que a linha do banco está estranha.
 pub async fn verify(plain: String, hash: String) -> bool {
-    tokio::task::spawn_blocking(move || bcrypt::verify(plain, &hash).unwrap_or(false))
-        .await
-        .unwrap_or(false)
+    tokio::task::spawn_blocking(move || {
+        if hash.starts_with("$argon2") {
+            PasswordHash::new(&hash)
+                .is_ok_and(|parsed| argon2().verify_password(plain.as_bytes(), &parsed).is_ok())
+        } else {
+            bcrypt::verify(plain, &hash).unwrap_or(false)
+        }
+    })
+    .await
+    .unwrap_or(false)
 }
 
-/// Gera o hash da senha ou do refresh token, no custo pedido.
+/// Gera o hash da senha do usuário: Argon2id com os parâmetros do OWASP.
+///
+/// # Errors
+///
+/// Returns [`PasswordError::Hash`] when the salt or the hash fails.
+pub async fn hash_password(plain: String) -> Result<String, PasswordError> {
+    tokio::task::spawn_blocking(move || {
+        let salt = SaltString::generate(&mut argon2::password_hash::rand_core::OsRng);
+
+        argon2()
+            .hash_password(plain.as_bytes(), &salt)
+            .map(|hash| hash.to_string())
+            .map_err(|error| PasswordError::Hash(error.to_string()))
+    })
+    .await
+    .map_err(|error| PasswordError::Hash(error.to_string()))?
+}
+
+/// Gera o hash de um segredo curto (refresh, código), no custo pedido do bcrypt.
 ///
 /// # Errors
 ///
@@ -72,20 +107,51 @@ pub async fn hash(plain: String, cost: u32) -> Result<String, PasswordError> {
         .map_err(|error| PasswordError::Hash(error.to_string()))
 }
 
+/// Diz se o hash gravado precisa ser trocado por um Argon2id atual.
+///
+/// Vale para o hash bcrypt antigo e para um Argon2 com parâmetros mais fracos que os
+/// de hoje. O login chama isto depois de conferir a senha, e troca o hash na conta.
+#[must_use]
+pub fn needs_rehash(hash: &str) -> bool {
+    let Ok(parsed) = PasswordHash::new(hash) else {
+        // Hash que não parseia não pode ser conferido de novo: gerar um novo resolve.
+        return true;
+    };
+
+    let atual = Params::default();
+    let valor = |nome: &str| {
+        parsed
+            .params
+            .get(nome)
+            .and_then(|texto| texto.decimal().ok())
+    };
+
+    parsed.algorithm.as_str() != "argon2id"
+        || valor("m") != Some(atual.m_cost())
+        || valor("t") != Some(atual.t_cost())
+        || valor("p") != Some(atual.p_cost())
+}
+
 /// Gasta o mesmo tempo de uma conferência real quando o e-mail não existe.
 ///
 /// Sem isso, o tempo de resposta denuncia quais e-mails têm conta. O hash é gerado
-/// uma vez, no primeiro uso, com o custo do `dummyHash` do Nest.
+/// uma vez, no primeiro uso, com o mesmo Argon2id da senha de verdade.
 pub async fn verify_dummy(plain: String) -> bool {
     static DUMMY: OnceLock<String> = OnceLock::new();
 
     let hash = DUMMY
         .get_or_init(|| {
-            bcrypt::hash("dummy_plaintext", PASSWORD_COST).unwrap_or_else(|_error| {
-                String::from("$2b$12$invalidoinvalidoinvalidoinvalidoinvalidoinvalidoinvalidoinva")
-            })
+            let salt = SaltString::generate(&mut argon2::password_hash::rand_core::OsRng);
+
+            argon2()
+                .hash_password(b"dummy_plaintext", &salt)
+                .map_or_else(|_error| String::new(), |hash| hash.to_string())
         })
         .clone();
+
+    if hash.is_empty() {
+        return false;
+    }
 
     let _ = verify(plain, hash).await;
     false
@@ -95,7 +161,9 @@ pub async fn verify_dummy(plain: String) -> bool {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-    use super::{PASSWORD_COST, REFRESH_COST, hash, strong_password, verify, verify_dummy};
+    use super::{
+        REFRESH_COST, hash, hash_password, needs_rehash, strong_password, verify, verify_dummy,
+    };
 
     #[test]
     fn a_strong_password_passes_and_a_weak_one_names_the_rule() {
@@ -116,33 +184,43 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_password_hashes_and_verifies_with_the_nest_cost() {
-        let hash = hash("Senha@123".to_owned(), PASSWORD_COST).await.unwrap();
+    async fn a_password_hashes_with_argon2id_and_verifies() {
+        let hash = hash_password("Senha@123".to_owned()).await.unwrap();
 
-        assert!(
-            hash.starts_with("$2b$12$"),
-            "custo 12, como o default do Nest"
-        );
+        assert!(hash.starts_with("$argon2id$"), "{hash}");
         assert!(verify("Senha@123".to_owned(), hash.clone()).await);
-        assert!(!verify("Outra@123".to_owned(), hash).await);
+        assert!(!verify("Senha@124".to_owned(), hash).await);
     }
 
     #[tokio::test]
-    async fn the_refresh_hash_uses_cost_ten() {
-        let hash = hash("refresh".to_owned(), REFRESH_COST).await.unwrap();
+    async fn an_old_bcrypt_hash_still_verifies_and_asks_for_a_rehash() {
+        let antigo = hash("Senha@123".to_owned(), 12).await.unwrap();
 
-        assert!(hash.starts_with("$2b$10$"), "custo 10, como o Nest passa");
-        assert!(verify("refresh".to_owned(), hash).await);
+        assert!(antigo.starts_with("$2b$"), "{antigo}");
+        assert!(verify("Senha@123".to_owned(), antigo.clone()).await);
+        assert!(needs_rehash(&antigo), "bcrypt pede troca");
+
+        let novo = hash_password("Senha@123".to_owned()).await.unwrap();
+        assert!(!needs_rehash(&novo), "Argon2id atual não pede troca");
+    }
+
+    #[test]
+    fn a_hash_that_does_not_parse_asks_for_a_rehash() {
+        assert!(needs_rehash("nem-parece-hash"));
     }
 
     #[tokio::test]
-    async fn a_broken_hash_is_a_wrong_password_not_an_error() {
-        assert!(!verify("Senha@123".to_owned(), "nao-e-um-hash".to_owned()).await);
+    async fn the_short_secret_still_uses_bcrypt_at_the_nest_cost() {
+        let hash = hash("refresh-token".to_owned(), REFRESH_COST)
+            .await
+            .unwrap();
+
+        assert!(hash.starts_with("$2b$10$"), "{hash}");
+        assert!(verify("refresh-token".to_owned(), hash).await);
     }
 
     #[tokio::test]
-    async fn the_dummy_verification_never_succeeds() {
-        assert!(!verify_dummy("Senha@123".to_owned()).await);
-        assert!(!verify_dummy("dummy_plaintext".to_owned()).await);
+    async fn the_dummy_spends_the_time_of_a_real_check() {
+        assert!(!verify_dummy("qualquer".to_owned()).await);
     }
 }

@@ -1641,6 +1641,27 @@ async function main() {
     200,
   );
 
+  // Antes do login do Rust: ele troca o hash bcrypt semeado por Argon2id, e a
+  // comparação de senha errada tem que ver a mesma linha dos dois lados.
+  compararResposta(
+    'POST /auth/login com senha errada',
+    await chamar(NEST, 'POST', '/auth/login', {
+      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
+    }),
+    await chamar(RUST, 'POST', '/auth/login', {
+      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
+    }),
+  );
+  compararResposta(
+    'POST /auth/login com email que não existe',
+    await chamar(NEST, 'POST', '/auth/login', {
+      corpo: { email: 'ninguem@contrato.local', password: SENHA },
+    }),
+    await chamar(RUST, 'POST', '/auth/login', {
+      corpo: { email: 'ninguem@contrato.local', password: SENHA },
+    }),
+  );
+
   const loginRust = await chamar(RUST, 'POST', '/auth/login', {
     corpo: { email: 'manager@contrato.local', password: SENHA },
   });
@@ -1668,25 +1689,6 @@ async function main() {
     'POST /auth/refresh do Rust devolve um accessToken',
     typeof refreshRust.json?.data?.accessToken,
     'string',
-  );
-
-  compararResposta(
-    'POST /auth/login com senha errada',
-    await chamar(NEST, 'POST', '/auth/login', {
-      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
-    }),
-    await chamar(RUST, 'POST', '/auth/login', {
-      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
-    }),
-  );
-  compararResposta(
-    'POST /auth/login com email que não existe',
-    await chamar(NEST, 'POST', '/auth/login', {
-      corpo: { email: 'ninguem@contrato.local', password: SENHA },
-    }),
-    await chamar(RUST, 'POST', '/auth/login', {
-      corpo: { email: 'ninguem@contrato.local', password: SENHA },
-    }),
   );
 
   const sessoesNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
@@ -1755,15 +1757,17 @@ async function main() {
     }),
   );
   // Cada API troca a senha de uma pessoa diferente: a troca consome a senha atual, e
-  // as duas escrevem na mesma conta.
+  // as duas escrevem na mesma conta. O Nest fica na employee e o Rust no manager porque
+  // o login do Rust já trocou o hash do manager por Argon2id, e o bcryptjs do Nest não
+  // confere Argon2id: quem passou pelo login em Rust só confere no Rust.
   compararResposta(
     'PATCH /auth/change-password',
     await chamar(NEST, 'PATCH', '/auth/change-password', {
-      sub: MANAGER,
+      sub: FUNCIONARIA,
       corpo: { currentPassword: SENHA, newPassword: 'Outra@456' },
     }),
     await chamar(RUST, 'PATCH', '/auth/change-password', {
-      sub: FUNCIONARIA,
+      sub: MANAGER,
       corpo: { currentPassword: SENHA, newPassword: 'Outra@456' },
     }),
   );

@@ -120,7 +120,7 @@ impl SessionService {
 
         strong_password(new)?;
 
-        let hash = password::hash(new.to_owned(), password::PASSWORD_COST)
+        let hash = password::hash_password(new.to_owned())
             .await
             .map_err(|error| ProfileError::Store(error.to_string()))?;
 
