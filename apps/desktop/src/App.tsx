@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, { Suspense, lazy, useId, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import {
   LayoutGrid, Inbox as IcoInbox, SquareCheck, Folder, CalendarDays, Users, UserPlus,
@@ -633,20 +633,29 @@ function PillPicker<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
+  // Grupo, não rótulo solto: as opções são botões, e cada um anuncia se está
+  // escolhido (#175). `useId` porque o mesmo componente aparece duas vezes no
+  // formulário (categoria e prioridade).
+  const idRotulo = useId();
   return (
     <div className="mf">
-      <label className="mf-label">{label}</label>
-      <div style={{
-        display: "flex", flexWrap: "wrap", gap: 6, padding: "9px 10px",
-        background: "var(--surface-inset)", borderRadius: 10,
-        border: "1.5px solid var(--input-border)",
-      }}>
+      <span className="mf-label" id={idRotulo}>{label}</span>
+      <div
+        role="group"
+        aria-labelledby={idRotulo}
+        style={{
+          display: "flex", flexWrap: "wrap", gap: 6, padding: "9px 10px",
+          background: "var(--surface-inset)", borderRadius: 10,
+          border: "1.5px solid var(--input-border)",
+        }}
+      >
         {options.map(o => {
           const active = value === o.key;
           return (
             <button
               key={o.key}
               type="button"
+              aria-pressed={active}
               onClick={() => onChange(o.key)}
               style={{
                 display: "flex", alignItems: "center", gap: 5,
@@ -981,9 +990,10 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
 
           {/* Título */}
           <div className="mf">
-            <label className="mf-label">Título</label>
+            <label className="mf-label" htmlFor="nova-tarefa-titulo">Título</label>
             <input
-              className="mf-input" type="text"
+              id="nova-tarefa-titulo"
+              className="mf-input" type="text" required
               placeholder="Ex: Revisar PRs do sprint #15"
               value={title} onChange={e => setTitle(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleAdd()}
@@ -993,10 +1003,11 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
 
           {/* Descrição */}
           <div className="mf">
-            <label className="mf-label">
+            <label className="mf-label" htmlFor="nova-tarefa-descricao">
               Descrição&nbsp;<span style={{ color: "var(--text4)", fontWeight: 400, textTransform: "none" }}>opcional</span>
             </label>
             <textarea
+              id="nova-tarefa-descricao"
               className="mf-input" rows={2}
               placeholder="Detalhes ou contexto..."
               value={description} onChange={e => setDescription(e.target.value)}
@@ -1030,10 +1041,11 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
 
           {/* Data de entrega */}
           <div className="mf">
-            <label className="mf-label">
+            <label className="mf-label" htmlFor="nova-tarefa-prazo">
               Data de entrega&nbsp;<span style={{ color: "var(--text4)", fontWeight: 400, textTransform: "none" }}>opcional</span>
             </label>
             <input
+              id="nova-tarefa-prazo"
               className="mf-input" type="date" value={date}
               onChange={e => setDate(e.target.value)}
               min={new Date().toISOString().split("T")[0]}
