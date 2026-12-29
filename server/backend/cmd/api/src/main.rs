@@ -15,13 +15,15 @@ use monitorboard_auth_service::AuthService;
 use monitorboard_calendar::{CalendarService, CalendarState};
 use monitorboard_config::{Config, Environment};
 use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
+use monitorboard_finance::{FinanceService, FinanceState};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_invites::InvitesService;
 use monitorboard_observability::{init as init_tracing, trace_layer};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_storage::{
-    CalendarStore, Database, InviteStore, PeopleStore, ProjectStore, TaskStore, UserStore,
+    CalendarStore, Database, FinanceStore, InviteStore, PeopleStore, ProjectStore, TaskStore,
+    UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -77,6 +79,8 @@ struct Storage {
     projects: Option<ProjectState>,
     /// The calendar module, mounted with the session service: ele exige sessão.
     calendar: Option<CalendarState>,
+    /// The finance module, mounted with the session service: ele exige sessão.
+    finance: Option<FinanceState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -97,6 +101,7 @@ async fn storage(migrate: bool) -> Storage {
             people: None,
             projects: None,
             calendar: None,
+            finance: None,
         };
     };
 
@@ -130,6 +135,13 @@ async fn storage(migrate: bool) -> Storage {
                     )
                 });
 
+                let finance = auth.as_ref().map(|servico| {
+                    FinanceState::new(
+                        FinanceService::new(Arc::new(FinanceStore::new(database.pool().clone()))),
+                        servico.authenticator.clone(),
+                    )
+                });
+
                 Storage {
                     probe: Arc::new(database),
                     tasks: Some(tasks),
@@ -138,6 +150,7 @@ async fn storage(migrate: bool) -> Storage {
                     people,
                     projects,
                     calendar,
+                    finance,
                 }
             }
             Err(error) => {
@@ -239,6 +252,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         people,
         projects,
         calendar,
+        finance,
         ..
     } = storage;
 
@@ -262,6 +276,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(calendar) = calendar {
         api = api.merge(monitorboard_calendar::router(calendar));
+    }
+    if let Some(finance) = finance {
+        api = api.merge(monitorboard_finance::router(finance));
     }
 
     Router::new()
@@ -402,6 +419,7 @@ mod tests {
             people: None,
             projects: None,
             calendar: None,
+            finance: None,
         }
     }
 
