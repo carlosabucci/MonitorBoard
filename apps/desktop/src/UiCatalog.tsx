@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Card, Field, IconButton, Menu, Modal, Table, duration, easing } from "@monitorboard/ui-kit";
+import { Button, Card, ColunaKanban, CartaoKanban, Field, IconButton, Menu, Modal, Table, duration, easing } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { Painel } from "./Painel";
 import { TodoPage } from "./features/todo/todo-page";
@@ -239,6 +239,26 @@ function Catalogo() {
   const [carregando, setCarregando] = useState(false);
   // Uma linha já marcada no catálogo: é assim que o estado selecionado aparece no print.
   const [selecionadosProjeto, setSelecionadosProjeto] = useState<string[]>(["p-03"]);
+  /**
+   * Cartões do quadro de exemplo: é o único lugar do produto onde mover cartão
+   * não precisa salvar nada, porque o conteúdo é de vitrine. A tela de
+   * Contratação só liga o arraste quando houver rota para gravar a etapa.
+   */
+  const [cartoesDoQuadro, setCartoesDoQuadro] = useState([
+    { id: "k1", titulo: "Backend júnior (Rust)", meta: "12 candidatos · remoto", etapa: 0 },
+    { id: "k2", titulo: "Design pleno (produto)", meta: "8 candidatos · híbrido", etapa: 1 },
+    { id: "k3", titulo: "QA (automação)", meta: "6 candidatos · remoto", etapa: 2 },
+  ]);
+
+  const moverParaColuna = (id: string, etapa: number) =>
+    setCartoesDoQuadro((anteriores) => anteriores.map((cartao) => (cartao.id === id ? { ...cartao, etapa } : cartao)));
+
+  const moverUmaColuna = (id: string, direcao: -1 | 1) =>
+    setCartoesDoQuadro((anteriores) =>
+      anteriores.map((cartao) =>
+        cartao.id === id ? { ...cartao, etapa: Math.max(0, Math.min(2, cartao.etapa + direcao)) } : cartao
+      )
+    );
 
   // O tema é aplicado no wrapper, não no body: assim o catálogo não depende de
   // um efeito ter rodado para o texto ficar legível.
@@ -405,6 +425,32 @@ function Catalogo() {
           <Card titulo="App de campo" subtitulo="pausado desde março" desabilitado>
             Este projeto está pausado e não aceita edição.
           </Card>
+        </div>
+      </Secao>
+
+      <Secao titulo="Kanban · arrastar e soltar" nota="levanta 2px e inclina 2° ao arrastar · coluna de destino com borda tracejada · teclado: espaço pega, setas movem, espaço solta">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
+          {["Triagem", "Entrevista", "Proposta"].map((etapa, indice) => (
+            <ColunaKanban
+              key={etapa}
+              titulo={etapa}
+              contagem={cartoesDoQuadro.filter((cartao) => cartao.etapa === indice).length}
+              vazio="Nenhum cartão nesta etapa."
+              aoReceber={(id) => moverParaColuna(id, indice)}
+            >
+              {cartoesDoQuadro
+                .filter((cartao) => cartao.etapa === indice)
+                .map((cartao) => (
+                  <CartaoKanban
+                    key={cartao.id}
+                    id={cartao.id}
+                    titulo={cartao.titulo}
+                    meta={cartao.meta}
+                    aoMover={moverUmaColuna}
+                  />
+                ))}
+            </ColunaKanban>
+          ))}
         </div>
       </Secao>
 

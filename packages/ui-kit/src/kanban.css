@@ -1,0 +1,55 @@
+/* Kanban: cartão que levanta no arraste e coluna que se destaca como destino. */
+
+/*
+ * O cartão sai do lugar sem mudar o layout: `transform` e sombra, nada de
+ * margin ou tamanho. `rotate(2deg)` é a inclinação da especificação.
+ */
+.mb-kanban-cartao {
+  transition:
+    transform var(--mb-t-instant) var(--mb-ease-standard),
+    box-shadow var(--mb-t-instant) var(--mb-ease-standard);
+}
+
+.mb-kanban-cartao--arrastando {
+  transform: translateY(-2px) rotate(2deg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  cursor: grabbing;
+}
+
+/* Soltar volta com mola: a mola é o que "assenta" o cartão na coluna nova. */
+.mb-kanban-cartao:not(.mb-kanban-cartao--arrastando) {
+  transition:
+    transform var(--mb-t-quick) var(--mb-ease-spring),
+    box-shadow var(--mb-t-quick) var(--mb-ease-spring);
+}
+
+.mb-kanban-cartao:focus-visible {
+  outline: var(--mb-focus-ring);
+  outline-offset: var(--mb-focus-offset);
+}
+
+/* Zona de destino: borda tracejada na cor de destaque e fundo tingido. */
+.mb-kanban-coluna--alvo {
+  outline: 2px dashed var(--mb-accent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--mb-accent) 6%, var(--p-painel, var(--mb-surface)));
+}
+
+@supports not (background: color-mix(in srgb, red 50%, transparent)) {
+  .mb-kanban-coluna--alvo {
+    background: var(--p-painel, var(--mb-surface));
+  }
+}
+
+/* Sem movimento: o cartão não inclina nem levanta, mas a coluna de destino
+   continua marcada — o estado não pode depender da animação. */
+@media (prefers-reduced-motion: reduce) {
+  .mb-kanban-cartao,
+  .mb-kanban-cartao--arrastando,
+  .mb-kanban-cartao:not(.mb-kanban-cartao--arrastando) {
+    animation: none;
+    transition: none;
+    transform: none;
+    box-shadow: none;
+  }
+}
