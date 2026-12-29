@@ -193,6 +193,36 @@ impl PeopleRepository for Pessoas {
         Box::pin(async move { Ok(preferences) })
     }
 
+    fn merge_preferences(&self, id: &str, patch: Value, max_bytes: i64) -> Resposta<Option<Value>> {
+        let existe = self.linhas.lock().unwrap().iter().any(|p| p.id == id);
+        if !existe {
+            return Box::pin(async { Ok(None) });
+        }
+
+        let mut guardadas = self.preferencias.lock().unwrap();
+        let mut mescladas = guardadas
+            .get(id)
+            .and_then(|valor| valor.as_object().cloned())
+            .unwrap_or_default();
+
+        if let Some(novo) = patch.as_object() {
+            for (chave, valor) in novo {
+                mescladas.insert(chave.clone(), valor.clone());
+            }
+        }
+
+        let mescladas = Value::Object(mescladas);
+        let teto = usize::try_from(max_bytes).unwrap_or(usize::MAX);
+
+        if mescladas.to_string().len() > teto {
+            return Box::pin(async { Ok(None) });
+        }
+
+        guardadas.insert(id.to_owned(), mescladas.clone());
+
+        Box::pin(async move { Ok(Some(mescladas)) })
+    }
+
     fn audit(&self, entry: PeopleAudit) -> Resposta<()> {
         self.auditoria.lock().unwrap().push(entry);
 
