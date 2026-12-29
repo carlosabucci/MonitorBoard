@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
+import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoFaixa, BarraFiltros, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { formatarMoeda } from "./formato";
@@ -283,15 +283,23 @@ export function Financeiro({
 
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <style>{`
         .mb-fin-alerta { color: #b54708; }
         [data-mb-tema="escuro"] .mb-fin-alerta { color: #e8913a; }
       `}</style>
 
-      <CabecalhoPagina
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("financeiro.titulo")}
-        subtitulo={`${texto("financeiro.periodo")} · ${texto("financeiro.resumo", "pt", { margem, meta: metaMargem })}`}
+        meta={`${texto("financeiro.periodo")} · ${texto("financeiro.resumo", "pt", { margem, meta: metaMargem })}`}
         acoes={
           <Menu
             rotulo={texto("financeiro.acoes")}
@@ -348,11 +356,11 @@ export function Financeiro({
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-            <CartaoPainel titulo={texto("financeiro.grafico.titulo")} subtitulo={texto("financeiro.grafico.nota")}>
+            <CartaoPainel titulo={texto("financeiro.grafico.titulo")} meta={texto("financeiro.grafico.nota")}>
               <GraficoReceitaDespesa meses={meses} />
             </CartaoPainel>
 
-            <CartaoPainel titulo={texto("financeiro.categorias.titulo")} subtitulo={texto("financeiro.categorias.nota")}>
+            <CartaoPainel titulo={texto("financeiro.categorias.titulo")} meta={texto("financeiro.categorias.nota")}>
               <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 6 }}>
                 {categorias.map((c) => (
                   <div key={c.id} style={{ display: "flex", flexDirection: "column", gap: 7 }}>
@@ -392,21 +400,21 @@ export function Financeiro({
             </CartaoPainel>
           </div>
 
-          <CartaoPainel titulo={texto("financeiro.lancamentos.titulo")} subtitulo={texto("financeiro.lancamentos.nota")}>
+          <CartaoPainel titulo={texto("financeiro.lancamentos.titulo")} meta={texto("financeiro.lancamentos.nota")}>
             <Table rotulo={texto("financeiro.lancamentos.titulo")} colunas={colunasLancamentos} linhas={lancamentos} chave={(l) => l.id} />
           </CartaoPainel>
         </>
       ) : null}
 
       {secao === "pessoas" ? (
-        <Card titulo={texto("financeiro.pessoas.titulo")} subtitulo={texto("financeiro.pessoas.nota")}>
+        <Card titulo={texto("financeiro.pessoas.titulo")} meta={texto("financeiro.pessoas.nota")}>
           <Table rotulo={texto("financeiro.pessoas.titulo")} colunas={colunasPessoas} linhas={pessoas} chave={(l) => l.id} />
         </Card>
       ) : null}
 
       {secao === "simulador" ? (
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-          <Card titulo={texto("financeiro.simulador.titulo")} subtitulo={texto("financeiro.simulador.nota")}>
+          <Card titulo={texto("financeiro.simulador.titulo")} meta={texto("financeiro.simulador.nota")}>
             <div style={{ display: "grid", gap: 12 }}>
               <Field
                 rotulo={texto("financeiro.simulador.equipe")}
@@ -433,7 +441,7 @@ export function Financeiro({
             </div>
           </Card>
 
-          <Card titulo={texto("financeiro.simulador.resultado")} subtitulo={texto("financeiro.simulador.resultadoNota")}>
+          <Card titulo={texto("financeiro.simulador.resultado")} meta={texto("financeiro.simulador.resultadoNota")}>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {[
                 { rotulo: texto("financeiro.simulador.custoTime"), valor: brl(simulado.custoTime), cor: undefined, classe: undefined },
@@ -481,7 +489,7 @@ export function Financeiro({
 
       {secao === "precos" ? (
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-          <Card titulo={texto("financeiro.precos.titulo")} subtitulo={texto("financeiro.precos.nota")}>
+          <Card titulo={texto("financeiro.precos.titulo")} meta={texto("financeiro.precos.nota")}>
             <div style={{ display: "grid", gap: 12 }}>
               <Field
                 rotulo={texto("financeiro.precos.custoHora")}
@@ -509,7 +517,7 @@ export function Financeiro({
             </div>
           </Card>
 
-          <Card titulo={texto("financeiro.precos.resultado")} subtitulo={texto("financeiro.precos.resultadoNota")}>
+          <Card titulo={texto("financeiro.precos.resultado")} meta={texto("financeiro.precos.resultadoNota")}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
               {[
                 { rotulo: texto("financeiro.precos.precoHora"), valor: brl(preco.porHora), cor: undefined, classe: undefined },
