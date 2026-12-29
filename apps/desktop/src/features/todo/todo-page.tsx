@@ -346,6 +346,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
           <>
             <div style={{ width: 300 }}>
               <Field
+                tamanho="sm"
                 rotulo={texto("tarefas.buscar")}
                 rotuloOculto
                 placeholder={texto("tarefas.buscarPlaceholder")}
