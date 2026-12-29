@@ -71,6 +71,27 @@ pub struct TwoFactorSetup {
 }
 
 impl SessionService {
+    /// Abre o segredo guardado, cifrado ou no formato antigo em texto claro.
+    ///
+    /// `None` quando está cifrado e não abre com a chave atual: quem chama responde
+    /// como segredo indisponível, sem dizer se a chave está errada ou o valor quebrou.
+    fn abrir_segredo(&self, guardado: &str) -> Option<String> {
+        match self.totp_key.as_ref() {
+            Some(chave) => chave.decrypt(guardado),
+            None => Some(guardado.to_owned()),
+        }
+    }
+
+    /// Devolve o segredo como ele vai para o banco: cifrado quando há chave.
+    fn guardar_segredo(&self, claro: &str) -> Result<String, TwoFactorError> {
+        match self.totp_key.as_ref() {
+            Some(chave) => chave
+                .encrypt(claro)
+                .map_err(|_error| TwoFactorError::Store("TOTP_ENC_KEY".to_owned())),
+            None => Ok(claro.to_owned()),
+        }
+    }
+
     /// Gera um segredo novo e devolve o QR, sem ligar o 2FA ainda.
     ///
     /// # Errors
@@ -101,8 +122,9 @@ impl SessionService {
         let (secret, totp) = Totp::generate(emissor, &account.user.email)?;
         let qr_code = totp.qr_data_url()?;
 
+        let guardado = self.guardar_segredo(&secret)?;
         self.users
-            .set_two_factor(user_id, Some(&secret), false)
+            .set_two_factor(user_id, Some(&guardado), false)
             .await?;
 
         Ok(TwoFactorSetup { secret, qr_code })
@@ -127,7 +149,11 @@ impl SessionService {
             .await?
             .ok_or(TwoFactorError::NotFound)?;
 
-        let Some(secret) = account.two_factor_secret.clone() else {
+        let Some(secret) = account
+            .two_factor_secret
+            .as_deref()
+            .and_then(|guardado| self.abrir_segredo(guardado))
+        else {
             return Err(TwoFactorError::NotStarted);
         };
 
@@ -140,8 +166,9 @@ impl SessionService {
             return Err(TwoFactorError::InvalidCode);
         }
 
+        let guardado = self.guardar_segredo(&secret)?;
         self.users
-            .set_two_factor(user_id, Some(&secret), true)
+            .set_two_factor(user_id, Some(&guardado), true)
             .await?;
 
         self.users
@@ -181,7 +208,11 @@ impl SessionService {
             return Err(TwoFactorError::NotEnabled);
         }
 
-        let Some(secret) = account.two_factor_secret.clone() else {
+        let Some(secret) = account
+            .two_factor_secret
+            .as_deref()
+            .and_then(|guardado| self.abrir_segredo(guardado))
+        else {
             return Err(TwoFactorError::NotConfigured);
         };
 
@@ -233,7 +264,11 @@ impl SessionService {
             .await?
             .ok_or(TwoFactorError::NotFound)?;
 
-        let Some(secret) = account.two_factor_secret.clone() else {
+        let Some(secret) = account
+            .two_factor_secret
+            .as_deref()
+            .and_then(|guardado| self.abrir_segredo(guardado))
+        else {
             return Err(TwoFactorError::NotConfigured);
         };
 

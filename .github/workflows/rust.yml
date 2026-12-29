@@ -82,6 +82,7 @@ jobs:
       JWT_REFRESH_SECRET: contrato-outro-segredo-de-trinta-e-dois
       UPDATER_SECRET: contrato-segredo-16
       COMPANY_INVITE_CODE: contrato-2026-unico
+      TOTP_ENC_KEY: contrato-chave-do-segredo-totp-32
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
