@@ -353,7 +353,11 @@ impl ProjectRepository for ProjectStore {
             .map_err(|error| unavailable(&error))?;
 
             if desvinculadas > 0 {
-                let plural = if desvinculadas == 1 { "tarefa" } else { "tarefas" };
+                let plural = if desvinculadas == 1 {
+                    "tarefa"
+                } else {
+                    "tarefas"
+                };
 
                 sqlx::query(
                     r#"INSERT INTO "Activity" ("id", "userId", "text", "boldParts", "dotColor", "entityId", "entityType", "createdAt")
