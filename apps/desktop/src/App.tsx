@@ -170,7 +170,7 @@ const carregarInbox = () => import("./features/inbox/inbox-page");
 const carregarNotificacoes = () => import("./features/notifications/notifications-page");
 const carregarEquipe = () => import("./features/team/team-page");
 const carregarOkrs = () => import("./Okrs");
-const carregarPulse = () => import("./Pulse");
+const carregarPulse = () => import("./PulseEnps");
 const carregarComunicados = () => import("./features/announcements/announcements-page");
 const carregarPreferencias = () => import("./features/settings/settings-page");
 const carregarGestao = () => import("./Gestao");
@@ -3485,7 +3485,7 @@ function rotuloTrimestre(trimestre: string, ano: number): string {
             <Pagina ativa={page === "pulse"} visitada={visitadas.has("pulse")}>
               {telaNova("pulse") ? (
                 pulse ? (
-                  <Pulse {...pulse} />
+                  <Pulse demonstracao={!pulse} />
                 ) : (
                   <div role="status" style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
                     {pulseEstado === "indisponivel" ? (
