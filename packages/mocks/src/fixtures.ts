@@ -78,10 +78,60 @@ export const projetos = [
   { id: "p-006", name: "Dados", color: "#43cea2", progress: 47, team: ["DM", "GL"], deadline: "2027-02-01", status: "Em dia", statusBg: "#e7f8ef", statusColor: "#0a7d4f" },
 ];
 
+const pessoasDaCaixa = [
+  { id: "u-002", name: "Diego Prado", initials: "DP", avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)", roleName: "Tech Lead", dept: "Engenharia" },
+  { id: "u-001", name: "Ana Ribeiro", initials: "AR", avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)", roleName: "owner", dept: "Produto" },
+  { id: "u-003", name: "Carla Nunes", initials: "CN", avatarGradient: "linear-gradient(135deg,#f2994a,#f2c94c)", roleName: "Financeiro", dept: "Financeiro" },
+  { id: "u-004", name: "Marina Alves", initials: "MA", avatarGradient: "linear-gradient(135deg,#11998e,#38ef7d)", roleName: "Produto", dept: "Produto" },
+  { id: "u-005", name: "Bruno Salles", initials: "BS", avatarGradient: "linear-gradient(135deg,#4b6cb7,#182848)", roleName: "Frontend", dept: "Engenharia" },
+  { id: "u-006", name: "Rafael Lima", initials: "RL", avatarGradient: "linear-gradient(135deg,#eb5757,#f2994a)", roleName: "Backend", dept: "Engenharia" },
+  { id: "u-007", name: "Plataforma", initials: "P", avatarGradient: "linear-gradient(135deg,#6d5efc,#2f80ed)", roleName: "Time", dept: "Engenharia" },
+];
+
+const caixaVisivel = [
+  { assunto: "Contrato da API", previa: "Subi o esqueleto em Rust com health e version. O tasks ainda está no Nest, migro hoje à noite.", quando: "08:40", naoLida: true, quem: 0 },
+  { assunto: "Revisão do redesign", previa: "Os tokens do ui-kit já estão no package", quando: "09:12", naoLida: true, quem: 1 },
+  { assunto: "Folha de dezembro", previa: "Fechamento confirmado, faltam 2 notas", quando: "ontem", naoLida: false, quem: 2 },
+  { assunto: "Onboarding semana 1", previa: "Checklist da primeira semana completo", quando: "ontem", naoLida: false, quem: 3 },
+  { assunto: "CI do monorepo", previa: "Cache do pnpm caiu de 3 min para 40 s", quando: "ontem", naoLida: true, quem: 4 },
+  { assunto: "ADR do monorepo", previa: "Preciso da sua revisão antes do merge", quando: "2 dias", naoLida: false, quem: 5 },
+  { assunto: "Kickoff do trimestre", previa: "Pauta do kickoff de 05/01", quando: "3 dias", naoLida: false, quem: 6 },
+];
+
+/**
+ * A caixa de demonstração tem as 48 conversas e as 12 não lidas do mockup: as
+ * sete primeiras são as que aparecem no mock, as outras completam a contagem
+ * do cabeçalho. Conteúdo de demonstração, rotulado na tela.
+ */
 export const mensagens = [
-  { id: "m-001", subject: "Fechamento do trimestre", body: "Pessoal, o fechamento fecha dia 30. Quem tiver nota pendente, manda até sexta.", isBroadcast: true, unread: true, starred: false, archived: false, deleted: false, time: "09:12", createdAt: `${hoje}T12:12:00.000Z`, folder: "inbox", sender: { id: "u-001", name: "Ana Ribeiro", initials: "AR", avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)", roleName: "owner", dept: "Produto" } },
-  { id: "m-002", subject: "Revisão do contrato Vitta", body: "Anexei a minuta revisada. Falta só a cláusula de renovação.", isBroadcast: false, unread: true, starred: true, archived: false, deleted: false, time: "08:40", createdAt: `${hoje}T11:40:00.000Z`, folder: "inbox", sender: { id: "u-002", name: "Bruno Salles", initials: "BS", avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)", roleName: "Tech Lead", dept: "Engenharia" } },
-  { id: "m-003", subject: "Novo componente no ui-kit", body: "Subi o Card com variante kpi, dá uma olhada quando puder.", isBroadcast: false, unread: false, starred: false, archived: false, deleted: false, time: "Ontem", createdAt: "2026-12-27T15:00:00.000Z", folder: "inbox", sender: { id: "u-006", name: "Felipe Souza", initials: "FS", avatarGradient: "linear-gradient(135deg,#4b6cb7,#182848)", roleName: "Frontend", dept: "Engenharia" } },
+  ...caixaVisivel.map((m, i) => ({
+    id: `m-${String(i + 1).padStart(3, "0")}`,
+    subject: m.assunto,
+    body: m.previa,
+    isBroadcast: false,
+    unread: m.naoLida,
+    starred: false,
+    archived: false,
+    deleted: false,
+    time: m.quando,
+    createdAt: `${hoje}T12:00:00.000Z`,
+    folder: "inbox",
+    sender: pessoasDaCaixa[m.quem],
+  })),
+  ...Array.from({ length: 41 }, (_, i) => ({
+    id: `m-${String(i + 8).padStart(3, "0")}`,
+    subject: ["Revisão de sprint", "Nota fiscal", "Pauta da retrospectiva", "Ajuste no kanban", "Relatório semanal", "Reunião de equipe"][i % 6] + ` ${i + 1}`,
+    body: "Conversa de demonstração da caixa de entrada.",
+    isBroadcast: false,
+    unread: i < 9,
+    starred: false,
+    archived: false,
+    deleted: false,
+    time: "ontem",
+    createdAt: "2026-12-27T10:00:00.000Z",
+    folder: "inbox",
+    sender: pessoasDaCaixa[i % pessoasDaCaixa.length],
+  })),
 ];
 
 export const notificacoes = [
