@@ -70,6 +70,9 @@ Variáveis de ambiente que o serviço precisa ter (o código falha cedo se falta
 - `CORS_ORIGINS` — origens permitidas; o log lista quais entraram.
 - `PORT` — 3000 no Render.
 - `COMPANY_INVITE_CODE` — sem default.
+- A API em Rust usa as mesmas três (`JWT_SECRET`, `JWT_REFRESH_SECRET`, `COMPANY_INVITE_CODE`) e
+  **não sobe** sem elas: o processo sai com o nome da que faltou. Antes ele subia sem as rotas de
+  sessão, o que escondia o erro até o primeiro login.
 - SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) — o envio de e-mail falha silencioso sem
   eles; o log de boot tem o health check de SMTP.
 
