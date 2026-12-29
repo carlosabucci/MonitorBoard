@@ -44,6 +44,8 @@ export type ProjetoItem = {
   prazo: string;
   /** Iniciais do time, como a API devolve hoje. */
   equipe: string[];
+  /** Dono do projeto, como o mockup mostra no cartão e na tabela. */
+  dono?: string;
   /** Tarefas do projeto, quando a tela recebe a contagem real. */
   tarefas?: { feitas: number; total: number };
 };
@@ -146,11 +148,16 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       ),
     },
     {
-      chave: "equipe",
-      titulo: texto("projetos.coluna.equipe"),
+      chave: "dono",
+      titulo: texto("projetos.coluna.dono"),
       largura: "18%",
       render: (p) =>
-        p.equipe.length === 0 ? (
+        p.dono ? (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
+            <Avatar name={p.dono} size="sm" />
+            {p.dono}
+          </span>
+        ) : p.equipe.length === 0 ? (
           <span style={{ color: "var(--mb-text-3)" }}>—</span>
         ) : (
           <AvatarGroup nomes={p.equipe} max={3} size="sm" />
@@ -312,7 +319,12 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
               </div>
               <BarraProgresso pct={p.progresso} altura={6} mt={6} cor={COR_BARRA[p.status]} />
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 12 }}>
-                {p.equipe.length > 0 ? (
+                {p.dono ? (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--mb-text-2)" }}>
+                    <Avatar name={p.dono} size="sm" />
+                    {p.dono}
+                  </span>
+                ) : p.equipe.length > 0 ? (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--mb-text-2)" }}>
                     <Avatar name={p.equipe[0]} initials={p.equipe[0]} size="sm" />
                     {p.equipe.length > 1 ? <AvatarGroup nomes={p.equipe.slice(1)} max={2} size="sm" /> : null}
