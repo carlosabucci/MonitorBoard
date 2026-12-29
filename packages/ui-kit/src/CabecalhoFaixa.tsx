@@ -9,6 +9,21 @@ import type { ReactNode } from "react";
  * faixa encostar nas bordas do painel; o conteúdo dentro dela mantém o recuo.
  */
 
+/**
+ * O ícone de grade do cabeçalho. No mockup é o mesmo em todas as telas, então
+ * vem por padrão; quem precisar de outro passa `icone`.
+ */
+export function IconeGrade({ tamanho = 18 }: { tamanho?: number }) {
+  return (
+    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.7" y="3.7" width="6.9" height="6.9" rx="2.6" />
+      <rect x="13.4" y="3.7" width="6.9" height="6.9" rx="2.6" />
+      <rect x="3.7" y="13.4" width="6.9" height="6.9" rx="2.6" />
+      <rect x="13.4" y="13.4" width="6.9" height="6.9" rx="2.6" />
+    </svg>
+  );
+}
+
 export type CabecalhoFaixaProps = {
   icone?: ReactNode;
   titulo: string;
@@ -17,6 +32,7 @@ export type CabecalhoFaixaProps = {
 };
 
 export function CabecalhoFaixa({ icone, titulo, meta, acoes }: CabecalhoFaixaProps) {
+  const marca = icone === undefined ? <IconeGrade /> : icone;
   return (
     <div
       style={{
@@ -36,7 +52,7 @@ export function CabecalhoFaixa({ icone, titulo, meta, acoes }: CabecalhoFaixaPro
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          {icone ? <span style={{ display: "flex", color: "var(--p-fraco, #8e8e93)", flex: "0 0 auto", marginRight: 2 }}>{icone}</span> : null}
+          {marca ? <span style={{ display: "flex", color: "var(--p-fraco, #8e8e93)", flex: "0 0 auto", marginRight: 2 }}>{marca}</span> : null}
           <h1 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "var(--p-texto, #1d1d1f)", letterSpacing: "-0.01em" }}>{titulo}</h1>
           {meta ? <span style={{ fontSize: 14, color: "var(--p-suave, #6e6e73)" }}>{meta}</span> : null}
         </div>

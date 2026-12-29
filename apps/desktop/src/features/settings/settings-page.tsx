@@ -336,7 +336,7 @@ export function SettingsPage({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       {aoExcluirConta ? (
         <DeleteAccountModal
           aberto={excluindoConta}

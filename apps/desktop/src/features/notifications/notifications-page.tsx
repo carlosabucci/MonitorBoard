@@ -118,7 +118,7 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
   const porTipo = (t: TipoNotificacao) => notificacoes.filter((n) => !removidas.has(n.id) && n.tipo === t).length;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("notificacoes.titulo")}
         subtitulo={texto("notificacoes.resumo", undefined, { naoLidas })}

@@ -149,7 +149,7 @@ export function Feedback({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("feedback.titulo")}
         subtitulo={texto("feedback.resumoMes", undefined, { abertos, resolvidos: resolvidosNoMes })}
