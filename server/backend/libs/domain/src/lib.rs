@@ -19,6 +19,7 @@ pub mod ports;
 pub mod project;
 pub mod report;
 pub mod role;
+pub mod session;
 pub mod task;
 pub mod task_input;
 pub mod user;
@@ -62,6 +63,7 @@ pub use report::{
     ReportUser,
 };
 pub use role::{AccountStatus, Permission, RoleName};
+pub use session::{DeviceSession, SessionRepository};
 pub use task::{
     Task, TaskActivity, TaskFilter, TaskPage, TaskPriority, TaskProject, TaskQuery, TaskStats,
     TaskStatus, TaskUser,

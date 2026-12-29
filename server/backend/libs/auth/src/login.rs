@@ -115,6 +115,8 @@ pub struct SessionService {
     pub(crate) reset: Option<Arc<dyn monitorboard_domain::PasswordResetRepository>>,
     /// A chave que cifra o segredo TOTP no banco, ligada pela composição do processo.
     pub(crate) totp_key: Option<Arc<crate::secrets::TotpKey>>,
+    /// A tabela de sessões por dispositivo, quando o processo a tem.
+    pub(crate) devices: Option<Arc<dyn monitorboard_domain::SessionRepository>>,
 }
 
 impl SessionService {
@@ -131,7 +133,18 @@ impl SessionService {
             refresh,
             reset: None,
             totp_key: None,
+            devices: None,
         }
+    }
+
+    /// Liga a tabela de sessões por dispositivo.
+    #[must_use]
+    pub fn with_devices(
+        mut self,
+        devices: Arc<dyn monitorboard_domain::SessionRepository>,
+    ) -> Self {
+        self.devices = Some(devices);
+        self
     }
 
     /// Liga a chave que cifra o segredo TOTP no banco.
@@ -235,9 +248,12 @@ impl SessionService {
             )
             .map_err(|error| LoginError::Store(error.to_string()))?;
 
+        // O id da sessão vai no `jti` do refresh: é por ele que o refresh acha a linha.
+        let session_id = Uuid::now_v7().to_string();
+
         let refresh_token = self
             .refresh
-            .sign(&account.user.id, &Uuid::now_v7().to_string(), now)
+            .sign(&account.user.id, &session_id, now)
             .map_err(|error| LoginError::Store(error.to_string()))?;
 
         let refresh_hash = password::hash(
@@ -250,6 +266,7 @@ impl SessionService {
         // Comparado antes de gravar: o `record_login` já sobrescreve o IP da conta.
         let new_ip = ip.is_some_and(|atual| account.last_login_ip.as_deref() != Some(atual));
 
+        // A coluna única continua sendo escrita: o Nest ainda lê `User.refreshToken`.
         self.users
             .record_login(
                 &account.user.id,
@@ -257,6 +274,9 @@ impl SessionService {
                 now + Duration::days(REFRESH_TOKEN_DAYS),
                 ip,
             )
+            .await?;
+
+        self.abrir_sessao_do_dispositivo(&account.user.id, session_id, &refresh_hash, ip, now)
             .await?;
 
         self.users
@@ -293,6 +313,33 @@ impl SessionService {
             return Err(RefreshError::NoSession);
         };
 
+        // A sessão do dispositivo, quando ela existe: token do Rust. Token emitido pelo
+        // Nest não tem linha aqui, e cai na coluna única logo abaixo.
+        if let (Some(devices), Some(session_id)) = (self.devices.as_ref(), claims.jti.as_deref())
+            && let Some(sessao) = devices.find(session_id).await?
+            && password::verify(
+                SecretString::from(token.to_owned()),
+                sessao.refresh_token_hash.clone(),
+            )
+            .await
+        {
+            if now > sessao.expires_at {
+                return Err(RefreshError::Expired);
+            }
+
+            devices.touch(session_id, now).await?;
+
+            return self
+                .tokens
+                .sign(
+                    &account.user.id,
+                    &account.user.email,
+                    account.user.role.as_str(),
+                    now,
+                )
+                .map_err(|error| RefreshError::Store(error.to_string()));
+        }
+
         let Some(gravado) = account.refresh_token.clone() else {
             return Err(RefreshError::NoSession);
         };
@@ -325,6 +372,12 @@ impl SessionService {
     /// Returns [`RefreshError::Store`] when the database does not answer.
     pub async fn logout(&self, user_id: &str, ip: Option<&str>) -> Result<(), RefreshError> {
         self.users.end_session(user_id).await?;
+
+        // Sem isto a linha do dispositivo continuaria valendo: o refresh acha a sessão
+        // pelo `jti` antes de olhar a coluna, e o logout não teria encerrado nada.
+        if let Some(devices) = self.devices.as_ref() {
+            devices.close_others(user_id, "").await?;
+        }
         self.users
             .audit(AuditEntry {
                 user_id: Some(user_id.to_owned()),
@@ -335,6 +388,33 @@ impl SessionService {
                 metadata: None,
             })
             .await?;
+
+        Ok(())
+    }
+
+    /// Abre a linha da sessão do dispositivo, quando a tabela está ligada.
+    async fn abrir_sessao_do_dispositivo(
+        &self,
+        user_id: &str,
+        session_id: String,
+        refresh_hash: &str,
+        ip: Option<&str>,
+        now: OffsetDateTime,
+    ) -> Result<(), LoginError> {
+        let Some(devices) = self.devices.as_ref() else {
+            return Ok(());
+        };
+
+        let sessao = monitorboard_domain::DeviceSession {
+            id: session_id,
+            refresh_token_hash: refresh_hash.to_owned(),
+            expires_at: now + Duration::days(REFRESH_TOKEN_DAYS),
+            ip: ip.map(str::to_owned),
+            user_agent: None,
+            last_used_at: None,
+        };
+
+        devices.open(user_id, &sessao).await?;
 
         Ok(())
     }
