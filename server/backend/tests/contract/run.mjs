@@ -461,6 +461,66 @@ async function main() {
   );
 
 
+  console.log('\nRelatórios');
+  compararResposta(
+    'GET /reports',
+    await chamar(NEST, 'GET', '/reports', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/overview',
+    await chamar(NEST, 'GET', '/reports/overview?period=fev', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/overview?period=fev', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/financial',
+    await chamar(NEST, 'GET', '/reports/financial', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/financial', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/expenses',
+    await chamar(NEST, 'GET', '/reports/expenses', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/expenses', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/activity',
+    await chamar(NEST, 'GET', '/reports/activity', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/activity', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/nps',
+    await chamar(NEST, 'GET', '/reports/nps', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/nps', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/operations',
+    await chamar(NEST, 'GET', '/reports/operations', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/operations', { sub: DONO }),
+  );
+
+  // A equipe é comparada por id: a ordem do `findMany` do Prisma não é contrato.
+  const equipeNest = await chamar(NEST, 'GET', '/reports/team', { sub: DONO });
+  const equipeRust = await chamar(RUST, 'GET', '/reports/team', { sub: DONO });
+  comparar('GET /reports/team (status)', equipeNest.status, equipeRust.status);
+  comparar(
+    'GET /reports/team (linhas por id)',
+    [...(equipeNest.json?.data ?? [])].sort((a, b) => a.id.localeCompare(b.id)),
+    [...(equipeRust.json?.data ?? [])].sort((a, b) => a.id.localeCompare(b.id)),
+  );
+
+  const relatorioProibidoNest = await chamar(NEST, 'GET', '/reports', { sub: FUNCIONARIA });
+  const relatorioProibidoRust = await chamar(RUST, 'GET', '/reports', { sub: FUNCIONARIA });
+  comparar(
+    'GET /reports como employee (status)',
+    relatorioProibidoNest.status,
+    relatorioProibidoRust.status,
+  );
+  comparar(
+    'GET /reports como employee (corpo)',
+    relatorioProibidoNest.json,
+    relatorioProibidoRust.json,
+  );
+
   console.log('\nFinanças');
   compararResposta(
     'GET /finances/overview',

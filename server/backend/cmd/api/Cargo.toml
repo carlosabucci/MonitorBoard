@@ -27,6 +27,7 @@ monitorboard-http.workspace = true
 monitorboard-invites.workspace = true
 monitorboard-observability.workspace = true
 monitorboard-projects.workspace = true
+monitorboard-reports.workspace = true
 monitorboard-storage.workspace = true
 monitorboard-system.workspace = true
 monitorboard-tasks.workspace = true
