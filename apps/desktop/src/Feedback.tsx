@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 
@@ -43,21 +43,9 @@ export type FeedbackProps = {
   aoGerenciarAcesso?: () => void;
 };
 
-const RELATOS_DEMO: Relato[] = [
-  { id: "r1", titulo: "Salvar não responde em Tarefas", tipo: "bug", estado: "aberto", prioridade: "alta", autor: "L. Prado", quando: "há 3h" },
-  { id: "r2", titulo: "Filtro de período volta ao mês", tipo: "bug", estado: "analise", prioridade: "media", autor: "B. Costa", quando: "há 1 dia" },
-  { id: "r3", titulo: "Exportar relatório em CSV além de PDF", tipo: "sugestao", estado: "aberto", prioridade: "media", autor: "C. Nogueira", quando: "há 2 dias" },
-  { id: "r4", titulo: "Atalho de teclado para criar tarefa", tipo: "sugestao", estado: "analise", prioridade: "baixa", autor: "A. Ribeiro", quando: "há 4 dias" },
-  { id: "r5", titulo: "Notificação duplicada ao mencionar", tipo: "bug", estado: "resolvido", prioridade: "alta", autor: "M. Duarte", quando: "há 1 semana" },
-  { id: "r6", titulo: "Modo compacto nas listas longas", tipo: "sugestao", estado: "resolvido", prioridade: "baixa", autor: "L. Prado", quando: "há 2 semanas" },
-];
 
-const ACESSOS_DEMO: AcessoFeedback[] = [
-  { id: "a1", nome: "Ana Ribeiro", temAcesso: true },
-  { id: "a2", nome: "Bruno Costa", temAcesso: true },
-  { id: "a3", nome: "Carla Nogueira", temAcesso: true },
-  { id: "a4", nome: "Lucas Prado", temAcesso: false },
-];
+
+
 
 const CHAVE_TIPO: Record<TipoRelato, ChaveSemVariaveis> = {
   bug: "feedback.tipo.bug",
@@ -101,28 +89,28 @@ function IconeTresPontos() {
 }
 
 export function Feedback({
-  relatos = RELATOS_DEMO,
-  acessos = ACESSOS_DEMO,
-  resolvidosNoMes = 7,
+  relatos = [],
+  acessos = [],
+  resolvidosNoMes = 0,
   aoNovoRelato,
   aoGerenciarAcesso,
 }: FeedbackProps) {
   const [tipo, setTipo] = useState<TipoRelato | "todos">("todos");
+  const [aba, setAba] = useState<"abertos" | "todos" | "resolvidos">("abertos");
 
-  const visiveis = useMemo(
-    () => (tipo === "todos" ? relatos : relatos.filter((r) => r.tipo === tipo)),
-    [relatos, tipo],
-  );
+  const visiveis = useMemo(() => {
+    return relatos
+      .filter((r) => (tipo === "todos" ? true : r.tipo === tipo))
+      .filter((r) => {
+        if (aba === "abertos") return r.estado !== "resolvido";
+        if (aba === "resolvidos") return r.estado === "resolvido";
+        return true;
+      });
+  }, [relatos, tipo, aba]);
 
   const bugs = relatos.filter((r) => r.tipo === "bug").length;
   const sugestoes = relatos.filter((r) => r.tipo === "sugestao").length;
   const abertos = relatos.filter((r) => r.estado !== "resolvido").length;
-
-  const porEstado = useMemo(() => {
-    const mapa: Record<EstadoRelato, number> = { aberto: 0, analise: 0, resolvido: 0 };
-    for (const r of relatos) mapa[r.estado] += 1;
-    return (["aberto", "analise", "resolvido"] as EstadoRelato[]).map((e) => ({ id: e, estado: e, total: mapa[e] }));
-  }, [relatos]);
 
   const colunas: Coluna<Relato>[] = [
     {
@@ -160,90 +148,91 @@ export function Feedback({
     },
   ];
 
-  const colunasEstado: Coluna<{ id: string; estado: EstadoRelato; total: number }>[] = [
-    {
-      chave: "estado",
-      titulo: texto("feedback.coluna.estado"),
-      render: (e) => <span>{texto(CHAVE_ESTADO[e.estado])}</span>,
-    },
-    {
-      chave: "total",
-      titulo: texto("feedback.coluna.total"),
-      largura: 80,
-      alinhar: "direita",
-      comparar: (a, b) => a.total - b.total,
-      render: (e) => <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-2)" }}>{e.total}</span>,
-    },
-  ];
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("feedback.titulo")}</h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("feedback.resumo", "pt", { a: abertos, b: bugs, s: sugestoes })}
+      <CabecalhoPagina
+        titulo={texto("feedback.titulo")}
+        subtitulo={texto("feedback.resumoMes", undefined, { abertos, resolvidos: resolvidosNoMes })}
+        acoes={
+          <>
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoNovoRelato ?? (() => undefined)}>
+              {texto("feedback.novoItem")}
+            </Button>
+            <Menu
+              rotulo={texto("feedback.acoes")}
+              itens={[
+                { rotulo: texto("feedback.acesso"), onSelect: aoGerenciarAcesso ?? (() => undefined) },
+                { rotulo: texto("feedback.exportar"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("feedback.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
+
+      <BarraFiltros
+        filtros={
+          <>
+            {([
+              { valor: "abertos" as const, chave: "feedback.aba.abertos" as ChaveSemVariaveis },
+              { valor: "todos" as const, chave: "feedback.filtro.todos" as ChaveSemVariaveis },
+              { valor: "resolvidos" as const, chave: "feedback.aba.resolvidos" as ChaveSemVariaveis },
+            ]).map((a) => (
+              <Button key={a.valor} tamanho="sm" variante={aba === a.valor ? "primaria" : "secundaria"} onClick={() => setAba(a.valor)}>
+                {texto(a.chave)}
+              </Button>
+            ))}
+            <span style={{ width: 1, height: 20, background: "var(--mb-border)", margin: "0 4px" }} aria-hidden="true" />
+            {(["bug", "sugestao"] as TipoRelato[]).map((t) => (
+              <Button key={t} tamanho="sm" variante={tipo === t ? "primaria" : "secundaria"} onClick={() => setTipo(tipo === t ? "todos" : t)}>
+                {texto(CHAVE_TIPO[t])}
+              </Button>
+            ))}
+          </>
+        }
+      />
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+        <CartaoNumero titulo={texto("feedback.kpi.abertos")} valor={String(abertos)} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("feedback.kpi.resolvidos")} valor={String(resolvidosNoMes)} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("feedback.kpi.resposta")} valor="—" nota={texto("feedback.indisponivel")} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("feedback.kpi.votos")} valor="—" nota={texto("feedback.indisponivel")} variacao="sem-faisca" />
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 16, alignItems: "start" }}>
+        <CartaoPainel titulo={texto("feedback.lista.titulo")} subtitulo={texto("feedback.lista.nota", undefined, { n: visiveis.length })}>
+          <div style={{ marginTop: 8 }}>
+            {visiveis.length === 0 ? (
+              <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
+                {texto("feedback.vazio")}
+              </div>
+            ) : (
+              <Table rotulo={texto("feedback.lista.titulo")} colunas={colunas} linhas={visiveis} chave={(r) => r.id} alturaLinha={40} />
+            )}
           </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoNovoRelato ?? (() => undefined)}>
-            {texto("feedback.novo")}
-          </Button>
-          <Menu
-            rotulo={texto("feedback.acoes")}
-            itens={[
-              { rotulo: texto("feedback.acesso"), onSelect: aoGerenciarAcesso ?? (() => undefined) },
-              { rotulo: texto("feedback.exportar"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("feedback.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
-        <Card variante="kpi" titulo={texto("feedback.kpi.abertos")} subtitulo={texto("feedback.kpi.abertosNota")}>
-          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{abertos}</span>
-        </Card>
-        <Card variante="kpi" titulo={texto("feedback.kpi.bugs")} subtitulo={texto("feedback.kpi.bugsNota")}>
-          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{bugs}</span>
-        </Card>
-        <Card variante="kpi" titulo={texto("feedback.kpi.sugestoes")} subtitulo={texto("feedback.kpi.sugestoesNota")}>
-          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{sugestoes}</span>
-        </Card>
-        <Card variante="kpi" titulo={texto("feedback.kpi.resolvidos")} subtitulo={texto("feedback.kpi.resolvidosNota")}>
-          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{resolvidosNoMes}</span>
-        </Card>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, flexWrap: "wrap" }}>
-        <Button tamanho="sm" variante={tipo === "todos" ? "primaria" : "secundaria"} onClick={() => setTipo("todos")}>
-          {texto("feedback.filtro.todos")}
-        </Button>
-        {(["bug", "sugestao"] as TipoRelato[]).map((t) => (
-          <Button key={t} tamanho="sm" variante={tipo === t ? "primaria" : "secundaria"} onClick={() => setTipo(t)}>
-            {texto(CHAVE_TIPO[t])}
-          </Button>
-        ))}
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-        <Card titulo={texto("feedback.lista.titulo")} subtitulo={texto("feedback.lista.nota", "pt", { n: visiveis.length })}>
-          {visiveis.length === 0 ? (
-            <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
-              {texto("feedback.vazio")}
-            </div>
-          ) : (
-            <Table rotulo={texto("feedback.lista.titulo")} colunas={colunas} linhas={visiveis} chave={(r) => r.id} />
-          )}
-        </Card>
+        </CartaoPainel>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <Card titulo={texto("feedback.estado.titulo")} subtitulo={texto("feedback.estado.nota")}>
-            <Table rotulo={texto("feedback.estado.titulo")} colunas={colunasEstado} linhas={porEstado} chave={(e) => e.id} />
-          </Card>
+          <CartaoPainel titulo={texto("feedback.tipo.titulo")}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10, fontSize: 12.5 }}>
+              {[
+                { rotulo: texto("feedback.tipo.bug"), valor: bugs },
+                { rotulo: texto("feedback.tipo.sugestao"), valor: sugestoes },
+              ].map((linha) => (
+                <div key={linha.rotulo} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                  <span style={{ color: "var(--mb-text-2)" }}>{linha.rotulo}</span>
+                  <span style={{ fontVariantNumeric: "tabular-nums" }}>{linha.valor}</span>
+                </div>
+              ))}
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, paddingTop: 8, borderTop: "1px solid var(--mb-border)", fontWeight: 600 }}>
+                <span>{texto("feedback.tipo.total")}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{relatos.length}</span>
+              </div>
+            </div>
+          </CartaoPainel>
 
-          <Card titulo={texto("feedback.acesso.titulo")} subtitulo={texto("feedback.acesso.nota")}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
+          <CartaoPainel titulo={texto("feedback.acesso.titulo")} subtitulo={texto("feedback.acesso.nota")}>
+            <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
               {acessos.map((a, i) => (
                 <div
                   key={a.id}
@@ -269,7 +258,7 @@ export function Feedback({
                 {texto("feedback.acesso.gerenciar")}
               </Button>
             </div>
-          </Card>
+          </CartaoPainel>
         </div>
       </div>
     </div>
