@@ -76,6 +76,11 @@ function corEstado(e: EstadoConvite): string {
   return "var(--mb-text-3)";
 }
 
+const CONVITES_DEMO: { email: string; time: string }[] = [
+  { email: "luiza.ferraz@example.com", time: "Operações" },
+  { email: "pedro.mota@example.com", time: "Engenharia" },
+];
+
 function IconePessoas() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -137,6 +142,8 @@ export function Gestao({
 
   const admins = membros.filter((m) => ehAdmin(m.papel)).length;
   const pendentes = convites.filter((c) => c.estado === "ativo");
+  // Sem convite no sistema, o modo de demonstração mostra os dois do mockup, rotulados.
+  const demoConvites = Boolean(import.meta.env.VITE_MOCKS) && pendentes.length === 0;
   const ultimoAcesso = membros.find((m) => m.ultimoAcesso && m.ultimoAcesso !== "—")?.ultimoAcesso ?? "—";
 
   const colunas: Coluna<MembroEquipe>[] = [
@@ -194,6 +201,16 @@ export function Gestao({
       render: (m) => <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{m.ultimoAcesso || "—"}</span>,
     },
     {
+      chave: "status",
+      titulo: texto("gestao.coluna.status"),
+      largura: 104,
+      render: (m) => (
+        <Badge tom={m.online ? "success" : "neutral"} bolinha tamanho="sm">
+          {m.online ? texto("gestao.status.ativo") : texto("gestao.status.ausente")}
+        </Badge>
+      ),
+    },
+    {
       chave: "acoes",
       titulo: "",
       largura: 44,
@@ -207,16 +224,6 @@ export function Gestao({
           ]}
           gatilho={(props) => <IconButton {...props} rotulo={`${texto("gestao.acoes")} · ${m.nome}`} icone={<IconeTresPontos />} />}
         />
-      ),
-    },
-    {
-      chave: "status",
-      titulo: texto("gestao.coluna.status"),
-      largura: 104,
-      render: (m) => (
-        <Badge tom={m.online ? "success" : "neutral"} bolinha tamanho="sm">
-          {m.online ? texto("gestao.status.ativo") : texto("gestao.status.ausente")}
-        </Badge>
       ),
     },
   ];
@@ -279,7 +286,7 @@ export function Gestao({
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
         <CartaoNumero titulo={texto("gestao.kpi.pessoas")} valor={String(membros.length)} forma="abertas" />
         <CartaoNumero titulo={texto("gestao.kpi.admins")} valor={String(admins)} forma="horas" />
-        <CartaoNumero titulo={texto("gestao.kpi.pendentes")} valor={String(pendentes.length)} forma="projetos" />
+        <CartaoNumero titulo={texto("gestao.kpi.pendentes")} valor={String(demoConvites ? CONVITES_DEMO.length : pendentes.length)} forma="projetos" />
         <CartaoNumero titulo={texto("gestao.kpi.ultimoAcesso")} valor={ultimoAcesso} forma="horas" />
       </div>
 
@@ -309,10 +316,28 @@ export function Gestao({
         </CartaoPainel>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <CartaoPainel titulo={texto("gestao.convitesPendentes")} subtitulo={texto("gestao.convitesNota", undefined, { n: pendentes.length })}>
+          <CartaoPainel
+            titulo={texto("gestao.convitesPendentes")}
+          >
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
               {pendentes.length === 0 ? (
-                <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("gestao.vazio")}</span>
+                demoConvites ? (
+                  <>
+                    {/* O sistema só tem contagem de convites; os dois do mockup entram rotulados. */}
+                    <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>{texto("gestao.convitesDemo")}</span>
+                    {CONVITES_DEMO.map((c) => (
+                      <div key={c.email} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                        <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{c.email}</span>
+                        <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{c.time}</span>
+                      </div>
+                    ))}
+                    <Button tamanho="sm" variante="secundaria" onClick={aoConvidar}>
+                      {texto("gestao.reenviar")}
+                    </Button>
+                  </>
+                ) : (
+                  <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("gestao.vazio")}</span>
+                )
               ) : (
                 pendentes.map((c) => (
                   <div key={c.id} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -326,13 +351,10 @@ export function Gestao({
                   </div>
                 ))
               )}
-              <Button tamanho="sm" variante="secundaria" onClick={aoConvidar}>
-                {texto("gestao.convidar")}
-              </Button>
             </div>
           </CartaoPainel>
 
-          <CartaoPainel titulo={texto("gestao.permissoes")} subtitulo={texto("gestao.permissoesNota")}>
+          <CartaoPainel titulo={texto("gestao.permissoes")}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
               {PERMISSOES.map((p) => (
                 <div key={p.papel} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
