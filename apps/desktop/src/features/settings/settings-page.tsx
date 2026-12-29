@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
-import { Button, CabecalhoPagina, Card, IconButton, Menu } from "@monitorboard/ui-kit";
+import { Button, CabecalhoFaixa, Card, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { EditProfileModal, type PerfilEditado } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
@@ -336,7 +336,7 @@ export function SettingsPage({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       {aoExcluirConta ? (
         <DeleteAccountModal
           aberto={excluindoConta}
@@ -381,9 +381,17 @@ export function SettingsPage({
           aoSalvar={aoSalvarPerfil}
         />
       ) : null}
-      <CabecalhoPagina
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("preferencias.titulo")}
-        subtitulo={texto("preferencias.resumo")}
+        meta={texto("preferencias.resumo")}
         acoes={
           <Menu
             rotulo={texto("preferencias.acoes")}
@@ -460,7 +468,7 @@ export function SettingsPage({
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
         {secao === "conta" && (
-          <Card titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
+          <Card titulo={texto("preferencias.secao.conta")} meta={texto("preferencias.conta.nota")}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 12 }}>
               <span
                 style={{
@@ -556,7 +564,7 @@ export function SettingsPage({
         )}
 
         {secao === "seguranca" && (
-          <Card titulo={texto("preferencias.secao.seguranca")} subtitulo={texto("preferencias.seguranca.nota")}>
+          <Card titulo={texto("preferencias.secao.seguranca")} meta={texto("preferencias.seguranca.nota")}>
             <Linha
               titulo={texto("preferencias.seguranca.doisFatores")}
               descricao={texto("preferencias.seguranca.doisFatoresNota")}
@@ -612,7 +620,7 @@ export function SettingsPage({
         )}
 
         {secao === "notificacoes" && (
-          <Card titulo={texto("preferencias.secao.notificacoes")} subtitulo={texto("preferencias.notificacoes.nota")}>
+          <Card titulo={texto("preferencias.secao.notificacoes")} meta={texto("preferencias.notificacoes.nota")}>
             <Linha
               titulo={texto("preferencias.notificacoes.push")}
               descricao={texto("preferencias.notificacoes.pushNota")}
@@ -648,7 +656,7 @@ export function SettingsPage({
         )}
 
         {secao === "aparencia" && (
-          <Card titulo={texto("preferencias.secao.aparencia")} subtitulo={texto("preferencias.aparencia.nota")}>
+          <Card titulo={texto("preferencias.secao.aparencia")} meta={texto("preferencias.aparencia.nota")}>
             <Linha
               titulo={texto("preferencias.aparencia.tema")}
               descricao={texto("preferencias.aparencia.temaNota")}
@@ -701,7 +709,7 @@ export function SettingsPage({
         )}
 
         {secao === "privacidade" && (
-          <Card titulo={texto("preferencias.secao.privacidade")} subtitulo={texto("preferencias.privacidade.nota")}>
+          <Card titulo={texto("preferencias.secao.privacidade")} meta={texto("preferencias.privacidade.nota")}>
             <Linha
               titulo={texto("preferencias.privacidade.compartilhar")}
               descricao={texto("preferencias.privacidade.compartilharNota")}
@@ -726,7 +734,7 @@ export function SettingsPage({
         )}
 
         {secao === "integracoes" && (
-          <Card titulo={texto("preferencias.secao.integracoes")} subtitulo={texto("preferencias.integracoes.nota")}>
+          <Card titulo={texto("preferencias.secao.integracoes")} meta={texto("preferencias.integracoes.nota")}>
             {integracoes.map((i) => (
               <Linha
                 key={i.id}
@@ -763,7 +771,7 @@ export function SettingsPage({
         )}
 
         {(aoVerificarAtualizacao || aoInstalarAtualizacao) && secao === "sobre" ? (
-          <Card titulo="Sobre o app" subtitulo="Versão instalada e atualização">
+          <Card titulo="Sobre o app" meta="Versão instalada e atualização">
             <Linha
               titulo="MonitorBoard"
               descricao={versao ? `Versão ${versao}` : "Versão não informada"}
