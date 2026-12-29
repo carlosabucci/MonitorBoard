@@ -191,7 +191,6 @@ menor.
 
 - Migrations versionadas: `server/nest-api/prisma/migrations` (#197).
 - `prisma migrate dev` **nunca** em produção; em produção é `migrate deploy` (§1.2).
-
 - Regra prática: antes de qualquer migration que apague coluna ou tabela, tire um backup (§3.1) e
   diga **onde ele está** na thread do deploy.
 
