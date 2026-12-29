@@ -105,12 +105,11 @@ pub async fn verify(plain: SecretString, hash: String) -> bool {
     }
 
     // bcrypt de segredo curto é barato: não disputa a vaga do Argon2.
-    let conferido = tokio::task::spawn_blocking(move || {
+    tokio::task::spawn_blocking(move || {
         bcrypt::verify(plain.expose_secret(), &hash).unwrap_or(false)
     })
     .await
-    .unwrap_or(false);
-    conferido
+    .unwrap_or(false)
 }
 
 /// Gera o hash da senha do usuário: Argon2id com os parâmetros do OWASP.
@@ -206,7 +205,7 @@ pub async fn verify_dummy(plain: SecretString) -> bool {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-    use argon2::password_hash::{PasswordHasher, SaltString};
+    use argon2::password_hash::PasswordHasher;
     use secrecy::SecretString;
 
     use super::{
