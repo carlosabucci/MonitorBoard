@@ -5,9 +5,10 @@
 //! carrega a versão do formato, para uma troca futura de algoritmo não precisar
 //! adivinhar o que está na coluna.
 //!
-//! Um valor sem o prefixo é o formato antigo, em texto claro: a leitura o aceita, e a
-//! migração manual é quem o reescreve. É por isso que `decrypt` devolve o texto como
-//! veio quando não há prefixo.
+//! Um valor sem o prefixo é o formato antigo, em texto claro, e **não abre**: aceitá-lo
+//! manteria o segundo fator inteiro legível no banco. Quem tem linha antiga roda a
+//! migração (`encrypt-totp`) ou recadastra o segundo fator; até lá a verificação
+//! responde indisponível.
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -79,16 +80,14 @@ impl TotpKey {
         Ok(format!("{PREFIX}{}", BASE64.encode(junto)))
     }
 
-    /// Abre o valor guardado, cifrado ou no formato antigo em texto claro.
+    /// Abre o valor guardado, que precisa estar cifrado.
     ///
-    /// Devolve `None` quando o valor tem o prefixo e não abre: chave errada ou
-    /// conteúdo corrompido. Quem chama trata como segredo indisponível, sem dizer qual
-    /// dos dois foi.
+    /// Devolve `None` quando o valor não abre: sem o prefixo (formato antigo em texto
+    /// claro), com chave errada ou com conteúdo corrompido. Quem chama trata como
+    /// segredo indisponível, sem dizer qual dos casos foi.
     #[must_use]
     pub fn decrypt(&self, guardado: &str) -> Option<String> {
-        let Some(corpo) = guardado.strip_prefix(PREFIX) else {
-            return Some(guardado.to_owned());
-        };
+        let corpo = guardado.strip_prefix(PREFIX)?;
 
         let bytes = BASE64.decode(corpo).ok()?;
         if bytes.len() <= 12 {
@@ -167,14 +166,13 @@ mod tests {
         );
     }
 
+    /// Linha antiga em texto claro **não** abre: o segundo fator não pode valer a
+    /// partir de um valor legível no banco. A saída é migrar ou recadastrar.
     #[test]
-    fn an_old_plaintext_secret_still_reads() {
+    fn an_old_plaintext_secret_does_not_read() {
         let chave = chave();
 
-        assert_eq!(
-            chave.decrypt("JBSWY3DPEHPK3PXP").as_deref(),
-            Some("JBSWY3DPEHPK3PXP")
-        );
+        assert_eq!(chave.decrypt("JBSWY3DPEHPK3PXP"), None);
         assert!(!TotpKey::is_encrypted("JBSWY3DPEHPK3PXP"));
     }
 

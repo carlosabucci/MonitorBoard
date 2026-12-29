@@ -26,10 +26,11 @@ describe('cifra do segredo TOTP', () => {
     expect(chaveDoAmbiente(CHAVE)).toHaveLength(32);
   });
 
-  it('devolve o formato antigo em texto claro como veio', () => {
-    // Compatibilidade com quem gravou antes da chave existir: a migração
-    // (`encrypt-totp`) é que cifra essas linhas.
-    expect(abrirSegredo('JBSWY3DPEHPK3PXP', chaveDoAmbiente(CHAVE)!)).toBe('JBSWY3DPEHPK3PXP');
+  it('recusa o formato antigo em texto claro', () => {
+    // Espelha `an_old_plaintext_secret_does_not_read` da API em Rust: linha antiga
+    // em claro não abre, senão o segundo fator valeria a partir do banco. A saída
+    // é migrar (`encrypt-totp`) ou recadastrar.
+    expect(() => abrirSegredo('JBSWY3DPEHPK3PXP', chaveDoAmbiente(CHAVE)!)).toThrow(SegredoTotpError);
   });
 
   it('recusa valor truncado em vez de devolver lixo', () => {

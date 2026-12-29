@@ -93,17 +93,17 @@ Variáveis de ambiente que o serviço precisa ter (o código falha cedo se falta
 
 O segredo TOTP passou a ser gravado cifrado (`enc:v1:`) nas duas APIs. **O que foi gravado antes
 da `TOTP_ENC_KEY` existir está em texto claro no banco** — qualquer leitura do banco entrega o
-segundo fator inteiro. Essas linhas **continuam funcionando** (as duas APIs abrem valor sem o
-prefixo como texto claro, de propósito), então o risco é silencioso: o 2FA funciona e o banco
-segue exposto. Por isso a migração abaixo não é opcional se houver linha antiga. São duas saídas:
+segundo fator inteiro — e **não abre mais**: as duas APIs recusam valor sem o prefixo (falha
+fechada), e quem tem linha antiga vê "2FA indisponível" no login até a linha ser cifrada ou o
+segundo fator ser recadastrado. São duas saídas:
 
 1. rodar a migração abaixo, que re-cifra as linhas sem o prefixo; ou
 2. não rodar nada e pedir para essas pessoas **recadastrarem o segundo fator** no app
    (desligar e ligar de novo o 2FA), o que grava um segredo novo já cifrado.
 
-O que responde **503 "2FA indisponível"** (falha fechada, não 400) é outra coisa: a chave
-ausente na instância e a chave trocada sem migração — nesses dois casos o segredo não abre e o
-2FA não opera, em vez de cair para um caminho inseguro.
+Responde **503 "2FA indisponível"** (falha fechada, não 400) em três casos: a chave ausente na
+instância, a chave trocada sem migração e a linha antiga em texto claro. Nos três o segredo não
+abre e o 2FA não opera, em vez de cair para um caminho inseguro.
 
 A migração é um passo manual e **não** roda na subida nem no deploy:
 

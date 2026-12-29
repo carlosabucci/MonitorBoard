@@ -56,14 +56,17 @@ export function cifrarSegredo(claro: string, chave: Buffer): string {
 }
 
 /**
- * Abre o segredo guardado.
+ * Abre o segredo guardado, que precisa estar cifrado.
  *
- * Valor sem o prefixo é o formato antigo em texto claro e volta como veio, igual
- * à API em Rust: a migração (`encrypt-totp`) é que cifra essas linhas. Valor com o
- * prefixo que não abre (chave trocada, conteúdo corrompido) é erro.
+ * Valor sem o prefixo é o formato antigo em texto claro e **não abre**: aceitá-lo
+ * manteria o segundo fator inteiro legível no banco. Quem tem linha antiga roda a
+ * migração (`encrypt-totp`) ou recadastra o segundo fator; até lá a verificação
+ * responde indisponível, igual à API em Rust.
  */
 export function abrirSegredo(guardado: string, chave: Buffer): string {
-  if (!estaCifrado(guardado)) return guardado;
+  if (!estaCifrado(guardado)) {
+    throw new SegredoTotpError('segredo de 2FA em texto claro: rode encrypt-totp ou recadastre o segundo fator');
+  }
 
   try {
     const bytes = Buffer.from(guardado.slice(PREFIXO.length), 'base64');

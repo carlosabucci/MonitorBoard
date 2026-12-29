@@ -545,12 +545,12 @@ fn two_factor_error(error: &TwoFactorError) -> ApiError {
         // configuração do servidor, então a resposta é a mesma de chave ausente e
         // o motivo fica no log.
         TwoFactorError::UnreadableSecret => {
-            // Linha em texto claro abre como veio (compatibilidade), então este
-            // erro é de chave trocada sem migração ou de valor corrompido — não de
-            // formato antigo. Aqui a saída é voltar a chave anterior ou rodar
-            // `encrypt-totp` (runbook §1.4.1) antes de trocar.
+            // Três causas possíveis, todas de configuração/dado: linha antiga em
+            // texto claro (não abre de propósito), chave trocada sem migração e
+            // valor corrompido. A saída está no runbook §1.4.1: rodar `encrypt-totp`
+            // ou pedir recadastro do segundo fator.
             tracing::error!(
-                "segredo de 2FA não abre com a TOTP_ENC_KEY atual: chave trocada sem \
+                "segredo de 2FA não abre: linha antiga em texto claro, chave trocada sem \
                  encrypt-totp (runbook 1.4.1) ou valor corrompido"
             );
 
