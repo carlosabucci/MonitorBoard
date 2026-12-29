@@ -55,6 +55,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mb-cabecalho {
+    animation: none;
     transition: none;
   }
 }
