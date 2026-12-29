@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel } from "@monitorboard/ui-kit";
+import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro } from "@monitorboard/ui-kit";
 
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
@@ -223,60 +223,45 @@ export function Relatorios({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("relatorios.titulo")}</h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("relatorios.subtitulo")} · {semanas[0]?.rotulo} – {semanas[semanas.length - 1]?.rotulo}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeDownload />}>
-            {texto("relatorios.exportarCsv")}
-          </Button>
-          <Menu
-            rotulo={texto("relatorios.acoes")}
-            itens={[
-              { rotulo: texto("relatorios.historico"), onSelect: () => undefined },
-              { rotulo: texto("relatorios.auto"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("relatorios.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo={texto("relatorios.titulo")}
+        subtitulo={`${texto("relatorios.subtitulo")} · ${semanas[0]?.rotulo} – ${semanas[semanas.length - 1]?.rotulo}`}
+        acoes={
+          <>
+            <Button variante="primaria" icone={<IconeDownload />}>
+              {texto("relatorios.exportarCsv")}
+            </Button>
+            <Menu
+              rotulo={texto("relatorios.acoes")}
+              itens={[
+                { rotulo: texto("relatorios.historico"), onSelect: () => undefined },
+                { rotulo: texto("relatorios.auto"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("relatorios.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        {[texto("relatorios.filtro.periodo"), texto("relatorios.filtro.empresa"), texto("relatorios.filtro.projetos")].map((rotulo) => (
-          <span
-            key={rotulo}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 7,
-              height: 34,
-              padding: "0 12px",
-              borderRadius: 9,
-              fontSize: 13,
-              color: "var(--p-texto, #1d1d1f)",
-              background: "var(--p-inset, #f4f4f5)",
-            }}
-          >
-            {rotulo}
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-              <path d="M2.2 4l2.8 2.8L7.8 4" stroke="var(--p-seta, #8b8b90)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-        ))}
-        <Button tamanho="sm" variante="secundaria">
-          {texto("relatorios.atualizar")}
-        </Button>
-      </div>
+      <BarraFiltros
+        filtros={
+          <>
+            <PilulaFiltro>{texto("relatorios.filtro.periodo")}</PilulaFiltro>
+            <PilulaFiltro>{texto("relatorios.filtro.empresa")}</PilulaFiltro>
+            <PilulaFiltro>{texto("relatorios.filtro.projetos")}</PilulaFiltro>
+          </>
+        }
+        acoes={
+          <Button tamanho="sm" variante="secundaria">
+            {texto("relatorios.atualizar")}
+          </Button>
+        }
+      />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
         <CartaoKpi
           titulo={texto("relatorios.kpi.concluidasMes")}
           valor={String(concluidasNoMes)}
-          serie={semanas.map((s) => s.valor)}
         />
         <CartaoKpi titulo={texto("relatorios.kpi.ciclo")} valor="" indisponivel={tempoMedioCiclo === null} />
         <CartaoKpi

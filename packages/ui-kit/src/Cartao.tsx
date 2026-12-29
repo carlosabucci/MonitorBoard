@@ -181,14 +181,12 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
               style={{
                 display: "inline-block",
                 maxWidth: "100%",
-                // Mesmo corpo do cartão da Visão geral em todos os cartões da
-                // tela, sempre em uma linha.
+                // Mesmo corpo do cartão da Visão geral. Sem a faísca à direita
+                // sobra largura, e o título longo quebra em duas linhas dentro
+                // da caixa de 38px em vez de virar "…".
                 fontSize: 18.6,
                 fontWeight: 500,
-                lineHeight: "19px",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
+                lineHeight: "17px",
                 color: T.texto,
                 letterSpacing: "-0.005em",
                 borderBottom: `1px dotted ${T.pontilhado}`,

@@ -24,7 +24,7 @@ async function iniciar() {
 
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
-      {variacoes2 ? <CartoesVariacoes2 /> : variacoes ? <CartoesVariacoes /> : catalogo ? <UiCatalog /> : <App />}
+      {variacoes2 ? <CartoesVariacoes2 somente={Number(window.location.hash.split("/")[2]) || undefined} /> : variacoes ? <CartoesVariacoes /> : catalogo ? <UiCatalog /> : <App />}
     </React.StrictMode>,
   );
 }

@@ -15,7 +15,7 @@ const base: React.CSSProperties = {
   minWidth: 0,
 };
 
-const titulo = (t: string, extra?: React.CSSProperties): React.CSSProperties => ({
+const titulo = (_t: string, extra?: React.CSSProperties): React.CSSProperties => ({
   fontSize: 13,
   fontWeight: 500,
   color: "var(--p-suave, #6e6e73)",
@@ -157,17 +157,18 @@ const TITULOS: [string, string][] = [
   ["Propostas abertas", "1"],
 ];
 
-export function CartoesVariacoes2() {
+export function CartoesVariacoes2({ somente }: { somente?: number } = {}) {
+  const lista = somente ? VARIANTOES.filter((v) => v.n === somente) : VARIANTOES;
   return (
-    <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16, background: "var(--p-conteudo, #f9f9f9)", minHeight: "100vh" }}>
+    <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16, background: "var(--casca-conteudo, var(--p-conteudo, #f9f9f9))", minHeight: "100vh" }}>
       <div>
         <h1 style={{ fontSize: 22, fontWeight: 600, margin: 0, color: "var(--p-texto, #1d1d1f)" }}>Cartão de número — segunda leva (sem gráfico)</h1>
         <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--p-suave, #6e6e73)" }}>
-          Oito arranjos diferentes, todos com 79px de altura. Números de <strong>exemplo</strong>, só para ver o encaixe.
+          {somente ? `Variação ${somente}, 79px de altura.` : "Oito arranjos diferentes, todos com 79px de altura."} Números de <strong>exemplo</strong>, só para ver o encaixe.
         </p>
       </div>
 
-      {VARIANTOES.map((variacao) => (
+      {lista.map((variacao) => (
         <div key={variacao.n} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--p-texto, #1d1d1f)" }}>
             {variacao.n} · {variacao.nome}

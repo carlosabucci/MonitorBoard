@@ -1,4 +1,4 @@
-import { Badge, Button, IconButton, Menu, CartaoNumero, CartaoPainel } from "@monitorboard/ui-kit";
+import { Badge, Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
 
 
@@ -87,96 +87,6 @@ const IconeMais = () => (
   </svg>
 );
 
-/** Etiqueta de filtro: pílula clara com a seta, como na referência. */
-function Filtro({ children }: { children: React.ReactNode }) {
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 7,
-        height: 34,
-        padding: "0 12px",
-        borderRadius: 9,
-        fontSize: 13,
-        color: "var(--p-texto, #1d1d1f)",
-        background: "var(--p-inset, #f4f4f5)",
-      }}
-    >
-      {children}
-      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-        <path d="M2.2 4l2.8 2.8L7.8 4" stroke="var(--p-seta, #8b8b90)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </span>
-  );
-}
-
-function CartaoCandidato({ candidato }: { candidato: Candidato }) {
-  return (
-    <div
-      style={{
-        background: "var(--p-painel, #fff)",
-        border: "1px solid var(--p-linha, #ececef)",
-        borderRadius: 12,
-        padding: "14px 14px 12px",
-        display: "flex",
-        flexDirection: "column",
-        gap: 8,
-      }}
-    >
-      <div style={{ fontSize: 14.5, fontWeight: 600, color: "var(--p-texto, #1d1d1f)" }}>{candidato.vaga}</div>
-      <div style={{ fontSize: 12.5, color: "var(--p-suave, #6e6e73)" }}>{candidato.meta}</div>
-
-      {candidato.tags.length > 0 && (
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {candidato.tags.map((tag) => (
-            <span
-              key={tag}
-              style={{
-                fontSize: 11.5,
-                color: "var(--p-chip-texto, var(--p-texto, #4b4b53))",
-                background: "var(--p-chip-fundo, var(--p-chip, #f7f7f7))",
-                border: "1px solid var(--p-chip-borda, #8a8a8f)",
-                borderRadius: 6,
-                padding: "2px 8px",
-                lineHeight: 1.35,
-              }}
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 2 }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "var(--p-dono-texto, #333338)" }}>
-          <span
-            aria-hidden="true"
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 999,
-              background: "var(--p-avatar, rgba(255,255,255,0.10))",
-              color: "var(--p-avatar-texto, var(--p-texto, #55555b))",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 10,
-              fontWeight: 600,
-            }}
-          >
-            {candidato.donoIniciais}
-          </span>
-          {candidato.donoNome}
-        </span>
-        <Badge bolinha tom={candidato.etapa === "contratado" ? "success" : candidato.etapa === "proposta" ? "warn" : "neutral"}>
-          {candidato.status}
-        </Badge>
-      </div>
-    </div>
-  );
-}
-
 export function Recrutamento({
   candidatos,
   vagasAbertas,
@@ -195,48 +105,56 @@ export function Recrutamento({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("contratacao.titulo")}</h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--p-suave, #6e6e73)" }}>
+      <CabecalhoPagina
+        titulo={texto("contratacao.titulo")}
+        subtitulo={
+          <>
             {texto("contratacao.resumo", undefined, { processo: emProcesso, vagas })}
             {demonstracao ? " · dados de demonstração" : ""}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="secundaria" icone={<IconePessoaMais />}>
-            {texto("contratacao.convidar")}
-          </Button>
-          <Menu
-            rotulo={texto("contratacao.titulo")}
-            itens={[{ rotulo: texto("contratacao.recrutadores"), onSelect: () => undefined }]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
+          </>
+        }
+        acoes={
+          <>
+            <Button variante="secundaria" icone={<IconePessoaMais />}>
+              {texto("contratacao.convidar")}
+            </Button>
+            <Menu
+              rotulo={texto("contratacao.titulo")}
+              itens={[{ rotulo: texto("contratacao.recrutadores"), onSelect: () => undefined }]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <Filtro>{texto("contratacao.vagas", undefined, { n: vagas })}</Filtro>
-        <Filtro>{texto("contratacao.recrutadores")}</Filtro>
-        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="secundaria" icone={<IconeDownload />}>
-            {texto("contratacao.exportar")}
-          </Button>
-          <Button variante="primaria" icone={<IconeMais />}>
-            {texto("contratacao.novaVaga")}
-          </Button>
-        </div>
-      </div>
+      <BarraFiltros
+        filtros={
+          <>
+            <PilulaFiltro>{texto("contratacao.vagas", undefined, { n: vagas })}</PilulaFiltro>
+            <PilulaFiltro>{texto("contratacao.recrutadores")}</PilulaFiltro>
+          </>
+        }
+        acoes={
+          <>
+            <Button variante="secundaria" icone={<IconeDownload />}>
+              {texto("contratacao.exportar")}
+            </Button>
+            <Button variante="primaria" icone={<IconeMais />}>
+              {texto("contratacao.novaVaga")}
+            </Button>
+          </>
+        }
+      />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
-        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(emProcesso)} serie={demonstracao ? [14, 17, 16, 20, 19, 23, 22, 26] : undefined} />
-        <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} serie={demonstracao ? [1, 2, 1, 3, 2, 2, 3, 2] : undefined} />
-        <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} serie={demonstracao ? [0, 1, 1, 2, 1, 1, 2, 1] : undefined} />
+        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(emProcesso)} />
+        <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} />
+        <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} />
         <CartaoNumero
           titulo={texto("contratacao.tempoFechamento")}
           valor={tempo === null ? "—" : `${tempo} dias`}
           nota={tempo === null ? texto("relatorios.indisponivel") : undefined}
-          serie={demonstracao ? [24, 22, 23, 20, 21, 19, 18, 18] : undefined}
+         
         />
       </div>
 
@@ -244,36 +162,28 @@ export function Recrutamento({
         {ETAPAS.map((etapa) => {
           const daEtapa = lista.filter((c) => c.etapa === etapa.chave);
           return (
-            <CartaoPainel
+            <ColunaKanban
               key={etapa.chave}
-              titulo={
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ width: 7, height: 7, borderRadius: 999, background: etapa.tom }} aria-hidden="true" />
-                  {texto(`contratacao.etapa.${etapa.chave}`)}
-                  <span
-                    style={{
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      color: "var(--p-chip-texto, #4b4b53)",
-                      background: "var(--p-chip-fundo, #f7f7f7)",
-                      borderRadius: 6,
-                      padding: "1px 7px",
-                    }}
-                  >
-                    {daEtapa.length}
-                  </span>
-                </span>
-              }
-              style={{ padding: "14px 14px 16px", gap: 10, minHeight: 420 }}
+              titulo={texto(`contratacao.etapa.${etapa.chave}`)}
+              cor={etapa.tom}
+              contagem={daEtapa.length}
+              vazio={texto("contratacao.colunaVazia")}
             >
-              {daEtapa.length === 0 ? (
-                <div style={{ fontSize: 12.5, color: "var(--p-suave, #6e6e73)", padding: "10px 2px" }}>
-                  {texto("contratacao.colunaVazia")}
-                </div>
-              ) : (
-                daEtapa.map((candidato) => <CartaoCandidato key={candidato.id} candidato={candidato} />)
-              )}
-            </CartaoPainel>
+              {daEtapa.map((candidato) => (
+                <CartaoKanban
+                  key={candidato.id}
+                  titulo={candidato.vaga}
+                  meta={candidato.meta}
+                  tags={candidato.tags}
+                  dono={{ nome: candidato.donoNome, iniciais: candidato.donoIniciais }}
+                  selo={
+                    <Badge bolinha tom={candidato.etapa === "contratado" ? "success" : candidato.etapa === "proposta" ? "warn" : "neutral"}>
+                      {candidato.status}
+                    </Badge>
+                  }
+                />
+              ))}
+            </ColunaKanban>
           );
         })}
       </div>
