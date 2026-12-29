@@ -203,14 +203,25 @@ export function Gestao({
       />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
-        <CartaoNumero titulo={texto("gestao.kpi.pessoas")} valor={String(membros.length)} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("gestao.kpi.admins")} valor={String(admins)} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("gestao.kpi.pendentes")} valor={String(pendentes.length)} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("gestao.kpi.ultimoAcesso")} valor={ultimoAcesso} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("gestao.kpi.pessoas")} valor={String(membros.length)} forma="abertas" />
+        <CartaoNumero titulo={texto("gestao.kpi.admins")} valor={String(admins)} forma="concluidas" />
+        <CartaoNumero titulo={texto("gestao.kpi.pendentes")} valor={String(pendentes.length)} forma="projetos" />
+        <CartaoNumero titulo={texto("gestao.kpi.ultimoAcesso")} valor={ultimoAcesso} forma="horas" />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 16, alignItems: "start" }}>
-        <CartaoPainel titulo={texto("gestao.pessoas.titulo")} subtitulo={texto("gestao.pessoas.nota", undefined, { n: pessoas.length })}>
+        <CartaoPainel
+          titulo={texto("gestao.pessoas.titulo")}
+          acoes={
+            <button
+              type="button"
+              onClick={() => setPapel("todos")}
+              style={{ border: 0, background: "transparent", padding: 0, fontSize: 12.5, fontWeight: 500, color: "var(--mb-accent)", cursor: "pointer" }}
+            >
+              {texto("gestao.verTodas")}
+            </button>
+          }
+        >
           <div style={{ marginTop: 8 }}>
             <Table
               rotulo={texto("gestao.pessoas.titulo")}
