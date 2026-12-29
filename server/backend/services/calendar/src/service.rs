@@ -213,6 +213,11 @@ impl CalendarService {
             .filter(|destino| *destino != autor.id)
             .collect();
 
+        // Apaga as notificações antigas do evento ANTES de criar a de cancelamento. Na
+        // ordem inversa a de cancelamento nascia com `calendarEventId` e era apagada em
+        // seguida, então ninguém ficava sabendo do cancelamento (#466).
+        self.events.clear_notifications(id).await?;
+
         self.events
             .notify(
                 CalendarNotification {
@@ -228,10 +233,6 @@ impl CalendarService {
             )
             .await?;
 
-        // O Nest apaga, logo depois de criar, as notificações ligadas ao evento — o
-        // aviso de cancelamento inclusive. O efeito é o mesmo das duas APIs; está
-        // registrado em `docs/contract-divergences.md` e na issue do aviso perdido.
-        self.events.clear_notifications(id).await?;
         self.events.soft_delete(id, now).await?;
 
         Ok("Evento removido e notificações limpas".to_owned())

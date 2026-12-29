@@ -166,7 +166,16 @@ export class CalendarEventsService {
       .map(a => a.userId)
       .filter(uid => uid !== userId);
 
-    // 1. Notify attendees about cancellation BEFORE deleting
+    // 1. Apaga as notificações antigas do evento ANTES de criar a de cancelamento. Na
+    // ordem inversa a de cancelamento nascia com `calendarEventId: id` e era apagada na
+    // linha seguinte, então ninguém ficava sabendo do cancelamento (#466).
+    if ((existing.notifications as any[])?.length > 0) {
+      await this.prisma.notification.deleteMany({
+        where: { calendarEventId: id },
+      });
+    }
+
+    // 2. Avisa os participantes de que o evento foi cancelado
     if (attendeeUserIds.length > 0) {
       await this.sendEventNotifications(attendeeUserIds, {
         eventId: id,
@@ -175,13 +184,6 @@ export class CalendarEventsService {
         icon: '🚫',
         iconBg: 'rgba(255,59,48,0.10)',
         iconColor: 'var(--red)',
-      });
-    }
-
-    // 2. Delete all prior notifications linked to this event
-    if ((existing.notifications as any[])?.length > 0) {
-      await this.prisma.notification.deleteMany({
-        where: { calendarEventId: id },
       });
     }
 
