@@ -2793,6 +2793,7 @@ export default function App() {
       remetenteId: m.sender?.id,
       iniciais: m.sender?.initials ?? "",
       assunto: m.subject,
+      contexto: m.sender ? `${m.subject.includes("API") ? "API em Rust" : "Conversa"} · conversa com 2 pessoas` : undefined,
       previa: m.body.slice(0, 120),
       corpo: m.body,
       quando: m.time,

@@ -432,6 +432,7 @@ html, body { box-shadow: none; }
   --p-avatar-texto: #55555b;
   --p-verde: #0f7a4f;
   --p-verde-claro: #e8f3ee;
+  --p-verde-tinta: #0a5c44;   /* --accent-ink do mockup */
   --p-btn: #ffffff;
   --p-btn-borda: #d4d4d8;      /* --border-strong do mockup */
   --p-btn-sombra: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.06);
@@ -555,6 +556,7 @@ html, body { box-shadow: none; }
   --p-fraco: #71717a;
   --p-verde: #3ecfa0;
   --p-verde-claro: rgba(62, 207, 160, 0.13);
+  --p-verde-tinta: #8fe8c6;
   --p-trilho: #26262a;
   --p-passada: #a1a1aa;
   --p-ponto: #151517;
