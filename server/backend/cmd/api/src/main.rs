@@ -12,6 +12,7 @@ use axum::http::{HeaderName, HeaderValue, Method, header};
 use axum::response::{IntoResponse, Response};
 use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
 use monitorboard_auth_service::AuthService;
+use monitorboard_calendar::{CalendarService, CalendarState};
 use monitorboard_config::{Config, Environment};
 use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
 use monitorboard_http::error::ApiError;
@@ -20,7 +21,7 @@ use monitorboard_invites::InvitesService;
 use monitorboard_observability::{init as init_tracing, trace_layer};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_storage::{
-    Database, InviteStore, PeopleStore, ProjectStore, TaskStore, UserStore,
+    CalendarStore, Database, InviteStore, PeopleStore, ProjectStore, TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -40,16 +41,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     init_tracing(config.environment)?;
 
     let storage = storage(config.migrate).await;
-    let state = SystemService::new(storage.probe, build_info());
-    let app = build_router(
-        &config,
-        state,
-        storage.tasks,
-        storage.auth,
-        storage.invites,
-        storage.people,
-        storage.projects,
-    );
+    let state = SystemService::new(Arc::clone(&storage.probe), build_info());
+    let app = build_router(&config, state, storage);
 
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
     let address = listener.local_addr()?;
@@ -82,6 +75,8 @@ struct Storage {
     people: Option<PeopleState>,
     /// The project module, mounted with the session service: ele exige sessão.
     projects: Option<ProjectState>,
+    /// The calendar module, mounted with the session service: ele exige sessão.
+    calendar: Option<CalendarState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -101,6 +96,7 @@ async fn storage(migrate: bool) -> Storage {
             invites: None,
             people: None,
             projects: None,
+            calendar: None,
         };
     };
 
@@ -127,6 +123,13 @@ async fn storage(migrate: bool) -> Storage {
                     )
                 });
 
+                let calendar = auth.as_ref().map(|servico| {
+                    CalendarState::new(
+                        CalendarService::new(Arc::new(CalendarStore::new(database.pool().clone()))),
+                        servico.authenticator.clone(),
+                    )
+                });
+
                 Storage {
                     probe: Arc::new(database),
                     tasks: Some(tasks),
@@ -134,6 +137,7 @@ async fn storage(migrate: bool) -> Storage {
                     invites,
                     people,
                     projects,
+                    calendar,
                 }
             }
             Err(error) => {
@@ -227,15 +231,17 @@ async fn apply_migrations(
 }
 
 /// Mounts the services, the contract layers and the 404 of the contract.
-fn build_router(
-    config: &Config,
-    state: SystemService,
-    tasks: Option<TasksService>,
-    auth: Option<AuthService>,
-    invites: Option<InvitesService>,
-    people: Option<PeopleState>,
-    projects: Option<ProjectState>,
-) -> Router {
+fn build_router(config: &Config, state: SystemService, storage: Storage) -> Router {
+    let Storage {
+        tasks,
+        auth,
+        invites,
+        people,
+        projects,
+        calendar,
+        ..
+    } = storage;
+
     let production = config.environment == Environment::Production;
 
     let mut api = monitorboard_system::http::router(state);
@@ -253,6 +259,9 @@ fn build_router(
     }
     if let Some(projects) = projects {
         api = api.merge(monitorboard_projects::router(projects));
+    }
+    if let Some(calendar) = calendar {
+        api = api.merge(monitorboard_calendar::router(calendar));
     }
 
     Router::new()
@@ -380,8 +389,21 @@ mod tests {
     use std::sync::Arc;
     use tower::ServiceExt;
 
-    use super::{build_info, build_router};
+    use super::{Storage, build_info, build_router};
     use monitorboard_config::Config;
+
+    /// O processo sem banco: health responde `not_configured` e as rotas de dados não sobem.
+    fn sem_banco() -> Storage {
+        Storage {
+            probe: Arc::new(NoDatabase),
+            tasks: None,
+            auth: None,
+            invites: None,
+            people: None,
+            projects: None,
+            calendar: None,
+        }
+    }
 
     fn config() -> Config {
         Config::from_map(|key| match key {
@@ -404,11 +426,7 @@ mod tests {
         build_router(
             &config(),
             SystemService::new(Arc::new(NoDatabase), build_info()),
-            None,
-            None,
-            None,
-            None,
-            None,
+            sem_banco(),
         )
     }
 
@@ -416,11 +434,7 @@ mod tests {
         build_router(
             &proxy_config(),
             SystemService::new(Arc::new(NoDatabase), build_info()),
-            None,
-            None,
-            None,
-            None,
-            None,
+            sem_banco(),
         )
     }
 
