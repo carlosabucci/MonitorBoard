@@ -228,7 +228,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("projetos.titulo")}
         subtitulo={texto("projetos.resumo", undefined, { ativos, risco: emRisco })}

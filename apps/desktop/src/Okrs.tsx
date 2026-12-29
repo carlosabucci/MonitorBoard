@@ -111,7 +111,7 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar }: OkrsProps) {
   const totalResultados = visiveis.reduce((soma, o) => soma + (o.resultados?.length ?? 0), 0);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("okrs.titulo")}
         subtitulo={trimestreAtual ? texto("okrs.trimestreAtual", undefined, { trimestre: trimestreAtual }) : texto("okrs.todos")}
