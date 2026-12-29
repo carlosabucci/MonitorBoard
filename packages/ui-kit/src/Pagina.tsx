@@ -113,11 +113,11 @@ export function PilulaFiltro({ children, seta = true }: PilulaFiltroProps) {
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: 7,
-        height: 34,
-        padding: "0 12px",
-        borderRadius: 9,
-        fontSize: 13,
+        gap: 6,
+        height: 26,
+        padding: "0 10px",
+        borderRadius: 8,
+        fontSize: 12.5,
         color: "var(--p-texto, var(--mb-text))",
         background: "var(--p-inset, var(--mb-surface-2))",
       }}
