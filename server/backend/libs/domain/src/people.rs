@@ -192,6 +192,16 @@ pub trait PeopleRepository: Send + Sync {
         preferences: Value,
     ) -> Pin<Box<dyn Future<Output = Result<Value, PeopleStoreError>> + Send + '_>>;
 
+    /// Mescla as preferências com o que já está gravado, numa instrução só, e devolve o
+    /// que ficou gravado. `None` quando nenhuma linha foi tocada: a conta não existe ou o
+    /// resultado passaria do teto de bytes.
+    fn merge_preferences(
+        &self,
+        id: &str,
+        patch: Value,
+        max_bytes: i64,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<Value>, PeopleStoreError>> + Send + '_>>;
+
     /// Grava a linha de auditoria da ação administrativa.
     fn audit(
         &self,
