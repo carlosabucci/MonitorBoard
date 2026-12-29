@@ -86,7 +86,7 @@ async fn list(
     let linhas = resultado
         .people
         .into_iter()
-        .map(PersonResponse::from)
+        .map(PersonResponse::summary)
         .collect::<Vec<_>>();
 
     Ok(ApiResponse::new(Paginated::new(
@@ -108,7 +108,7 @@ async fn pending(
         .map_err(|erro| people_error(&erro))?;
 
     Ok(ApiResponse::new(
-        fila.into_iter().map(PersonResponse::from).collect(),
+        fila.into_iter().map(PersonResponse::summary).collect(),
     ))
 }
 

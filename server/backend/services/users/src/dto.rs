@@ -49,9 +49,29 @@ pub struct PersonResponse {
     /// Último login.
     #[serde(rename = "lastLoginAt")]
     pub last_login_at: Option<String>,
-    /// Segundo fator ligado; só o perfil por id traz.
-    #[serde(rename = "twoFactorEnabled")]
-    pub two_factor_enabled: bool,
+    /// Segundo fator ligado; só o perfil por id traz, como o `selectPublic` do Nest.
+    #[serde(rename = "twoFactorEnabled", skip_serializing_if = "Option::is_none")]
+    pub two_factor_enabled: Option<bool>,
+}
+
+impl PersonResponse {
+    /// A pessoa da listagem, sem o campo que só o perfil traz.
+    #[must_use]
+    pub fn summary(person: Person) -> Self {
+        Self {
+            two_factor_enabled: None,
+            ..Self::from(person)
+        }
+    }
+
+    /// A pessoa do perfil, com o estado do segundo fator.
+    #[must_use]
+    pub fn detail(person: Person) -> Self {
+        Self {
+            two_factor_enabled: Some(person.two_factor_enabled),
+            ..Self::from(person)
+        }
+    }
 }
 
 impl From<Person> for PersonResponse {
@@ -69,7 +89,7 @@ impl From<Person> for PersonResponse {
             account_status: person.account_status,
             created_at: person.created_at.map(iso8601),
             last_login_at: person.last_login_at.map(iso8601),
-            two_factor_enabled: person.two_factor_enabled,
+            two_factor_enabled: Some(person.two_factor_enabled),
         }
     }
 }

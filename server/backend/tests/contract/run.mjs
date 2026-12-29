@@ -105,6 +105,18 @@ function semInstaveis(corpo) {
   return copia;
 }
 
+/** Objeto com as chaves em ordem: a ordem do jsonb e a do serde nao sao contrato. */
+function canonico(valor) {
+  if (valor === null || typeof valor !== 'object') return valor;
+  if (Array.isArray(valor)) return valor.map(canonico);
+
+  return Object.fromEntries(
+    Object.keys(valor)
+      .sort()
+      .map((chave) => [chave, canonico(valor[chave])]),
+  );
+}
+
 function iguais(esquerda, direita) {
   return JSON.stringify(esquerda) === JSON.stringify(direita);
 }
@@ -350,13 +362,17 @@ async function main() {
   comparar('PATCH /users/me/preferences (status)', prefNest.status, prefRust.status);
   comparar(
     'PATCH /users/me/preferences (corpo)',
-    prefNest.json?.data?.preferences,
-    prefRust.json?.data?.preferences,
+    canonico(prefNest.json?.data?.preferences),
+    canonico(prefRust.json?.data?.preferences),
   );
-  compararResposta(
-    'GET /users/me/preferences depois da escrita',
-    await chamar(NEST, 'GET', '/users/me/preferences', { sub: FUNCIONARIA }),
-    await chamar(RUST, 'GET', '/users/me/preferences', { sub: FUNCIONARIA }),
+
+  const lidoNest = await chamar(NEST, 'GET', '/users/me/preferences', { sub: FUNCIONARIA });
+  const lidoRust = await chamar(RUST, 'GET', '/users/me/preferences', { sub: FUNCIONARIA });
+  comparar('GET /users/me/preferences depois da escrita (status)', lidoNest.status, lidoRust.status);
+  comparar(
+    'GET /users/me/preferences depois da escrita (corpo)',
+    canonico(lidoNest.json?.data?.preferences),
+    canonico(lidoRust.json?.data?.preferences),
   );
 
   console.log('\nConvites');
