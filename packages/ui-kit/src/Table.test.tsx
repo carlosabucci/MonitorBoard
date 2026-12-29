@@ -76,9 +76,23 @@ describe("Table — nome pela legenda", () => {
     );
     const legenda = container.querySelector("caption");
     expect(legenda).toHaveTextContent("Tarefas");
-    expect(legenda).toHaveClass("mb-table__legenda");
+    expect(legenda).toHaveClass("mb-oculto");
     // O nome acessível continua o mesmo, agora vindo do caption.
     expect(screen.getByRole("table", { name: "Tarefas" })).toBeInTheDocument();
     expect(screen.getByRole("table")).not.toHaveAttribute("aria-label");
+  });
+
+  it("sem rótulo não sai legenda vazia", () => {
+    const { container } = render(
+      <Table
+        colunas={[{ chave: "nome", titulo: "Nome", render: (l: { id: string; nome: string }) => l.nome }]}
+        linhas={[{ id: "1", nome: "Ana" }]}
+        chave={(l) => l.id}
+        rotulo=""
+      />,
+    );
+    // Legenda vazia é pior que nenhuma: o leitor de tela anuncia "tabela" sem
+    // nome nenhum e o `caption` ocupa espaço na árvore de acessibilidade.
+    expect(container.querySelector("caption")).toBeNull();
   });
 });

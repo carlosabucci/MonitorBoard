@@ -157,7 +157,7 @@ export function Table<T>({
               HTML, o leitor de tela anuncia ao entrar nela e a marcação diz de
               que tabela se trata sem depender de atributo ARIA. Fica oculto na
               tela para não mudar o desenho do mockup. */}
-          <caption className="mb-table__legenda">{rotulo}</caption>
+          {rotulo ? <caption className="mb-oculto">{rotulo}</caption> : null}
           <thead>
             <tr>
               {selecionavel ? (

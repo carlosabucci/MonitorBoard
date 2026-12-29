@@ -43,19 +43,7 @@
   table-layout: fixed;
 }
 
-/* Nome da tabela para leitor de tela: o `caption` é lido ao entrar na tabela e
-   fica fora da tela, porque o desenho do mockup não tem legenda visível. */
-.mb-table__legenda {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
+
 
 .mb-table__th {
   height: 36px;
