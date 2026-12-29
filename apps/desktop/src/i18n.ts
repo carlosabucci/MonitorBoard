@@ -159,6 +159,8 @@ const TEXTOS = {
   "relatorios.coluna.abertas": { pt: "Abertas", en: "Open", es: "Abiertas" },
   "relatorios.coluna.atrasadas": { pt: "Atrasadas", en: "Overdue", es: "Atrasadas" },
   "relatorios.semana": { pt: "Sem {n}", en: "Wk {n}", es: "Sem {n}" },
+  "relatorios.trimestre": { pt: "out – dez 2026", en: "Oct – Dec 2026", es: "oct – dic 2026" },
+  "relatorios.demo": { pt: "dados de demonstração", en: "demo data", es: "datos de demostración" },
   "relatorios.subtitulo": { pt: "Trimestre atual", en: "Current quarter", es: "Trimestre actual" },
   "relatorios.historico": { pt: "Histórico", en: "History", es: "Historial" },
   "relatorios.auto": { pt: "Atualizar automaticamente", en: "Auto refresh", es: "Actualizar automáticamente" },

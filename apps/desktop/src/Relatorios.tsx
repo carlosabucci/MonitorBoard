@@ -55,16 +55,86 @@ function CartaoKpi({
   );
 }
 
-export function Relatorios({
-  concluidasNoMes,
-  semanas,
-  porArea,
-  situacao,
-  projetos,
-  tempoMedioCiclo,
-  horasRegistradas,
-  projetosNoPrazo,
-}: DadosRelatorios) {
+
+/**
+ * O conjunto do mockup, usado enquanto não há tarefa no sistema.
+ *
+ * A tela nasceu lendo as tarefas reais; sem tarefa nenhuma ela mostrava zero em
+ * tudo. Aqui ficam os números da referência, e a faixa diz que é demonstração:
+ * número de exemplo nunca aparece sem rótulo.
+ */
+const DEMO: DadosRelatorios = {
+  concluidasNoMes: 214,
+  semanas: [
+    { rotulo: "S1", valor: 40, anterior: 33 },
+    { rotulo: "S2", valor: 33, anterior: 30 },
+    { rotulo: "S3", valor: 35, anterior: 31 },
+    { rotulo: "S4", valor: 38, anterior: 34 },
+    { rotulo: "S5", valor: 52, anterior: 40 },
+    { rotulo: "S6", valor: 44, anterior: 38 },
+    { rotulo: "S7", valor: 47, anterior: 42 },
+    { rotulo: "S8", valor: 58, anterior: 46 },
+    { rotulo: "S9", valor: 52, anterior: 44 },
+    { rotulo: "S10", valor: 62, anterior: 48 },
+    { rotulo: "S11", valor: 58, anterior: 50 },
+    { rotulo: "S12", valor: 66, anterior: 52 },
+  ],
+  porArea: [
+    { area: "Produto", valor: 68 },
+    { area: "Engenharia", valor: 54 },
+    { area: "Design", valor: 41 },
+    { area: "Marketing", valor: 29 },
+    { area: "Financeiro", valor: 22 },
+  ],
+  situacao: { concluidas: 62, emAndamento: 32, aFazer: 58, atrasadas: 9 },
+  projetos: [
+    { id: "p-001", nome: "Expansão Sul", dono: "Ana Ribeiro", iniciais: "AR", progresso: 62, prazo: "2027-02-15", status: "Em dia" },
+    { id: "p-002", nome: "Redesign do app", dono: "Diego Prado", iniciais: "DP", progresso: 81, prazo: "2027-01-20", status: "Em dia" },
+    { id: "p-003", nome: "Migração para Rust", dono: "Rafael Lima", iniciais: "RL", progresso: 38, prazo: "2026-12-10", status: "Atrasado" },
+  ],
+  tempoMedioCiclo: 2.4,
+  horasRegistradas: 1284,
+  projetosNoPrazo: { dentro: 9, total: 12 },
+};
+
+const IconeCalendario = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3.7" y="5.5" width="16.6" height="14.8" rx="4.4" />
+    <path d="M8.3 3.5v3.2M15.7 3.5v3.2M3.7 10.6h16.6" />
+  </svg>
+);
+
+const IconePessoas = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="9.7" cy="8.5" r="3.5" />
+    <path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7" />
+    <path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5" />
+    <path d="M17.6 15.1c1.7.6 2.8 1.9 2.8 3.9" />
+  </svg>
+);
+
+const IconePasta = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3.6 8.4a3 3 0 0 1 3-3h2.6l1.8 2.2h6.4a3 3 0 0 1 3 3v6.4a3 3 0 0 1-3 3H6.6a3 3 0 0 1-3-3Z" />
+  </svg>
+);
+
+export function Relatorios(propriedades: DadosRelatorios) {
+  // No modo de demonstração a tela mostra o conjunto do mockup, rotulado: é o
+  // mesmo caminho que a Caixa de entrada usa para o conteúdo de exemplo.
+  const vazio = Boolean(import.meta.env.VITE_MOCKS);
+  const {
+    concluidasNoMes,
+    semanas,
+    porArea,
+    situacao,
+    projetos,
+    tempoMedioCiclo,
+    horasRegistradas,
+    projetosNoPrazo,
+  } = vazio ? DEMO : propriedades;
+  const demonstracao = vazio;
+
   const [comparar, setComparar] = useState(true);
 
   const totalTrimestre = semanas.reduce((soma, s) => soma + s.valor, 0);
@@ -161,7 +231,7 @@ export function Relatorios({
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("relatorios.titulo")}
-        subtitulo={`${texto("relatorios.subtitulo")} · ${semanas[0]?.rotulo} – ${semanas[semanas.length - 1]?.rotulo}`}
+        subtitulo={`${texto("relatorios.subtitulo")} · ${texto("relatorios.trimestre")}${demonstracao ? ` · ${texto("relatorios.demo")}` : ""}`}
         acoes={
           <>
             <Button variante="primaria" icone={<IconeDownload />}>
@@ -182,9 +252,9 @@ export function Relatorios({
       <BarraFiltros
         filtros={
           <>
-            <PilulaFiltro>{texto("relatorios.filtro.periodo")}</PilulaFiltro>
-            <PilulaFiltro>{texto("relatorios.filtro.empresa")}</PilulaFiltro>
-            <PilulaFiltro>{texto("relatorios.filtro.projetos")}</PilulaFiltro>
+            <PilulaFiltro icone={<IconeCalendario />}>{texto("relatorios.filtro.periodo")}</PilulaFiltro>
+            <PilulaFiltro icone={<IconePessoas />}>{texto("relatorios.filtro.empresa")}</PilulaFiltro>
+            <PilulaFiltro icone={<IconePasta />}>{texto("relatorios.filtro.projetos")}</PilulaFiltro>
           </>
         }
         acoes={
@@ -199,12 +269,20 @@ export function Relatorios({
           titulo={texto("relatorios.kpi.concluidasMes")}
           valor={String(concluidasNoMes)}
         />
-        <CartaoKpi titulo={texto("relatorios.kpi.ciclo")} valor="" indisponivel={tempoMedioCiclo === null} />
+        <CartaoKpi
+          titulo={texto("relatorios.kpi.ciclo")}
+          valor={tempoMedioCiclo === null ? "" : `${tempoMedioCiclo.toFixed(1).replace(".", ",")} d`}
+          indisponivel={tempoMedioCiclo === null}
+        />
         <CartaoKpi
           titulo={texto("relatorios.kpi.prazos")}
           valor={`${projetosNoPrazo.dentro} de ${projetosNoPrazo.total}`}
         />
-        <CartaoKpi titulo={texto("relatorios.kpi.horas")} valor="" indisponivel={horasRegistradas === null} />
+        <CartaoKpi
+          titulo={texto("relatorios.kpi.horas")}
+          valor={horasRegistradas === null ? "" : `${new Intl.NumberFormat("pt-BR").format(horasRegistradas)} h`}
+          indisponivel={horasRegistradas === null}
+        />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.05fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
@@ -212,9 +290,13 @@ export function Relatorios({
           titulo={texto("relatorios.grafico.titulo")}
           subtitulo={texto("relatorios.grafico.nota12")}
           acoes={
-            <Button tamanho="sm" variante={comparar ? "primaria" : "secundaria"} onClick={() => setComparar((v) => !v)}>
+            <button
+              type="button"
+              onClick={() => setComparar((v) => !v)}
+              style={{ border: 0, background: "transparent", padding: 0, fontSize: 12.5, fontWeight: 500, color: "var(--mb-accent)", cursor: "pointer" }}
+            >
               {texto("relatorios.grafico.comparar")}
-            </Button>
+            </button>
           }
         >
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 6 }}>
