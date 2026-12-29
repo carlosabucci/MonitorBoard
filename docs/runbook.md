@@ -184,8 +184,38 @@ menor.
 
 - Migrations versionadas: `server/nest-api/prisma/migrations` (#197).
 - `prisma migrate dev` **nunca** em produção; em produção é `migrate deploy` (§1.2).
-- Backup e restauração: #198. Regra prática: antes de qualquer migration que apague coluna ou tabela,
-  tire um backup e diga onde ele está na thread do deploy.
+- Regra prática: antes de qualquer migration que apague coluna ou tabela, tire um backup e diga
+  **onde ele está** na thread do deploy.
+
+### 3.1 Backup
+
+```bash
+DATABASE_URL=postgres://... node scripts/db-backup.mjs                 # grava em ./backups
+DATABASE_URL=postgres://... node scripts/db-backup.mjs --saida /var/backups
+node scripts/db-backup.mjs --dry-run                                   # só mostra o comando
+```
+
+Sai um `.dump` em formato custom do `pg_dump`, com carimbo em UTC (`monitorboard-20261229-211000.dump`).
+O script imprime caminho, tamanho e **sha256** — copie os três para a thread do deploy. Sem `pg_dump`
+instalado na máquina (cliente do Postgres), o script falha antes de escrever qualquer coisa.
+
+O backup mora fora do banco: guarde em disco ou bucket que não seja o mesmo do banco. Backup no mesmo
+servidor do banco não conta como backup.
+
+### 3.2 Restauração
+
+```bash
+node scripts/db-restore.mjs backups/monitorboard-20261229-211000.dump                    # só mostra o que faria
+DATABASE_URL=postgres://... node scripts/db-restore.mjs backups/....dump --confirmar     # restaura
+DATABASE_URL=postgres://... node scripts/db-restore.mjs backups/....dump --confirmar --limpar
+```
+
+Sem `--confirmar` o script **não restaura nada**: ele mostra o arquivo e o banco (senha mascarada), que
+é o momento de conferir se a URL é a de produção mesmo. `--limpar` recria os objetos (`--clean
+--if-exists`) em vez de sobrepor; sem ele, `pg_restore` reclama de objeto existente.
+
+Depois de restaurar: rode as migrations pendentes (`npx prisma migrate deploy`), confira o login com o
+`curl` do §1.5 e só então libere o tráfego.
 
 ---
 
