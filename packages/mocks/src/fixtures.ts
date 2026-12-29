@@ -148,9 +148,13 @@ export const mensagens = [
 ];
 
 export const notificacoes = [
-  { id: "n-001", icon: "✓", iconBg: "#e7f8ef", iconColor: "#0a7d4f", title: "Tarefa concluída", body: "Bruno concluiu “Revisar contrato Vitta”.", time: "há 12 min", isNew: true },
-  { id: "n-002", icon: "!", iconBg: "#fff4e5", iconColor: "#b25e09", title: "Prazo próximo", body: "“Publicar release 3.2” vence hoje.", time: "há 1 h", isNew: true },
-  { id: "n-003", icon: "★", iconBg: "#efe9ff", iconColor: "#5b3df5", title: "Elogio novo", body: "Carla mandou um kudos para você.", time: "ontem", isNew: false },
+  { id: "n-001", icon: "💬", iconBg: "#e7f8ef", iconColor: "#0a7d4f", title: "Ana Ribeiro comentou em Revisar tokens do ui-kit", body: "Redesign do app · menção a você", time: "12 min", group: "hoje", isNew: true, kind: "mencao" },
+  { id: "n-002", icon: "✓", iconBg: "#e6f4ff", iconColor: "#0b62d6", title: "Tarefa atribuída a você: Revisar contrato do tema escuro", body: "Redesign do app · prazo 29 dez", time: "1 h", group: "hoje", isNew: true, kind: "atribuida" },
+  { id: "n-003", icon: "⑃", iconBg: "#efe9ff", iconColor: "#5b3df5", title: "Diego Prado abriu o PR #41 · migra auth para Rust", body: "API em Rust · revisão pedida", time: "2 h", group: "hoje", isNew: true, kind: "atribuida" },
+  { id: "n-004", icon: "◷", iconBg: "#fff4e5", iconColor: "#b25e09", title: "Entrevista às 14:30 · Backend júnior (Rust)", body: "Contratação · Diego Prado", time: "3 h", group: "hoje", isNew: false, kind: "outro" },
+  { id: "n-005", icon: "▤", iconBg: "#e7f8ef", iconColor: "#0a7d4f", title: "Fechamento financeiro de dezembro aprovado", body: "Financeiro 2.0 · Carla Nunes", time: "18 h", group: "ontem", isNew: false, kind: "outro" },
+  { id: "n-006", icon: "👥", iconBg: "#eef0ff", iconColor: "#3b3bd6", title: "Bruno Salles entrou no projeto Pulse", body: "Equipe · acesso de membro", time: "ontem", group: "ontem", isNew: false, kind: "outro" },
+  { id: "n-007", icon: "◴", iconBg: "#fdeaf1", iconColor: "#a0104f", title: "Check-in do OKR Migrar a API para Rust pendente", body: "OKR · Rafael Lima", time: "ontem", group: "ontem", isNew: false, kind: "outro" },
 ];
 
 export const eventos = [

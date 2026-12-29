@@ -2947,15 +2947,22 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         online: m.status === "online",
         situacao: "ativo",
       })) as MembroEquipe[],
-      notificacoes: notifications.map((n) => ({
-        id: n.id,
-        tipo: tipoNotificacao(n.icon, n.title),
-        titulo: n.title,
-        corpo: n.body,
-        quando: n.time,
-        grupo: grupoDe(n.time),
-        lida: !n.isNew,
-      })) as Notificacao[],
+      notificacoes: notifications.map((n) => {
+        const extra = n as unknown as { kind?: string; group?: string; iconColor?: string };
+        return {
+          id: n.id,
+          tipo: tipoNotificacao(n.icon, n.title),
+          titulo: n.title,
+          corpo: n.body,
+          quando: n.time,
+          grupo: extra.group ?? grupoDe(n.time),
+          lida: !n.isNew,
+          mencao: extra.kind === "mencao",
+          atribuida: extra.kind === "atribuida",
+          icone: n.icon,
+          cor: extra.iconColor,
+        };
+      }) as Notificacao[],
     };
   })();
 
