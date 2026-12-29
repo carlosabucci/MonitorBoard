@@ -16,8 +16,9 @@ use monitorboard_config::{Config, Environment};
 use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
+use monitorboard_invites::InvitesService;
 use monitorboard_observability::{init as init_tracing, trace_layer};
-use monitorboard_storage::{Database, TaskStore, UserStore};
+use monitorboard_storage::{Database, InviteStore, TaskStore, UserStore};
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
 use tower_http::cors::{AllowOrigin, CorsLayer};
@@ -36,7 +37,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     let storage = storage(config.migrate).await;
     let state = SystemService::new(storage.probe, build_info());
-    let app = build_router(&config, state, storage.tasks, storage.auth);
+    let app = build_router(&config, state, storage.tasks, storage.auth, storage.invites);
 
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
     let address = listener.local_addr()?;
@@ -63,6 +64,8 @@ struct Storage {
     tasks: Option<TasksService>,
     /// The session service, mounted only when there is a database and both secrets.
     auth: Option<AuthService>,
+    /// The invite module, mounted with the session service: ele exige sessão de admin.
+    invites: Option<InvitesService>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -79,6 +82,7 @@ async fn storage(migrate: bool) -> Storage {
             probe: Arc::new(NoDatabase),
             tasks: None,
             auth: None,
+            invites: None,
         };
     };
 
@@ -88,11 +92,16 @@ async fn storage(migrate: bool) -> Storage {
                 let tasks = TasksService::new(Arc::new(TaskStore::new(database.pool().clone())));
                 let users = Arc::new(UserStore::new(database.pool().clone()));
                 let auth = auth_service(&users);
+                let invites = auth.as_ref().map(|servico| {
+                    InvitesService::new(Arc::new(InviteStore::new(database.pool().clone())))
+                        .with_authenticator(servico.authenticator.clone())
+                });
 
                 Storage {
                     probe: Arc::new(database),
                     tasks: Some(tasks),
                     auth,
+                    invites,
                 }
             }
             Err(error) => {
@@ -191,6 +200,7 @@ fn build_router(
     state: SystemService,
     tasks: Option<TasksService>,
     auth: Option<AuthService>,
+    invites: Option<InvitesService>,
 ) -> Router {
     let production = config.environment == Environment::Production;
 
@@ -200,6 +210,9 @@ fn build_router(
     }
     if let Some(auth) = auth {
         api = api.merge(monitorboard_auth_service::router(auth.state()));
+    }
+    if let Some(invites) = invites {
+        api = api.merge(monitorboard_invites::router(invites));
     }
 
     Router::new()
@@ -353,6 +366,7 @@ mod tests {
             SystemService::new(Arc::new(NoDatabase), build_info()),
             None,
             None,
+            None,
         )
     }
 
@@ -360,6 +374,7 @@ mod tests {
         build_router(
             &proxy_config(),
             SystemService::new(Arc::new(NoDatabase), build_info()),
+            None,
             None,
             None,
         )

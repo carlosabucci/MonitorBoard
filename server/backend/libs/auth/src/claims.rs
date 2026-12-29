@@ -14,9 +14,17 @@ pub struct AccessClaims {
     /// Id do usuário.
     pub sub: String,
     /// E-mail do usuário, para o cliente exibir sem outra chamada.
+    ///
+    /// Opcional na leitura: o `JwtStrategy` do Nest valida só assinatura e `sub`, então
+    /// um token sem `email` (o do teste de contrato, por exemplo) é aceito lá e tem
+    /// que ser aceito aqui também. A rota carrega a conta do banco de qualquer forma.
+    #[serde(default)]
     pub email: String,
     /// Cargo, como o enum do Prisma escreve.
-    #[serde(rename = "roleName")]
+    ///
+    /// Opcional na leitura pelo mesmo motivo do `email`: quem manda no cargo é a
+    /// linha do banco, não o claim.
+    #[serde(default, rename = "roleName")]
     pub role_name: String,
     /// Emissor, comparado com o `APP_NAME` da configuração.
     pub iss: String,

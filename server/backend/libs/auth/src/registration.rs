@@ -264,8 +264,13 @@ impl SessionService {
 }
 
 /// Código de seis dígitos, como o `Math.random` do Nest sorteia.
+///
+/// O sorteio vem de um UUID v4 (`getrandom`). Os bytes 6 e 8 do v4 são versão e
+/// variante, então o código usa os quatro primeiros e ignora os fixos; o v7 não
+/// serve aqui porque começa pelo relógio, e dois cadastros no mesmo segundo
+/// receberiam o mesmo código.
 fn six_digits() -> String {
-    let bytes = Uuid::now_v7().into_bytes();
+    let bytes = Uuid::new_v4().into_bytes();
     let sorteio = u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
 
     format!("{:06}", 100_000 + sorteio % 900_000)
@@ -297,8 +302,8 @@ fn avatar_gradient() -> String {
         "linear-gradient(135deg,#32ade6,#28cd41)",
     ];
 
-    let bytes = Uuid::now_v7().into_bytes();
-    let escolha = usize::from(bytes[0]) % GRADIENTES.len();
+    let bytes = Uuid::new_v4().into_bytes();
+    let escolha = usize::from(bytes[9]) % GRADIENTES.len();
 
     GRADIENTES[escolha].to_owned()
 }

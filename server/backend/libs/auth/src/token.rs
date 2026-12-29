@@ -359,6 +359,34 @@ mod tests {
     }
 
     #[test]
+    fn a_token_with_only_sub_is_accepted_like_the_nest_accepts_it() {
+        let tokens = tokens();
+        let agora = agora();
+        let claims = serde_json::json!({
+            "sub": "u1",
+            "iss": "MonitorBoard",
+            "aud": crate::token::AUDIENCE,
+            "exp": (agora + Duration::minutes(5)).unix_timestamp(),
+        });
+
+        let token = jsonwebtoken::encode(
+            &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
+            &claims,
+            &jsonwebtoken::EncodingKey::from_secret(
+                "segredo-de-teste-com-mais-de-32-caracteres".as_bytes(),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+
+        let verificado = tokens.verify(&token, agora).unwrap();
+
+        assert_eq!(verificado.sub, "u1");
+        assert_eq!(verificado.email, "");
+        assert_eq!(verificado.role_name, "");
+    }
+
+    #[test]
     fn a_token_round_trips_with_the_nest_claims() {
         let tokens = tokens();
         let token = tokens
