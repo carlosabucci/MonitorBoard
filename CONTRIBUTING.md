@@ -52,13 +52,19 @@ cd apps/desktop && npm ci && npm run lint && npm run build && npm run test:cov
 cd server/nest-api && npm ci && npx prisma generate && npm run build && npm test
 ```
 
-**Rust — hoje local, job entra na #23**
+**Rust da API — job `API (Rust + axum)`**
 
 ```bash
-cd server/backend && cargo fmt --check && cargo clippy -- -D warnings && cargo test
+cd server/backend && cargo fmt --all --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-Enquanto o job de Rust não existe no CI, o resultado do comando acima vai no corpo do PR. Não é gate automático ainda — e por isso não está na lista de "só entra verde".
+**Rust do app (Tauri) — job `Rust (Tauri)`**
+
+```bash
+cd apps/desktop/src-tauri && cargo fmt --all --check && cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+O `src-tauri` nunca passava por `fmt` nem `clippy` no CI: o Rust do app era o único código do repositório sem gate. O job roda em **Linux e Windows** — clippy só no Linux nunca olha o código de `#[cfg(windows)]`, e Windows é o alvo principal do app.
 
 **Migrações — job `Migrações (schema x banco)`**
 

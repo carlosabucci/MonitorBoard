@@ -46,7 +46,8 @@ pub fn run() {
         ])
         .setup(|app| {
             let open_item = MenuItemBuilder::with_id("open", "Abrir MonitorBoard").build(app)?;
-            let check_updates = MenuItemBuilder::with_id("check_updates", "Verificar atualizações").build(app)?;
+            let check_updates =
+                MenuItemBuilder::with_id("check_updates", "Verificar atualizações").build(app)?;
             let quit_item = MenuItemBuilder::with_id("quit", "Sair").build(app)?;
             let menu = MenuBuilder::new(app)
                 .items(&[&open_item, &check_updates, &quit_item])
@@ -74,7 +75,7 @@ pub fn run() {
                         ..
                     } = event
                     {
-                        show_main_window(&tray.app_handle());
+                        show_main_window(tray.app_handle());
                     }
                 })
                 .build(app)?;
