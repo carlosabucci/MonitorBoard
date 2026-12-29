@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoPagina, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 
@@ -263,30 +263,32 @@ export function Pulse({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("pulse.titulo")}</h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
+      <CabecalhoPagina
+        titulo={texto("pulse.titulo")}
+        subtitulo={
+          <>
             {saude === null
               ? texto("pulse.resumo.semSaude", "pt", { n: totalMes, p: pessoasReconhecidas })
               : texto("pulse.resumo", "pt", { n: totalMes, p: pessoasReconhecidas, s: saude })}
             {demonstracao ? ` · ${texto("pulse.demonstracao")}` : null}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoDarKudos}>
-            {texto("pulse.darKudos")}
-          </Button>
-          <Menu
-            rotulo={texto("pulse.acoes")}
-            itens={[
-              { rotulo: texto("pulse.exportar"), onSelect: () => undefined },
-              { rotulo: texto("pulse.historico"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("pulse.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
+          </>
+        }
+        acoes={
+          <>
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoDarKudos}>
+              {texto("pulse.darKudos")}
+            </Button>
+            <Menu
+              rotulo={texto("pulse.acoes")}
+              itens={[
+                { rotulo: texto("pulse.exportar"), onSelect: () => undefined },
+                { rotulo: texto("pulse.historico"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("pulse.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
         <Card variante="kpi" titulo={texto("pulse.kpi.mes")} subtitulo={texto("pulse.kpi.mesNota")}>
@@ -323,16 +325,20 @@ export function Pulse({
 
       {/* Sem categoria no banco não há o que filtrar: a barra não aparece. */}
       {categoriasMes === null ? null : (
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, flexWrap: "wrap" }}>
-          <Button tamanho="sm" variante={categoria === "todas" ? "primaria" : "secundaria"} onClick={() => setCategoria("todas")}>
-            {texto("pulse.filtro.todas")}
-          </Button>
-          {CATEGORIAS.map((c) => (
-            <Button key={c} tamanho="sm" variante={categoria === c ? "primaria" : "secundaria"} onClick={() => setCategoria(c)}>
-              {texto(CHAVE_CATEGORIA[c])}
-            </Button>
-          ))}
-        </div>
+        <BarraFiltros
+          filtros={
+            <>
+              <Button tamanho="sm" variante={categoria === "todas" ? "primaria" : "secundaria"} onClick={() => setCategoria("todas")}>
+                {texto("pulse.filtro.todas")}
+              </Button>
+              {CATEGORIAS.map((c) => (
+                <Button key={c} tamanho="sm" variante={categoria === c ? "primaria" : "secundaria"} onClick={() => setCategoria(c)}>
+                  {texto(CHAVE_CATEGORIA[c])}
+                </Button>
+              ))}
+            </>
+          }
+        />
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
