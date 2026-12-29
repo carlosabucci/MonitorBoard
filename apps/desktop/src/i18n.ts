@@ -741,6 +741,7 @@ const TEXTOS = {
   "calendario.maisEventos": { pt: "+{n} eventos", en: "+{n} events", es: "+{n} eventos" },
   "calendario.semanaNota": { pt: "a semana do dia escolhido", en: "the week of the chosen day", es: "la semana del día elegido" },
   "calendario.agendaNota": { pt: "próximos doze", en: "next twelve", es: "próximos doce" },
+  "calendario.agenda.vazio": { pt: "Nada marcado por aqui", en: "Nothing scheduled", es: "Nada marcado por aquí" },
   "calendario.tipo.reuniao": { pt: "Reunião", en: "Meeting", es: "Reunión" },
   "calendario.tipo.tarefa": { pt: "Tarefa", en: "Task", es: "Tarea" },
   "calendario.tipo.prazo": { pt: "Prazo", en: "Deadline", es: "Plazo" },

@@ -199,18 +199,30 @@ export function Calendario({
     [eventosVisiveis],
   );
 
+  /** A agenda mostra os eventos agrupados pelo dia, nao uma lista solta. */
+  const agendaPorDia = useMemo(() => {
+    const mapa = new Map<string, EventoCalendario[]>();
+    for (const e of agenda) {
+      const lista = mapa.get(e.data) ?? [];
+      lista.push(e);
+      mapa.set(e.data, lista);
+    }
+    return [...mapa.entries()];
+  }, [agenda]);
+
   const rotuloMes = texto(MESES[primeiroDia.getMonth()] as ChaveSemVariaveis);
 
-  /** "Hoje · 29 de dezembro" quando o dia escolhido e hoje; senao "Terca · 30 de dezembro". */
-  const tituloDoDia = () => {
-    const d = new Date(`${diaSelecionado}T12:00:00`);
+  /** "Hoje · 29 de dezembro" quando o dia e hoje; senao "Quarta · 30 de dezembro". */
+  const rotuloDia = (chave: string) => {
+    const d = new Date(`${chave}T12:00:00`);
     const dia = texto(DIAS_LONGOS[d.getDay()] as ChaveSemVariaveis);
     // Dentro da frase o mes vai em minuscula: "29 de dezembro", como na referencia.
     const mes = texto(MESES[d.getMonth()] as ChaveSemVariaveis).toLowerCase();
-    return diaSelecionado === hoje
+    return chave === hoje
       ? texto("calendario.diaTituloHoje", "pt", { d: d.getDate(), mes })
       : texto("calendario.diaTitulo", "pt", { dia, d: d.getDate(), mes });
   };
+  const tituloDoDia = () => rotuloDia(diaSelecionado);
 
   /** Dias entre hoje e a data do prazo; negativo e prazo vencido. */
   const diasAte = (data: string) => {
@@ -493,45 +505,115 @@ export function Calendario({
       ) : null}
 
       {visao === "semana" ? (
-        <Card titulo={texto("calendario.visao.semana")} subtitulo={texto("calendario.semanaNota")}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 8 }}>
-            {semanaSelecionada.map((d) => {
+        // A semana fala a mesma lingua da grade do mes: um cartao so, cabecalho
+        // dos dias em fundo proprio, numero no circulo de hoje e cada evento
+        // como barra de 16px com a cor do tipo.
+        <Card style={{ padding: 0, overflow: "hidden" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+              background: "var(--mb-surface-2)",
+              borderBottom: "1px solid var(--mb-border)",
+            }}
+          >
+            {semanaSelecionada.map((d, i) => {
               const chave = chaveDia(d);
-              const lista = porDia.get(chave) ?? [];
               const ehHoje = chave === hoje;
               return (
-                <div key={chave} style={{ display: "flex", flexDirection: "column", gap: 6, minHeight: 180 }}>
-                  <div
+                <div
+                  key={`topo-${chave}`}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "8px 10px",
+                    borderRight: i === 6 ? "none" : "1px solid var(--mb-border)",
+                  }}
+                >
+                  <span
                     style={{
-                      fontSize: 11,
-                      fontWeight: 600,
+                      fontSize: 11.5,
+                      letterSpacing: "0.06em",
                       textTransform: "uppercase",
-                      letterSpacing: "0.05em",
-                      color: ehHoje ? "var(--mb-accent)" : "var(--mb-text-3)",
-                      paddingBottom: 4,
-                      borderBottom: "1px solid var(--mb-border)",
+                      color: ehHoje ? "var(--mb-text-2)" : "var(--mb-text-3)",
                     }}
                   >
-                    {texto(DIAS[d.getDay()] as ChaveSemVariaveis)} {d.getDate()}
-                  </div>
+                    {texto(DIAS[d.getDay()] as ChaveSemVariaveis)}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: ehHoje ? 600 : 500,
+                      color: ehHoje ? "#fff" : "var(--mb-text-2)",
+                      background: ehHoje ? "var(--mb-accent)" : "transparent",
+                      width: 20,
+                      height: 20,
+                      borderRadius: 999,
+                      display: "grid",
+                      placeItems: "center",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {d.getDate()}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+            {semanaSelecionada.map((d, i) => {
+              const chave = chaveDia(d);
+              const lista = porDia.get(chave) ?? [];
+              const selecionado = chave === diaSelecionado;
+              return (
+                <div
+                  key={chave}
+                  onClick={() => setDiaSelecionado(chave)}
+                  style={{
+                    minHeight: 150,
+                    padding: "8px 7px",
+                    borderRight: i === 6 ? "none" : "1px solid var(--mb-border)",
+                    background: selecionado ? "var(--mb-surface-2)" : "transparent",
+                    cursor: "pointer",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 3,
+                    minWidth: 0,
+                  }}
+                >
                   {lista.length === 0 ? (
-                    <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>—</span>
+                    <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>—</span>
                   ) : (
-                    lista.map((e) => (
-                      <div
+                    lista.slice(0, 6).map((e) => (
+                      <span
                         key={e.id}
+                        title={e.hora ? `${e.hora} ${e.titulo}` : e.titulo}
                         style={{
+                          fontSize: 12,
+                          lineHeight: "16px",
+                          padding: "1px 6px",
+                          borderRadius: 5,
+                          background: "var(--mb-surface-3)",
+                          color: "var(--mb-text-2)",
                           borderLeft: `2px solid ${COR_TIPO[e.tipo]}`,
-                          paddingLeft: 6,
-                          fontSize: 11.5,
-                          lineHeight: 1.3,
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          minWidth: 0,
                         }}
                       >
-                        <div style={{ color: "var(--mb-text-3)", fontSize: 11 }}>{e.hora ?? "—"}</div>
-                        <div>{e.titulo}</div>
-                      </div>
+                        {e.hora ? `${e.hora} ` : ""}
+                        {e.titulo}
+                      </span>
                     ))
                   )}
+                  {lista.length > 6 ? (
+                    <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", paddingLeft: 7 }}>
+                      {texto("calendario.maisEventos", "pt", { n: lista.length - 6 })}
+                    </span>
+                  ) : null}
                 </div>
               );
             })}
@@ -541,33 +623,66 @@ export function Calendario({
 
       {visao === "agenda" ? (
         <Card titulo={texto("calendario.visao.agenda")} subtitulo={texto("calendario.agendaNota")}>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            {agenda.map((e) => (
-              <div
-                key={e.id}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "96px 1fr auto",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: "10px 0",
-                  borderBottom: "1px solid var(--mb-border)",
-                }}
-              >
-                <span style={{ fontSize: 12.5, color: "var(--mb-text-2)", fontVariantNumeric: "tabular-nums" }}>
-                  {e.data.slice(8)}/{e.data.slice(5, 7)} · {e.hora ?? "—"}
-                </span>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 500 }}>
+          {agenda.length === 0 ? (
+            <div style={{ padding: "18px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
+              {texto("calendario.agenda.vazio")}
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 4 }}>
+              {agendaPorDia.map(([chave, lista]) => (
+                <div
+                  key={chave}
+                  style={{ display: "grid", gridTemplateColumns: "168px minmax(0, 1fr)", gap: 14, alignItems: "start" }}
+                >
                   <span
-                    style={{ width: 6, height: 6, borderRadius: 999, background: COR_TIPO[e.tipo], flex: "0 0 auto" }}
-                    aria-hidden="true"
-                  />
-                  {e.titulo}
-                </span>
-                <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{texto(CHAVE_TIPO[e.tipo])}</span>
-              </div>
-            ))}
-          </div>
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: 600,
+                      paddingTop: 3,
+                      color: chave === hoje ? "var(--mb-accent)" : "var(--mb-text-2)",
+                    }}
+                  >
+                    {rotuloDia(chave)}
+                  </span>
+                  <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    {lista.map((e) => (
+                      <span
+                        key={e.id}
+                        style={{ display: "grid", gridTemplateColumns: "44px minmax(0, 1fr)", alignItems: "center", gap: 10 }}
+                      >
+                        <span style={{ fontSize: 12, color: "var(--mb-text-3)", fontVariantNumeric: "tabular-nums" }}>
+                          {e.hora ?? "—"}
+                        </span>
+                        <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                          <span
+                            style={{
+                              fontSize: 12,
+                              lineHeight: "16px",
+                              padding: "1px 6px",
+                              borderRadius: 5,
+                              background: "var(--mb-surface-3)",
+                              color: "var(--mb-text-2)",
+                              borderLeft: `2px solid ${COR_TIPO[e.tipo]}`,
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              minWidth: 0,
+                              maxWidth: "100%",
+                            }}
+                          >
+                            {e.titulo}
+                          </span>
+                          <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>
+                            {texto(CHAVE_TIPO[e.tipo])}
+                          </span>
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
       ) : null}
     </div>
