@@ -79,9 +79,11 @@
   align-items: center;
 }
 
+/* Sobreposicao de 20%: a inicial de cada avatar continua inteira. Com 30% o
+   circulo de cima cobria a letra do de baixo, e no tamanho xs sobrava um traco. */
 .mb-avatar-grupo__item + .mb-avatar-grupo__item,
 .mb-avatar-grupo__item + .mb-avatar-grupo__resto {
-  margin-left: calc(var(--_d) * -0.3);
+  margin-left: calc(var(--_d) * -0.2);
 }
 
 .mb-avatar-grupo__item,
