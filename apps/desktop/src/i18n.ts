@@ -139,6 +139,8 @@ const TEXTOS = {
   "relatorios.area.titulo": { pt: "Concluídas por área", en: "Completed by area", es: "Completadas por área" },
   "relatorios.area.semArea": { pt: "Sem área", en: "No area", es: "Sin área" },
   "relatorios.area.total": { pt: "Total", en: "Total", es: "Total" },
+  "relatorios.situacao.titulo": { pt: "Situação das tarefas", en: "Task status", es: "Situación de las tareas" },
+  "relatorios.situacao.tarefas": { pt: "tarefas", en: "tasks", es: "tareas" },
   "relatorios.situacao.concluidas": { pt: "Concluídas", en: "Completed", es: "Completadas" },
   "relatorios.situacao.emAndamento": { pt: "Em andamento", en: "In progress", es: "En curso" },
   "relatorios.situacao.aFazer": { pt: "A fazer", en: "To do", es: "Por hacer" },
