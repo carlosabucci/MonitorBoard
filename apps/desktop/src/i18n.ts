@@ -209,6 +209,7 @@ const TEXTOS = {
   "contratacao.vagas": { pt: "{n} vagas abertas", en: "{n} open roles", es: "{n} vacantes abiertas" },
   "contratacao.recrutadores": { pt: "Todos os recrutadores", en: "All recruiters", es: "Todos los reclutadores" },
   "contratacao.exportar": { pt: "Exportar", en: "Export", es: "Exportar" },
+  "contratacao.exportarCandidatos": { pt: "Exportar candidatos", en: "Export candidates", es: "Exportar candidatos" },
   "contratacao.novaVaga": { pt: "Nova vaga", en: "New role", es: "Nueva vacante" },
   "contratacao.candidatosAtivos": { pt: "Candidatos ativos", en: "Active candidates", es: "Candidatos activos" },
   "contratacao.emEntrevista": { pt: "Em entrevista", en: "Interviewing", es: "En entrevista" },
