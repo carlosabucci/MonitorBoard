@@ -1,5 +1,6 @@
 import type { PulseData } from "./api";
 import type { CategoriaMes, Kudos, TopReconhecido } from "./Pulse";
+import { formatarComFormato } from "./format";
 
 /**
  * Pulse a partir do que a API devolve.
@@ -47,7 +48,7 @@ export function quandoRelativo(iso: string, agora: Date = new Date()): string {
   if (horas < 24) return `${horas}h`;
   const dias = Math.floor(horas / 24);
   if (dias <= 7) return `${dias}d`;
-  return quando.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+  return formatarComFormato(quando, { day: "2-digit", month: "short" });
 }
 
 export function montarPulse(dados: PulseData | null, agora: Date = new Date()): DadosPulse {

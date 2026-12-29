@@ -62,6 +62,8 @@ import type { Comunicado } from "./features/announcements/announcements-page";
 import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
+import { definirIdiomaAtivo, formatarComFormato } from "./format";
+import type { Idioma } from "./i18n";
 
 
 /**
@@ -1056,7 +1058,7 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
               {date && (
                 <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, color: "var(--text3)", fontWeight: 500 }}>
                   <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                  {new Date(date + "T00:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}
+                  {formatarComFormato(new Date(date + "T00:00:00"), { day: "numeric", month: "short" })}
                 </span>
               )}
               {selectedMember && (
@@ -1101,8 +1103,8 @@ function PageOverview({ user, stats, messages, tasks, activity, taskChart, messa
 }) {
   const [tasksDone, setTasksDone] = useState<Record<string, boolean>>({});
   const now  = new Date();
-  const weekday = now.toLocaleDateString("pt-BR", { weekday: "long" });
-  const dateStr = now.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+  const weekday = formatarComFormato(now, { weekday: "long" });
+  const dateStr = formatarComFormato(now, { day: "numeric", month: "long", year: "numeric" });
   const weekdayCap = weekday.charAt(0).toUpperCase() + weekday.slice(1);
   return (
     <div>
@@ -1434,8 +1436,8 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
   };
 
   const fmtDate = (d: string) =>
-    new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }) + " " +
-    new Date(d).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    formatarComFormato(new Date(d), { day: "2-digit", month: "short", year: "numeric" }) + " " +
+    formatarComFormato(new Date(d), { hour: "2-digit", minute: "2-digit" });
 
   const timeLeft = (d: string) => {
     const diff = new Date(d).getTime() - Date.now();
@@ -1506,7 +1508,7 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
               />
             </div>
             <div style={{ fontSize: 12, color: "var(--text4)", marginTop: 4 }}>
-              Expira: <strong style={{ color: "var(--text3)" }}>{new Date(Date.now() + genHours * 3600000).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</strong>
+              Expira: <strong style={{ color: "var(--text3)" }}>{formatarComFormato(new Date(Date.now() + genHours * 3600000), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</strong>
             </div>
           </div>
 
@@ -1577,7 +1579,7 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
               }}
             />
             <div style={{ fontSize: 12, color: "var(--text4)", marginTop: 4 }}>
-              Nova expiração: <strong style={{ color: "var(--text3)" }}>{new Date(Date.now() + editHours * 3600000).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</strong>
+              Nova expiração: <strong style={{ color: "var(--text3)" }}>{formatarComFormato(new Date(Date.now() + editHours * 3600000), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</strong>
             </div>
           </div>
         </div>
@@ -2209,6 +2211,9 @@ export default function App() {
   const [_role, setRole]        = useState<Role>("admin");
   const [roleName, setRoleName] = useState<RoleName>("admin");
   const [dark, setDark]         = useState(true);
+  // Idioma da interface: chega da preferência salva e vale para texto e formato
+  // de data/número. Antes só o texto tinha idioma, e a data saía sempre em pt-BR.
+  const [idioma, setIdioma]     = useState<Idioma>("pt");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   /**
    * Telas já abertas pelo menos uma vez (#39). A tela carrega na primeira
@@ -2322,6 +2327,11 @@ export default function App() {
 
   // Mantém userRef sempre sincronizado com o state, sem causar re-renders extras
   useEffect(() => { userRef.current = user; }, [user]);
+
+  useEffect(() => {
+    definirIdiomaAtivo(idioma);
+    document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
+  }, [idioma]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "");
@@ -2648,6 +2658,8 @@ export default function App() {
 
   /** Salvar da tela de configurações: manda o que a tela tem para a API. */
   const handleSalvarPreferencias = async (prefs: PreferenciasSalvas) => {
+    // Aplica antes de salvar: a tela responde na hora, e a API confirma depois.
+    setIdioma(prefs.idioma);
     await preferencesApi.update({
       dark: prefs.tema === "escuro",
       lang: prefs.idioma,
@@ -2826,12 +2838,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
   if (!iso) return "—";
   const data = new Date(iso);
   if (Number.isNaN(data.getTime())) return "—";
-  const dia = data
-    .toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
+  const dia = formatarComFormato(data, { day: "2-digit", month: "short" })
     .replace(".", "")
     .replace(" de ", " ");
   const temHora = iso.includes("T");
-  return temHora ? `${dia} · ${data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : dia;
+  return temHora ? `${dia} · ${formatarComFormato(data, { hour: "2-digit", minute: "2-digit" })}` : dia;
 }
 
   const dadosReaisDeAgenda = (() => {
@@ -3569,6 +3580,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             </Pagina>
             <Pagina ativa={page === "settings"} visitada={visitadas.has("settings")}>
               <SettingsPage
+                  idioma={idioma}
                   aoSair={handleLogout}
                   foto={avatarPhoto}
                   aoTrocarFoto={handleAvatarPhoto}

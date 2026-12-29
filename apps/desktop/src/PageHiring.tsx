@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { type ApiUser, usersApi } from "./api";
+import { formatarComFormato } from "./format";
 
 // ─── SVG Icon ─────────────────────────────────────────────────────────────────
 function Icon({ n, s = 15, w = 1.5 }: { n: string; s?: number; w?: number }) {
@@ -75,7 +76,7 @@ const DEPT_IDEALS: Record<string, { min: number; roles: string[] }> = {
 
 function fmtDate(iso: string) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" });
+  return formatarComFormato(new Date(iso), { day: "numeric", month: "short", year: "numeric" });
 }
 function fmtRel(iso: string) {
   const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
@@ -199,7 +200,7 @@ export function PageHiring({ canManage: _c = false }: PageHiringProps) {
   // Join history 12m
   const months12 = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - (11 - i));
-    return { label: d.toLocaleDateString("pt-BR", { month: "short" }), count: users.filter(u => { const j = new Date(u.createdAt); return j.getMonth() === d.getMonth() && j.getFullYear() === d.getFullYear(); }).length };
+    return { label: formatarComFormato(d, { month: "short" }), count: users.filter(u => { const j = new Date(u.createdAt); return j.getMonth() === d.getMonth() && j.getFullYear() === d.getFullYear(); }).length };
   });
   const maxJoins = Math.max(...months12.map(m => m.count), 1);
 
