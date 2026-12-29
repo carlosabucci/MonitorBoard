@@ -5,6 +5,7 @@
 
 pub mod actor;
 pub mod build;
+pub mod calendar;
 pub mod health;
 pub mod invite;
 pub mod people;
@@ -17,6 +18,10 @@ pub mod user;
 
 pub use actor::{Actor, TaskScope};
 pub use build::BuildInfo;
+pub use calendar::{
+    CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarNotification,
+    CalendarParticipant, CalendarPerson, CalendarRepository, CalendarStoreError, NewCalendarEvent,
+};
 pub use health::{DatabaseProbe, Health, HealthStatus, NoDatabase, ProbeState};
 pub use invite::{
     InviteRecord, InviteRepository, InviteStats, InviteStatus, InviteStoreError, InviteUser,
