@@ -628,6 +628,7 @@ const TEXTOS = {
   "pessoa.kpi.ultimoAcesso": { pt: "Último acesso", en: "Last seen", es: "Último acceso" },
   "pessoa.tarefas.titulo": { pt: "Tarefas da pessoa", en: "This person's tasks", es: "Tareas de la persona" },
   "pessoa.tarefas.vazio": { pt: "Nenhuma tarefa atribuída a esta pessoa.", en: "No tasks assigned to this person.", es: "Ninguna tarea asignada a esta persona." },
+  "pessoa.indisponivel": { pt: "Indisponível", en: "Not available", es: "No disponible" },
   "pessoa.contato.titulo": { pt: "Contato e conta", en: "Contact and account", es: "Contacto y cuenta" },
   "pessoa.contato.email": { pt: "E-mail", en: "Email", es: "Correo" },
   "pessoa.contato.situacao": { pt: "Situação da conta", en: "Account status", es: "Estado de la cuenta" },
