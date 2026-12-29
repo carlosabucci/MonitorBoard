@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useId, useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import {
   LayoutGrid, Inbox as IcoInbox, SquareCheck, Folder, CalendarDays, Users, UserPlus,
@@ -35,6 +35,7 @@ if (import.meta.env.DEV) {
 
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { GrupoNavegacao, ItemNavegacao } from "./casca/NavegacaoLateral";
+import { PillPicker } from "./components/PillPicker";
 import { focarTelaQuandoMontar } from "./a11y/foco-tela";
 import { AuthScreen } from "./AuthScreen";
 import { PageCalendar } from "./PageCalendar";
@@ -623,67 +624,6 @@ const PRIORITY_OPTIONS: { key: PriorityKey; label: string; color: string; bg: st
   { key: "high",   label: "Alta",    color: "var(--orange)", bg: "var(--orange-tint)"    },
   { key: "urgent", label: "Crítica", color: "var(--red)",    bg: "var(--red-tint)"       },
 ];
-
-// ── Componente picker de pills estilo Apple ──────────────────────────────────
-function PillPicker<T extends string>({
-  label, options, value, onChange,
-}: {
-  label: string;
-  options: { key: T; label: string; color?: string; bg?: string; svgIcon?: React.ReactElement }[];
-  value: T;
-  onChange: (v: T) => void;
-}) {
-  // Grupo, não rótulo solto: as opções são botões, e cada um anuncia se está
-  // escolhido (#175). `useId` porque o mesmo componente aparece duas vezes no
-  // formulário (categoria e prioridade).
-  const idRotulo = useId();
-  return (
-    <div className="mf">
-      <span className="mf-label" id={idRotulo}>{label}</span>
-      <div
-        role="group"
-        aria-labelledby={idRotulo}
-        style={{
-          display: "flex", flexWrap: "wrap", gap: 6, padding: "9px 10px",
-          background: "var(--surface-inset)", borderRadius: 10,
-          border: "1.5px solid var(--input-border)",
-        }}
-      >
-        {options.map(o => {
-          const active = value === o.key;
-          return (
-            <button
-              key={o.key}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange(o.key)}
-              style={{
-                display: "flex", alignItems: "center", gap: 5,
-                padding: "5px 11px", borderRadius: 20, border: "none",
-                cursor: "pointer", fontSize: 12.5, fontWeight: active ? 700 : 500,
-                fontFamily: "var(--font)",
-                background: active ? (o.bg || "var(--blue-tint)") : "transparent",
-                color: active ? (o.color || "var(--blue)") : "var(--text3)",
-                boxShadow: active
-                  ? `0 0 0 1.5px ${o.color || "var(--blue)"}40, inset 0 1px 0 rgba(255,255,255,0.25)`
-                  : "none",
-                transition: "all 0.16s cubic-bezier(0.2,0.8,0.2,1)",
-                transform: active ? "scale(1.04)" : "scale(1)",
-              }}
-            >
-              {o.svgIcon && (
-                <span style={{ display: "flex", alignItems: "center", opacity: active ? 1 : 0.55 }}>
-                  {o.svgIcon}
-                </span>
-              )}
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 // ── Picker de membros estilo Apple (rolagem por cargo) ───────────────────────
 function MemberPicker({
