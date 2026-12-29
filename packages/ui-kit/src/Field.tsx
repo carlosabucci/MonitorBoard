@@ -18,6 +18,12 @@ type BaseProps = {
   icone?: ReactNode;
   /** Conteúdo à direita, dentro do campo (unidade, atalho, botão de limpar). */
   sufixo?: ReactNode;
+  /**
+   * Altura da moldura: `padrao` são os 34px de formulário; `sm` são 26px, para
+   * campo que divide a linha com as pílulas da barra de filtros.
+   */
+  tamanho?: "padrao" | "sm";
+
   /** Campo de várias linhas: mesma moldura, altura livre. */
   multilinha?: boolean;
 };
@@ -38,7 +44,7 @@ export type FieldProps = BaseProps &
  * o campo está vermelho.
  */
 export const Field = forwardRef<HTMLInputElement & HTMLTextAreaElement, FieldProps>(function Field(
-  { rotulo, rotuloOculto = false, dica, erro, obrigatorio = false, icone, sufixo, multilinha = false, className, disabled, ...rest },
+  { rotulo, rotuloOculto = false, dica, erro, obrigatorio = false, icone, sufixo, multilinha = false, tamanho = "padrao", className, disabled, ...rest },
   ref,
 ) {
   const id = useId();
@@ -58,7 +64,13 @@ export const Field = forwardRef<HTMLInputElement & HTMLTextAreaElement, FieldPro
 
   return (
     <div
-      className={["mb-field", erro ? "mb-field--erro" : "", disabled ? "mb-field--desabilitado" : "", className ?? ""]
+      className={[
+        "mb-field",
+        tamanho === "sm" ? "mb-field--sm" : "",
+        erro ? "mb-field--erro" : "",
+        disabled ? "mb-field--desabilitado" : "",
+        className ?? "",
+      ]
         .filter(Boolean)
         .join(" ")}
     >
