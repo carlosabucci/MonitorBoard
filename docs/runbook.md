@@ -191,8 +191,55 @@ menor.
 
 - Migrations versionadas: `server/nest-api/prisma/migrations` (#197).
 - `prisma migrate dev` **nunca** em produção; em produção é `migrate deploy` (§1.2).
-- Backup e restauração: #198. Regra prática: antes de qualquer migration que apague coluna ou tabela,
-  tire um backup e diga onde ele está na thread do deploy.
+- Regra prática: antes de qualquer migration que apague coluna ou tabela, tire um backup (§3.1) e
+  diga **onde ele está** na thread do deploy.
+
+### 3.0 Adotar as migrations num banco que já existe
+
+O banco de produção foi criado com `prisma db push`: ele já tem as tabelas e **não** tem a tabela
+`_prisma_migrations`. Rodar `migrate deploy` nesse estado tentaria criar tudo de novo e falharia.
+O caminho, uma vez por banco, **nesta ordem**:
+
+```bash
+cd server/nest-api
+
+# 1. O que produção tem de diferente do schema? Se imprimir SQL, é isso que falta lá.
+npx prisma migrate diff \
+  --from-url "$DATABASE_URL" \
+  --to-schema-datamodel prisma/schema.prisma \
+  --script
+
+# 2. Se o passo 1 imprimiu alguma coisa, essa diferença vira migration de verdade
+#    (prisma/migrations/1_.../migration.sql), revisada e aplicada — não é "resolve".
+
+# 3. Só então marque a linha de base como já aplicada.
+npx prisma migrate resolve --applied 0_init
+npx prisma migrate status                     # "Database schema is up to date!"
+```
+
+`resolve --applied` diz "o banco já está neste estado" — ele **não** confere nada. Rodar sem o passo 1
+num banco que diverge marca como aplicado um estado que não existe, e o `migrate deploy` seguinte passa
+por cima da diferença. Por isso o diff vem antes: ele é a única coisa que responde "o banco está igual
+ao `0_init`?".
+
+O `0_init` em `prisma/migrations` é a **linha de base**: o schema como ele já estava. Só depois disso
+`migrate deploy` passa a aplicar apenas o que for novo. Faça isso com o backup do §3.1 feito e o
+caminho dele na thread do deploy.
+
+### 3.3 Escrever uma migration que não derruba o deploy
+
+Migration roda **antes** do codigo novo (§1.2) e o rollback é re-deploy do código antigo: o banco não
+volta sozinho. Por isso, mudança destrutiva em duas etapas:
+
+1. **Expandir**: coluna nova nasce opcional (ou com default), tabela nova nasce vazia; nada que o
+   código em produção ainda usa sai.
+2. **Usar** o formato novo no codigo, com o dado migrado.
+3. **Contrair**, num deploy seguinte, quando ninguém mais lê o que vai sair: remover coluna, apertar
+   `NOT NULL`, renomear.
+
+Renomear coluna é remover + criar: dizer isso no PR evita a surpresa de um `ALTER TABLE` que trava a
+tabela em produção. Migration destrutiva entra com o plano de rollback escrito no PR (o que fazer com
+o dado para voltar) e com backup feito antes.
 
 ---
 
