@@ -67,7 +67,7 @@ import type { Relato, AcessoFeedback } from "./Feedback";
 import { definirIdiomaAtivo, formatarComFormato } from "./format";
 import { mocksAtivos } from "./mocks";
 import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./preferencias-locais";
-import type { Idioma } from "./i18n";
+import { texto, type Idioma } from "./i18n";
 
 
 /**
@@ -3174,21 +3174,21 @@ function quandoDoComunicado(iso: string | null | undefined): string {
   const safeRoleName: RoleName = ROLE_META[roleName] ? roleName : "employee";
 
   const navLinksAll = [
-    { page: "overview" as Page,       icon: "layout-grid",  label: "Visão geral" },
-    { page: "inbox" as Page,          icon: "mail",         label: "Caixa de entrada", count: stats.inbox,       countClass: "" },
-    { page: "todo" as Page,          icon: "check-square", label: "Tarefas" },
-    { page: "projects" as Page,       icon: "folder",       label: "Projetos" },
-    { page: "calendar" as Page,       icon: "calendar",     label: "Calendário" },
-    { page: "team" as Page,           icon: "users",        label: "Equipe" },
-    { page: "hiring" as Page,         icon: "user-plus",    label: "Contratação" },
-    { page: "reports" as Page,        icon: "bar-chart-2",  label: "Relatórios" },
-    { page: "finances" as Page,       icon: "briefcase",    label: "Financeiro" },
-    { page: "okr" as Page,            icon: "target",       label: "OKR" },
-    { page: "pulse" as Page,          icon: "zap",          label: "Pulse" },
-    { page: "management" as Page,     icon: "ticket",       label: "Gestão" },
-    { page: "notifications" as Page,  icon: "bell",         label: "Notificações",  count: notifCount,        countClass: "red-badge" },
-    { page: "announcements" as Page,  icon: "megaphone",    label: "Comunicados" },
-    { page: "feedback" as Page,       icon: "message-square", label: "Feedback" },
+    { page: "overview" as Page,       icon: "layout-grid",  label: texto("nav.visaoGeral") },
+    { page: "inbox" as Page,          icon: "mail",         label: texto("nav.caixaDeEntrada"), count: stats.inbox,       countClass: "" },
+    { page: "todo" as Page,          icon: "check-square", label: texto("nav.tarefas") },
+    { page: "projects" as Page,       icon: "folder",       label: texto("nav.projetos") },
+    { page: "calendar" as Page,       icon: "calendar",     label: texto("nav.calendario") },
+    { page: "team" as Page,           icon: "users",        label: texto("nav.equipe") },
+    { page: "hiring" as Page,         icon: "user-plus",    label: texto("nav.contratacao") },
+    { page: "reports" as Page,        icon: "bar-chart-2",  label: texto("nav.relatorios") },
+    { page: "finances" as Page,       icon: "briefcase",    label: texto("nav.financeiro") },
+    { page: "okr" as Page,            icon: "target",       label: texto("nav.okr") },
+    { page: "pulse" as Page,          icon: "zap",          label: texto("nav.pulse") },
+    { page: "management" as Page,     icon: "ticket",       label: texto("nav.gestao") },
+    { page: "notifications" as Page,  icon: "bell",         label: texto("nav.notificacoes"),  count: notifCount,        countClass: "red-badge" },
+    { page: "announcements" as Page,  icon: "megaphone",    label: texto("nav.comunicados") },
+    { page: "feedback" as Page,       icon: "message-square", label: texto("nav.feedback") },
   ];
   const navLinks   = filterNavLinks(navLinksAll, safeRoleName);
 

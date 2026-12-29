@@ -1003,6 +1003,22 @@ const TEXTOS = {
   "erro.permissao": { pt: "Seu cargo não permite esta ação", en: "Your role does not allow this action", es: "Tu cargo no permite esta acción" },
   "erro.cargo.pendente": { pt: "Seu cargo ainda não foi definido. Aguarde um administrador.", en: "Your role is not set yet. Wait for an administrator.", es: "Tu cargo aún no está definido. Espera a un administrador." },
   "erro.naoAutorizado": { pt: "Você precisa entrar para fazer isso", en: "You need to sign in to do this", es: "Necesitas iniciar sesión para hacer esto" },
+  // Navegação
+  "nav.visaoGeral": { pt: "Visão geral", en: "Overview", es: "Visión general" },
+  "nav.caixaDeEntrada": { pt: "Caixa de entrada", en: "Inbox", es: "Bandeja de entrada" },
+  "nav.tarefas": { pt: "Tarefas", en: "Tasks", es: "Tareas" },
+  "nav.projetos": { pt: "Projetos", en: "Projects", es: "Proyectos" },
+  "nav.calendario": { pt: "Calendário", en: "Calendar", es: "Calendario" },
+  "nav.equipe": { pt: "Equipe", en: "Team", es: "Equipo" },
+  "nav.contratacao": { pt: "Contratação", en: "Hiring", es: "Contratación" },
+  "nav.relatorios": { pt: "Relatórios", en: "Reports", es: "Informes" },
+  "nav.financeiro": { pt: "Financeiro", en: "Finances", es: "Finanzas" },
+  "nav.okr": { pt: "OKR", en: "OKR", es: "OKR" },
+  "nav.pulse": { pt: "Pulse", en: "Pulse", es: "Pulse" },
+  "nav.gestao": { pt: "Gestão", en: "Management", es: "Gestión" },
+  "nav.notificacoes": { pt: "Notificações", en: "Notifications", es: "Notificaciones" },
+  "nav.comunicados": { pt: "Comunicados", en: "Announcements", es: "Comunicados" },
+  "nav.feedback": { pt: "Feedback", en: "Feedback", es: "Feedback" },
 } as const satisfies Record<string, Record<Idioma, string>>;
 
 /**
