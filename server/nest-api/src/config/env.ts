@@ -48,6 +48,10 @@ const envSchema = z.object({
   SWAGGER_PATH: z.string().default('api/docs'),
 
   UPDATER_SECRET: z.string().min(16, 'UPDATER_SECRET must be at least 16 chars'),
+
+  // Token das rotas internas de observabilidade (/metrics e o detalhe do /health).
+  // Opcional de propósito: sem ele a rota responde 404, em vez de ficar aberta.
+  OBSERVABILITY_TOKEN: z.string().min(16, 'OBSERVABILITY_TOKEN must be at least 16 chars').optional(),
 });
 
 export function envValidation(config: Record<string, unknown>) {
