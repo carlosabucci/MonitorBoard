@@ -10,6 +10,7 @@ DELETE FROM "HiringRole";
 DELETE FROM "Kudos";
 DELETE FROM "Message";
 DELETE FROM "PulseSurvey";
+DELETE FROM "FeedbackAccess";
 DELETE FROM "Feedback";
 DELETE FROM "OKR";
 DELETE FROM "FinanceTransaction";
@@ -105,6 +106,24 @@ VALUES
      '44444444-4444-4444-8444-444444444444', 'Mandou bem', CURRENT_TIMESTAMP),
     ('dddddddd-2222-4222-8222-dddddddddddd', '44444444-4444-4444-8444-444444444444',
      '11111111-1111-4111-8111-111111111111', 'Valeu', CURRENT_TIMESTAMP);
+
+-- Feedback: dois relatos (o aberto é da employee, o fechado é do admin) e a lista de
+-- acesso com a employee. O owner tem acesso irrestrito e por isso não entra na lista.
+INSERT INTO "Feedback"
+    ("id", "title", "description", "type", "status", "priority", "authorId", "createdAt", "updatedAt", "resolvedAt")
+VALUES
+    ('eeeeeeee-1111-4111-8111-eeeeeeeeeeee', 'Botão torto',
+     'O botão de salvar sai da tela em 1280px', 'bug_report', 'open', 'high',
+     '44444444-4444-4444-8444-444444444444',
+     TIMESTAMP '2026-12-20 12:00:00', TIMESTAMP '2026-12-20 12:00:00', NULL),
+    ('eeeeeeee-2222-4222-8222-eeeeeeeeeeee', 'Ideia de relatório',
+     'Um relatório semanal por e-mail', 'suggestion', 'closed', 'low',
+     '22222222-2222-4222-8222-222222222222',
+     TIMESTAMP '2026-12-19 12:00:00', TIMESTAMP '2026-12-19 12:00:00', NULL);
+
+INSERT INTO "FeedbackAccess" ("id", "userId", "grantedBy", "grantedAt")
+VALUES ('ffffffff-1111-4111-8111-ffffffffffff', '44444444-4444-4444-8444-444444444444',
+        '11111111-1111-4111-8111-111111111111', TIMESTAMP '2026-12-18 12:00:00');
 
 -- Dois OKRs com progressos distintos: a lista vem do maior para o menor.
 INSERT INTO "OKR" ("id", "title", "description", "progress", "colorClass", "quarter", "year", "createdAt", "updatedAt")

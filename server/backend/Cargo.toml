@@ -15,6 +15,7 @@ monitorboard-auth-service = { path = "services/auth" }
 monitorboard-calendar = { path = "services/calendar" }
 monitorboard-config = { path = "libs/config" }
 monitorboard-domain = { path = "libs/domain" }
+monitorboard-feedback = { path = "services/feedback" }
 monitorboard-finance = { path = "services/finance" }
 monitorboard-http = { path = "libs/http" }
 monitorboard-hr = { path = "services/hr" }
