@@ -11,6 +11,7 @@ import {
   type FinanceHealthStats, type FinanceTeamPayroll,
 } from "./api";
 
+import { formatarComFormato } from "./format";
 /**
  * A API passou a devolver `null` onde não existe fonte de dado (NPS sem
  * pesquisa, commits, uptime…). Esta tela é a antiga e trabalha com número em
@@ -413,7 +414,7 @@ function ErrorLogPanel({ errors, onClear, onDismiss }: {
                 <div style={{ fontSize: 11.5, color: "var(--text3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.message}</div>
                 <div style={{ display: "flex", gap: 12, marginTop: 3 }}>
                   <span style={{ fontSize: 10.5, color: "var(--text4)" }}>
-                    {e.ts.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                    {formatarComFormato(e.ts, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                   </span>
                   {e.duration !== undefined && (
                     <span style={{ fontSize: 10.5, color: e.duration > 3000 ? "#f59e0b" : "var(--text4)" }}>
@@ -459,7 +460,7 @@ function ErrorLogPanel({ errors, onClear, onDismiss }: {
 function buildCSV(report: RelatorioLegado | null, extras: any, errors: ErrorEntry[]) {
   const kpis = report?.overview?.kpis;
   const rows: string[][] = [
-    [`Relatório Completo Inserth — ${new Date().toLocaleString("pt-BR")}`], [""],
+    [`Relatório Completo Inserth — ${formatarComFormato(new Date(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" })}`], [""],
     ["=== KPIs PRINCIPAIS ==="], ["Métrica","Valor"],
     ["MRR", fmtK(kpis?.mrr ?? 0)], ["ARR", fmtK(kpis?.arr ?? 0)],
     ["Despesas", fmtK(kpis?.expenses ?? 0)], ["Lucro", fmtK(kpis?.profit ?? 0)],
@@ -652,7 +653,7 @@ export function PageReports() {
             </h1>
             <div style={{ fontSize: 12.5, color: "var(--text3)", marginTop: 5, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               <span>Todos os dados via API em tempo real</span>
-              {lastUpdated && <><span style={{ opacity: .4 }}>·</span><span>Atualizado {lastUpdated.toLocaleTimeString("pt-BR")}</span></>}
+              {lastUpdated && <><span style={{ opacity: .4 }}>·</span><span>Atualizado {formatarComFormato(lastUpdated, { hour: "2-digit", minute: "2-digit" })}</span></>}
               {loading && <><span style={{ opacity: .4 }}>·</span><Spin/><span>Carregando…</span></>}
               {(errorCount > 0 || warnCount > 0) && !loading && (
                 <span style={{ display: "flex", alignItems: "center", gap: 5, cursor: "pointer" }} onClick={() => setTab("diagnostics")}>

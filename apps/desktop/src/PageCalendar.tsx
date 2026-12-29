@@ -1,6 +1,7 @@
 import { useState, useEffect, type JSX } from "react";
 import { CabecalhoFaixa } from "@monitorboard/ui-kit";
 import type { Task, Project, CalendarEvent as ApiCalendarEvent, CreateCalendarEventPayload } from "./api";
+import { formatarComFormato } from "./format";
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 
@@ -921,7 +922,7 @@ export function PageCalendar({
               <div className="panel-head">
                 <div>
                   <div className="panel-title" style={{ fontSize: 13 }}>
-                    {new Date(selectedDate + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}
+                    {formatarComFormato(new Date(selectedDate + "T12:00:00"), { day: "numeric", month: "short" })}
                   </div>
                   <div className="panel-sub">{selectedDayEvents.length} evento{selectedDayEvents.length !== 1 ? "s" : ""}</div>
                 </div>
