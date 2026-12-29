@@ -2811,6 +2811,19 @@ function rotuloTrimestre(trimestre: string, ano: number): string {
   return meses ? `${meses} ${ano}` : `${trimestre} ${ano}`.trim();
 }
 
+/** "2026-12-26T18:20" vira "26 dez · 18:20", como o mockup escreve. */
+function quandoDoComunicado(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) return "—";
+  const dia = data
+    .toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
+    .replace(".", "")
+    .replace(" de ", " ");
+  const temHora = iso.includes("T");
+  return temHora ? `${dia} · ${data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : dia;
+}
+
   const dadosReaisDeAgenda = (() => {
     const hoje = new Date();
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
@@ -2838,17 +2851,23 @@ function rotuloTrimestre(trimestre: string, ano: number): string {
         hora: e.time ?? undefined,
         tipo: e.type === "meeting" ? "reuniao" : "evento",
       })) as EventoCalendario[],
-      comunicados: announcements.map((a) => ({
-        id: a.id,
-        titulo: a.title,
-        autor: a.author,
-        area: "—",
-        etiqueta: a.tag,
-        estado: "publicado",
-        quando: a.date,
-        leitura: -1,
-        fixado: a.pinned,
-      })) as Comunicado[],
+      comunicados: announcements.map((a) => {
+        const extra = a as unknown as { body?: string; status?: string; reads?: number; comments?: number };
+        return {
+          id: a.id,
+          titulo: a.title,
+          autor: a.author,
+          area: "—",
+          etiqueta: a.tag,
+          estado: (extra.status ?? "publicado") as Comunicado["estado"],
+          quando: quandoDoComunicado(a.date),
+          leitura: -1,
+          fixado: a.pinned,
+          corpo: extra.body,
+          leituras: extra.reads,
+          comentarios: extra.comments,
+        };
+      }) as Comunicado[],
     };
   })();
 

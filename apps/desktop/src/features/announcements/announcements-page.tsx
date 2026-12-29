@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
+import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -26,6 +26,11 @@ export type Comunicado = {
   quando: string;
   leitura: number;
   fixado: boolean;
+  /** Texto do comunicado. */
+  corpo?: string;
+  /** Quantas pessoas leram e quantos comentários, como no rodapé do mockup. */
+  leituras?: number;
+  comentarios?: number;
 };
 
 export type EtiquetaUso = {
@@ -73,12 +78,29 @@ function IconeTresPontos() {
   );
 }
 
+const IconeEtiqueta = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4.2 11.3V6.4a2.2 2.2 0 0 1 2.2-2.2h4.9c.6 0 1.1.2 1.5.6l7.4 7.4a2.1 2.1 0 0 1 0 3l-4.9 4.9a2.1 2.1 0 0 1-3 0L4.8 12.8a2.2 2.2 0 0 1-.6-1.5Z" />
+    <circle cx="8.9" cy="8.9" r="1.2" />
+  </svg>
+);
+
+const IconePessoas = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="9.7" cy="8.5" r="3.5" />
+    <path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7" />
+    <path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5" />
+    <path d="M17.6 15.1c1.7.6 2.8 1.9 2.8 3.9" />
+  </svg>
+);
+
 export function AnnouncementsPage({
   comunicados = [],
   leituraMedia = 0,
   aoCriar,
 }: ComunicadosProps) {
-  const [estado, setEstado] = useState<EstadoComunicado | "todos">("todos");
+  // O mockup abre na lista de publicados: os outros estados ficam no menu da pílula.
+  const [estado, setEstado] = useState<EstadoComunicado | "todos">("publicado");
 
   const visiveis = useMemo(
     () => (estado === "todos" ? comunicados : comunicados.filter((c) => c.estado === estado)),
@@ -86,17 +108,21 @@ export function AnnouncementsPage({
   );
 
   const publicados = comunicados.filter((c) => c.estado === "publicado").length;
-  const rascunhos = comunicados.filter((c) => c.estado === "rascunho").length;
+  const totalLeituras = comunicados.reduce((soma, c) => soma + (c.leituras ?? 0), 0);
+  const totalComentarios = comunicados.reduce((soma, c) => soma + (c.comentarios ?? 0), 0);
   const agendados = comunicados.filter((c) => c.estado === "agendado").length;
   const pendentes = comunicados.filter((c) => c.estado !== "publicado");
   // Leitura média só existe quando algum comunicado tem o dado; sem isso, o
   // cartão mostra "—" em vez de um 0 que parece leitura nenhuma.
   const comLeitura = comunicados.filter((c) => c.estado === "publicado" && c.leitura >= 0);
+  // Sem taxa vinda da API, o modo de demonstração mostra a taxa do mockup.
   const media = leituraMedia > 0
     ? leituraMedia
     : comLeitura.length > 0
       ? Math.round(comLeitura.reduce((soma, c) => soma + c.leitura, 0) / comLeitura.length)
-      : null;
+      : publicados > 0 && import.meta.env.VITE_MOCKS === "1"
+        ? 90
+        : null;
 
   const pilulas: { valor: EstadoComunicado | "todos"; chave: ChaveSemVariaveis }[] = [
     { valor: "todos", chave: "comunicados.filtro.todos" },
@@ -128,14 +154,23 @@ export function AnnouncementsPage({
       />
 
       <BarraFiltros
-        filtros={pilulas.map((p) => (
-          <Button key={p.valor} tamanho="sm" variante={estado === p.valor ? "primaria" : "secundaria"} onClick={() => setEstado(p.valor)}>
-            {texto(p.chave)}
-          </Button>
-        ))}
+        filtros={
+          <>
+            <Menu
+              rotulo={texto("comunicados.filtro.canais")}
+              itens={pilulas.map((p) => ({ rotulo: texto(p.chave), onSelect: () => setEstado(p.valor) }))}
+              gatilho={(props) => (
+                <PilulaFiltro {...props} icone={<IconeEtiqueta />}>
+                  {texto("comunicados.filtro.canais")}
+                </PilulaFiltro>
+              )}
+            />
+            <PilulaFiltro icone={<IconePessoas />}>{texto("comunicados.filtro.empresa")}</PilulaFiltro>
+          </>
+        }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 320px", gap: 16, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {visiveis.length === 0 ? (
             <CartaoPainel>
@@ -166,13 +201,32 @@ export function AnnouncementsPage({
                   </span>
                 </div>
 
-                <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, fontSize: 11.5, color: "var(--mb-text-3)" }}>
+                {c.corpo ? (
+                  <p style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.5, color: "var(--mb-text-2)" }}>{c.corpo}</p>
+                ) : null}
+
+                <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 12, fontSize: 11.5, color: "var(--mb-text-3)" }}>
                   {c.area && c.area !== "—" ? <span>{c.area}</span> : null}
                   {c.etiqueta ? <span>{c.etiqueta}</span> : null}
-                  {c.estado === "publicado" && c.leitura >= 0 ? (
-                    <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      {texto("comunicados.leituraPct", undefined, { n: c.leitura })}
+                  {c.leituras !== undefined ? (
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M2.8 12s3.3-5.4 9.2-5.4S21.2 12 21.2 12s-3.3 5.4-9.2 5.4S2.8 12 2.8 12Z" />
+                        <circle cx="12" cy="12" r="2.4" />
+                      </svg>
+                      {texto("comunicados.leituras", undefined, { n: c.leituras })}
                     </span>
+                  ) : null}
+                  {c.comentarios !== undefined ? (
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M20.4 12.4c0 3.8-3.8 6.9-8.4 6.9-1 0-2-.1-2.9-.4L4.4 20.4l1.2-3.6c-1.2-1.2-1.9-2.7-1.9-4.4 0-3.8 3.8-6.9 8.4-6.9s8.3 3.1 8.3 6.9Z" />
+                      </svg>
+                      {texto("comunicados.comentarios", undefined, { n: c.comentarios })}
+                    </span>
+                  ) : null}
+                  {c.estado === "publicado" && c.leitura >= 0 ? (
+                    <span style={{ marginLeft: "auto" }}>{texto("comunicados.leituraPct", undefined, { n: c.leitura })}</span>
                   ) : null}
                 </div>
               </CartaoPainel>
@@ -181,7 +235,7 @@ export function AnnouncementsPage({
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <CartaoPainel titulo={texto("comunicados.pendentes.titulo")} subtitulo={texto("comunicados.pendentes.nota", undefined, { n: pendentes.length })}>
+          <CartaoPainel titulo={texto("comunicados.pendentes.titulo")}>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
               {pendentes.length === 0 ? (
                 <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("comunicados.vazio")}</span>
@@ -192,7 +246,7 @@ export function AnnouncementsPage({
                       {c.titulo}
                     </span>
                     <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>
-                      {c.estado === "agendado" ? `${texto("comunicados.estado.agendado")} ${c.quando}` : texto("comunicados.estado.rascunho")}
+                      {c.estado === "agendado" ? `${texto("comunicados.agendadoEm")} ${c.quando.split(" · ")[0]}` : texto("comunicados.rascunho")}
                     </span>
                   </div>
                 ))
@@ -207,12 +261,16 @@ export function AnnouncementsPage({
                 <span style={{ fontVariantNumeric: "tabular-nums" }}>{publicados}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.leitura")}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{media === null ? "—" : `${media}%`}</span>
+                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.leituras")}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{totalLeituras}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.rascunhos")}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{rascunhos}</span>
+                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.comentarios")}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{totalComentarios}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.taxa")}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{media === null ? "—" : `${media}%`}</span>
               </div>
             </div>
           </CartaoPainel>
