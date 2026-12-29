@@ -880,7 +880,12 @@ impl SessionRepository for UserStore {
 
         Box::pin(async move {
             let linha: Option<SessionDeviceRow> = sqlx::query_as(
-                r#"SELECT "id", "refreshTokenHash", "expiresAt", "ip", "userAgent", "lastUsedAt"
+                r#"SELECT "id",
+                          "refreshTokenHash" AS refresh_token_hash,
+                          "expiresAt"        AS expires_at,
+                          "ip",
+                          "userAgent"        AS user_agent,
+                          "lastUsedAt"       AS last_used_at
                    FROM "Session" WHERE "id" = $1"#,
             )
             .bind(session_id)
