@@ -52,6 +52,8 @@ export type TarefaItem = {
 export type TarefasProps = {
   tarefas?: TarefaItem[];
   aoCriar?: () => void;
+  /** Nome de quem está logado: alimenta o filtro "Minhas". */
+  nomeDoUsuario?: string;
   /** Concluir / reabrir / excluir. Sem eles, a coluna de ações não aparece. */
   aoConcluir?: (tarefa: TarefaItem) => void | Promise<void>;
   aoReabrir?: (tarefa: TarefaItem) => void | Promise<void>;
@@ -101,7 +103,7 @@ const IconeBusca = () => (
   </svg>
 );
 
-type Filtro = "todas" | StatusTarefa;
+type Filtro = "todas" | "minhas" | "atrasadas" | "semPrazo" | StatusTarefa;
 
 /** Linha "rótulo … número" do rodapé do cartão da direita. */
 function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: number }) {
@@ -113,7 +115,7 @@ function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: number }) {
   );
 }
 
-export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExcluir }: TarefasProps) {
+export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExcluir, nomeDoUsuario }: TarefasProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
@@ -145,7 +147,10 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     return tarefas.filter((t) => {
-      if (filtro !== "todas" && t.status !== filtro) return false;
+      if (filtro === "minhas" && !t.responsavel.toLowerCase().includes((nomeDoUsuario ?? "").trim().toLowerCase().split(/\s+/)[0] ?? "")) return false;
+      if (filtro === "atrasadas" && !estaAtrasada(t)) return false;
+      if (filtro === "semPrazo" && t.prazo.trim() !== "") return false;
+      if (filtro !== "todas" && filtro !== "minhas" && filtro !== "atrasadas" && filtro !== "semPrazo" && t.status !== filtro) return false;
       if (!termo) return true;
       return (
         t.titulo.toLowerCase().includes(termo) ||
@@ -153,7 +158,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
         t.projeto.toLowerCase().includes(termo)
       );
     });
-  }, [tarefas, filtro, busca]);
+  }, [tarefas, filtro, busca, nomeDoUsuario]);
 
   // O mockup mostra a lista inteira, sem paginação; a tabela virtualiza sozinha.
   const daPagina = visiveis;
@@ -271,45 +276,46 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       titulo: texto("tarefas.coluna.prioridade"),
       largura: 99,
       comparar: (a, b) => a.prioridade.localeCompare(b.prioridade),
-      render: (l) => (
-        <span style={{ color: "var(--mb-text-2)", whiteSpace: "nowrap" }}>{texto(CHAVE_PRIORIDADE[l.prioridade])}</span>
-      ),
-    },
-  ];
-
-  if (aoConcluir || aoReabrir || aoExcluir) {
-    // Duas ações por linha em botão largo comiam metade da tabela. A referência
-    // não tem coluna de ações; aqui elas entram num menu ⋯ de 28px, que cabe.
-    colunas.push({
-      chave: "acoes",
-      titulo: "",
-      largura: 56,
-      alinhar: "direita",
+      // O mockup não tem coluna de ações. As ações da linha vivem aqui, num ⋯
+      // que só aparece no hover ou no foco: o desenho parado é o do mockup e o
+      // "Excluir" continua alcançável.
       render: (l) => {
         const itens: MenuItem[] = [];
         if (l.status === "concluida" && aoReabrir) itens.push({ rotulo: "Reabrir", onSelect: () => void executar(l, aoReabrir) });
         if (l.status !== "concluida" && aoConcluir) itens.push({ rotulo: "Concluir", onSelect: () => void executar(l, aoConcluir) });
         if (aoExcluir) itens.push({ rotulo: "Excluir", onSelect: () => setConfirmando(l) });
         return (
-          <Menu
-            rotulo={`Ações da tarefa ${l.titulo}`}
-            itens={itens}
-            gatilho={(props) => (
-              <IconButton
-                {...props}
-                rotulo={`Ações da tarefa ${l.titulo}`}
-                icone={<IconeTresPontos />}
-                disabled={ocupada === l.id}
-              />
-            )}
-          />
+          <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+            <span style={{ color: "var(--mb-text-2)", whiteSpace: "nowrap" }}>{texto(CHAVE_PRIORIDADE[l.prioridade])}</span>
+            {aoConcluir || aoReabrir || aoExcluir ? (
+              <span className="mb-tabela-acoes" style={{ marginLeft: "auto" }}>
+                <Menu
+                  rotulo={`Ações da tarefa ${l.titulo}`}
+                  itens={itens}
+                  gatilho={(props) => (
+                    <IconButton {...props} rotulo={`Ações da tarefa ${l.titulo}`} icone={<IconeTresPontos />} disabled={ocupada === l.id} />
+                  )}
+                />
+              </span>
+            ) : null}
+          </span>
         );
       },
-    });
-  }
+    },
+  ];
 
+
+
+  // Pílulas do mockup: Todas · Minhas · Atrasadas · Sem prazo.
   const pilulas: { valor: Filtro; chave: ChaveSemVariaveis }[] = [
     { valor: "todas", chave: "tarefas.filtro.todas" },
+    { valor: "minhas", chave: "tarefas.filtro.minhas" },
+    { valor: "atrasadas", chave: "tarefas.filtro.atrasadas" },
+    { valor: "semPrazo", chave: "tarefas.filtro.semPrazo" },
+  ];
+
+  // O filtro por situação vive dentro do menu Filtros, não em pílula.
+  const filtrosDeStatus: { valor: Filtro; chave: ChaveSemVariaveis }[] = [
     { valor: "todo", chave: "tarefas.filtro.todo" },
     { valor: "emAndamento", chave: "tarefas.filtro.emAndamento" },
     { valor: "emAnalise", chave: "tarefas.filtro.emAnalise" },
@@ -348,7 +354,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
           <>
             <Menu
               rotulo={texto("tarefas.filtros")}
-              itens={pilulas.map((p) => ({ rotulo: texto(p.chave), onSelect: () => setFiltro(p.valor) }))}
+              itens={filtrosDeStatus.map((p) => ({ rotulo: texto(p.chave), onSelect: () => setFiltro(p.valor) }))}
               gatilho={(props) => (
                 <button
                   {...props}
@@ -370,6 +376,18 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
         }
         filtros={
           <>
+            {pilulas.map((p) => (
+              <Button
+                key={p.valor}
+                tamanho="sm"
+                variante={filtro === p.valor ? "primaria" : "secundaria"}
+                onClick={() => {
+                  setFiltro(p.valor);
+                }}
+              >
+                {texto(p.chave)}
+              </Button>
+            ))}
             <div style={{ width: 300 }}>
               <Field
                 tamanho="sm"
@@ -383,18 +401,6 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
                 }}
               />
             </div>
-            {pilulas.map((p) => (
-              <Button
-                key={p.valor}
-                tamanho="sm"
-                variante={filtro === p.valor ? "primaria" : "secundaria"}
-                onClick={() => {
-                  setFiltro(p.valor);
-                }}
-              >
-                {texto(p.chave)}
-              </Button>
-            ))}
           </>
         }
       />
