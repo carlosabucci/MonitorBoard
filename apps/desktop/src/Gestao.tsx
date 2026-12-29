@@ -4,7 +4,7 @@ import {
   Badge,
   BarraFiltros,
   Button,
-  CabecalhoPagina,
+  CabecalhoFaixa,
   CartaoNumero,
   CartaoPainel,
   IconButton,
@@ -169,10 +169,18 @@ export function Gestao({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("gestao.titulo")}
-        subtitulo={texto("gestao.resumoPessoas", undefined, { pessoas: membros.length, admins })}
+        meta={texto("gestao.resumoPessoas", undefined, { pessoas: membros.length, admins })}
         acoes={
           <>
             <Button variante="primaria" icone={<IconeMais />} onClick={aoConvidar}>
@@ -210,7 +218,7 @@ export function Gestao({
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 16, alignItems: "start" }}>
-        <CartaoPainel titulo={texto("gestao.pessoas.titulo")} subtitulo={texto("gestao.pessoas.nota", undefined, { n: pessoas.length })}>
+        <CartaoPainel titulo={texto("gestao.pessoas.titulo")} meta={texto("gestao.pessoas.nota", undefined, { n: pessoas.length })}>
           <div style={{ marginTop: 8 }}>
             <Table
               rotulo={texto("gestao.pessoas.titulo")}
@@ -224,7 +232,7 @@ export function Gestao({
         </CartaoPainel>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <CartaoPainel titulo={texto("gestao.convitesPendentes")} subtitulo={texto("gestao.convitesNota", undefined, { n: pendentes.length })}>
+          <CartaoPainel titulo={texto("gestao.convitesPendentes")} meta={texto("gestao.convitesNota", undefined, { n: pendentes.length })}>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
               {pendentes.length === 0 ? (
                 <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("gestao.vazio")}</span>
@@ -247,7 +255,7 @@ export function Gestao({
             </div>
           </CartaoPainel>
 
-          <CartaoPainel titulo={texto("gestao.permissoes")} subtitulo={texto("gestao.permissoesNota")}>
+          <CartaoPainel titulo={texto("gestao.permissoes")} meta={texto("gestao.permissoesNota")}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
               {PERMISSOES.map((p) => (
                 <div key={p.papel} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
