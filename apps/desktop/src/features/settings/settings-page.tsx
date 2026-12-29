@@ -469,7 +469,7 @@ export function SettingsPage({
     { chave: "notificacoes", rotulo: texto("preferencias.secao.notificacoes") },
     { chave: "aparencia", rotulo: texto("preferencias.secao.aparencia") },
     { chave: "integracoes", rotulo: texto("preferencias.secao.integracoes") },
-    { chave: "cobranca", rotulo: "Cobrança" },
+    { chave: "cobranca", rotulo: texto("preferencias.cobranca.titulo") },
   ];
   /**
    * O aviso de "salvo" some sozinho depois de 2 s. O timer precisa de id para
@@ -535,7 +535,7 @@ export function SettingsPage({
       if (timerDoSalvo.current !== null) window.clearTimeout(timerDoSalvo.current);
       timerDoSalvo.current = window.setTimeout(() => setSalvo(false), 2000);
     } catch (e) {
-      setErroSalvar(e instanceof Error && e.message ? e.message : "Não foi possível salvar as preferências.");
+      setErroSalvar(e instanceof Error && e.message ? e.message : texto("preferencias.erroSalvar"));
     } finally {
       setSalvando(false);
     }
@@ -852,7 +852,7 @@ export function SettingsPage({
                   variante="secundaria"
                   disabled={!aoGerenciarIps}
                   onClick={aoGerenciarIps}
-                  title={aoGerenciarIps ? undefined : "Sem backend ainda: a lista de IPs confiáveis não é salva em lugar nenhum."}
+                  title={aoGerenciarIps ? undefined : texto("preferencias.seguranca.semBackendIps")}
                 >
                   {texto("preferencias.gerenciar")}
                 </Button>
@@ -1003,9 +1003,9 @@ export function SettingsPage({
           <Bloco titulo={texto("preferencias.secao.integracoes")} subtitulo={texto("preferencias.integracoes.nota")}>
             <div style={{ maxWidth: 400 }}>
               <Linha
-                titulo="Inscrever novos canais automaticamente"
-                descricao="quando um canal novo for conectado"
-                direita={<Interruptor ligado={inscreverCanais} aoMudar={() => setInscreverCanais((v) => !v)} rotulo="Inscrever novos canais automaticamente" />}
+                titulo={texto("preferencias.integracoes.inscrever")}
+                descricao={texto("preferencias.integracoes.inscreverNota")}
+                direita={<Interruptor ligado={inscreverCanais} aoMudar={() => setInscreverCanais((v) => !v)} rotulo={texto("preferencias.integracoes.inscrever")} />}
               />
             </div>
             <div style={{ borderTop: "1px solid var(--mb-border)", paddingTop: 21, display: "flex", flexDirection: "column", gap: 2, maxWidth: 400 }}>
@@ -1099,7 +1099,7 @@ export function SettingsPage({
                             </span>
                             <div>
                               <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{canal.nome}</div>
-                              <div style={{ fontSize: 13.5, color: "var(--mb-text-2)", marginTop: 1 }}>{canal.conectado ? "Ativo" : "Desconectado"}</div>
+                              <div style={{ fontSize: 13.5, color: "var(--mb-text-2)", marginTop: 1 }}>{canal.conectado ? texto("preferencias.integracoes.ativo") : texto("preferencias.integracoes.desconectado")}</div>
                             </div>
                           </div>
                           {canal.descricao ? (
@@ -1122,8 +1122,8 @@ export function SettingsPage({
                           <div style={{ height: 1, background: "var(--mb-border)", margin: "15px -16px 13px" }} />
                           <div>
                             <label style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 14 }}>
-                              <Interruptor ligado={acessoEscrita} aoMudar={() => setAcessoEscrita((v) => !v)} rotulo="Acesso de leitura e escrita" />
-                              Acesso de leitura e escrita
+                              <Interruptor ligado={acessoEscrita} aoMudar={() => setAcessoEscrita((v) => !v)} rotulo={texto("preferencias.integracoes.acessoEscrita")} />
+                              {texto("preferencias.integracoes.acessoEscrita")}
                             </label>
                           </div>
                         </div>
@@ -1157,16 +1157,16 @@ export function SettingsPage({
                           </span>
                           <div>
                             <div style={{ fontSize: 13.5, fontWeight: 500 }}>{canal.nome}</div>
-                            <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{canal.conta ?? "Não conectado"}</div>
+                            <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{canal.conta ?? texto("preferencias.integracoes.naoConectado")}</div>
                           </div>
                           <div style={{ marginLeft: "auto" }}>
                             <Button
                               tamanho="sm"
                               variante="secundaria"
                               onClick={() => aoGerenciarIntegracao?.(canal.id)}
-                              title={aoGerenciarIntegracao ? undefined : "Sem backend ainda: conectar integração não é salvo em lugar nenhum."}
+                              title={aoGerenciarIntegracao ? undefined : texto("preferencias.integracoes.semBackend")}
                             >
-                              {canal.conectado ? "Gerenciar" : "Conectar"}
+                              {canal.conectado ? texto("preferencias.integracoes.gerenciar") : texto("preferencias.integracoes.conectar")}
                             </Button>
                           </div>
                         </div>
@@ -1180,36 +1180,36 @@ export function SettingsPage({
         )}
 
         {secao === "cobranca" && (
-          <Bloco titulo="Cobrança" subtitulo="Plano e faturas da conta">
+          <Bloco titulo={texto("preferencias.cobranca.titulo")} subtitulo={texto("preferencias.cobranca.nota")}>
             <Linha
-              titulo="Plano atual"
-              descricao="por pessoa, por mês"
-              direita={<span style={{ fontSize: 13, fontWeight: 500 }}>Grátis</span>}
+              titulo={texto("preferencias.cobranca.plano")}
+              descricao={texto("preferencias.cobranca.planoNota")}
+              direita={<span style={{ fontSize: 13, fontWeight: 500 }}>{texto("preferencias.cobranca.gratis")}</span>}
             />
             <Linha
-              titulo="Faturas"
-              descricao="nenhuma cobrança nesta conta"
+              titulo={texto("preferencias.cobranca.faturas")}
+              descricao={texto("preferencias.cobranca.faturasNota")}
               direita={
-                <Button tamanho="sm" variante="secundaria" disabled title="Sem backend ainda: cobrança não está no sistema.">
-                  Ver faturas
+                <Button tamanho="sm" variante="secundaria" disabled title={texto("preferencias.cobranca.semBackend")}>
+                  {texto("preferencias.cobranca.verFaturas")}
                 </Button>
               }
             />
           </Bloco>
         )}
         {(aoVerificarAtualizacao || aoInstalarAtualizacao) && secao === "conta" ? (
-          <Bloco titulo="Sobre o app" subtitulo="Versão instalada e atualização">
+          <Bloco titulo={texto("preferencias.sobre.titulo")} subtitulo={texto("preferencias.sobre.nota")}>
             <Linha
               titulo="MonitorBoard"
-              descricao={versao ? `Versão ${versao}` : "Versão não informada"}
+              descricao={versao ? texto("preferencias.sobre.versao", undefined, { versao }) : texto("preferencias.sobre.versaoDesconhecida")}
               direita={
                 atualizacao?.disponivel ? (
                   <Button tamanho="sm" variante="primaria" carregando={atualizacao.instalando} onClick={() => aoInstalarAtualizacao?.()}>
-                    {atualizacao.instalando ? "Instalando" : `Instalar ${atualizacao.novaVersao ?? "atualização"}`}
+                    {atualizacao.instalando ? texto("preferencias.sobre.instalando") : texto("preferencias.sobre.instalar", undefined, { versao: atualizacao.novaVersao ?? texto("preferencias.sobre.atualizacao") })}
                   </Button>
                 ) : (
                   <Button tamanho="sm" variante="secundaria" carregando={atualizacao?.verificando} onClick={() => aoVerificarAtualizacao?.()}>
-                    {atualizacao?.verificando ? "Verificando" : "Verificar atualizações"}
+                    {atualizacao?.verificando ? texto("preferencias.sobre.verificando") : texto("preferencias.sobre.verificar")}
                   </Button>
                 )
               }
