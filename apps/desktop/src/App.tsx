@@ -3309,7 +3309,7 @@ export default function App() {
               )}
             </div>
             <div className={`page${page === "management"    ? " active" : ""}`}>
-              {telaNova("management") ? <Gestao convites={dadosReaisDeConvites} /> : <PageManagement currentUserRoleName={safeRoleName} />}
+              {telaNova("management") ? <Gestao membros={dadosReaisDeListas.membros} convites={dadosReaisDeConvites} /> : <PageManagement currentUserRoleName={safeRoleName} />}
             </div>
             <div className={`page${page === "feedback"      ? " active" : ""}`}>
               {telaNova("feedback") ? <TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
