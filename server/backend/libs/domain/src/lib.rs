@@ -8,6 +8,7 @@ pub mod build;
 pub mod calendar;
 pub mod finance;
 pub mod health;
+pub mod hr;
 pub mod invite;
 pub mod people;
 pub mod ports;
@@ -29,6 +30,10 @@ pub use finance::{
     TransactionChange, TransactionPage, TransactionQuery, TransactionType,
 };
 pub use health::{DatabaseProbe, Health, HealthStatus, NoDatabase, ProbeState};
+pub use hr::{
+    HiringRole, HiringRoleChange, HiringStage, HrNote, HrNoteView, HrPerson, HrRepository,
+    HrStoreError, Kudos, KudosView, NewHiringRole, NewHrNote, PulseSurvey,
+};
 pub use invite::{
     InviteRecord, InviteRepository, InviteStats, InviteStatus, InviteStoreError, InviteUser,
 };

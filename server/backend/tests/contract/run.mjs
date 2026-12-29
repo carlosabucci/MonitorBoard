@@ -965,6 +965,168 @@ async function main() {
     semPermissaoRust.json,
   );
 
+  console.log('\nRH');
+  compararResposta(
+    'GET /hr/notes',
+    await chamar(NEST, 'GET', '/hr/notes', { sub: DONO }),
+    await chamar(RUST, 'GET', '/hr/notes', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /hr/notes?subjectId',
+    await chamar(NEST, 'GET', `/hr/notes?subjectId=${FUNCIONARIA}`, { sub: DONO }),
+    await chamar(RUST, 'GET', `/hr/notes?subjectId=${FUNCIONARIA}`, { sub: DONO }),
+  );
+  compararResposta(
+    'GET /hr/hiring',
+    await chamar(NEST, 'GET', '/hr/hiring', { sub: DONO }),
+    await chamar(RUST, 'GET', '/hr/hiring', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /hr/pulse',
+    await chamar(NEST, 'GET', '/hr/pulse', { sub: DONO }),
+    await chamar(RUST, 'GET', '/hr/pulse', { sub: DONO }),
+  );
+
+  const notaNest = await chamar(NEST, 'POST', '/hr/notes', {
+    sub: DONO,
+    corpo: { subjectId: FUNCIONARIA, title: 'Nota do contrato', body: 'Combinado' },
+  });
+  const notaRust = await chamar(RUST, 'POST', '/hr/notes', {
+    sub: DONO,
+    corpo: { subjectId: FUNCIONARIA, title: 'Nota do contrato', body: 'Combinado' },
+  });
+  comparar('POST /hr/notes (status)', notaNest.status, notaRust.status);
+  comparar(
+    'POST /hr/notes (campos)',
+    Object.keys(notaNest.json?.data ?? {}).sort(),
+    Object.keys(notaRust.json?.data ?? {}).sort(),
+  );
+  comparar(
+    'POST /hr/notes (privada por padrao)',
+    notaNest.json?.data?.private,
+    notaRust.json?.data?.private,
+  );
+
+  const idNotaNest = notaNest.json?.data?.id;
+  const idNotaRust = notaRust.json?.data?.id;
+
+  compararResposta(
+    'POST /hr/notes com pessoa que nao existe',
+    await chamar(NEST, 'POST', '/hr/notes', {
+      sub: DONO,
+      corpo: {
+        subjectId: '99999999-9999-4999-8999-999999999999',
+        title: 'x',
+        body: 'y',
+      },
+    }),
+    await chamar(RUST, 'POST', '/hr/notes', {
+      sub: DONO,
+      corpo: {
+        subjectId: '99999999-9999-4999-8999-999999999999',
+        title: 'x',
+        body: 'y',
+      },
+    }),
+  );
+
+  // Quem não é autor não remove: o admin tem a permissão e mesmo assim leva 403.
+  const removeAlheiaNest = await chamar(NEST, 'DELETE', `/hr/notes/${idNotaNest}`, { sub: ADMIN });
+  const removeAlheiaRust = await chamar(RUST, 'DELETE', `/hr/notes/${idNotaRust}`, { sub: ADMIN });
+  comparar(
+    'DELETE /hr/notes/:id de outra pessoa (status)',
+    removeAlheiaNest.status,
+    removeAlheiaRust.status,
+  );
+  comparar(
+    'DELETE /hr/notes/:id de outra pessoa (corpo)',
+    removeAlheiaNest.json,
+    removeAlheiaRust.json,
+  );
+
+  const removeNotaNest = await chamar(NEST, 'DELETE', `/hr/notes/${idNotaNest}`, { sub: DONO });
+  const removeNotaRust = await chamar(RUST, 'DELETE', `/hr/notes/${idNotaRust}`, { sub: DONO });
+  comparar('DELETE /hr/notes/:id (status)', removeNotaNest.status, removeNotaRust.status);
+  comparar(
+    'DELETE /hr/notes/:id (corpo)',
+    semTimestamp(removeNotaNest.json),
+    semTimestamp(removeNotaRust.json),
+  );
+
+  const vagaNest = await chamar(NEST, 'POST', '/hr/hiring', {
+    sub: DONO,
+    corpo: { title: 'Vaga do contrato', dept: 'Engenharia' },
+  });
+  const vagaRust = await chamar(RUST, 'POST', '/hr/hiring', {
+    sub: DONO,
+    corpo: { title: 'Vaga do contrato', dept: 'Engenharia' },
+  });
+  comparar('POST /hr/hiring (status)', vagaNest.status, vagaRust.status);
+  comparar(
+    'POST /hr/hiring (campos)',
+    Object.keys(vagaNest.json?.data ?? {}).sort(),
+    Object.keys(vagaRust.json?.data ?? {}).sort(),
+  );
+  comparar(
+    'POST /hr/hiring (padroes)',
+    {
+      stage: vagaNest.json?.data?.stage,
+      urgency: vagaNest.json?.data?.urgency,
+      open: vagaNest.json?.data?.open,
+    },
+    {
+      stage: vagaRust.json?.data?.stage,
+      urgency: vagaRust.json?.data?.urgency,
+      open: vagaRust.json?.data?.open,
+    },
+  );
+
+  const idVagaNest = vagaNest.json?.data?.id;
+  const idVagaRust = vagaRust.json?.data?.id;
+
+  const edicaoVagaNest = await chamar(NEST, 'PATCH', `/hr/hiring/${idVagaNest}`, {
+    sub: DONO,
+    corpo: { stage: 'offer', candidates: 3 },
+  });
+  const edicaoVagaRust = await chamar(RUST, 'PATCH', `/hr/hiring/${idVagaRust}`, {
+    sub: DONO,
+    corpo: { stage: 'offer', candidates: 3 },
+  });
+  comparar('PATCH /hr/hiring/:id (status)', edicaoVagaNest.status, edicaoVagaRust.status);
+  comparar(
+    'PATCH /hr/hiring/:id (campos que mudaram)',
+    { stage: edicaoVagaNest.json?.data?.stage, candidates: edicaoVagaNest.json?.data?.candidates },
+    { stage: edicaoVagaRust.json?.data?.stage, candidates: edicaoVagaRust.json?.data?.candidates },
+  );
+
+  const kudosNest = await chamar(NEST, 'POST', '/hr/kudos', {
+    sub: DONO,
+    corpo: { toId: FUNCIONARIA, message: 'Mandou bem' },
+  });
+  const kudosRust = await chamar(RUST, 'POST', '/hr/kudos', {
+    sub: DONO,
+    corpo: { toId: FUNCIONARIA, message: 'Mandou bem' },
+  });
+  comparar('POST /hr/kudos (status)', kudosNest.status, kudosRust.status);
+  comparar(
+    'POST /hr/kudos (campos)',
+    Object.keys(kudosNest.json?.data ?? {}).sort(),
+    Object.keys(kudosRust.json?.data ?? {}).sort(),
+  );
+
+  const rhProibidoNest = await chamar(NEST, 'GET', '/hr/notes', { sub: FUNCIONARIA });
+  const rhProibidoRust = await chamar(RUST, 'GET', '/hr/notes', { sub: FUNCIONARIA });
+  comparar(
+    'GET /hr/notes como employee (status)',
+    rhProibidoNest.status,
+    rhProibidoRust.status,
+  );
+  comparar(
+    'GET /hr/notes como employee (corpo)',
+    rhProibidoNest.json,
+    rhProibidoRust.json,
+  );
+
   console.log('\nDivergências registradas (o doc diz que são de propósito)');
   // No Nest, `+page` com texto vira NaN, e NaN é falsy: o `|| 1` devolve a página 1.
   const paginaInvalidaNest = await chamar(NEST, 'GET', '/tasks?page=abc');

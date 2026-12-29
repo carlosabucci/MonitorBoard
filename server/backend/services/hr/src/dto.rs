@@ -1,0 +1,338 @@
+//! Resposta das rotas de RH, com os nomes que o app já lê.
+
+use monitorboard_domain::{
+    HiringRole, HrNote, HrNoteView, HrPerson, Kudos, KudosView, PulseSurvey,
+};
+use monitorboard_http::time::iso8601;
+use serde::Serialize;
+
+/// Uma nota de RH.
+#[derive(Debug, Clone, Serialize)]
+pub struct HrNoteResponse {
+    /// Id.
+    pub id: String,
+    /// De quem é.
+    #[serde(rename = "subjectId")]
+    pub subject_id: String,
+    /// Quem escreveu.
+    #[serde(rename = "authorId")]
+    pub author_id: String,
+    /// Título.
+    pub title: String,
+    /// Corpo.
+    pub body: String,
+    /// Se é privada.
+    pub private: bool,
+    /// Criação.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// Última alteração.
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+impl From<&HrNote> for HrNoteResponse {
+    fn from(nota: &HrNote) -> Self {
+        Self {
+            id: nota.id.clone(),
+            subject_id: nota.subject_id.clone(),
+            author_id: nota.author_id.clone(),
+            title: nota.title.clone(),
+            body: nota.body.clone(),
+            private: nota.private,
+            created_at: iso8601(nota.created_at),
+            updated_at: iso8601(nota.updated_at),
+        }
+    }
+}
+
+/// Uma pessoa na resposta.
+///
+/// `initials` só aparece onde o `select` do Nest traz: o sujeito da nota. Autor e as
+/// duas pontas do kudo vêm só com `id` e `name`.
+#[derive(Debug, Clone, Serialize)]
+pub struct PersonResponse {
+    /// Id.
+    pub id: String,
+    /// Nome.
+    pub name: String,
+    /// Iniciais, quando a consulta traz.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub initials: Option<String>,
+}
+
+impl PersonResponse {
+    /// A pessoa só com id e nome, como o `select` do Nest.
+    #[must_use]
+    pub fn name_only(pessoa: &HrPerson) -> Self {
+        Self {
+            id: pessoa.id.clone(),
+            name: pessoa.name.clone(),
+            initials: None,
+        }
+    }
+}
+
+impl From<&HrPerson> for PersonResponse {
+    fn from(pessoa: &HrPerson) -> Self {
+        Self {
+            id: pessoa.id.clone(),
+            name: pessoa.name.clone(),
+            initials: Some(pessoa.initials.clone()),
+        }
+    }
+}
+
+/// A nota com as duas pessoas, como o `include` do Nest.
+#[derive(Debug, Clone, Serialize)]
+pub struct HrNoteViewResponse {
+    /// Id.
+    pub id: String,
+    /// De quem é.
+    #[serde(rename = "subjectId")]
+    pub subject_id: String,
+    /// Quem escreveu.
+    #[serde(rename = "authorId")]
+    pub author_id: String,
+    /// Título.
+    pub title: String,
+    /// Corpo.
+    pub body: String,
+    /// Se é privada.
+    pub private: bool,
+    /// Criação.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// Última alteração.
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+    /// De quem é.
+    pub subject: Option<PersonResponse>,
+    /// Quem escreveu.
+    pub author: Option<PersonResponse>,
+}
+
+impl From<&HrNoteView> for HrNoteViewResponse {
+    fn from(view: &HrNoteView) -> Self {
+        Self {
+            id: view.note.id.clone(),
+            subject_id: view.note.subject_id.clone(),
+            author_id: view.note.author_id.clone(),
+            title: view.note.title.clone(),
+            body: view.note.body.clone(),
+            private: view.note.private,
+            created_at: iso8601(view.note.created_at),
+            updated_at: iso8601(view.note.updated_at),
+            subject: view.subject.as_ref().map(PersonResponse::from),
+            author: view.author.as_ref().map(PersonResponse::name_only),
+        }
+    }
+}
+
+/// Uma vaga.
+#[derive(Debug, Clone, Serialize)]
+pub struct HiringRoleResponse {
+    /// Id.
+    pub id: String,
+    /// Título.
+    pub title: String,
+    /// Departamento.
+    pub dept: String,
+    /// Etapa.
+    pub stage: &'static str,
+    /// Candidatos.
+    pub candidates: i32,
+    /// Prazo.
+    pub deadline: Option<String>,
+    /// Urgência.
+    pub urgency: String,
+    /// Cor da urgência.
+    #[serde(rename = "urgencyColor")]
+    pub urgency_color: String,
+    /// Se está aberta.
+    pub open: bool,
+    /// Criação.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// Última alteração.
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+impl From<&HiringRole> for HiringRoleResponse {
+    fn from(vaga: &HiringRole) -> Self {
+        Self {
+            id: vaga.id.clone(),
+            title: vaga.title.clone(),
+            dept: vaga.dept.clone(),
+            stage: vaga.stage.as_str(),
+            candidates: vaga.candidates,
+            deadline: vaga.deadline.map(iso8601),
+            urgency: vaga.urgency.clone(),
+            urgency_color: vaga.urgency_color.clone(),
+            open: vaga.open,
+            created_at: iso8601(vaga.created_at),
+            updated_at: iso8601(vaga.updated_at),
+        }
+    }
+}
+
+/// Um kudo, como a criação responde.
+#[derive(Debug, Clone, Serialize)]
+pub struct KudosResponse {
+    /// Id.
+    pub id: String,
+    /// Quem deu.
+    #[serde(rename = "giverId")]
+    pub giver_id: String,
+    /// Quem recebeu.
+    #[serde(rename = "toId")]
+    pub to_id: String,
+    /// Mensagem.
+    pub message: String,
+    /// Quando.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+}
+
+impl From<&Kudos> for KudosResponse {
+    fn from(kudos: &Kudos) -> Self {
+        Self {
+            id: kudos.id.clone(),
+            giver_id: kudos.giver_id.clone(),
+            to_id: kudos.to_id.clone(),
+            message: kudos.message.clone(),
+            created_at: iso8601(kudos.created_at),
+        }
+    }
+}
+
+/// O kudo com as duas pessoas.
+#[derive(Debug, Clone, Serialize)]
+pub struct KudosViewResponse {
+    /// Id.
+    pub id: String,
+    /// Quem deu.
+    #[serde(rename = "giverId")]
+    pub giver_id: String,
+    /// Quem recebeu.
+    #[serde(rename = "toId")]
+    pub to_id: String,
+    /// Mensagem.
+    pub message: String,
+    /// Quando.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// Quem deu.
+    pub giver: Option<PersonResponse>,
+    /// Quem recebeu.
+    pub receiver: Option<PersonResponse>,
+}
+
+impl From<&KudosView> for KudosViewResponse {
+    fn from(view: &KudosView) -> Self {
+        Self {
+            id: view.kudos.id.clone(),
+            giver_id: view.kudos.giver_id.clone(),
+            to_id: view.kudos.to_id.clone(),
+            message: view.kudos.message.clone(),
+            created_at: iso8601(view.kudos.created_at),
+            giver: view.giver.as_ref().map(PersonResponse::name_only),
+            receiver: view.receiver.as_ref().map(PersonResponse::name_only),
+        }
+    }
+}
+
+/// A pesquisa de pulse.
+#[derive(Debug, Clone, Serialize)]
+pub struct SurveyResponse {
+    /// Id.
+    pub id: String,
+    /// Semana.
+    pub week: i32,
+    /// Ano.
+    pub year: i32,
+    /// Satisfação.
+    pub satisfaction: i32,
+    /// Carga de trabalho.
+    pub workload: i32,
+    /// Reconhecimento.
+    pub recognition: i32,
+    /// Alinhamento.
+    pub alignment: i32,
+    /// Quantos responderam.
+    #[serde(rename = "responseCount")]
+    pub response_count: i32,
+    /// Quantos eram esperados.
+    #[serde(rename = "totalExpected")]
+    pub total_expected: i32,
+    /// Criação.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+}
+
+impl From<&PulseSurvey> for SurveyResponse {
+    fn from(pesquisa: &PulseSurvey) -> Self {
+        Self {
+            id: pesquisa.id.clone(),
+            week: pesquisa.week,
+            year: pesquisa.year,
+            satisfaction: pesquisa.satisfaction,
+            workload: pesquisa.workload,
+            recognition: pesquisa.recognition,
+            alignment: pesquisa.alignment,
+            response_count: pesquisa.response_count,
+            total_expected: pesquisa.total_expected,
+            created_at: iso8601(pesquisa.created_at),
+        }
+    }
+}
+
+/// Uma pessoa do topo de reconhecimento.
+#[derive(Debug, Clone, Serialize)]
+pub struct TopResponse {
+    /// Id.
+    pub id: String,
+    /// Nome.
+    pub nome: String,
+    /// Iniciais.
+    pub iniciais: String,
+    /// Quantos kudos recebeu.
+    pub kudos: i64,
+}
+
+/// Os agregados do pulse.
+#[derive(Debug, Clone, Serialize)]
+pub struct AgregadosResponse {
+    /// Kudos dados no mês corrente.
+    #[serde(rename = "totalMes")]
+    pub total_mes: i64,
+    /// Quantas pessoas diferentes receberam kudo no mês.
+    #[serde(rename = "pessoasReconhecidas")]
+    pub pessoas_reconhecidas: i64,
+    /// Pessoas ativas na empresa.
+    #[serde(rename = "pessoasTotal")]
+    pub pessoas_total: i64,
+    /// Top 5 de quem mais recebeu kudo no mês.
+    #[serde(rename = "topReconhecidos")]
+    pub top_reconhecidos: Vec<TopResponse>,
+    /// Saúde do time, que é a satisfação da última pesquisa.
+    pub saude: Option<i32>,
+    /// Categoria do kudo: `null`, o schema não tem.
+    #[serde(rename = "categoriasMes")]
+    pub categorias_mes: Option<serde_json::Value>,
+    /// Reação enviada: `null`, o schema não tem.
+    #[serde(rename = "reacoesEnviadas")]
+    pub reacoes_enviadas: Option<serde_json::Value>,
+}
+
+/// O pulse inteiro.
+#[derive(Debug, Clone, Serialize)]
+pub struct PulseResponse {
+    /// A última pesquisa, quando existe.
+    pub survey: Option<SurveyResponse>,
+    /// Os últimos kudos.
+    pub kudos: Vec<KudosViewResponse>,
+    /// Os agregados da tela.
+    pub agregados: AgregadosResponse,
+}
