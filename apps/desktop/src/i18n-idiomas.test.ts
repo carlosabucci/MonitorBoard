@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import { DICIONARIO, IDIOMAS, type ChaveTexto } from "./i18n";
+
+/**
+ * Os três idiomas conferidos de uma vez.
+ *
+ * O tipo garante que toda chave tem pt, en e es; o que ele não vê é o conteúdo.
+ * E o conteúdo já falhou das duas formas: o bloco inteiro do Pulse estava
+ * copiado do português nas três colunas, e há texto em inglês com o placeholder
+ * trocado por um número escrito à mão. Nenhum dos dois quebra o build, os dois
+ * aparecem na tela.
+ */
+const CHAVES = Object.keys(DICIONARIO) as ChaveTexto[];
+
+/**
+ * Termos que são a mesma palavra em inglês: nome de produto, sigla e palavra
+ * que o português já usa assim. Não é tradução faltando.
+ */
+const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
+  "tarefas.coluna.status",
+  "projetos.coluna.status",
+  "relatorios.coluna.status",
+  "gestao.coluna.status",
+  "prioridade.normal",
+  "relatorios.area.total",
+  "feedback.tipo.total",
+  "feedback.coluna.total",
+  "financeiro.categorias.total",
+  "recrutamento.kpi.gap",
+  "recrutamento.coluna.gap",
+  "pulse.kpi.enps",
+  "pulse.titulo",
+  "pulse.coluna.kudos",
+  "feedback.titulo",
+  "feedback.kpi.bugs",
+  "feedback.tipo.bug",
+  "okrs.titulo",
+  "equipe.papel.owner",
+  "equipe.papel.admin",
+  "equipe.papel.techLead",
+  "calendario.visao.agenda",
+  "financeiro.coluna.score",
+  "financeiro.precos.porHora",
+]);
+
+/**
+ * O que só existe em português: a ortografia (ã, õ, ç, ão, nh, lh) e as
+ * palavras que o espanhol não usa. O espanhol tem palavra idêntica ao português
+ * aos montes ("Total", "Área", "Filtros"), então a regra não pode ser "igual ao
+ * pt"; é esta lista, que só pega texto que ficou sem tradução.
+ */
+const MARCA_DO_PORTUGUES =
+  /[ãõç]|\b(não|com|sem|uma|isso|aqui|também|então|já|só|pela|pelo|aos|você|seu|sua|mês|até|após|além)\b|\w(ões|ção|ário|ício|ência|nha|nho|lha|lho)\b/i;
+
+/**
+ * Palavra que é do português e não do espanhol nem do inglês: é onde a tradução
+ * copiada do pt aparece sem acento que denuncie ("comentários" já é
+ * "comentarios", "resumo" é "resumen").
+ */
+const PALAVRA_SO_DO_PORTUGUES =
+  /\b(comentários|comentário|resumo|leituras|menções|fuso|início|endereço|senha|equipe|usuário|relatório|tarefas|projetos|configurações|preferências|painel)\b/i;
+
+function sobrouPortugues(texto: string): boolean {
+  return MARCA_DO_PORTUGUES.test(texto) || PALAVRA_SO_DO_PORTUGUES.test(texto);
+}
+
+function variaveis(t: string): string {
+  return [...t.matchAll(/\{(\w+)\}/g)]
+    .map((m) => m[1])
+    .sort()
+    .join(",");
+}
+
+describe("dicionário", () => {
+  it("tem as mesmas variáveis nos três idiomas", () => {
+    const divergentes = CHAVES.filter((chave) => {
+      const base = variaveis(DICIONARIO[chave].pt);
+      return IDIOMAS.some(({ valor }) => variaveis(DICIONARIO[chave][valor]) !== base);
+    }).map((chave) => `${chave}: ${JSON.stringify(DICIONARIO[chave])}`);
+
+    expect(divergentes).toEqual([]);
+  });
+
+  it("não repete o texto em português na coluna do inglês", () => {
+    const iguais = CHAVES.filter(
+      (chave) => DICIONARIO[chave].en === DICIONARIO[chave].pt && !MESMA_PALAVRA_EM_INGLES.has(chave),
+    ).map((chave) => `${chave}: ${DICIONARIO[chave].en}`);
+
+    expect(iguais).toEqual([]);
+  });
+
+  it("não deixa texto em português no inglês nem no espanhol", () => {
+    const sobrou = CHAVES.flatMap((chave) =>
+      (["en", "es"] as const)
+        .filter((idioma) => sobrouPortugues(DICIONARIO[chave][idioma]))
+        .map((idioma) => `${chave}.${idioma}: ${DICIONARIO[chave][idioma]}`),
+    );
+
+    expect(sobrou).toEqual([]);
+  });
+});
