@@ -423,8 +423,7 @@ async fn verify_two_factor(
 ) -> Result<ApiResponse<Value>, ApiError> {
     let pedido = session::verify_code_request(corpo).map_err(CorpoInvalido::into_api)?;
     let ip = ip(&headers);
-    let token =
-        bearer(&headers).ok_or_else(|| ApiError::unauthorized("Token 2FA inválido ou expirado"))?;
+    let token = bearer(&headers).ok_or_else(|| ApiError::unauthorized("Token 2FA ausente"))?;
 
     ratelimit::checar(state.limites.as_ref(), &LIMITE_2FA, ip.as_deref())?;
 
@@ -462,9 +461,9 @@ fn two_factor_error(error: &TwoFactorError) -> ApiError {
         TwoFactorError::NotFound => {
             ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
         }
-        TwoFactorError::InvalidTwoFactorCode | TwoFactorError::InvalidTempToken => {
-            ApiError::unauthorized(error.to_string())
-        }
+        TwoFactorError::InvalidTwoFactorCode
+        | TwoFactorError::InvalidTempToken
+        | TwoFactorError::WrongEndpoint => ApiError::unauthorized(error.to_string()),
         TwoFactorError::AlreadyEnabled
         | TwoFactorError::NotStarted
         | TwoFactorError::NotEnabled
