@@ -152,25 +152,29 @@ export const okrs = [
 ];
 
 export const financeiro = {
-  kpis: { mrr: 48250, arr: 579000, expenses: 31400, profit: 16850, profitMargin: 34.9 },
+  kpis: { mrr: 84200, arr: 1010400, expenses: 51480, profit: 32720, profitMargin: 38.9 },
   trend: [
-    { mes: "jul", receita: 38200, despesa: 27900 },
-    { mes: "ago", receita: 40100, despesa: 28400 },
-    { mes: "set", receita: 42600, despesa: 29100 },
-    { mes: "out", receita: 44900, despesa: 30200 },
-    { mes: "nov", receita: 46300, despesa: 30800 },
-    { mes: "dez", receita: 48250, despesa: 31400 },
+    { month: "jul", revenue: 62000, expenses: 40200 },
+    { month: "ago", revenue: 64200, expenses: 41100 },
+    { month: "set", revenue: 66800, expenses: 42300 },
+    { month: "out", revenue: 70400, expenses: 44200 },
+    { month: "nov", revenue: 77600, expenses: 47100 },
+    { month: "dez", revenue: 84200, expenses: 51480 },
   ],
   transactions: [
-    { id: "tr-001", description: "Assinaturas recorrentes", category: "Receita", value: 48250, date: hoje, type: "entrada" },
-    { id: "tr-002", description: "Folha de dezembro", category: "Pessoal", value: -18600, date: "2026-12-20", type: "saida" },
-    { id: "tr-003", description: "Infra e ferramentas", category: "Infra", value: -2400, date: "2026-12-18", type: "saida" },
+    { id: "tr-001", description: "Assinatura Render", category: "Infra", amount: -1240, date: "2026-12-28", type: "expense" },
+    { id: "tr-002", description: "Contrato Inserth · mensal", category: "Receita", amount: 42000, date: "2026-12-27", type: "revenue" },
+    { id: "tr-003", description: "Figma · 12 assentos", category: "Ferramentas", amount: -3480, date: "2026-12-26", type: "expense" },
+    { id: "tr-004", description: "Consultoria de arquitetura", category: "Serviços", amount: -8900, date: "2026-12-24", type: "expense" },
+    { id: "tr-005", description: "Contrato Studio Norte", category: "Receita", amount: 18400, date: "2026-12-22", type: "revenue" },
+    { id: "tr-006", description: "Folha de dezembro", category: "Pessoal", amount: -32700, date: "2026-12-20", type: "expense" },
   ],
   byCategory: [
-    { category: "Pessoal", val: 18600, pct: 59 },
-    { category: "Infra", val: 5400, pct: 17 },
-    { category: "Marketing", val: 4900, pct: 16 },
-    { category: "Outros", val: 2500, pct: 8 },
+    { category: "Pessoal", val: 32700, pct: 64 },
+    { category: "Ferramentas", val: 8860, pct: 17 },
+    { category: "Infra", val: 4520, pct: 9 },
+    { category: "Marketing", val: 3400, pct: 7 },
+    { category: "Impostos", val: 2160, pct: 4 },
   ],
 };
 
