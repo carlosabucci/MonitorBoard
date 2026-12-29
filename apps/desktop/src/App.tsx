@@ -113,10 +113,10 @@ const telaNova = (pagina: string): boolean => TELAS_NOVAS && TELAS_COM_DADOS_REA
  * escondidas por CSS, nenhuma rota preguiçosa economizaria nada — todas as
  * telas carregariam de uma vez, do mesmo jeito de antes.
  */
-function Pagina({ ativa, children }: { ativa: boolean; children: ReactNode }) {
+function Pagina({ ativa, visitada, children }: { ativa: boolean; visitada: boolean; children: ReactNode }) {
   return (
     <div className={`page${ativa ? " active" : ""}`}>
-      {ativa ? <Suspense fallback={<EsqueletoTela />}>{children}</Suspense> : null}
+      {visitada ? <Suspense fallback={<EsqueletoTela />}>{children}</Suspense> : null}
     </div>
   );
 }
@@ -2206,6 +2206,12 @@ export default function App() {
   const [dark, setDark]         = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   /**
+   * Telas já abertas pelo menos uma vez (#39). A tela carrega na primeira
+   * visita e depois fica montada, escondida como antes: trocar de tela e
+   * voltar não pode perder filtro, formulário pela metade nem rolagem.
+   */
+  const [visitadas, setVisitadas] = useState<Set<Page>>(() => new Set<Page>([page]));
+  /**
    * Lateral recolhida no desktop (#54). É preferência do usuário e persiste:
    * quem trabalha com a janela estreita não quer recolher de novo a cada
    * abertura. No celular quem manda é `sidebarOpen`, que é a gaveta.
@@ -2442,6 +2448,11 @@ export default function App() {
     setRole(isAdminRole ? "admin" : "employee");
     setAuthed(true);
   }, []);
+
+  // Toda tela aberta entra em `visitadas` e passa a ficar montada.
+  useEffect(() => {
+    setVisitadas((anteriores) => (anteriores.has(page) ? anteriores : new Set(anteriores).add(page)));
+  }, [page]);
 
   const nav = useCallback((p: Page) => {
     const safeRole: RoleName = ROLE_META[roleName] ? roleName : "employee";
@@ -3282,7 +3293,7 @@ export default function App() {
 
         <div className="main">
           <div className="content">
-            <Pagina ativa={page === "overview"}>
+            <Pagina ativa={page === "overview"} visitada={visitadas.has("overview")}>
               {telaNova("overview") ? (
                 <Painel
                   nome={dadosReaisDoPainel.nome}
@@ -3297,7 +3308,7 @@ export default function App() {
                 <PageOverview user={user} stats={stats} messages={messages} tasks={tasks} activity={activity} taskChart={taskChart} messageChart={messageChart} onNav={nav} onNewTask={() => setNewTaskOpen(true)} avatarPhoto={avatarPhoto} />
               )}
             </Pagina>
-            <Pagina ativa={page === "inbox"}>
+            <Pagina ativa={page === "inbox"} visitada={visitadas.has("inbox")}>
               <InboxPage
                 mensagens={dadosReaisDoInbox}
                 aoEscrever={() => setComporAberto(true)}
@@ -3305,7 +3316,7 @@ export default function App() {
                 aoEncaminhar={(m) => setEncaminhando(m)}
               />
             </Pagina>
-            <Pagina ativa={page === "todo"}>
+            <Pagina ativa={page === "todo"} visitada={visitadas.has("todo")}>
               <TodoPage
                 tarefas={dadosReaisDoPainel.tarefasTela}
                 aoCriar={() => setNewTaskOpen(true)}
@@ -3314,13 +3325,13 @@ export default function App() {
                 aoExcluir={handleExcluirTarefa}
               />
             </Pagina>
-            <Pagina ativa={page === "notifications"}>
+            <Pagina ativa={page === "notifications"} visitada={visitadas.has("notifications")}>
               <NotificationsPage
                 notificacoes={dadosReaisDeListas.notificacoes}
                 aoMarcarTodas={handleMarcarTodasNotificacoes}
               />
             </Pagina>
-            <Pagina ativa={page === "calendar"}>
+            <Pagina ativa={page === "calendar"} visitada={visitadas.has("calendar")}>
               {telaNova("calendar") ? <Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} /> : <PageCalendar
               tasks={tasks}
               projects={projects}
@@ -3348,22 +3359,22 @@ export default function App() {
               }}
             />}
             </Pagina>
-            <Pagina ativa={page === "team"}>
+            <Pagina ativa={page === "team"} visitada={visitadas.has("team")}>
               <TeamPage membros={dadosReaisDeListas.membros} aoConvidar={() => setConviteAberto(true)} />
             </Pagina>
-            <Pagina ativa={page === "projects"}>
+            <Pagina ativa={page === "projects"} visitada={visitadas.has("projects")}>
               <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
             </Pagina>
-            <Pagina ativa={page === "okr"}>
+            <Pagina ativa={page === "okr"} visitada={visitadas.has("okr")}>
               {telaNova("okr") ? <Okrs objetivos={dadosReaisDeAgenda.objetivos} trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre} /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
             </Pagina>
-            <Pagina ativa={page === "reports"}>
+            <Pagina ativa={page === "reports"} visitada={visitadas.has("reports")}>
               {telaNova("reports") ? <Relatorios {...dadosRelatorios} /> : <PageReports />}
             </Pagina>
-            <Pagina ativa={page === "announcements"}>
+            <Pagina ativa={page === "announcements"} visitada={visitadas.has("announcements")}>
               <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />
             </Pagina>
-            <Pagina ativa={page === "finances"}>
+            <Pagina ativa={page === "finances"} visitada={visitadas.has("finances")}>
               {telaNova("finances") ? (
                 financeiro ? (
                   <Financeiro {...financeiro} />
@@ -3406,7 +3417,7 @@ export default function App() {
                 <PageFinances />
               )}
             </Pagina>
-            <Pagina ativa={page === "hiring"}>
+            <Pagina ativa={page === "hiring"} visitada={visitadas.has("hiring")}>
               {telaNova("hiring") ? (
                 /*
                  * Não existe módulo de contratação no backend (#419), então a
@@ -3419,7 +3430,7 @@ export default function App() {
                 <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />
               )}
             </Pagina>
-            <Pagina ativa={page === "pulse"}>
+            <Pagina ativa={page === "pulse"} visitada={visitadas.has("pulse")}>
               {telaNova("pulse") ? (
                 pulse ? (
                   <Pulse {...pulse} />
@@ -3457,13 +3468,13 @@ export default function App() {
                 <PagePulse team={team} activity={activity} tasks={tasks} />
               )}
             </Pagina>
-            <Pagina ativa={page === "management"}>
+            <Pagina ativa={page === "management"} visitada={visitadas.has("management")}>
               {telaNova("management") ? <Gestao membros={dadosReaisDeListas.membros} convites={dadosReaisDeConvites} /> : <PageManagement currentUserRoleName={safeRoleName} />}
             </Pagina>
-            <Pagina ativa={page === "feedback"}>
+            <Pagina ativa={page === "feedback"} visitada={visitadas.has("feedback")}>
               {telaNova("feedback") ? <TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
             </Pagina>
-            <Pagina ativa={page === "settings"}>
+            <Pagina ativa={page === "settings"} visitada={visitadas.has("settings")}>
               <SettingsPage
                   aoSair={handleLogout}
                   foto={avatarPhoto}
