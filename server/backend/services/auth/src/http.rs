@@ -177,20 +177,26 @@ async fn login(
         .login(&pedido.email, &pedido.password, ip.as_deref(), agora)
         .await
     {
-        Ok(LoginOutcome::Session(sessao)) => Ok(ApiResponse::new(json!({
-            "accessToken": sessao.access_token,
-            "refreshToken": sessao.refresh_token,
-            "user": {
-                "id": sessao.user.id,
-                "name": sessao.user.name,
-                "email": sessao.user.email,
-                "initials": sessao.user.initials,
-                "dept": sessao.user.dept,
-                "roleName": sessao.user.role.as_str(),
-                "avatarGradient": sessao.user.avatar_gradient,
-                "avatarUrl": sessao.user.avatar_url,
-            },
-        }))),
+        Ok(LoginOutcome::Session(sessao)) => {
+            if sessao.new_ip {
+                avisar_acesso_novo(&state, &sessao.user, ip.as_deref(), &headers, agora).await;
+            }
+
+            Ok(ApiResponse::new(json!({
+                "accessToken": sessao.access_token,
+                "refreshToken": sessao.refresh_token,
+                "user": {
+                    "id": sessao.user.id,
+                    "name": sessao.user.name,
+                    "email": sessao.user.email,
+                    "initials": sessao.user.initials,
+                    "dept": sessao.user.dept,
+                    "roleName": sessao.user.role.as_str(),
+                    "avatarGradient": sessao.user.avatar_gradient,
+                    "avatarUrl": sessao.user.avatar_url,
+                },
+            })))
+        }
         Ok(LoginOutcome::TwoFactor(dois_fatores)) => Ok(ApiResponse::new(json!({
             "requires2FA": true,
             "tempToken": dois_fatores.temp_token,
@@ -389,6 +395,35 @@ async fn enable_two_factor(
     Ok(ApiResponse::new(MessageResponse {
         message: "2FA ativado com sucesso".to_owned(),
     }))
+}
+
+/// Manda o aviso de acesso de um IP novo, como o `sendLoginAlert` do Nest.
+async fn avisar_acesso_novo(
+    state: &AuthState,
+    user: &monitorboard_domain::User,
+    ip: Option<&str>,
+    headers: &HeaderMap,
+    agora: OffsetDateTime,
+) {
+    let Some(mail) = state.mail.as_ref() else {
+        return;
+    };
+
+    let quando = agora
+        .format(&time::format_description::well_known::Rfc3339)
+        .unwrap_or_else(|_error| agora.to_string());
+    let endereco = ip.unwrap_or("não identificado");
+    let dispositivo = headers
+        .get(axum::http::header::USER_AGENT)
+        .and_then(|valor| valor.to_str().ok())
+        .unwrap_or("não informado");
+
+    let (assunto, corpo) =
+        monitorboard_mail::templates::login_alert(&user.name, endereco, dispositivo, &quando);
+
+    if let Err(erro) = mail.send(&user.email, &assunto, &corpo).await {
+        tracing::warn!(%erro, "falha ao enviar o aviso de acesso novo");
+    }
 }
 
 /// Manda o aviso de 2FA ligado ou desligado, como o `send2FA*` do Nest.

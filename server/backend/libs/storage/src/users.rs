@@ -56,7 +56,8 @@ const SELECT_ACCOUNT: &str = r#"SELECT
         u."failedLoginCount"  AS failed_login_count,
         u."failedLoginResetAt" AS failed_login_reset_at,
         u."twoFactorEnabled"  AS two_factor_enabled,
-        u."twoFactorSecret"   AS two_factor_secret
+        u."twoFactorSecret"   AS two_factor_secret,
+        u."lastLoginIp"       AS last_login_ip
     FROM "User" u"#;
 
 /// Linha crua da conta.
@@ -79,6 +80,7 @@ struct AccountRow {
     failed_login_reset_at: Option<PrimitiveDateTime>,
     two_factor_enabled: bool,
     two_factor_secret: Option<String>,
+    last_login_ip: Option<String>,
 }
 
 impl AccountRow {
@@ -114,6 +116,7 @@ impl AccountRow {
             failed_login_reset_at: self.failed_login_reset_at.map(primitive_to_offset),
             two_factor_enabled: self.two_factor_enabled,
             two_factor_secret: self.two_factor_secret,
+            last_login_ip: self.last_login_ip,
         })
     }
 }
