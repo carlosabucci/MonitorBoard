@@ -56,7 +56,7 @@ export function ColunaKanban({ titulo, cor, contagem, vazio, children, style }: 
         // Linhas de altura igual: todos os cartões da coluna ficam com a altura
         // do mais alto, sem reservar espaço dentro do cartão. A sobra aparece
         // acima do rodapé, que é empurrado para baixo pelo `marginTop: auto`.
-        <div style={{ display: "grid", gridAutoRows: "1fr", gap: 10 }}>{children}</div>
+        <div className="mb-stagger" style={{ display: "grid", gridAutoRows: "1fr", gap: 10 }}>{children}</div>
       ) : (
         <div style={{ fontSize: 12.5, color: "var(--p-suave, var(--mb-text-2))", padding: "10px 2px" }}>{vazio}</div>
       )}
