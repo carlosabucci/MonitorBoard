@@ -1043,6 +1043,7 @@ dependencies = [
  "monitorboard-invites",
  "monitorboard-mail",
  "monitorboard-observability",
+ "monitorboard-okr",
  "monitorboard-projects",
  "monitorboard-reports",
  "monitorboard-storage",
@@ -1223,6 +1224,23 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "monitorboard-okr"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
 ]
 
 [[package]]
