@@ -1,5 +1,6 @@
 import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
+import { mocksAtivos } from "./mocks";
 
 
 /**
@@ -144,7 +145,7 @@ export function Recrutamento({
 }: RecrutamentoProps) {
   // Demonstração só no modo de demonstração do dev server: sem API e sem
   // `VITE_MOCKS`, a tela nasce vazia. Produção não abre com candidato de exemplo.
-  const demonstracao = candidatos === undefined && Boolean(import.meta.env.VITE_MOCKS);
+  const demonstracao = candidatos === undefined && mocksAtivos();
   const lista = candidatos ?? (demonstracao ? DEMO_CANDIDATOS : []);
   const vagas = vagasAbertas ?? (demonstracao ? 3 : 0);
   const tempo = tempoFechamentoDias === undefined ? (demonstracao ? 18 : null) : tempoFechamentoDias;
