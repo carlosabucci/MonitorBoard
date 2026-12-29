@@ -18,12 +18,11 @@ async function abrirSecao(nome: string) {
 }
 
 describe("SettingsPage", () => {
-  it("o item Sair da conta chama o logout recebido", async () => {
+  it("Sair de todos, na Zona de perigo, chama o logout recebido", async () => {
     const sair = vi.fn();
     render(<SettingsPage aoSair={sair} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Ações das preferências" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Sair da conta" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sair de todos" }));
 
     expect(sair).toHaveBeenCalledTimes(1);
   });
@@ -54,11 +53,10 @@ describe("SettingsPage", () => {
     expect(alerta).toHaveTextContent("A API não respondeu");
   });
 
-  it("sem logout ligado, clicar em Sair não quebra a tela", async () => {
+  it("sem logout ligado, clicar em Sair de todos não quebra a tela", async () => {
     render(<SettingsPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Ações das preferências" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Sair da conta" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sair de todos" }));
 
     expect(screen.getByText("Configurações")).toBeInTheDocument();
   });
@@ -189,9 +187,10 @@ describe("SettingsPage", () => {
     expect(gerenciarIps).toHaveAttribute("title", expect.stringContaining("Sem backend ainda"));
 
     await abrirSecao("Integrações");
-    // O canal aberto por padrão é o GitHub; o botão do rodapé é o Gerenciar dele.
+    // O canal aberto por padrão é o GitHub. O botão do rodapé tem cara de ativo,
+    // como no mockup, mas avisa que não há backend para salvar a conexão.
     const gerenciarCanal = screen.getByRole("button", { name: "Gerenciar" });
-    expect(gerenciarCanal).toBeDisabled();
+    expect(gerenciarCanal).toBeEnabled();
     expect(gerenciarCanal).toHaveAttribute("title", expect.stringContaining("Sem backend ainda"));
   });
 
