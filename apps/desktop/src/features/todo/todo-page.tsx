@@ -1,17 +1,35 @@
 import { useMemo, useState } from "react";
-import { Button, Card, Field, IconButton, Menu, Modal, Table } from "@monitorboard/ui-kit";
-import type { Coluna } from "@monitorboard/ui-kit";
+import {
+  Avatar,
+  Badge,
+  BarraFiltros,
+  Button,
+  CabecalhoPagina,
+  Card,
+  CartaoNumero,
+  CartaoPainel,
+  Field,
+  IconButton,
+  ListaComBarra,
+  Menu,
+  Modal,
+  Table,
+} from "@monitorboard/ui-kit";
+import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
- * Tarefas — a tela de To-Do refeita com os primitivos do kit.
+ * Tarefas — refeita fiel a `docs/design/mockups/tasks.html`.
  *
- * Antes: filtro em pílulas soltas, dropdown de ordenação próprio, cartões por
- * linha e quatro estilos de etiqueta. Agora: busca e filtro numa linha, uma
- * tabela com ordenação por coluna, seleção para ação em lote e um rodapé que
- * diz quantas linhas estão à vista.
+ * A referência mostra, de cima para baixo: título com o resumo do dia, barra de
+ * filtros, quatro cartões de número, a tabela à esquerda e, à direita, um cartão
+ * com o andamento por projeto, as atrasadas por pessoa e três contagens.
  *
- * Todo texto vem do i18n (`i18n.ts`), então a tela nasce em pt/en/es.
+ * Todo número sai das tarefas que a tela recebe; sem tarefa, o cartão mostra 0 e
+ * a tabela mostra o vazio. Nada de número de exemplo.
+ *
+ * Os cartões de número não têm faísca: o usuário decidiu cartão sem gráfico nas
+ * telas novas (variação 2 da Visão geral).
  */
 
 export type Prioridade = "baixa" | "normal" | "alta" | "critica";
@@ -25,6 +43,10 @@ export type TarefaItem = {
   prazo: string;
   prioridade: Prioridade;
   status: StatusTarefa;
+  /** Vencida e ainda aberta. Sem o campo, a tela deduz de `prazo === "ontem"`. */
+  atrasada?: boolean;
+  /** Quando foi concluída, em ISO. É o que separa "na semana" de "hoje". */
+  concluidaEm?: string | null;
 };
 
 export type TarefasProps = {
@@ -36,31 +58,7 @@ export type TarefasProps = {
   aoExcluir?: (tarefa: TarefaItem) => void | Promise<void>;
 };
 
-const TAREFAS_DEMO: TarefaItem[] = [
-  { id: "t1", titulo: "Revisar proposta da Aurora", projeto: "Redesign do painel", responsavel: "Marina Prado", prazo: "hoje", prioridade: "alta", status: "emAndamento" },
-  { id: "t2", titulo: "Fechar contrato do Cais Digital", projeto: "Migração de dados", responsavel: "Rafael Nunes", prazo: "amanhã", prioridade: "critica", status: "emAnalise" },
-  { id: "t3", titulo: "Subir relatório de outubro", projeto: "Relatórios", responsavel: "Marina Prado", prazo: "28 dez", prioridade: "normal", status: "todo" },
-  { id: "t4", titulo: "Onboarding da equipe de campo", projeto: "App de campo", responsavel: "Bia Ferraz", prazo: "29 dez", prioridade: "alta", status: "todo" },
-  { id: "t5", titulo: "Fechamento do mês", projeto: "Financeiro", responsavel: "Rafael Nunes", prazo: "ontem", prioridade: "normal", status: "concluida" },
-  { id: "t6", titulo: "Revisar contrato de suporte", projeto: "Jurídico", responsavel: "Bia Ferraz", prazo: "30 dez", prioridade: "baixa", status: "todo" },
-  { id: "t7", titulo: "Ajustar permissões do portal", projeto: "Portal do cliente", responsavel: "Marina Prado", prazo: "27 dez", prioridade: "critica", status: "emAndamento" },
-  { id: "t8", titulo: "Fechar cronograma do trimestre", projeto: "Projetos", responsavel: "Rafael Nunes", prazo: "31 dez", prioridade: "normal", status: "emAnalise" },
-  { id: "t9", titulo: "Publicar notas da versão", projeto: "Release", responsavel: "Bia Ferraz", prazo: "ontem", prioridade: "baixa", status: "concluida" },
-];
-
-const COR_PRIORIDADE: Record<Prioridade, string> = {
-  baixa: "#8a8a8a",
-  normal: "#1f6feb",
-  alta: "#b54708",
-  critica: "#e81123",
-};
-
-const COR_STATUS: Record<StatusTarefa, string> = {
-  todo: "#8a8a8a",
-  emAndamento: "#1f7a4d",
-  emAnalise: "#b54708",
-  concluida: "#616161",
-};
+const POR_PAGINA = 10;
 
 const CHAVE_PRIORIDADE: Record<Prioridade, ChaveSemVariaveis> = {
   baixa: "prioridade.baixa",
@@ -76,14 +74,12 @@ const CHAVE_STATUS: Record<StatusTarefa, ChaveSemVariaveis> = {
   concluida: "status.concluida",
 };
 
-function Ponto({ cor, children }: { cor: string; children: React.ReactNode }) {
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-      <span style={{ width: 6, height: 6, borderRadius: 999, background: cor, flex: "0 0 auto" }} aria-hidden="true" />
-      {children}
-    </span>
-  );
-}
+const TOM_STATUS: Record<StatusTarefa, "neutral" | "success" | "warn" | "danger"> = {
+  todo: "neutral",
+  emAndamento: "neutral",
+  emAnalise: "warn",
+  concluida: "success",
+};
 
 const IconeTresPontos = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -108,9 +104,20 @@ const IconeBusca = () => (
 
 type Filtro = "todas" | StatusTarefa;
 
-export function TodoPage({ tarefas = TAREFAS_DEMO, aoCriar, aoConcluir, aoReabrir, aoExcluir }: TarefasProps) {
+/** Linha "rótulo … número" do rodapé do cartão da direita. */
+function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: number }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", fontSize: 12.5 }}>
+      <span style={{ color: "var(--p-suave, var(--mb-text-2))" }}>{rotulo}</span>
+      <span style={{ fontVariantNumeric: "tabular-nums" }}>{valor}</span>
+    </div>
+  );
+}
+
+export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExcluir }: TarefasProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
+  const [pagina, setPagina] = useState(0);
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
   const [ocupada, setOcupada] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState<TarefaItem | null>(null);
@@ -135,6 +142,8 @@ export function TodoPage({ tarefas = TAREFAS_DEMO, aoCriar, aoConcluir, aoReabri
     await executar(alvo, aoExcluir);
   }
 
+  const estaAtrasada = (t: TarefaItem) => t.status !== "concluida" && (t.atrasada ?? t.prazo === "ontem");
+
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     return tarefas.filter((t) => {
@@ -148,85 +157,157 @@ export function TodoPage({ tarefas = TAREFAS_DEMO, aoCriar, aoConcluir, aoReabri
     });
   }, [tarefas, filtro, busca]);
 
+  const totalPaginas = Math.max(1, Math.ceil(visiveis.length / POR_PAGINA));
+  const paginaAtual = Math.min(pagina, totalPaginas - 1);
+  const daPagina = visiveis.slice(paginaAtual * POR_PAGINA, paginaAtual * POR_PAGINA + POR_PAGINA);
+
+  const contar = (status: StatusTarefa) => tarefas.filter((t) => t.status === status).length;
   const abertas = tarefas.filter((t) => t.status !== "concluida").length;
-  const atrasadas = tarefas.filter((t) => t.prazo === "ontem" && t.status !== "concluida").length;
+  const atrasadas = tarefas.filter(estaAtrasada).length;
+
+  const seteDiasAtras = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const concluidasSemana = tarefas.filter(
+    (t) => t.status === "concluida" && t.concluidaEm && new Date(t.concluidaEm).getTime() >= seteDiasAtras,
+  ).length;
+  const concluidasHoje = tarefas.filter(
+    (t) => t.status === "concluida" && t.concluidaEm && new Date(t.concluidaEm).toDateString() === new Date().toDateString(),
+  ).length;
+
+  const porProjeto = useMemo(() => {
+    const mapa = new Map<string, { total: number; feitas: number }>();
+    for (const t of tarefas) {
+      const nome = t.projeto?.trim() || texto("tarefas.semProjeto");
+      const entrada = mapa.get(nome) ?? { total: 0, feitas: 0 };
+      entrada.total += 1;
+      if (t.status === "concluida") entrada.feitas += 1;
+      mapa.set(nome, entrada);
+    }
+    return [...mapa.entries()]
+      .sort((a, b) => b[1].total - a[1].total)
+      .slice(0, 4)
+      .map(([nome, v]) => ({
+        nome,
+        pct: Math.round((v.feitas / v.total) * 100),
+        legenda: texto("tarefas.projeto.legenda", undefined, { feitas: v.feitas, total: v.total }),
+      }));
+  }, [tarefas]);
+
+  const atrasadasPorPessoa = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const t of tarefas) {
+      if (!estaAtrasada(t)) continue;
+      const nome = t.responsavel?.trim() || texto("tarefas.semResponsavel");
+      mapa.set(nome, (mapa.get(nome) ?? 0) + 1);
+    }
+    return [...mapa.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([nome, n]) => ({ nome, n }));
+  }, [tarefas]);
+
+  const semResponsavel = tarefas.filter((t) => !t.responsavel || t.responsavel === "—").length;
+  const semPrazo = tarefas.filter((t) => !t.prazo || t.prazo === "—").length;
 
   const colunas: Coluna<TarefaItem>[] = [
     {
       chave: "titulo",
       titulo: texto("tarefas.coluna.tarefa"),
-      largura: "34%",
+      largura: "36%",
       comparar: (a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"),
       render: (l) => (
-        <span style={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
-          <span style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" }}>{l.titulo}</span>
-          <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{l.projeto}</span>
+        <span
+          style={{
+            fontWeight: 500,
+            textDecoration: l.status === "concluida" ? "line-through" : undefined,
+            color: l.status === "concluida" ? "var(--p-fraco, var(--mb-text-3))" : undefined,
+          }}
+        >
+          {l.titulo}
         </span>
       ),
     },
     {
+      chave: "projeto",
+      titulo: texto("tarefas.coluna.projeto"),
+      largura: "17%",
+      comparar: (a, b) => a.projeto.localeCompare(b.projeto, "pt-BR"),
+      render: (l) => <Badge tamanho="sm">{l.projeto}</Badge>,
+    },
+    {
       chave: "responsavel",
       titulo: texto("tarefas.coluna.responsavel"),
-      largura: "20%",
+      largura: "18%",
       comparar: (a, b) => a.responsavel.localeCompare(b.responsavel, "pt-BR"),
-      render: (l) => <span style={{ color: "var(--mb-text-2)" }}>{l.responsavel}</span>,
+      render: (l) =>
+        l.responsavel && l.responsavel !== "—" ? (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--mb-text-2)" }}>
+            <Avatar name={l.responsavel} size="xs" />
+            {l.responsavel}
+          </span>
+        ) : (
+          <span style={{ color: "var(--mb-text-3)" }}>{texto("tarefas.semResponsavel")}</span>
+        ),
     },
     {
       chave: "prazo",
       titulo: texto("tarefas.coluna.prazo"),
-      largura: 92,
+      largura: 78,
       render: (l) => (
-        <span style={{ color: l.prazo === "ontem" && l.status !== "concluida" ? "#e81123" : "var(--mb-text-3)" }}>
+        <span style={{ color: estaAtrasada(l) ? "var(--p-erro, #e81123)" : "var(--mb-text-3)", whiteSpace: "nowrap" }}>
           {l.prazo}
         </span>
       ),
     },
     {
-      chave: "prioridade",
-      titulo: texto("tarefas.coluna.prioridade"),
-      largura: 116,
-      comparar: (a, b) => a.prioridade.localeCompare(b.prioridade),
-      render: (l) => <Ponto cor={COR_PRIORIDADE[l.prioridade]}>{texto(CHAVE_PRIORIDADE[l.prioridade])}</Ponto>,
-    },
-    {
       chave: "status",
       titulo: texto("tarefas.coluna.status"),
-      largura: 136,
+      largura: 124,
       comparar: (a, b) => a.status.localeCompare(b.status),
-      render: (l) => <Ponto cor={COR_STATUS[l.status]}>{texto(CHAVE_STATUS[l.status])}</Ponto>,
+      render: (l) => (
+        <Badge tom={TOM_STATUS[l.status]} bolinha tamanho="sm">
+          {texto(CHAVE_STATUS[l.status])}
+        </Badge>
+      ),
+    },
+    {
+      chave: "prioridade",
+      titulo: texto("tarefas.coluna.prioridade"),
+      largura: 88,
+      comparar: (a, b) => a.prioridade.localeCompare(b.prioridade),
+      render: (l) => (
+        <span style={{ color: "var(--mb-text-2)", whiteSpace: "nowrap" }}>{texto(CHAVE_PRIORIDADE[l.prioridade])}</span>
+      ),
     },
   ];
 
   if (aoConcluir || aoReabrir || aoExcluir) {
+    // Duas ações por linha em botão largo comiam metade da tabela. A referência
+    // não tem coluna de ações; aqui elas entram num menu ⋯ de 28px, que cabe.
     colunas.push({
       chave: "acoes",
-      titulo: "Ações",
-      largura: 168,
+      titulo: "",
+      largura: 44,
       alinhar: "direita",
-      render: (l) => (
-        <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}>
-          {l.status === "concluida"
-            ? aoReabrir
-              ? (
-                <Button tamanho="sm" variante="secundaria" carregando={ocupada === l.id} onClick={() => void executar(l, aoReabrir)}>
-                  Reabrir
-                </Button>
-              )
-              : null
-            : aoConcluir
-              ? (
-                <Button tamanho="sm" variante="secundaria" carregando={ocupada === l.id} onClick={() => void executar(l, aoConcluir)}>
-                  Concluir
-                </Button>
-              )
-              : null}
-          {aoExcluir ? (
-            <Button tamanho="sm" variante="fantasma" disabled={ocupada === l.id} onClick={() => setConfirmando(l)}>
-              Excluir
-            </Button>
-          ) : null}
-        </span>
-      ),
+      render: (l) => {
+        const itens: MenuItem[] = [];
+        if (l.status === "concluida" && aoReabrir) itens.push({ rotulo: "Reabrir", onSelect: () => void executar(l, aoReabrir) });
+        if (l.status !== "concluida" && aoConcluir) itens.push({ rotulo: "Concluir", onSelect: () => void executar(l, aoConcluir) });
+        if (aoExcluir) itens.push({ rotulo: "Excluir", onSelect: () => setConfirmando(l) });
+        return (
+          <Menu
+            rotulo={`Ações da tarefa ${l.titulo}`}
+            itens={itens}
+            gatilho={(props) => (
+              <IconButton
+                {...props}
+                rotulo={`Ações da tarefa ${l.titulo}`}
+                icone={<IconeTresPontos />}
+                disabled={ocupada === l.id}
+              />
+            )}
+          />
+        );
+      },
     });
   }
 
@@ -240,74 +321,148 @@ export function TodoPage({ tarefas = TAREFAS_DEMO, aoCriar, aoConcluir, aoReabri
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("tarefas.titulo")}</h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("tarefas.resumo", "pt", { abertas, atrasadas })}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-            {texto("tarefas.nova")}
-          </Button>
-          <Menu
-            rotulo={texto("tarefas.acoes")}
-            itens={[
-              { rotulo: texto("tarefas.exportarCsv"), onSelect: () => undefined },
-              { rotulo: texto("tarefas.arquivarConcluidas"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("tarefas.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
-
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }}>
-        <div style={{ width: 280 }}>
-          <Field
-            rotulo={texto("tarefas.buscar")}
-            placeholder={texto("tarefas.buscarPlaceholder")}
-            icone={<IconeBusca />}
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-          />
-        </div>
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          {pilulas.map((p) => (
-            <Button
-              key={p.valor}
-              tamanho="sm"
-              variante={filtro === p.valor ? "primaria" : "secundaria"}
-              onClick={() => setFiltro(p.valor)}
-            >
-              {texto(p.chave)}
+      <CabecalhoPagina
+        titulo={texto("tarefas.titulo")}
+        subtitulo={texto("tarefas.resumo", undefined, { abertas, atrasadas })}
+        acoes={
+          <>
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("tarefas.nova")}
             </Button>
-          ))}
-        </div>
+            <Menu
+              rotulo={texto("tarefas.acoes")}
+              itens={[
+                { rotulo: texto("tarefas.exportarCsv"), onSelect: () => undefined },
+                { rotulo: texto("tarefas.arquivarConcluidas"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("tarefas.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
+
+      <BarraFiltros
+        filtros={
+          <>
+            <div style={{ width: 300 }}>
+              <Field
+                rotulo={texto("tarefas.buscar")}
+                rotuloOculto
+                placeholder={texto("tarefas.buscarPlaceholder")}
+                icone={<IconeBusca />}
+                value={busca}
+                onChange={(e) => {
+                  setBusca(e.target.value);
+                  setPagina(0);
+                }}
+              />
+            </div>
+            {pilulas.map((p) => (
+              <Button
+                key={p.valor}
+                tamanho="sm"
+                variante={filtro === p.valor ? "primaria" : "secundaria"}
+                onClick={() => {
+                  setFiltro(p.valor);
+                  setPagina(0);
+                }}
+              >
+                {texto(p.chave)}
+              </Button>
+            ))}
+          </>
+        }
+      />
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+        <CartaoNumero titulo={texto("tarefas.filtro.todo")} valor={String(contar("todo"))} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("tarefas.filtro.emAndamento")} valor={String(contar("emAndamento"))} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("tarefas.filtro.emAnalise")} valor={String(contar("emAnalise"))} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("tarefas.kpi.concluidasSemana")} valor={String(concluidasSemana)} variacao="sem-faisca" />
       </div>
 
-      <Card>
-        <Table
-          rotulo={texto("tarefas.titulo")}
-          colunas={colunas}
-          linhas={visiveis}
-          chave={(l) => l.id}
-          selecionavel
-          selecionadas={selecionadas}
-          aoSelecionar={setSelecionadas}
-          vazio={texto("tarefas.vazio")}
-          alturaLinha={56}
-        />
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "var(--mb-text-3)" }}>
-          <span>{texto("tarefas.rodape", "pt", { visiveis: visiveis.length, total: tarefas.length })}</span>
-          {selecionadas.length > 0 ? <span>{texto("tarefas.selecionadas", "pt", { n: selecionadas.length })}</span> : null}
-        </div>
-        {erro ? (
-          <p role="alert" style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--mb-danger)" }}>
-            {erro}
-          </p>
-        ) : null}
-      </Card>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 16, alignItems: "start" }}>
+        <Card>
+          <Table
+            rotulo={texto("tarefas.titulo")}
+            colunas={colunas}
+            linhas={daPagina}
+            chave={(l) => l.id}
+            selecionavel
+            selecionadas={selecionadas}
+            aoSelecionar={setSelecionadas}
+            vazio={texto("tarefas.vazio")}
+            alturaLinha={36}
+          />
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              paddingTop: 12,
+              marginTop: 4,
+              borderTop: "1px solid var(--mb-border)",
+              fontSize: 12.5,
+              color: "var(--mb-text-3)",
+            }}
+          >
+            <span>{texto("tarefas.rodape", undefined, { visiveis: daPagina.length, total: visiveis.length })}</span>
+            {selecionadas.length > 0 ? <span>{texto("tarefas.selecionadas", undefined, { n: selecionadas.length })}</span> : null}
+            <span style={{ marginLeft: "auto", display: "inline-flex", gap: 8 }}>
+              <Button
+                tamanho="sm"
+                variante="secundaria"
+                disabled={paginaAtual === 0}
+                onClick={() => setPagina((p) => Math.max(0, p - 1))}
+              >
+                {texto("tarefas.anterior")}
+              </Button>
+              <Button
+                tamanho="sm"
+                variante="secundaria"
+                disabled={paginaAtual >= totalPaginas - 1}
+                onClick={() => setPagina((p) => Math.min(totalPaginas - 1, p + 1))}
+              >
+                {texto("tarefas.proxima")}
+              </Button>
+            </span>
+          </div>
+          {erro ? (
+            <p role="alert" style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--mb-danger)" }}>
+              {erro}
+            </p>
+          ) : null}
+        </Card>
+
+        <CartaoPainel titulo={texto("tarefas.porProjeto")}>
+          {porProjeto.length === 0 ? (
+            <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("tarefas.vazio")}</span>
+          ) : (
+            <ListaComBarra itens={porProjeto} />
+          )}
+
+          {atrasadasPorPessoa.length > 0 ? (
+            <div style={{ borderTop: "1px solid var(--mb-border)", marginTop: 14, paddingTop: 12 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 600, marginBottom: 8 }}>{texto("tarefas.atrasadasPorPessoa")}</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {atrasadasPorPessoa.map((p) => (
+                  <div key={p.nome} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
+                    <Avatar name={p.nome} size="xs" />
+                    <span style={{ color: "var(--mb-text-2)" }}>{p.nome}</span>
+                    <span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums" }}>{p.n}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div style={{ borderTop: "1px solid var(--mb-border)", marginTop: 14, paddingTop: 6 }}>
+            <LinhaResumo rotulo={texto("tarefas.semResponsavel")} valor={semResponsavel} />
+            <LinhaResumo rotulo={texto("tarefas.semPrazo")} valor={semPrazo} />
+            <LinhaResumo rotulo={texto("tarefas.concluidasHoje")} valor={concluidasHoje} />
+          </div>
+        </CartaoPainel>
+      </div>
 
       <Modal
         aberto={confirmando !== null}
