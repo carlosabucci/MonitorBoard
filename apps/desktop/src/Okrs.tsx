@@ -5,7 +5,7 @@ import {
   BarraFiltros,
   BarraProgresso,
   Button,
-  CabecalhoPagina,
+  CabecalhoFaixa,
   CartaoNumero,
   CartaoPainel,
   IconButton,
@@ -111,10 +111,18 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar }: OkrsProps) {
   const totalResultados = visiveis.reduce((soma, o) => soma + (o.resultados?.length ?? 0), 0);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("okrs.titulo")}
-        subtitulo={trimestreAtual ? texto("okrs.trimestreAtual", undefined, { trimestre: trimestreAtual }) : texto("okrs.todos")}
+        meta={trimestreAtual ? texto("okrs.trimestreAtual", undefined, { trimestre: trimestreAtual }) : texto("okrs.todos")}
         acoes={
           <>
             <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
@@ -166,7 +174,7 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar }: OkrsProps) {
               <CartaoPainel
                 key={o.id}
                 titulo={o.titulo}
-                subtitulo={o.descricao}
+                meta={o.descricao}
                 acoes={
                   <Badge tom={o.estado === "risco" ? "warn" : o.estado === "concluido" ? "neutral" : "success"} bolinha tamanho="sm">
                     {`${o.progresso}%`}
