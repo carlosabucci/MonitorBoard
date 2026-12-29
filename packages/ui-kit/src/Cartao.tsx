@@ -198,6 +198,8 @@ export type CartaoNumeroProps = {
   nota?: string;
   /** Série real para a faísca. Sem série, sem faísca. */
   serie?: number[];
+  /** Cor da faísca de série. Sem ela, o verde de destaque do kit. */
+  corFaisca?: string;
   /** Faísca decorativa do mockup (a Visão geral usa esta). */
   forma?: keyof typeof FAISCAS;
   /**
@@ -216,7 +218,7 @@ export type CartaoNumeroProps = {
  * A caixa do título tem altura fixa de duas linhas: cartão com título de uma
  * linha e cartão com título de duas linhas ficam com o valor na mesma altura.
  */
-export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "padrao", delta }: CartaoNumeroProps) {
+export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, variacao = "padrao", delta }: CartaoNumeroProps) {
   // A Visão geral aprovada usa a faísca decorativa (`forma`) e mantém o arranjo
   // original, pixel a pixel. Cartão com série de dado real usa a caixa de altura
   // fixa, que mantém o valor na mesma altura mesmo com título de duas linhas.
@@ -265,7 +267,16 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
             {titulo}
           </div>
         ) : (
-          <div style={{ flex: "0 0 38px", display: "flex", alignItems: "center", overflow: "hidden" }}>
+          <div
+            style={{
+              flex: "0 0 38px",
+              display: "flex",
+              alignItems: "center",
+              // Com faísca de série, ela fica posicionada no canto (como no
+              // mockup) e o rótulo pode usar a largura inteira do cartão.
+              overflow: serie && serie.length > 1 ? "visible" : "hidden",
+            }}
+          >
             <span
               style={{
                 display: "inline-block",
@@ -301,7 +312,12 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
           {valorExibido}
         </div>
       </div>
-      {variacao === "serie" && serie && serie.length > 1 ? <FaiscaSerie valores={serie} /> : null}
+      {variacao === "serie" && serie && serie.length > 1 ? (
+        // `.kpi .spark{position:absolute;right:20px;bottom:13px}` no mockup.
+        <span style={{ position: "absolute", right: 20, bottom: 13, display: "inline-flex" }}>
+          <FaiscaSerie valores={serie} cor={corFaisca} />
+        </span>
+      ) : null}
       {variacao === "padrao" && !serie && forma ? <FaiscaForma forma={forma} /> : null}
       {variacao === "delta" && typeof delta === "number" ? (
         <span
