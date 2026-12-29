@@ -463,6 +463,65 @@ async function main() {
     { progress: edicaoRust.json?.data?.progress, status: edicaoRust.json?.data?.status },
   );
 
+  // #460: remover o projeto desvincula a tarefa e não apaga nenhuma. Cada API remove o
+  // próprio projeto, porque o removido não volta em GET /projects.
+  const paraRemoverNest = await chamar(NEST, 'POST', '/projects', {
+    sub: DONO,
+    corpo: { name: 'Projeto removido com tarefa (Nest)' },
+  });
+  const paraRemoverRust = await chamar(RUST, 'POST', '/projects', {
+    sub: DONO,
+    corpo: { name: 'Projeto removido com tarefa (Rust)' },
+  });
+  const idRemoverNest = paraRemoverNest.json?.data?.id;
+  const idRemoverRust = paraRemoverRust.json?.data?.id;
+
+  const tarefaDoProjetoNest = await chamar(NEST, 'POST', '/tasks', {
+    sub: DONO,
+    corpo: { title: 'Tarefa do projeto removido (Nest)', projectId: idRemoverNest },
+  });
+  const tarefaDoProjetoRust = await chamar(RUST, 'POST', '/tasks', {
+    sub: DONO,
+    corpo: { title: 'Tarefa do projeto removido (Rust)', projectId: idRemoverRust },
+  });
+  comparar(
+    'POST /tasks com projectId (status)',
+    tarefaDoProjetoNest.status,
+    tarefaDoProjetoRust.status,
+  );
+  const idTarefaNest = tarefaDoProjetoNest.json?.data?.id;
+  const idTarefaRust = tarefaDoProjetoRust.json?.data?.id;
+
+  compararResposta(
+    'DELETE /projects/:id com tarefa dentro',
+    await chamar(NEST, 'DELETE', `/projects/${idRemoverNest}`, { sub: DONO }),
+    await chamar(RUST, 'DELETE', `/projects/${idRemoverRust}`, { sub: DONO }),
+  );
+
+  const tarefaDepoisNest = await chamar(NEST, 'PATCH', `/tasks/${idTarefaNest}`, {
+    sub: DONO,
+    corpo: { title: 'Tarefa do projeto removido (Nest), depois' },
+  });
+  const tarefaDepoisRust = await chamar(RUST, 'PATCH', `/tasks/${idTarefaRust}`, {
+    sub: DONO,
+    corpo: { title: 'Tarefa do projeto removido (Rust), depois' },
+  });
+  comparar(
+    'tarefa do projeto removido continua existindo (status)',
+    tarefaDepoisNest.status,
+    tarefaDepoisRust.status,
+  );
+  comparar(
+    'tarefa do projeto removido fica sem projeto (Nest)',
+    tarefaDepoisNest.json?.data?.projectId ?? null,
+    null,
+  );
+  comparar(
+    'tarefa do projeto removido fica sem projeto (Rust)',
+    tarefaDepoisRust.json?.data?.projectId ?? null,
+    null,
+  );
+
   const semPermissaoProjetoNest = await chamar(NEST, 'POST', '/projects', {
     sub: FUNCIONARIA,
     corpo: { name: 'nao pode' },

@@ -88,7 +88,13 @@ export class ProjectsService {
 
   async remove(id: string) {
     await this.findOne(id);
-    await this.prisma.project.update({ where: { id }, data: { deletedAt: new Date() } });
+    // #460, opção 1: nada em cascata. A tarefa continua existindo, sem projeto, na
+    // mesma transação do soft delete — senão ela fica apontando para um projeto que
+    // nenhuma tela mostra.
+    await this.prisma.$transaction([
+      this.prisma.task.updateMany({ where: { projectId: id }, data: { projectId: null } }),
+      this.prisma.project.update({ where: { id }, data: { deletedAt: new Date() } }),
+    ]);
     return { message: 'Projeto removido' };
   }
 }
