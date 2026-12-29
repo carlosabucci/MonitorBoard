@@ -19,6 +19,8 @@ export type TipoEvento = "reuniao" | "tarefa" | "prazo" | "evento";
 
 const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
+const TIPOS: TipoEvento[] = ["reuniao", "tarefa", "prazo", "evento"];
+
 export type EventoCalendario = {
   id: string;
   titulo: string;
@@ -109,6 +111,12 @@ const IconeProximo = () => (
   </svg>
 );
 
+const IconeFiltro = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M14 2.5H2l4.7 5.6v4.6l2.6 1.3V8.1L14 2.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" fill="none" />
+  </svg>
+);
+
 const IconeMais = () => (
   <svg viewBox="0 0 12 12" aria-hidden="true">
     <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -151,10 +159,17 @@ export function Calendario({
   const [diaSelecionado, setDiaSelecionado] = useState(hoje);
   /** Mes na tela. Comeca no mes dos dados e anda com as setas da barra. */
   const [mesVisivel, setMesVisivel] = useState(mes);
+  /** Tipos que o filtro da barra esconde. Vazio mostra tudo. */
+  const [tiposOcultos, setTiposOcultos] = useState<TipoEvento[]>([]);
+
+  const eventosVisiveis = useMemo(
+    () => eventos.filter((e) => !tiposOcultos.includes(e.tipo)),
+    [eventos, tiposOcultos],
+  );
 
   const porDia = useMemo(() => {
     const mapa = new Map<string, EventoCalendario[]>();
-    for (const e of eventos) {
+    for (const e of eventosVisiveis) {
       const lista = mapa.get(e.data) ?? [];
       lista.push(e);
       mapa.set(e.data, lista);
@@ -163,7 +178,7 @@ export function Calendario({
       lista.sort((a, b) => (a.hora ?? "99:99").localeCompare(b.hora ?? "99:99"));
     }
     return mapa;
-  }, [eventos]);
+  }, [eventosVisiveis]);
 
   const primeiroDia = useMemo(() => new Date(`${mesVisivel}-01T12:00:00`), [mesVisivel]);
   const inicioGrade = useMemo(() => segundaDa(primeiroDia), [primeiroDia]);
@@ -173,15 +188,15 @@ export function Calendario({
   );
 
   const doDia = porDia.get(diaSelecionado) ?? [];
-  const eventosDoMes = eventos.filter((e) => e.data.startsWith(mesVisivel));
+  const eventosDoMes = eventosVisiveis.filter((e) => e.data.startsWith(mesVisivel));
   const semanaSelecionada = useMemo(() => {
     const inicio = segundaDa(new Date(`${diaSelecionado}T12:00:00`));
     return Array.from({ length: 7 }, (_, i) => somarDias(inicio, i));
   }, [diaSelecionado]);
 
   const agenda = useMemo(
-    () => [...eventos].sort((a, b) => (a.data + (a.hora ?? "")).localeCompare(b.data + (b.hora ?? ""))).slice(0, 12),
-    [eventos],
+    () => [...eventosVisiveis].sort((a, b) => (a.data + (a.hora ?? "")).localeCompare(b.data + (b.hora ?? ""))).slice(0, 12),
+    [eventosVisiveis],
   );
 
   const rotuloMes = texto(MESES[primeiroDia.getMonth()] as ChaveSemVariaveis);
@@ -253,6 +268,19 @@ export function Calendario({
                 {texto(CHAVE_VISAO[v])}
               </Button>
             ))}
+            <Menu
+              rotulo={texto("calendario.filtrar")}
+              itens={TIPOS.map((t) => ({
+                rotulo: `${tiposOcultos.includes(t) ? "" : "✓ "}${texto(CHAVE_TIPO[t])}`,
+                onSelect: () =>
+                  setTiposOcultos((atual) => (atual.includes(t) ? atual.filter((x) => x !== t) : [...atual, t])),
+              }))}
+              gatilho={(props) => (
+                <Button {...props} tamanho="sm" variante="secundaria" icone={<IconeFiltro />}>
+                  {texto("calendario.filtrar")}
+                </Button>
+              )}
+            />
             <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
               {texto("calendario.novoEvento")}
             </Button>
