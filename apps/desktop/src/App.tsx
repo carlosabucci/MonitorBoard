@@ -2707,6 +2707,29 @@ export default function App() {
       .catch(() => setAcessosApp([]));
   }, [authed]);
 
+  /**
+   * Preferências salvas: o idioma vale desde a primeira tela.
+   *
+   * Antes o idioma só existia na tela de Configurações: o app abria em português
+   * mesmo para quem tinha escolhido inglês, e a data saía em pt-BR até a pessoa
+   * entrar nas preferências de novo.
+   */
+  useEffect(() => {
+    if (!authed) return;
+    let vivo = true;
+    preferencesApi
+      .get()
+      .then(({ preferences }) => {
+        if (!vivo) return;
+        const salvo = preferences?.lang;
+        if (salvo === "pt" || salvo === "en" || salvo === "es") setIdioma(salvo);
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [authed]);
+
   useEffect(() => {
     if (!authed) return;
     invitesApi
