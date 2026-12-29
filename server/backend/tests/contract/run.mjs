@@ -376,6 +376,37 @@ async function main() {
     canonico(lidoRust.json?.data?.preferences),
   );
 
+  // PATCH parcial: as duas APIs fazem merge raso, então a chave que não veio no corpo
+  // continua gravada. O valor anterior é { theme: dark, density: compact }.
+  const parcialNest = await chamar(NEST, 'PATCH', '/users/me/preferences', {
+    sub: FUNCIONARIA,
+    corpo: { theme: 'light' },
+  });
+  const parcialRust = await chamar(RUST, 'PATCH', '/users/me/preferences', {
+    sub: FUNCIONARIA,
+    corpo: { theme: 'light' },
+  });
+  comparar(
+    'PATCH parcial /users/me/preferences (status)',
+    parcialNest.status,
+    parcialRust.status,
+  );
+  comparar(
+    'PATCH parcial /users/me/preferences (corpo)',
+    canonico(parcialNest.json?.data?.preferences),
+    canonico(parcialRust.json?.data?.preferences),
+  );
+  comparar(
+    'PATCH parcial preserva a chave ausente (Nest)',
+    canonico(parcialNest.json?.data?.preferences),
+    canonico({ theme: 'light', density: 'compact' }),
+  );
+  comparar(
+    'PATCH parcial preserva a chave ausente (Rust)',
+    canonico(parcialRust.json?.data?.preferences),
+    canonico({ theme: 'light', density: 'compact' }),
+  );
+
 
   console.log('\nProjetos');
   compararResposta(

@@ -723,7 +723,7 @@ async fn the_last_owner_cannot_delete_itself_but_another_one_can() {
 }
 
 #[tokio::test]
-async fn preferences_are_read_and_replaced_like_the_nest_does() {
+async fn preferences_are_read_and_merged_like_the_nest_does() {
     let pessoas = Pessoas::com(vec![pessoa(FUNCIONARIA, "Ana", RoleName::Employee)]);
     let (app, tokens) = app(pessoas);
     let autorizacao = token(&tokens, FUNCIONARIA);
@@ -755,7 +755,7 @@ async fn preferences_are_read_and_replaced_like_the_nest_does() {
         serde_json::json!("dark")
     );
 
-    // O Nest substitui o JSON inteiro: o que não veio no corpo some.
+    // `PATCH` faz merge raso: o que não veio no corpo continua gravado.
     let (_, body) = chamar(
         app,
         "PATCH",
@@ -767,7 +767,7 @@ async fn preferences_are_read_and_replaced_like_the_nest_does() {
 
     assert_eq!(
         body["data"]["preferences"],
-        serde_json::json!({ "theme": "light" })
+        serde_json::json!({ "theme": "light", "density": "compact" })
     );
 }
 

@@ -329,7 +329,8 @@ impl PeopleService {
             .ok_or(PeopleError::NotFound)
     }
 
-    /// Grava as preferências, como o Nest grava: o corpo **substitui** o JSON.
+    /// Grava as preferências mesclando com o que já está gravado: `PATCH` com uma
+    /// chave só preserva as outras, igual ao Nest.
     ///
     /// # Errors
     ///
@@ -344,7 +345,26 @@ impl PeopleService {
             return Err(PeopleError::Invalid("Preferências acima do tamanho máximo"));
         }
 
-        Ok(self.people.set_preferences(id, corpo.clone()).await?)
+        let atual = self
+            .people
+            .preferences(id)
+            .await?
+            .ok_or(PeopleError::NotFound)?;
+        let mut mescladas = atual.as_object().cloned().unwrap_or_default();
+
+        if let Some(novo) = corpo.as_object() {
+            for (chave, valor) in novo {
+                mescladas.insert(chave.clone(), valor.clone());
+            }
+        }
+
+        let mescladas = Value::Object(mescladas);
+
+        if mescladas.to_string().len() > MAX_PREFERENCES {
+            return Err(PeopleError::Invalid("Preferências acima do tamanho máximo"));
+        }
+
+        Ok(self.people.set_preferences(id, mescladas).await?)
     }
 }
 
