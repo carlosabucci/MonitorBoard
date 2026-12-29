@@ -24,6 +24,7 @@ monitorboard-config.workspace = true
 monitorboard-domain.workspace = true
 monitorboard-finance.workspace = true
 monitorboard-http.workspace = true
+monitorboard-feedback.workspace = true
 monitorboard-hr.workspace = true
 monitorboard-invites.workspace = true
 monitorboard-observability.workspace = true
