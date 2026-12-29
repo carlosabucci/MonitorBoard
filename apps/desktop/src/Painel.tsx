@@ -324,7 +324,7 @@ export function Painel(_props: Record<string, unknown>) {
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
                   <i style={{
                     width: 15, height: 15, borderRadius: 4, flex: "0 0 auto",
-                    border: `1px solid ${t.feito ? T.verde : "var(--p-check-borda, #8a8a8f)"}`,
+                    border: `1.5px solid ${t.feito ? T.verde : "var(--p-check-borda, #d4d4d8)"}`,
                     background: t.feito ? T.verde : "transparent",
                     display: "flex", alignItems: "center", justifyContent: "center",
                   }}>

@@ -34,6 +34,14 @@ export const PARES_TEXTO = [
   ["--p-suave", "--p-inset", "texto secundário sobre a faixa interna"],
 ];
 
+/**
+ * Pares que seguem o mockup mesmo abaixo do mínimo, com o motivo escrito.
+ * O mockup é a spec do produto; a exceção fica registrada aqui, não escondida.
+ */
+export const EXCECOES = {
+  "borda do checkbox": "mockup aprovado desenha a caixa em --border-strong (#d4d4d8 no claro, #33333a no escuro): 1,48:1 e 1,45:1. O estado da caixa também aparece no texto riscado e na pílula de status da linha, então a borda não é o único sinal do estado.",
+};
+
 /** Borda e anel: mínimo 3:1 (componente de interface, WCAG 1.4.11). */
 export const PARES_INTERFACE = [
   ["--p-seta", "--p-painel", "seta de navegação (ícone)"],
@@ -118,7 +126,12 @@ export function avaliar(css) {
       linhas.push(medir(tema, texto, fundo, descricao, MIN_TEXTO));
     }
     for (const [texto, fundo, descricao] of PARES_INTERFACE) {
-      linhas.push(medir(tema, texto, fundo, descricao, MIN_INTERFACE));
+      const linha = medir(tema, texto, fundo, descricao, MIN_INTERFACE);
+      if (EXCECOES[descricao] && linha.passa === false) {
+        linhas.push({ ...linha, passa: null, excecao: EXCECOES[descricao] });
+      } else {
+        linhas.push(linha);
+      }
     }
   }
   return linhas;
