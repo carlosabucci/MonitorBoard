@@ -2051,7 +2051,7 @@ function PageFeedback({ isOwner, currentUserId }: { isOwner: boolean; currentUse
               {/* título */}
               <div className="mf-field">
                 <label className="mf-label" htmlFor="fb-titulo">Título <span className="mf-required" aria-hidden="true">*</span></label>
-                <input id="fb-titulo" className="mf-input" aria-required="true" placeholder={fType === "bug_report" ? "Ex: Botão de salvar não funciona na tela de tarefas" : "Ex: Adicionar filtro por data no calendário"} value={fTitle} onChange={e => setFTitle(e.target.value)} maxLength={300} />
+                <input id="fb-titulo" className="mf-input" required aria-invalid={fError ? true : undefined} aria-describedby={fError ? "fb-erro" : undefined} placeholder={fType === "bug_report" ? "Ex: Botão de salvar não funciona na tela de tarefas" : "Ex: Adicionar filtro por data no calendário"} value={fTitle} onChange={e => setFTitle(e.target.value)} maxLength={300} />
               </div>
               {/* prioridade */}
               <div className="mf-field">
@@ -2070,11 +2070,11 @@ function PageFeedback({ isOwner, currentUserId }: { isOwner: boolean; currentUse
               {/* descrição */}
               <div className="mf-field">
                 <label className="mf-label" htmlFor="fb-descricao">Descrição <span className="mf-required" aria-hidden="true">*</span></label>
-                <textarea id="fb-descricao" className="mf-input mf-textarea" aria-required="true" aria-describedby="fb-contador" placeholder={fType === "bug_report" ? "Descreva o bug: o que aconteceu, como reproduzir, qual era o comportamento esperado..." : "Descreva sua sugestão: qual problema resolve, como deveria funcionar..."} value={fDesc} onChange={e => setFDesc(e.target.value)} rows={5} maxLength={5000} />
+                <textarea id="fb-descricao" className="mf-input mf-textarea" required aria-invalid={fError ? true : undefined} aria-describedby={fError ? "fb-erro fb-contador" : "fb-contador"} placeholder={fType === "bug_report" ? "Descreva o bug: o que aconteceu, como reproduzir, qual era o comportamento esperado..." : "Descreva sua sugestão: qual problema resolve, como deveria funcionar..."} value={fDesc} onChange={e => setFDesc(e.target.value)} rows={5} maxLength={5000} />
                 <div className="mf-counter" id="fb-contador">{fDesc.length} / 5000</div>
               </div>
               {fError && (
-                <div className="fb-form-error" role="alert">
+                <div className="fb-form-error" role="alert" id="fb-erro">
                   <Icon name="alert-circle" size={14} sw={2} aria-hidden="true" />{fError}
                 </div>
               )}
