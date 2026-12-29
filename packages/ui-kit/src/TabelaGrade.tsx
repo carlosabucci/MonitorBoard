@@ -29,7 +29,7 @@ export function TabelaGrade({ colunas, larguras, gap = 8, linhas, sangria = 18, 
       <div style={{
         ...grade,
         fontSize: 13, color: "var(--p-cabecalho-texto, #4a4a52)", fontWeight: 450,
-        padding: "8px 14px 11px", margin: `0 -${sangria}px 0`,
+        padding: "9px 11px 9px", margin: `0 -${sangria}px 0`,
         borderBottom: "1px solid var(--p-linha, #ececef)", borderRadius: 0,
         background: "var(--p-inset, #f7f7f7)",
       }}>
@@ -37,8 +37,8 @@ export function TabelaGrade({ colunas, larguras, gap = 8, linhas, sangria = 18, 
       </div>
       {linhas.map((celulas, i) => (
         <div key={i} style={{
-          ...grade, alignItems: "center", fontSize: 13.4, marginLeft: -3,
-          padding: "10px 0",
+          ...grade, alignItems: "center", fontSize: 13.4, margin: `0 -${sangria}px`,
+          padding: "10px 11px",
           borderTop: i === 0 ? "none" : "1px solid var(--p-linha, #ececef)",
           color: corLinha?.(i),
         }}>
