@@ -1,16 +1,34 @@
 import { useMemo, useState } from "react";
-import { Button, Card, IconButton, Menu, Modal } from "@monitorboard/ui-kit";
+import {
+  Avatar,
+  AvatarGroup,
+  Badge,
+  BarraFiltros,
+  BarraProgresso,
+  Button,
+  CabecalhoPagina,
+  Card,
+  CartaoPainel,
+  IconButton,
+  Menu,
+  Modal,
+  Table,
+} from "@monitorboard/ui-kit";
+import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
- * Projetos — a tela de projetos refeita com os primitivos do kit.
+ * Projetos — refeita fiel a `docs/design/mockups/projetos.html`.
  *
- * Antes: lista de cartões com barra de progresso em gradiente, etiqueta de
- * status em cor solta e prazo no rodapé do cartão. Agora: uma grade de cartões
- * do kit, cada um com progresso, time e prazo na mesma hierarquia, filtro por
- * situação e contagem no rodapé.
+ * A referência mostra os filtros no topo, a grade de cartões de projeto (nome e
+ * situação, barra de progresso com o percentual, tarefas concluídas, time e
+ * prazo) e, embaixo, a tabela "Todos os projetos".
  *
- * Texto todo pelo i18n, então a tela nasce em pt/en/es.
+ * O que a API de lista entrega por projeto: nome, situação, progresso, prazo e
+ * as iniciais do time. Dono do projeto e contagem de tarefas não vêm nela, então
+ * a coluna de dono da referência aparece aqui como **Equipe** (o dado que
+ * existe) e a contagem de tarefas só aparece quando a tela recebe
+ * `tarefas: { feitas, total }` — sem isso, a coluna mostra "—".
  */
 
 export type StatusProjeto = "emDia" | "emRisco" | "pausado" | "concluido";
@@ -18,11 +36,15 @@ export type StatusProjeto = "emDia" | "emRisco" | "pausado" | "concluido";
 export type ProjetoItem = {
   id: string;
   nome: string;
+  /** Texto solto que a API manda em `status` (usado no resumo do cartão). */
   cliente: string;
   progresso: number;
   status: StatusProjeto;
   prazo: string;
+  /** Iniciais do time, como a API devolve hoje. */
   equipe: string[];
+  /** Tarefas do projeto, quando a tela recebe a contagem real. */
+  tarefas?: { feitas: number; total: number };
 };
 
 export type ProjetosProps = {
@@ -32,27 +54,25 @@ export type ProjetosProps = {
   aoExcluir?: (projeto: ProjetoItem) => void | Promise<void>;
 };
 
-const PROJETOS_DEMO: ProjetoItem[] = [
-  { id: "p1", nome: "Redesign do painel", cliente: "Aurora Ltda.", progresso: 62, status: "emDia", prazo: "12 jan", equipe: ["MP", "RN", "BF"] },
-  { id: "p2", nome: "Migração de dados", cliente: "Cais Digital", progresso: 78, status: "emDia", prazo: "20 jan", equipe: ["RN", "MP"] },
-  { id: "p3", nome: "Onboarding de equipe", cliente: "Vetor S.A.", progresso: 34, status: "emRisco", prazo: "05 jan", equipe: ["BF", "MP", "RN", "LC"] },
-  { id: "p4", nome: "App de campo", cliente: "Norte Engenharia", progresso: 41, status: "pausado", prazo: "—", equipe: ["MP", "LC"] },
-  { id: "p5", nome: "Portal do cliente", cliente: "Ipê Serviços", progresso: 90, status: "emDia", prazo: "28 jan", equipe: ["RN", "BF"] },
-  { id: "p6", nome: "Integração fiscal", cliente: "Aurora Ltda.", progresso: 100, status: "concluido", prazo: "—", equipe: ["MP", "RN"] },
-];
-
-const COR_STATUS: Record<StatusProjeto, string> = {
-  emDia: "#1f7a4d",
-  emRisco: "#b54708",
-  pausado: "#8a8a8a",
-  concluido: "#616161",
-};
-
 const CHAVE_STATUS: Record<StatusProjeto, ChaveSemVariaveis> = {
   emDia: "statusProjeto.emDia",
   emRisco: "statusProjeto.emRisco",
   pausado: "statusProjeto.pausado",
   concluido: "statusProjeto.concluido",
+};
+
+const TOM_STATUS: Record<StatusProjeto, "neutral" | "success" | "warn" | "danger"> = {
+  emDia: "success",
+  emRisco: "warn",
+  pausado: "neutral",
+  concluido: "neutral",
+};
+
+const COR_BARRA: Record<StatusProjeto, string> = {
+  emDia: "var(--p-verde, var(--mb-accent))",
+  emRisco: "var(--p-aviso, #b45309)",
+  pausado: "var(--p-fraco, var(--mb-text-3))",
+  concluido: "var(--p-fraco, var(--mb-text-3))",
 };
 
 const IconeTresPontos = () => (
@@ -71,7 +91,7 @@ const IconeMais = () => (
 
 type Filtro = "todos" | StatusProjeto;
 
-export function ProjectsPage({ projetos = PROJETOS_DEMO, aoCriar, aoExcluir }: ProjetosProps) {
+export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [confirmando, setConfirmando] = useState<ProjetoItem | null>(null);
   const [excluindo, setExcluindo] = useState(false);
@@ -108,34 +128,124 @@ export function ProjectsPage({ projetos = PROJETOS_DEMO, aoCriar, aoExcluir }: P
     { valor: "concluido", chave: "projetos.filtro.concluido" },
   ];
 
+  const colunas: Coluna<ProjetoItem>[] = [
+    {
+      chave: "nome",
+      titulo: texto("projetos.coluna.projeto"),
+      largura: "30%",
+      comparar: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
+      render: (p) => (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 500 }}>
+          <span
+            style={{ width: 8, height: 8, borderRadius: 2, background: COR_BARRA[p.status], flex: "0 0 auto" }}
+            aria-hidden="true"
+          />
+          {p.nome}
+        </span>
+      ),
+    },
+    {
+      chave: "equipe",
+      titulo: texto("projetos.coluna.equipe"),
+      largura: "18%",
+      render: (p) =>
+        p.equipe.length === 0 ? (
+          <span style={{ color: "var(--mb-text-3)" }}>—</span>
+        ) : (
+          <AvatarGroup nomes={p.equipe} max={3} size="xs" />
+        ),
+    },
+    {
+      chave: "progresso",
+      titulo: texto("projetos.coluna.progresso"),
+      largura: "20%",
+      comparar: (a, b) => a.progresso - b.progresso,
+      render: (p) => (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, width: "100%" }}>
+          <BarraProgresso pct={p.progresso} altura={5} mt={0} cor={COR_BARRA[p.status]} />
+          <span style={{ fontSize: 12, color: "var(--mb-text-2)", fontVariantNumeric: "tabular-nums" }}>
+            {p.progresso}%
+          </span>
+        </span>
+      ),
+    },
+    {
+      chave: "tarefas",
+      titulo: texto("projetos.coluna.tarefas"),
+      largura: 96,
+      render: (p) =>
+        p.tarefas ? (
+          <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-2)" }}>
+            {p.tarefas.feitas}/{p.tarefas.total}
+          </span>
+        ) : (
+          <span style={{ color: "var(--mb-text-3)" }}>—</span>
+        ),
+    },
+    {
+      chave: "prazo",
+      titulo: texto("projetos.coluna.prazo"),
+      largura: 92,
+      render: (p) => <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{p.prazo}</span>,
+    },
+    {
+      chave: "status",
+      titulo: texto("projetos.coluna.status"),
+      largura: 128,
+      comparar: (a, b) => a.status.localeCompare(b.status),
+      render: (p) => (
+        <Badge tom={TOM_STATUS[p.status]} bolinha tamanho="sm">
+          {texto(CHAVE_STATUS[p.status])}
+        </Badge>
+      ),
+    },
+  ];
+
+  if (aoExcluir) {
+    colunas.push({
+      chave: "acoes",
+      titulo: "",
+      largura: 44,
+      alinhar: "direita",
+      render: (p) => {
+        const itens: MenuItem[] = [{ rotulo: "Excluir projeto", onSelect: () => setConfirmando(p) }];
+        return (
+          <Menu
+            rotulo={`Ações do projeto ${p.nome}`}
+            itens={itens}
+            gatilho={(props) => (
+              <IconButton {...props} rotulo={`Ações do projeto ${p.nome}`} icone={<IconeTresPontos />} />
+            )}
+          />
+        );
+      },
+    });
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>
-            {texto("projetos.titulo")}
-          </h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("projetos.resumo", "pt", { ativos, risco: emRisco })}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-            {texto("projetos.novo")}
-          </Button>
-          <Menu
-            rotulo={texto("projetos.acoes")}
-            itens={[
-              { rotulo: texto("projetos.exportarCsv"), onSelect: () => undefined },
-              { rotulo: texto("projetos.arquivar"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("projetos.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo={texto("projetos.titulo")}
+        subtitulo={texto("projetos.resumo", undefined, { ativos, risco: emRisco })}
+        acoes={
+          <>
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("projetos.novo")}
+            </Button>
+            <Menu
+              rotulo={texto("projetos.acoes")}
+              itens={[
+                { rotulo: texto("projetos.exportarCsv"), onSelect: () => undefined },
+                { rotulo: texto("projetos.arquivar"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("projetos.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
 
-      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-        {pilulas.map((p) => (
+      <BarraFiltros
+        filtros={pilulas.map((p) => (
           <Button
             key={p.valor}
             tamanho="sm"
@@ -145,7 +255,7 @@ export function ProjectsPage({ projetos = PROJETOS_DEMO, aoCriar, aoExcluir }: P
             {texto(p.chave)}
           </Button>
         ))}
-      </div>
+      />
 
       {visiveis.length === 0 ? (
         <Card>
@@ -156,19 +266,14 @@ export function ProjectsPage({ projetos = PROJETOS_DEMO, aoCriar, aoExcluir }: P
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16 }}>
           {visiveis.map((p) => (
-            <Card
+            <CartaoPainel
               key={p.id}
-              interativo
-              onClick={() => undefined}
               titulo={p.nome}
-              subtitulo={p.cliente}
               acoes={
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
-                  <span
-                    style={{ width: 6, height: 6, borderRadius: 999, background: COR_STATUS[p.status], flex: "0 0 auto" }}
-                    aria-hidden="true"
-                  />
-                  {texto(CHAVE_STATUS[p.status])}
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <Badge tom={TOM_STATUS[p.status]} bolinha tamanho="sm">
+                    {texto(CHAVE_STATUS[p.status])}
+                  </Badge>
                   {aoExcluir ? (
                     <Menu
                       rotulo={`Ações do projeto ${p.nome}`}
@@ -181,82 +286,43 @@ export function ProjectsPage({ projetos = PROJETOS_DEMO, aoCriar, aoExcluir }: P
                 </span>
               }
             >
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <div>
-                  <div style={{ height: 6, borderRadius: 999, background: "rgba(128,128,128,0.18)", overflow: "hidden" }}>
-                    <div
-                      style={{
-                        width: `${p.progresso}%`,
-                        height: "100%",
-                        borderRadius: 999,
-                        background: COR_STATUS[p.status],
-                      }}
-                    />
-                  </div>
-                  <div style={{ marginTop: 6, fontSize: 12, color: "var(--mb-text-3)" }}>
-                    {texto("projetos.progresso", "pt", { n: p.progresso })}
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                  <div style={{ display: "flex" }} aria-label={texto("projetos.equipe", "pt", { n: p.equipe.length })}>
-                    {p.equipe.slice(0, 3).map((iniciais, i) => (
-                      <span
-                        key={iniciais}
-                        style={{
-                          width: 26,
-                          height: 26,
-                          marginLeft: i === 0 ? 0 : -7,
-                          borderRadius: 999,
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: 10,
-                          fontWeight: 600,
-                          letterSpacing: "0.01em",
-                          color: "#fff",
-                          background: "linear-gradient(135deg, #5b5b60, #2f2f33)",
-                          border: "2px solid var(--mb-surface)",
-                          zIndex: 10 - i,
-                        }}
-                      >
-                        {iniciais}
-                      </span>
-                    ))}
-                    {p.equipe.length > 3 ? (
-                      <span
-                        style={{
-                          width: 26,
-                          height: 26,
-                          marginLeft: -7,
-                          borderRadius: 999,
-                          display: "inline-flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: 10,
-                          fontWeight: 600,
-                          color: "var(--mb-text-2)",
-                          background: "var(--mb-surface-3)",
-                          border: "2px solid var(--mb-surface)",
-                        }}
-                      >
-                        +{p.equipe.length - 3}
-                      </span>
-                    ) : null}
-                  </div>
-                  <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>
-                    {texto("projetos.prazo", "pt", { data: p.prazo })}
-                  </span>
-                </div>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginTop: 8 }}>
+                <span style={{ fontSize: 12, color: "var(--p-suave, var(--mb-text-2))" }}>
+                  {p.tarefas ? texto("projetos.projeto.tarefas", undefined, { feitas: p.tarefas.feitas, total: p.tarefas.total }) : p.cliente}
+                </span>
+                <span style={{ fontSize: 12, color: "var(--p-suave, var(--mb-text-2))", fontVariantNumeric: "tabular-nums" }}>
+                  {p.progresso}%
+                </span>
               </div>
-            </Card>
+              <BarraProgresso pct={p.progresso} altura={6} mt={6} cor={COR_BARRA[p.status]} />
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 12 }}>
+                {p.equipe.length > 0 ? (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--mb-text-2)" }}>
+                    <Avatar name={p.equipe[0]} initials={p.equipe[0]} size="xs" />
+                    {p.equipe.length > 1 ? <AvatarGroup nomes={p.equipe.slice(1)} max={2} size="xs" /> : null}
+                  </span>
+                ) : (
+                  <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("projetos.semEquipe")}</span>
+                )}
+                <span style={{ fontSize: 12, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{p.prazo}</span>
+              </div>
+            </CartaoPainel>
           ))}
         </div>
       )}
 
-      <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>
-        {texto("projetos.total", "pt", { visiveis: visiveis.length, total: projetos.length })}
-      </div>
+      <CartaoPainel titulo={texto("projetos.todos")} subtitulo={texto("projetos.total", undefined, { visiveis: visiveis.length, total: projetos.length })}>
+        <div style={{ marginTop: 8 }}>
+          <Table
+            rotulo={texto("projetos.todos")}
+            colunas={colunas}
+            linhas={visiveis}
+            chave={(p) => p.id}
+            vazio={texto("projetos.vazio")}
+            alturaLinha={40}
+          />
+        </div>
+      </CartaoPainel>
 
       {erro ? (
         <p role="alert" style={{ margin: 0, fontSize: 12.5, color: "var(--mb-danger)" }}>
