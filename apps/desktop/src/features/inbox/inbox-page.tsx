@@ -48,6 +48,18 @@ export type InboxProps = {
 
 
 
+/**
+ * Negrito simples do mockup: no texto da conversa, `**palavra**` sai em
+ * `<strong>`. O mockup usa `<b>` em "health" e "version"; assim o conteúdo de
+ * demonstração pode trazer a mesma marcação sem injetar HTML.
+ */
+function negrito(texto: string) {
+  const partes = texto.split(/(\*\*[^*]+\*\*)/g);
+  return partes.map((parte, i) =>
+    parte.startsWith("**") && parte.endsWith("**") ? <strong key={i}>{parte.slice(2, -2)}</strong> : parte,
+  );
+}
+
 const CHAVE_PASTA: Record<PastaInbox, ChaveSemVariaveis> = {
   entrada: "inbox.pasta.entrada",
   favoritas: "inbox.pasta.favoritas",
@@ -322,7 +334,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                             lineHeight: 1.5,
                           }}
                         >
-                          {b.texto}
+                          {negrito(b.texto)}
                         </span>
                         <span style={{ fontSize: 11.5, color: "var(--p-fraco, var(--mb-text-3))", margin: "3px 4px 0", textAlign: b.eu ? "right" : "left" }}>
                           {b.quando}
