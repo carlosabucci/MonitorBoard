@@ -95,8 +95,6 @@ impl SessionService {
     /// `TOTP_ENC_KEY` fecha o 2FA em vez de abrir.
     fn guardar_segredo(&self, claro: &str) -> Result<String, TwoFactorError> {
         let Some(chave) = self.totp_key.as_ref() else {
-            tracing::error!("TOTP_ENC_KEY ausente: gravação do segredo TOTP recusada");
-
             return Err(TwoFactorError::MissingKey);
         };
 
