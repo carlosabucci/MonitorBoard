@@ -192,6 +192,11 @@ export function Pulse({
 }: PulseProps) {
   const [categoria, setCategoria] = useState<CategoriaKudos | "todas">("todas");
 
+  // Sem lista de kudos vinda da API, a tela roda com o conteúdo de referência.
+  // Nesse caso ela diz que é demonstração, como a Visão geral faz: número de
+  // exemplo nunca aparece sem rótulo.
+  const demonstracao = kudos === KUDOS_DEMO;
+
   const visiveis = useMemo(
     () => (categoria === "todas" ? kudos : kudos.filter((k) => k.categoria === categoria)),
     [kudos, categoria],
@@ -252,6 +257,7 @@ export function Pulse({
           <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("pulse.titulo")}</h1>
           <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
             {texto("pulse.resumo", "pt", { n: totalMes, p: pessoasReconhecidas, s: saude })}
+            {demonstracao ? ` · ${texto("pulse.demonstracao")}` : null}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
