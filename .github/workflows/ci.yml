@@ -66,3 +66,43 @@ jobs:
           node-version: 22
       - name: Metadados de licença
         run: node scripts/check-license.mjs
+
+  migracoes:
+    name: Migrações (schema x banco)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/nest-api
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: monitorboard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/monitorboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/nest-api/package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+      - name: As migrations aplicam num banco vazio
+        run: npx prisma migrate deploy
+      - name: O schema não tem mudança sem migration (drift)
+        run: >-
+          npx prisma migrate diff
+          --from-url "$DATABASE_URL"
+          --to-schema-datamodel prisma/schema.prisma
+          --exit-code
