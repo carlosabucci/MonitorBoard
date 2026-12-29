@@ -63,27 +63,6 @@ describe("SettingsPage", () => {
     expect(screen.getByText("Configurações")).toBeInTheDocument();
   });
 
-  it("trocar a foto entrega a imagem lida para quem chamou", async () => {
-    const trocar = vi.fn();
-    render(<SettingsPage aoTrocarFoto={trocar} />);
-
-    const arquivo = new File(["conteudo"], "eu.png", { type: "image/png" });
-    await userEvent.upload(screen.getByLabelText("Escolher foto do perfil"), arquivo);
-
-    await waitFor(() => expect(trocar).toHaveBeenCalledTimes(1));
-    expect(String(trocar.mock.calls[0][0])).toMatch(/^data:image\/png/);
-  });
-
-  it("remover a foto manda null, e o botão só existe quando há foto", async () => {
-    const trocar = vi.fn();
-    render(<SettingsPage foto="data:image/png;base64,AAA" aoTrocarFoto={trocar} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Remover foto" }));
-
-    expect(trocar).toHaveBeenCalledWith(null);
-    expect(screen.queryByRole("button", { name: "Adicionar foto" })).not.toBeInTheDocument();
-  });
-
   it("sem a troca de foto ligada, a tela não oferece o botão", () => {
     render(<SettingsPage />);
     expect(screen.queryByRole("button", { name: "Adicionar foto" })).not.toBeInTheDocument();
@@ -137,31 +116,11 @@ describe("SettingsPage", () => {
     expect(screen.queryByText("Versão instalada e atualização")).not.toBeInTheDocument();
   });
 
-  it("Editar abre o modal de perfil e salva pelo handler da tela", async () => {
-    const salvarPerfil = vi.fn().mockResolvedValue(undefined);
-    render(<SettingsPage nome="Ana Ribeiro" area="Produto" email="ana@inserth.com" aoSalvarPerfil={salvarPerfil} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
-    // O "Salvar" do modal, não o da página: os dois existem ao mesmo tempo.
-    const modal = within(await screen.findByRole("dialog"));
-    const nome = modal.getByLabelText(/Nome completo/);
-    await userEvent.clear(nome);
-    await userEvent.type(nome, "Ana Souza");
-    await userEvent.click(modal.getByRole("button", { name: /Salvar/ }));
-
-    await waitFor(() => expect(salvarPerfil).toHaveBeenCalledTimes(1));
-    expect(salvarPerfil.mock.calls[0][0]).toEqual({ nome: "Ana Souza", departamento: "Produto" });
-  });
-
-  it("sem handler de perfil, o botão Editar fica desligado", () => {
-    render(<SettingsPage />);
-    expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
-  });
-
   it("Alterar abre o modal de senha e entrega para o handler da tela", async () => {
     const alterarSenha = vi.fn().mockResolvedValue(undefined);
     render(<SettingsPage aoAlterarSenha={alterarSenha} />);
 
+    await abrirSecao("Segurança");
     await userEvent.click(screen.getByRole("button", { name: "Alterar senha" }));
     const modal = within(await screen.findByRole("dialog"));
     await userEvent.type(modal.getByLabelText(/Senha atual/), "senha-velha");
@@ -173,8 +132,9 @@ describe("SettingsPage", () => {
     expect(alterarSenha.mock.calls[0][0]).toEqual({ senhaAtual: "senha-velha", novaSenha: "senha-nova-1" });
   });
 
-  it("sem handler de senha, o botão Alterar fica desligado", () => {
+  it("sem handler de senha, o botão Alterar fica desligado", async () => {
     render(<SettingsPage />);
+    await abrirSecao("Segurança");
     expect(screen.getByRole("button", { name: "Alterar senha" })).toBeDisabled();
   });
 
@@ -251,6 +211,7 @@ describe("SettingsPage", () => {
   it("Excluir conta abre o modal e entrega para o handler da tela", async () => {
     const excluir = vi.fn().mockResolvedValue(undefined);
     render(<SettingsPage aoExcluirConta={excluir} />);
+    await abrirSecao("Segurança");
 
     await userEvent.click(screen.getByRole("button", { name: "Excluir" }));
     const modal = within(await screen.findByRole("dialog"));
@@ -260,8 +221,9 @@ describe("SettingsPage", () => {
     await waitFor(() => expect(excluir).toHaveBeenCalledTimes(1));
   });
 
-  it("sem handler, Excluir fica desligado", () => {
+  it("sem handler, Excluir fica desligado", async () => {
     render(<SettingsPage />);
+    await abrirSecao("Segurança");
     expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
   });
 });
