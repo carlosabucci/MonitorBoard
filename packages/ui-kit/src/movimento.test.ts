@@ -60,4 +60,30 @@ describe("movimento do ui-kit", () => {
     expect(css).toMatch(/translateY\(8px\)/);   // entra de baixo
     expect(css).toMatch(/translateY\(-8px\)/);  // sai por cima
   });
+  it("a troca de tela entra com 8px em 180ms na curva padrão (#47)", () => {
+    const css = conteudo("base.css");
+    expect(css).toMatch(/\.mb-anim-rise\s*\{[^}]*mb-rise-in\s+var\(--mb-t-quick\)\s+var\(--mb-ease-standard\)/);
+    expect(css).toMatch(/--mb-ease-standard:\s*cubic-bezier\(0\.4,\s*0,\s*0\.2,\s*1\)/);
+    expect(css).toMatch(/--mb-t-quick:\s*180ms/);
+  });
+
+  it("a lista entra escalonada: 4px, 160ms, 20ms por item, teto de 8 (#49)", () => {
+    const css = conteudo("base.css");
+    expect(css).toMatch(/@keyframes mb-stagger-in\s*\{\s*from\s*\{[^}]*translateY\(4px\)/);
+    expect(css).toMatch(/\.mb-stagger > \*\s*\{[^}]*mb-stagger-in\s+var\(--mb-t-stagger\)/);
+    expect(css).toMatch(/--mb-t-stagger:\s*160ms/);
+    for (let i = 1; i <= 8; i += 1) {
+      expect(css, `item ${i} do escalonamento`).toMatch(
+        new RegExp(`\\.mb-stagger > \\*:nth-child\\(${i}\\)\\s*\\{[^}]*animation-delay:\\s*${(i - 1) * 20}ms`)
+      );
+    }
+    // Do 9º em diante não há atraso próprio: entra junto com o 8º.
+    expect(css).not.toMatch(/\.mb-stagger > \*:nth-child\(9\)/);
+  });
+
+  it("o item de menu afunda no toque e volta com mola (#46)", () => {
+    const css = conteudo("menu.css");
+    expect(css).toMatch(/\.mb-menu__item:active\s*\{[^}]*transform:\s*scale\(0?\.98\)/);
+    expect(css).toMatch(/transform var\(--mb-t-instant\) var\(--mb-ease-spring\)/);
+  });
 });

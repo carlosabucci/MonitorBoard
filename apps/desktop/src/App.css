@@ -893,7 +893,9 @@ select.form-input { cursor: pointer; }
   flex: 1; min-height: 0;
   overflow-y: auto; overflow-x: hidden;
   scroll-behavior: smooth;
-  animation: pageEnter 0.28s var(--ease-spring);
+  /* Troca de tela (#47): a entrada vem do kit — 180ms, 8px, curva padrão.
+     Sem animação de saída: a tela antiga sai na hora. */
+  animation: mb-rise-in var(--mb-t-quick) var(--mb-ease-standard) both;
 }
 .page.active::-webkit-scrollbar { width: 0; }
 

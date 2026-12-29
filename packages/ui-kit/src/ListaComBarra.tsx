@@ -24,7 +24,7 @@ export function ListaComBarra({ itens, variante = "carga" }: ListaComBarraProps)
     marginTop: carga ? 10 : 15,
   };
   return (
-    <div style={bloco}>
+    <div className="mb-stagger" style={bloco}>
       {itens.map((i) => (
         <div key={i.nome}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: carga ? 13 : 12, color: carga ? "var(--p-carga-nome, #1f1f23)" : "var(--p-texto, #1d1d1f)", fontWeight: carga ? 500 : undefined }}>
