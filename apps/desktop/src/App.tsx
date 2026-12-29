@@ -2804,6 +2804,13 @@ export default function App() {
     })) as MensagemInbox[];
   })();
 
+/** "Q4 2026" vira "out – dez 2026": é como o mockup escreve o trimestre na faixa. */
+function rotuloTrimestre(trimestre: string, ano: number): string {
+  const MESES: Record<string, string> = { Q1: "jan – mar", Q2: "abr – jun", Q3: "jul – set", Q4: "out – dez" };
+  const meses = MESES[trimestre];
+  return meses ? `${meses} ${ano}` : `${trimestre} ${ano}`.trim();
+}
+
   const dadosReaisDeAgenda = (() => {
     const hoje = new Date();
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
@@ -2814,10 +2821,13 @@ export default function App() {
         id: o.id,
         titulo: o.title,
         descricao: o.description ?? "",
-        trimestre: `${o.quarter ?? ""} ${o.year ?? ""}`.trim(),
-        dono: "—",
+        trimestre: rotuloTrimestre(o.quarter ?? "", o.year ?? 0),
+        dono: (o as unknown as { owner?: string }).owner ?? "—",
         progresso: o.progress,
-        estado: o.progress >= 100 ? "concluido" : "andamento",
+        estado: o.progress >= 100 ? "concluido" : o.progress < 40 ? "risco" : "andamento",
+        resultados: ((o as unknown as { keyResults?: { id: string; label: string; note?: string; pct: number }[] }).keyResults ?? []).map(
+          (k) => ({ id: k.id, rotulo: k.label, nota: k.note, atual: k.pct, alvo: 100, progresso: k.pct }),
+        ),
       })) as ObjetivoOkr[],
       mesAtual,
       hojeIso,
