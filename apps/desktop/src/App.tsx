@@ -2120,6 +2120,11 @@ export default function App() {
   const [tasks, setTasks]             = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [financeiro, setFinanceiro] = useState<DadosFinanceiro | null>(null);
+  /**
+   * As três rotas do financeiro falharam: a tela tem de dizer que não deu para
+   * carregar, em vez de ficar em "Carregando…" para sempre.
+   */
+  const [financeiroIndisponivel, setFinanceiroIndisponivel] = useState(false);
   // IDs marcados como lidos localmente (sincronizado entre PageNotification e badges)
   const [readNotifIds, setReadNotifIds] = useState<Set<string>>(new Set());
   const [team, setTeam]               = useState<TeamMember[]>([]);
@@ -2390,8 +2395,13 @@ export default function App() {
     ]).then(([overview, saude, folha]) => {
       if (!vivo) return;
       // Só considera carregado se ao menos uma rota respondeu: três falhas é
-      // servidor fora do ar, e aí a tela não deve mostrar zeros como verdade.
-      if (!overview && !saude && !folha) return;
+      // servidor fora do ar, e aí a tela não deve mostrar zeros como verdade —
+      // nem pode continuar dizendo "Carregando…" indefinidamente.
+      if (!overview && !saude && !folha) {
+        setFinanceiroIndisponivel(true);
+        return;
+      }
+      setFinanceiroIndisponivel(false);
       setFinanceiro(montarFinanceiro(overview, saude, folha));
     });
     return () => {
@@ -3156,8 +3166,13 @@ export default function App() {
                 financeiro ? (
                   <Financeiro {...financeiro} />
                 ) : (
-                  <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
-                    Carregando o financeiro…
+                  <div
+                    role="status"
+                    style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}
+                  >
+                    {financeiroIndisponivel
+                      ? "Não foi possível carregar o financeiro agora. Os números aparecem quando a API responder."
+                      : "Carregando o financeiro…"}
                   </div>
                 )
               ) : (
