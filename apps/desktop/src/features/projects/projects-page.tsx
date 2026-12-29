@@ -323,18 +323,23 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
         </div>
       )}
 
-      <CartaoPainel titulo={texto("projetos.todos")} subtitulo={texto("projetos.total", undefined, { visiveis: visiveis.length, total: projetos.length })}>
-        <div style={{ marginTop: 8 }}>
-          <Table
-            rotulo={texto("projetos.todos")}
-            colunas={colunas}
-            linhas={visiveis}
-            chave={(p) => p.id}
-            vazio={texto("projetos.vazio")}
-            alturaLinha={40}
-          />
-        </div>
-      </CartaoPainel>
+      {/* Com o filtro sem resultado, a tabela repetiria o mesmo vazio do cartao
+          de cima. Um vazio por resultado: quem explica e oferece a saida e o
+          EmptyState. */}
+      {visiveis.length === 0 ? null : (
+        <CartaoPainel titulo={texto("projetos.todos")} subtitulo={texto("projetos.total", undefined, { visiveis: visiveis.length, total: projetos.length })}>
+          <div style={{ marginTop: 8 }}>
+            <Table
+              rotulo={texto("projetos.todos")}
+              colunas={colunas}
+              linhas={visiveis}
+              chave={(p) => p.id}
+              vazio={texto("projetos.vazio")}
+              alturaLinha={40}
+            />
+          </div>
+        </CartaoPainel>
+      )}
 
       {erro ? (
         <p role="alert" style={{ margin: 0, fontSize: 12.5, color: "var(--mb-danger)" }}>
