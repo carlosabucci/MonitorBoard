@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
-import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, Card, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { EditProfileModal, type PerfilEditado } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
@@ -350,20 +350,10 @@ export function SettingsPage({
           aoSalvar={aoSalvarPerfil}
         />
       ) : null}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("preferencias.titulo")}</h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>{texto("preferencias.resumo")}</div>
-          {erroSalvar ? (
-            <p role="alert" style={{ margin: "6px 0 0", fontSize: 12.5, color: "var(--mb-danger)" }}>
-              {erroSalvar}
-            </p>
-          ) : null}
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" onClick={() => void salvar()} carregando={salvando}>
-            {salvo ? "Salvo" : texto("preferencias.salvar")}
-          </Button>
+      <CabecalhoPagina
+        titulo={texto("preferencias.titulo")}
+        subtitulo={texto("preferencias.resumo")}
+        acoes={
           <Menu
             rotulo={texto("preferencias.acoes")}
             itens={[
@@ -372,7 +362,33 @@ export function SettingsPage({
             ]}
             gatilho={(props) => <IconButton {...props} rotulo={texto("preferencias.acoes")} icone={<IconeTresPontos />} />}
           />
-        </div>
+        }
+      />
+
+      {erroSalvar ? (
+        <p role="alert" style={{ margin: 0, fontSize: 12.5, color: "var(--mb-danger)" }}>
+          {erroSalvar}
+        </p>
+      ) : null}
+
+      {/* Barra da referência: o que se está editando à esquerda, a ação de
+          salvar à direita, colada no formulário. */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          padding: "10px 14px",
+          border: "1px solid var(--mb-border)",
+          borderRadius: 10,
+          background: "var(--p-painel, var(--mb-surface))",
+        }}
+      >
+        <span style={{ fontSize: 13, fontWeight: 500 }}>{texto("preferencias.barra")}</span>
+        <Button variante="primaria" onClick={() => void salvar()} carregando={salvando}>
+          {salvo ? texto("preferencias.salvo") : texto("preferencias.salvarAlteracoes")}
+        </Button>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, alignItems: "start" }}>
