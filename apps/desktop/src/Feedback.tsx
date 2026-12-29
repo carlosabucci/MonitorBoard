@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoFaixa, CartaoNumero, CartaoPainel, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 
@@ -149,10 +149,18 @@ export function Feedback({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("feedback.titulo")}
-        subtitulo={texto("feedback.resumoMes", undefined, { abertos, resolvidos: resolvidosNoMes })}
+        meta={texto("feedback.resumoMes", undefined, { abertos, resolvidos: resolvidosNoMes })}
         acoes={
           <>
             <Button variante="primaria" icone={<IconeMais />} onClick={aoNovoRelato ?? (() => undefined)}>
@@ -200,7 +208,7 @@ export function Feedback({
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 16, alignItems: "start" }}>
-        <CartaoPainel titulo={texto("feedback.lista.titulo")} subtitulo={texto("feedback.lista.nota", undefined, { n: visiveis.length })}>
+        <CartaoPainel titulo={texto("feedback.lista.titulo")} meta={texto("feedback.lista.nota", undefined, { n: visiveis.length })}>
           <div style={{ marginTop: 8 }}>
             {visiveis.length === 0 ? (
               <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
@@ -231,7 +239,7 @@ export function Feedback({
             </div>
           </CartaoPainel>
 
-          <CartaoPainel titulo={texto("feedback.acesso.titulo")} subtitulo={texto("feedback.acesso.nota")}>
+          <CartaoPainel titulo={texto("feedback.acesso.titulo")} meta={texto("feedback.acesso.nota")}>
             <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
               {acessos.map((a, i) => (
                 <div
