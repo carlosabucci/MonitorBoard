@@ -338,7 +338,6 @@ export function Financeiro({
     },
   ];
 
-  const secoes: Secao[] = ["visao", "pessoas", "simulador", "precos"];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
