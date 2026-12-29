@@ -1,16 +1,27 @@
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { finalize, tap } from 'rxjs/operators';
 import { MetricsRegistry } from './metrics.registry';
 
 /**
  * O rótulo `route` sai do template da rota (`/tasks/:id`), nunca do caminho da requisição:
  * caminho com id criaria uma série nova por registro e derrubaria o coletor.
  */
-function routeTemplate(request: any): string {
-  const path = request.route?.path;
+export function routeTemplate(request: any): string {
+  const path = request?.route?.path;
   if (!path) return 'unmatched';
   return `${request.baseUrl ?? ''}${path}` || '/';
+}
+
+/**
+ * Status de uma resposta que terminou em erro. O `finalize` roda antes do filtro de exceções, então
+ * `response.statusCode` ainda é 200 nesse momento — sem ler o erro, todo 4xx e 5xx entraria como
+ * sucesso na métrica.
+ */
+export function statusOf(error: any): number {
+  if (typeof error?.getStatus === 'function') return error.getStatus();
+  if (typeof error?.status === 'number') return error.status;
+  return 500;
 }
 
 @Injectable()
@@ -22,8 +33,14 @@ export class MetricsInterceptor implements NestInterceptor {
     const request = http.getRequest();
     const response = http.getResponse();
     const startedAt = process.hrtime.bigint();
+    let failureStatus: number | undefined;
 
     return next.handle().pipe(
+      tap({
+        error: (error) => {
+          failureStatus = statusOf(error);
+        },
+      }),
       finalize(() => {
         const route = routeTemplate(request);
         const labels = { method: request.method, route };
@@ -31,7 +48,7 @@ export class MetricsInterceptor implements NestInterceptor {
 
         this.registry.increment('http_requests_total', {
           ...labels,
-          status: String(response.statusCode),
+          status: String(failureStatus ?? response.statusCode),
         });
         this.registry.observe('http_request_duration_seconds', seconds, labels);
       }),

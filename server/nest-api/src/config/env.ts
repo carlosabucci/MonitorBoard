@@ -52,6 +52,9 @@ const envSchema = z.object({
   // Token das rotas internas de observabilidade (/metrics e o detalhe do /health).
   // Opcional de propósito: sem ele a rota responde 404, em vez de ficar aberta.
   OBSERVABILITY_TOKEN: z.string().min(16, 'OBSERVABILITY_TOKEN must be at least 16 chars').optional(),
+
+  // Teto de heap em MB antes de o /health responder "degraded" (padrão 512).
+  HEALTH_HEAP_LIMIT_MB: z.coerce.number().int().positive().optional(),
 });
 
 export function envValidation(config: Record<string, unknown>) {
