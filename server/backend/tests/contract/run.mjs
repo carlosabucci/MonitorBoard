@@ -454,7 +454,11 @@ async function main() {
   const removidoNest = await chamar(NEST, 'DELETE', `/projects/${idProjetoNest}`, { sub: DONO });
   const removidoRust = await chamar(RUST, 'DELETE', `/projects/${idProjetoRust}`, { sub: DONO });
   comparar('DELETE /projects/:id (status)', removidoNest.status, removidoRust.status);
-  comparar('DELETE /projects/:id (corpo)', removidoNest.json, removidoRust.json);
+  comparar(
+    'DELETE /projects/:id (corpo)',
+    semTimestamp(removidoNest.json),
+    semTimestamp(removidoRust.json),
+  );
 
   console.log('\nConvites');
   const conviteNest = await chamar(NEST, 'POST', '/invites', {
