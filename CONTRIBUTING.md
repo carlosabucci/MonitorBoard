@@ -61,10 +61,10 @@ cd server/backend && cargo fmt --all --check && cargo clippy --all-targets -- -D
 **Rust do app (Tauri) — job `Rust (Tauri)`**
 
 ```bash
-cd apps/desktop/src-tauri && cargo fmt --all --check && cargo clippy --all-targets -- -D warnings
+cd apps/desktop/src-tauri && cargo fmt --all --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-O `src-tauri` nunca passava por `fmt` nem `clippy` no CI: o Rust do app era o único código do repositório sem gate. Sem `cargo test` porque a crate não tem teste — quem escrever o primeiro, o passo entra junto.
+O `src-tauri` nunca passava por `fmt` nem `clippy` no CI: o Rust do app era o único código do repositório sem gate. O job roda em **Linux e Windows** — clippy só no Linux nunca olha o código de `#[cfg(windows)]`, e Windows é o alvo principal do app.
 
 **Licença — job `Licença`**
 
