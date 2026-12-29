@@ -123,7 +123,7 @@ impl SessionService {
         let verification_code = six_digits();
         let name = name.trim();
 
-        let password_hash = password::hash(password.to_owned(), password::PASSWORD_COST)
+        let password_hash = password::hash_password(password.to_owned())
             .await
             .map_err(|error| RegistrationError::Store(error.to_string()))?;
         let code_hash = password::hash(verification_code.clone(), CODE_COST)

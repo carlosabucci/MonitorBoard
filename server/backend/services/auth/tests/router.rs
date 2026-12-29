@@ -413,7 +413,7 @@ async fn chamar_de(app: Router, caminho: &str, corpo: Value, ip: &str) -> (Statu
 }
 
 async fn senha_hash() -> String {
-    monitorboard_auth::password::hash(SENHA.to_owned(), monitorboard_auth::password::PASSWORD_COST)
+    monitorboard_auth::password::hash_password(SENHA.to_owned())
         .await
         .unwrap()
 }
