@@ -2120,6 +2120,14 @@ export default function App() {
   const [tasks, setTasks]             = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [financeiro, setFinanceiro] = useState<DadosFinanceiro | null>(null);
+  /**
+   * Estado da tela de financeiro. Antes, sem acesso ou com as três rotas fora
+   * do ar, o efeito saía sem setar nada e a tela ficava em "Carregando…" para
+   * sempre. Agora cada caso tem seu estado e o de falha oferece tentar de novo.
+   */
+  const [financeiroEstado, setFinanceiroEstado] = useState<"carregando" | "pronto" | "indisponivel" | "sem_acesso">("carregando");
+  /** Muda para refazer a busca quando a pessoa clica em "Tentar de novo". */
+  const [tentativaFinanceiro, setTentativaFinanceiro] = useState(0);
   // IDs marcados como lidos localmente (sincronizado entre PageNotification e badges)
   const [readNotifIds, setReadNotifIds] = useState<Set<string>>(new Set());
   const [team, setTeam]               = useState<TeamMember[]>([]);
@@ -2381,7 +2389,10 @@ export default function App() {
   useEffect(() => {
     const papel = user?.roleName as RoleName | undefined;
     if (!authed || !papel) return;
-    if (!hasPermission(papel, "view:finance_reports")) return;
+    if (!hasPermission(papel, "view:finance_reports")) {
+      setFinanceiroEstado("sem_acesso");
+      return;
+    }
     let vivo = true;
     Promise.all([
       financeApi.getOverview().catch(() => null),
@@ -2390,14 +2401,19 @@ export default function App() {
     ]).then(([overview, saude, folha]) => {
       if (!vivo) return;
       // Só considera carregado se ao menos uma rota respondeu: três falhas é
-      // servidor fora do ar, e aí a tela não deve mostrar zeros como verdade.
-      if (!overview && !saude && !folha) return;
+      // servidor fora do ar, e aí a tela não deve mostrar zeros como verdade —
+      // nem pode continuar dizendo "Carregando…" indefinidamente.
+      if (!overview && !saude && !folha) {
+        setFinanceiroEstado("indisponivel");
+        return;
+      }
       setFinanceiro(montarFinanceiro(overview, saude, folha));
+      setFinanceiroEstado("pronto");
     });
     return () => {
       vivo = false;
     };
-  }, [authed, user?.roleName]);
+  }, [authed, user?.roleName, tentativaFinanceiro]);
 
   /** Marcar todas as notificações como lidas: `PATCH /notifications/read-all`. */
   const handleMarcarTodasNotificacoes = () => {
@@ -3156,8 +3172,38 @@ export default function App() {
                 financeiro ? (
                   <Financeiro {...financeiro} />
                 ) : (
-                  <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
-                    Carregando o financeiro…
+                  <div
+                    role="status"
+                    style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}
+                  >
+                    {financeiroEstado === "sem_acesso" ? (
+                      "Seu cargo não tem acesso aos relatórios financeiros."
+                    ) : financeiroEstado === "indisponivel" ? (
+                      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+                        Não foi possível carregar o financeiro agora. Os números aparecem quando a API responder.
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFinanceiroEstado("carregando");
+                            setTentativaFinanceiro((n) => n + 1);
+                          }}
+                          style={{
+                            height: 30,
+                            padding: "0 12px",
+                            borderRadius: 8,
+                            border: "1px solid var(--p-linha, var(--mb-border))",
+                            background: "var(--p-painel, var(--mb-surface))",
+                            color: "var(--mb-text)",
+                            fontSize: 12.5,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Tentar de novo
+                        </button>
+                      </span>
+                    ) : (
+                      "Carregando o financeiro…"
+                    )}
                   </div>
                 )
               ) : (
