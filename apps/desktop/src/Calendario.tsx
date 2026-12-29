@@ -96,6 +96,18 @@ const IconeTresPontos = () => (
   </svg>
 );
 
+const IconeAnterior = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+  </svg>
+);
+
+const IconeProximo = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+  </svg>
+);
+
 const IconeMais = () => (
   <svg viewBox="0 0 12 12" aria-hidden="true">
     <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -136,6 +148,8 @@ export function Calendario({
 }: CalendarioProps) {
   const [visao, setVisao] = useState<Visao>("mes");
   const [diaSelecionado, setDiaSelecionado] = useState(hoje);
+  /** Mes na tela. Comeca no mes dos dados e anda com as setas da barra. */
+  const [mesVisivel, setMesVisivel] = useState(mes);
 
   const porDia = useMemo(() => {
     const mapa = new Map<string, EventoCalendario[]>();
@@ -150,7 +164,7 @@ export function Calendario({
     return mapa;
   }, [eventos]);
 
-  const primeiroDia = useMemo(() => new Date(`${mes}-01T12:00:00`), [mes]);
+  const primeiroDia = useMemo(() => new Date(`${mesVisivel}-01T12:00:00`), [mesVisivel]);
   const inicioGrade = useMemo(() => segundaDa(primeiroDia), [primeiroDia]);
   const diasDaGrade = useMemo(
     () => Array.from({ length: 42 }, (_, i) => somarDias(inicioGrade, i)),
@@ -158,7 +172,7 @@ export function Calendario({
   );
 
   const doDia = porDia.get(diaSelecionado) ?? [];
-  const eventosDoMes = eventos.filter((e) => e.data.startsWith(mes));
+  const eventosDoMes = eventos.filter((e) => e.data.startsWith(mesVisivel));
   const semanaSelecionada = useMemo(() => {
     const inicio = segundaDa(new Date(`${diaSelecionado}T12:00:00`));
     return Array.from({ length: 7 }, (_, i) => somarDias(inicio, i));
@@ -175,6 +189,14 @@ export function Calendario({
   };
 
   const rotuloMes = texto(MESES[primeiroDia.getMonth()] as ChaveSemVariaveis);
+  /** A referencia mostra o ano no cabecalho e na barra: "Dezembro 2026". */
+  const rotuloMesAno = `${rotuloMes} ${primeiroDia.getFullYear()}`;
+
+  const mesVizinho = (passo: number) => {
+    const d = new Date(primeiroDia);
+    d.setMonth(d.getMonth() + passo);
+    setMesVisivel(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  };
 
   // Prazos do mês: os eventos do tipo prazo, em ordem de data.
   const prazosDoMes = useMemo(
@@ -186,21 +208,16 @@ export function Calendario({
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <CabecalhoPagina
         titulo={texto("calendario.titulo")}
-        subtitulo={texto("calendario.resumo", undefined, { mes: rotuloMes, n: eventosDoMes.length })}
+        subtitulo={texto("calendario.resumo", undefined, { mes: rotuloMesAno, n: eventosDoMes.length })}
         acoes={
-          <>
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-              {texto("calendario.novoEvento")}
-            </Button>
-            <Menu
-              rotulo={texto("calendario.acoes")}
-              itens={[
-                { rotulo: texto("calendario.exportar"), onSelect: () => undefined },
-                { rotulo: texto("calendario.assinar"), onSelect: () => undefined },
-              ]}
-              gatilho={(props) => <IconButton {...props} rotulo={texto("calendario.acoes")} icone={<IconeTresPontos />} />}
-            />
-          </>
+          <Menu
+            rotulo={texto("calendario.acoes")}
+            itens={[
+              { rotulo: texto("calendario.exportar"), onSelect: () => undefined },
+              { rotulo: texto("calendario.assinar"), onSelect: () => undefined },
+            ]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("calendario.acoes")} icone={<IconeTresPontos />} />}
+          />
         }
       />
 
@@ -210,16 +227,21 @@ export function Calendario({
             <Button tamanho="sm" variante="secundaria" onClick={() => setDiaSelecionado(hoje)}>
               {texto("calendario.hoje")}
             </Button>
-            <span style={{ fontSize: 13, fontWeight: 500, color: "var(--mb-text-2)" }}>{rotuloMes}</span>
+            <IconButton rotulo={texto("calendario.mesAnterior")} icone={<IconeAnterior />} onClick={() => mesVizinho(-1)} />
+            <IconButton rotulo={texto("calendario.proximoMes")} icone={<IconeProximo />} onClick={() => mesVizinho(1)} />
+            <span style={{ fontSize: 13, fontWeight: 500, color: "var(--mb-text-2)" }}>{rotuloMesAno}</span>
           </>
         }
         acoes={
-          <span style={{ display: "inline-flex", gap: 6 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             {(["mes", "semana", "agenda"] as Visao[]).map((v) => (
               <Button key={v} tamanho="sm" variante={visao === v ? "primaria" : "secundaria"} onClick={() => setVisao(v)}>
                 {texto(CHAVE_VISAO[v])}
               </Button>
             ))}
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("calendario.novoEvento")}
+            </Button>
           </span>
         }
       />
