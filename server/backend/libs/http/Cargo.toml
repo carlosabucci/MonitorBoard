@@ -13,6 +13,7 @@ monitorboard-auth.workspace = true
 monitorboard-domain.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+governor.workspace = true
 time.workspace = true
 tracing.workspace = true
 uuid.workspace = true
