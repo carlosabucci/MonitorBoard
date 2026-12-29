@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { BarraFiltros, Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { textoPlural } from "./i18n-plural";
@@ -161,6 +161,41 @@ export function Calendario({
   const [mesVisivel, setMesVisivel] = useState(mes);
   /** Tipos que o filtro da barra esconde. Vazio mostra tudo. */
   const [tiposOcultos, setTiposOcultos] = useState<TipoEvento[]>([]);
+  const gradeRef = useRef<HTMLDivElement>(null);
+
+  /** Leva o foco para o dia na posição `indice` da grade, sem sair dela. */
+  function focarDia(indice: number) {
+    const celulas = gradeRef.current?.querySelectorAll<HTMLElement>("[data-dia]");
+    if (!celulas || celulas.length === 0) return;
+    const alvo = celulas[Math.max(0, Math.min(celulas.length - 1, indice))];
+    alvo?.focus();
+  }
+
+  /**
+   * Teclado na grade do mês (#170): setas andam um dia (esquerda/direita) ou
+   * uma semana (cima/baixo), Home e End vão ao começo e ao fim da semana,
+   * Enter e Espaço escolhem o dia. O foco anda junto com o dia, então quem usa
+   * teclado vê onde está.
+   */
+  function aoTeclarNaGrade(evento: React.KeyboardEvent<HTMLDivElement>, indice: number, chave: string) {
+    const passo: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    const salto = passo[evento.key];
+    if (salto !== undefined) {
+      evento.preventDefault();
+      focarDia(indice + salto);
+      return;
+    }
+    if (evento.key === "Home" || evento.key === "End") {
+      evento.preventDefault();
+      const inicioDaSemana = indice - (indice % 7);
+      focarDia(evento.key === "Home" ? inicioDaSemana : inicioDaSemana + 6);
+      return;
+    }
+    if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
+      setDiaSelecionado(chave);
+    }
+  }
 
   const eventosVisiveis = useMemo(
     () => eventos.filter((e) => !tiposOcultos.includes(e.tipo)),
@@ -337,7 +372,7 @@ export function Calendario({
             ))}
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+          <div ref={gradeRef} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
             {diasDaGrade.map((d, i) => {
               const chave = chaveDia(d);
               const doMes = chave.startsWith(mesVisivel);
@@ -348,6 +383,15 @@ export function Calendario({
               return (
                 <div
                   key={chave}
+                  data-dia={chave}
+                  role="button"
+                  aria-pressed={selecionado}
+                  aria-label={`${d.getDate()} · ${textoPlural("contagem.eventosNoDia", "pt", lista.length)}`}
+                  /* Só o dia escolhido entra na ordem do Tab e as setas andam
+                     entre os dias (#170): sem isso a grade virava 35 paradas de
+                     Tab e o teclado não chegava em dia nenhum. */
+                  tabIndex={selecionado ? 0 : -1}
+                  onKeyDown={(evento) => aoTeclarNaGrade(evento, i, chave)}
                   onClick={() => setDiaSelecionado(chave)}
                   style={{
                     minHeight: 100,
