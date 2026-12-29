@@ -2612,6 +2612,17 @@ export default function App() {
     };
   }, [authed, tentativaPulse]);
 
+  /** Marcar todas as mensagens como lidas: `POST /messages/read-all`, e recarrega a caixa. */
+  const handleMarcarTodasMensagens = async () => {
+    try {
+      await messagesApi.markAllRead();
+      const lista = await messagesApi.getInbox();
+      if (Array.isArray(lista)) setInboxMessages(lista);
+    } catch {
+      // Sem rede a lista fica como está; o próximo carregamento sincroniza.
+    }
+  };
+
   /** Marcar todas as notificações como lidas: `PATCH /notifications/read-all`. */
   const handleMarcarTodasNotificacoes = () => {
     setNotifications((p) => p.map((n) => ({ ...n, read: true })));
@@ -3341,6 +3352,7 @@ export default function App() {
                 aoEscrever={() => setComporAberto(true)}
                 aoResponder={(m) => setRespondendo(m)}
                 aoEncaminhar={(m) => setEncaminhando(m)}
+                aoMarcarTodasLidas={handleMarcarTodasMensagens}
               />
             </Pagina>
             <Pagina ativa={page === "todo"} visitada={visitadas.has("todo")}>
