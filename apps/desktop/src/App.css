@@ -4566,3 +4566,11 @@ html body :focus-visible {
 .page :focus-visible {
   outline-offset: -2px;
 }
+
+/* O avatar do canto é o botão das ações de conta (editar perfil, trocar foto). */
+.user-av--acao {
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
