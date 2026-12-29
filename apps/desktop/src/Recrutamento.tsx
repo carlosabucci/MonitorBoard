@@ -1,4 +1,4 @@
-import { Badge, Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
+import { Badge, Button, IconButton, Menu, CartaoNumero, CabecalhoFaixa, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
 
 
@@ -104,10 +104,18 @@ export function Recrutamento({
   const propostas = demonstracao ? 1 : lista.filter((c) => c.etapa === "proposta").length;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("contratacao.titulo")}
-        subtitulo={
+        meta={
           <>
             {texto("contratacao.resumo", undefined, { processo: emProcesso, vagas })}
             {demonstracao ? " · dados de demonstração" : ""}
