@@ -207,7 +207,7 @@ export function Relatorios({
         <CartaoKpi titulo={texto("relatorios.kpi.horas")} valor="" indisponivel={horasRegistradas === null} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.05fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
         <CartaoPainel
           titulo={texto("relatorios.grafico.titulo")}
           subtitulo={texto("relatorios.grafico.nota12")}
