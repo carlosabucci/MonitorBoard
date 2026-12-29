@@ -66,9 +66,13 @@ describe("cadastro — erro de validação", () => {
     const erro = await screen.findByRole("alert");
     expect(erro).toHaveAttribute("id", "reg1-erro");
 
+    // Só o campo que falhou fica marcado: submeter vazio erra no nome, e os
+    // outros dois não podem aparecer como inválidos.
     const nome = screen.getByLabelText("Nome completo");
     expect(nome).toHaveAttribute("aria-invalid", "true");
     expect(nome).toHaveAttribute("aria-describedby", "reg1-erro");
-    expect(screen.getByRole("group", { name: "Código da empresa" })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Email corporativo")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByRole("group", { name: "Código da empresa" })).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Letra 1 de 4 do código")).not.toHaveAttribute("aria-invalid");
   });
 });
