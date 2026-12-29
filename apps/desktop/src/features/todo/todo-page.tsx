@@ -158,7 +158,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
         t.projeto.toLowerCase().includes(termo)
       );
     });
-  }, [tarefas, filtro, busca]);
+  }, [tarefas, filtro, busca, nomeDoUsuario]);
 
   // O mockup mostra a lista inteira, sem paginação; a tabela virtualiza sozinha.
   const daPagina = visiveis;
@@ -376,6 +376,18 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
         }
         filtros={
           <>
+            {pilulas.map((p) => (
+              <Button
+                key={p.valor}
+                tamanho="sm"
+                variante={filtro === p.valor ? "primaria" : "secundaria"}
+                onClick={() => {
+                  setFiltro(p.valor);
+                }}
+              >
+                {texto(p.chave)}
+              </Button>
+            ))}
             <div style={{ width: 300 }}>
               <Field
                 tamanho="sm"
@@ -389,18 +401,6 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
                 }}
               />
             </div>
-            {pilulas.map((p) => (
-              <Button
-                key={p.valor}
-                tamanho="sm"
-                variante={filtro === p.valor ? "primaria" : "secundaria"}
-                onClick={() => {
-                  setFiltro(p.valor);
-                }}
-              >
-                {texto(p.chave)}
-              </Button>
-            ))}
           </>
         }
       />
