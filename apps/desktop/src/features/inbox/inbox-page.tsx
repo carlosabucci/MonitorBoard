@@ -146,7 +146,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px", flex: 1, minHeight: 0 }}>
       <CabecalhoFaixa
         icone={
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -220,9 +220,14 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
         }
       />
 
-      <CartaoPainel>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 331px) minmax(0, 1fr)", gap: 0, margin: "-18px", minHeight: 560 }}>
-          <div style={{ borderRight: "1px solid var(--mb-border)", display: "flex", flexDirection: "column" }}>
+      <CartaoPainel style={{ flex: 1, minHeight: 560 }}>
+        {/* A grade recebe a altura que sobra da tela: sem isso a coluna da
+            lista cresce com as 48 conversas (60px cada), estica o painel de
+            leitura junto e empurra o compositor de resposta para ~2.000px
+            abaixo da dobra. Com altura limitada, cada coluna rola por dentro,
+            como no mockup, e o compositor fica no rodapé do painel. */}
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 331px) minmax(0, 1fr)", gap: 0, margin: "-18px", flex: 1, minHeight: 0, overflow: "hidden" }}>
+          <div style={{ borderRight: "1px solid var(--mb-border)", display: "flex", flexDirection: "column", minHeight: 0 }}>
             <div style={{ padding: "11px 12px", borderBottom: "1px solid var(--mb-border)" }}>
               <Segmentado
                 larguraCheia
@@ -232,7 +237,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                 opcoes={abas.map((a) => ({ valor: a.valor, rotulo: texto(a.chave) }))}
               />
             </div>
-            <div style={{ display: "flex", flexDirection: "column", overflowY: "auto" }}>
+            <div style={{ display: "flex", flexDirection: "column", overflowY: "auto", minHeight: 0 }}>
               {daPasta.length === 0 ? (
                 <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
                   {texto("inbox.vazio")}
@@ -279,7 +284,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
             </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <div style={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
             {selecionada ? (
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid var(--mb-border)" }}>
@@ -321,7 +326,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                   </span>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "16px 18px", overflowY: "auto", flex: 1 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "16px 18px", overflowY: "auto", flex: 1, minHeight: 0 }}>
                   {conversa.map((b, i) => (
                     <div key={i} style={{ display: "flex", gap: 9, alignItems: "flex-end", flexDirection: b.eu ? "row-reverse" : "row" }}>
                       {!b.eu && <Avatar name={selecionada.remetente} initials={selecionada.iniciais} size="md" />}
