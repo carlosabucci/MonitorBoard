@@ -4,7 +4,7 @@ import {
   Badge,
   BarraFiltros,
   Button,
-  CabecalhoPagina,
+  CabecalhoFaixa,
   Card,
   CartaoNumero,
   CartaoPainel,
@@ -320,10 +320,18 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("tarefas.titulo")}
-        subtitulo={texto("tarefas.resumo", undefined, { abertas, atrasadas })}
+        meta={texto("tarefas.resumo", undefined, { abertas, atrasadas })}
         acoes={
           <>
             <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
