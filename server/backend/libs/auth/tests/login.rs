@@ -4,6 +4,8 @@
 
 mod support;
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 
 use monitorboard_auth::{
@@ -423,5 +425,126 @@ async fn an_old_bcrypt_hash_logs_in_and_gets_rehashed() {
     assert!(
         monitorboard_auth::password::verify(SecretString::from(SENHA.to_owned()), gravado).await,
         "a senha continua valendo depois da troca"
+    );
+}
+
+/// A tabela de sessões por dispositivo, em memória, para os testes do login.
+#[derive(Clone, Default)]
+struct Sessoes {
+    linhas: Arc<std::sync::Mutex<Vec<monitorboard_domain::DeviceSession>>>,
+}
+
+impl monitorboard_domain::SessionRepository for Sessoes {
+    fn open(
+        &self,
+        _user_id: &str,
+        sessao: &monitorboard_domain::DeviceSession,
+    ) -> Pin<Box<dyn Future<Output = Result<(), monitorboard_domain::UserStoreError>> + Send + '_>>
+    {
+        self.linhas.lock().unwrap().push(sessao.clone());
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn find(
+        &self,
+        session_id: &str,
+    ) -> Pin<
+        Box<
+            dyn Future<
+                    Output = Result<
+                        Option<monitorboard_domain::DeviceSession>,
+                        monitorboard_domain::UserStoreError,
+                    >,
+                > + Send
+                + '_,
+        >,
+    > {
+        let achada = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|linha| linha.id == session_id)
+            .cloned();
+
+        Box::pin(async move { Ok(achada) })
+    }
+
+    fn touch(
+        &self,
+        session_id: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<(), monitorboard_domain::UserStoreError>> + Send + '_>>
+    {
+        if let Some(linha) = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter_mut()
+            .find(|linha| linha.id == session_id)
+        {
+            linha.last_used_at = Some(now);
+        }
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn close(
+        &self,
+        session_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), monitorboard_domain::UserStoreError>> + Send + '_>>
+    {
+        self.linhas
+            .lock()
+            .unwrap()
+            .retain(|linha| linha.id != session_id);
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn close_others(
+        &self,
+        _user_id: &str,
+        keep: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), monitorboard_domain::UserStoreError>> + Send + '_>>
+    {
+        self.linhas.lock().unwrap().retain(|linha| linha.id == keep);
+
+        Box::pin(async { Ok(()) })
+    }
+}
+
+#[tokio::test]
+async fn the_login_opens_a_device_session_and_the_refresh_uses_it() {
+    let (_contas, servico) = com_conta("u1", AccountStatus::Active).await;
+    let sessoes = Sessoes::default();
+    let servico = servico.with_devices(Arc::new(sessoes.clone()));
+
+    let Ok(LoginOutcome::Session(sessao)) = servico
+        .login("u1@teste.local", SENHA, Some("203.0.113.9"), agora())
+        .await
+    else {
+        panic!("login deveria abrir a sessão");
+    };
+
+    let abertas = sessoes.linhas.lock().unwrap().clone();
+    assert_eq!(abertas.len(), 1, "uma linha por login");
+    assert_eq!(abertas[0].ip.as_deref(), Some("203.0.113.9"));
+
+    let access = servico
+        .refresh(&sessao.refresh_token, agora())
+        .await
+        .unwrap();
+    assert!(access.len() > 10, "access novo: {access}");
+    assert!(
+        sessoes.linhas.lock().unwrap()[0].last_used_at.is_some(),
+        "o refresh marca o uso da sessão"
+    );
+
+    servico.logout("u1", None).await.unwrap();
+    assert!(
+        sessoes.linhas.lock().unwrap().is_empty(),
+        "o logout fecha a sessão do dispositivo"
     );
 }

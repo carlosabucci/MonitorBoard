@@ -8,9 +8,9 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, CurrentSession, Invite, LoginHistoryEntry, NewUser,
-    PasswordResetRepository, RoleName, SessionsFuture, User, UserProfile, UserRepository,
-    UserStoreError,
+    Account, AccountStatus, AuditEntry, CurrentSession, DeviceSession, Invite, LoginHistoryEntry,
+    NewUser, PasswordResetRepository, RoleName, SessionRepository, SessionsFuture, User,
+    UserProfile, UserRepository, UserStoreError,
 };
 use sqlx::{FromRow, PgPool};
 use time::{OffsetDateTime, PrimitiveDateTime};
@@ -840,4 +840,145 @@ impl PasswordResetRepository for UserStore {
             Ok(())
         })
     }
+}
+
+impl SessionRepository for UserStore {
+    fn open(
+        &self,
+        user_id: &str,
+        sessao: &DeviceSession,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+        let sessao = sessao.clone();
+
+        Box::pin(async move {
+            sqlx::query(
+                r#"INSERT INTO "Session"
+                     ("id", "userId", "refreshTokenHash", "expiresAt", "ip", "userAgent")
+                   VALUES ($1, $2, $3, $4, $5, $6)"#,
+            )
+            .bind(&sessao.id)
+            .bind(user_id)
+            .bind(&sessao.refresh_token_hash)
+            .bind(offset_to_primitive(sessao.expires_at))
+            .bind(sessao.ip)
+            .bind(sessao.user_agent)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| UserStoreError::Unavailable(error.to_string()))?;
+
+            Ok(())
+        })
+    }
+
+    fn find(
+        &self,
+        session_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<DeviceSession>, UserStoreError>> + Send + '_>>
+    {
+        let session_id = session_id.to_owned();
+
+        Box::pin(async move {
+            let linha: Option<SessionDeviceRow> = sqlx::query_as(
+                r#"SELECT "id",
+                          "refreshTokenHash" AS refresh_token_hash,
+                          "expiresAt"        AS expires_at,
+                          "ip",
+                          "userAgent"        AS user_agent,
+                          "lastUsedAt"       AS last_used_at
+                   FROM "Session" WHERE "id" = $1"#,
+            )
+            .bind(session_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(|error| UserStoreError::Unavailable(error.to_string()))?;
+
+            Ok(linha.map(SessionDeviceRow::into_session))
+        })
+    }
+
+    fn touch(
+        &self,
+        session_id: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let session_id = session_id.to_owned();
+
+        Box::pin(async move {
+            sqlx::query(r#"UPDATE "Session" SET "lastUsedAt" = $2 WHERE "id" = $1"#)
+                .bind(session_id)
+                .bind(offset_to_primitive(now))
+                .execute(&self.pool)
+                .await
+                .map_err(|error| UserStoreError::Unavailable(error.to_string()))?;
+
+            Ok(())
+        })
+    }
+
+    fn close(
+        &self,
+        session_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let session_id = session_id.to_owned();
+
+        Box::pin(async move {
+            sqlx::query(r#"DELETE FROM "Session" WHERE "id" = $1"#)
+                .bind(session_id)
+                .execute(&self.pool)
+                .await
+                .map_err(|error| UserStoreError::Unavailable(error.to_string()))?;
+
+            Ok(())
+        })
+    }
+
+    fn close_others(
+        &self,
+        user_id: &str,
+        keep: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+        let keep = keep.to_owned();
+
+        Box::pin(async move {
+            sqlx::query(r#"DELETE FROM "Session" WHERE "userId" = $1 AND "id" <> $2"#)
+                .bind(user_id)
+                .bind(keep)
+                .execute(&self.pool)
+                .await
+                .map_err(|error| UserStoreError::Unavailable(error.to_string()))?;
+
+            Ok(())
+        })
+    }
+}
+
+/// Linha da tabela `Session`, como o `sqlx` devolve.
+#[derive(Debug, sqlx::FromRow)]
+struct SessionDeviceRow {
+    id: String,
+    refresh_token_hash: String,
+    expires_at: PrimitiveDateTime,
+    ip: Option<String>,
+    user_agent: Option<String>,
+    last_used_at: Option<PrimitiveDateTime>,
+}
+
+impl SessionDeviceRow {
+    fn into_session(self) -> DeviceSession {
+        DeviceSession {
+            id: self.id,
+            refresh_token_hash: self.refresh_token_hash,
+            expires_at: primitive_to_offset(self.expires_at),
+            ip: self.ip,
+            user_agent: self.user_agent,
+            last_used_at: self.last_used_at.map(primitive_to_offset),
+        }
+    }
+}
+
+/// O caminho de volta: `OffsetDateTime` para a coluna `timestamp(3)` do banco.
+fn offset_to_primitive(valor: OffsetDateTime) -> PrimitiveDateTime {
+    PrimitiveDateTime::new(valor.date(), valor.time())
 }
