@@ -193,6 +193,14 @@ impl SessionService {
 
         self.users.reset_failed_attempts(&account.user.id).await?;
 
+        // Hash antigo (bcrypt) é trocado por Argon2id aqui, com a senha em mãos. Se a
+        // troca falhar, o login segue: o hash antigo continua valendo na próxima vez.
+        if password::needs_rehash(&account.password_hash)
+            && let Ok(novo) = password::hash_password(password.to_owned()).await
+        {
+            let _ = self.users.set_password(&account.user.id, &novo).await;
+        }
+
         if account.two_factor_enabled {
             let temp_token = self
                 .tokens

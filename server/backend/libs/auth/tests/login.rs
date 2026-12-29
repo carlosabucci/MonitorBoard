@@ -39,7 +39,7 @@ fn servico(contas: &Contas) -> SessionService {
 
 /// Hash de `SENHA`, como o banco guardaria.
 async fn hash_da_senha() -> String {
-    monitorboard_auth::password::hash(SENHA.to_owned(), monitorboard_auth::password::PASSWORD_COST)
+    monitorboard_auth::password::hash_password(SENHA.to_owned())
         .await
         .unwrap()
 }
@@ -395,4 +395,32 @@ async fn a_database_that_does_not_answer_is_not_a_wrong_password() {
         .unwrap_err();
 
     assert!(matches!(erro, LoginError::Store(_)), "{erro:?}");
+}
+
+/// Hash bcrypt antigo continua valendo e é trocado por Argon2id no login.
+#[tokio::test]
+async fn an_old_bcrypt_hash_logs_in_and_gets_rehashed() {
+    let antigo = monitorboard_auth::password::hash(SENHA.to_owned(), 12)
+        .await
+        .unwrap();
+    assert!(antigo.starts_with("$2b$"), "semeado com bcrypt");
+
+    let mut conta = conta("u1", RoleName::Employee, AccountStatus::Active, &antigo);
+    conta.password_hash = antigo;
+    let contas = Contas::com(vec![conta]);
+    let servico = servico(&contas);
+
+    let resultado = servico.login("u1@teste.local", SENHA, None, agora()).await;
+
+    assert!(matches!(resultado, Ok(LoginOutcome::Session(_))));
+
+    let gravado = contas.conta("u1").password_hash;
+    assert!(
+        gravado.starts_with("$argon2id$"),
+        "o hash antigo vira Argon2id: {gravado}"
+    );
+    assert!(
+        monitorboard_auth::password::verify(SENHA.to_owned(), gravado).await,
+        "a senha continua valendo depois da troca"
+    );
 }

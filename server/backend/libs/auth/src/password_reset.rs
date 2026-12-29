@@ -116,7 +116,7 @@ impl SessionService {
             .await?
             .ok_or(ResetError::InvalidToken)?;
 
-        let hash = password::hash(new_password.to_owned(), password::PASSWORD_COST)
+        let hash = password::hash_password(new_password.to_owned())
             .await
             .map_err(|error| ResetError::Store(error.to_string()))?;
 
