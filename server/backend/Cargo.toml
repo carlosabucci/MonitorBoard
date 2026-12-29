@@ -39,6 +39,7 @@ secrecy = "0.10.3"
 chacha20poly1305 = "0.10.1"
 base64 = "0.22.1"
 sha2 = "0.10.9"
+governor = "0.8.1"
 zeroize = "1.8.1"
 totp-rs = { version = "6.0.0", features = ["otpauth", "gen_secret", "qr"] }
 serde = { version = "1.0.230", features = ["derive"] }
