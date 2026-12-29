@@ -11,6 +11,7 @@ DELETE FROM "Kudos";
 DELETE FROM "Message";
 DELETE FROM "PulseSurvey";
 DELETE FROM "Feedback";
+DELETE FROM "OKR";
 DELETE FROM "FinanceTransaction";
 DELETE FROM "Notification";
 DELETE FROM "CalendarEvent";
@@ -104,3 +105,9 @@ VALUES
      '44444444-4444-4444-8444-444444444444', 'Mandou bem', CURRENT_TIMESTAMP),
     ('dddddddd-2222-4222-8222-dddddddddddd', '44444444-4444-4444-8444-444444444444',
      '11111111-1111-4111-8111-111111111111', 'Valeu', CURRENT_TIMESTAMP);
+
+-- Dois OKRs com progressos distintos: a lista vem do maior para o menor.
+INSERT INTO "OKR" ("id", "title", "description", "progress", "colorClass", "quarter", "year", "createdAt", "updatedAt")
+VALUES
+    ('77777777-7777-4777-8777-777777777701', 'Crescer receita', 'Objetivo do contrato', 60, 'okr-blue', 'Q4', 2026, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('77777777-7777-4777-8777-777777777702', 'Reduzir churn', NULL, 25, 'okr-green', 'Q4', 2026, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
