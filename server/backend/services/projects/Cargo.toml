@@ -1,0 +1,26 @@
+[package]
+name = "monitorboard-projects"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+description = "Rotas de projeto: lista, detalhe, criação, edição e remoção"
+
+[dependencies]
+monitorboard-auth.workspace = true
+monitorboard-domain.workspace = true
+monitorboard-http.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+tokio.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true
