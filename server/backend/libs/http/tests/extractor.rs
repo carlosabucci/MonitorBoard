@@ -98,8 +98,8 @@ impl UserRepository for Contas {
         _refresh_hash: &str,
         _refresh_expires_at: OffsetDateTime,
         _ip: Option<&str>,
-    ) -> Resposta<()> {
-        Box::pin(async { Ok(()) })
+    ) -> Resposta<Option<String>> {
+        Box::pin(async { Ok(None) })
     }
 
     fn record_failed_login(
