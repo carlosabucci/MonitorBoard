@@ -21,6 +21,11 @@ export type MenuProps = {
   }) => ReactNode;
   itens: MenuItem[];
   rotulo: string;
+  /**
+   * Lado em que o painel abre. "cima" é para gatilho colado no rodapé da
+   * janela, como o avatar do canto: abrindo para baixo o menu sai da tela.
+   */
+  lado?: "baixo" | "cima";
   /** Abre já montado. Serve para print e teste; no produto o padrão é fechado. */
   abertoInicial?: boolean;
 };
@@ -32,7 +37,7 @@ export type MenuProps = {
  * fecha com Esc e com clique fora, e devolve o foco ao gatilho. Setas e Home/End
  * navegam; Tab sai do menu e fecha.
  */
-export function Menu({ gatilho, itens, rotulo, abertoInicial = false }: MenuProps) {
+export function Menu({ gatilho, itens, rotulo, lado = "baixo", abertoInicial = false }: MenuProps) {
   const [aberto, setAberto] = useState(abertoInicial);
   const id = useId();
   const gatilhoRef = useRef<HTMLButtonElement>(null);
@@ -116,7 +121,7 @@ export function Menu({ gatilho, itens, rotulo, abertoInicial = false }: MenuProp
         <div
           id={id}
           ref={painelRef}
-          className={`mb-menu mb-glass-2 mb-anim-pop mb-menu--${alinhamento}`}
+          className={`mb-menu mb-glass-2 mb-anim-pop mb-menu--${alinhamento} mb-menu--${lado}`}
           role="menu"
           aria-label={rotulo}
           onKeyDown={aoTeclarPainel}
