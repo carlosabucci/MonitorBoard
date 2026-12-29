@@ -9,6 +9,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsPage } from "./settings-page";
 
+/**
+ * A tela abre uma seção por vez, como a referência. Teste que olha uma seção
+ * específica abre ela primeiro.
+ */
+async function abrirSecao(nome: string) {
+  await userEvent.click(screen.getByRole("button", { name: nome }));
+}
+
 describe("SettingsPage", () => {
   it("o item Sair da conta chama o logout recebido", async () => {
     const sair = vi.fn();
@@ -84,6 +92,7 @@ describe("SettingsPage", () => {
   it("Verificar atualizações chama o verificador e mostra o estado", async () => {
     const verificar = vi.fn();
     render(<SettingsPage versao="0.9.0" aoVerificarAtualizacao={verificar} />);
+    await abrirSecao("Sobre o app");
 
     expect(screen.getByText("Versão 0.9.0")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Verificar atualizações" }));
@@ -101,6 +110,7 @@ describe("SettingsPage", () => {
         aoInstalarAtualizacao={instalar}
       />,
     );
+    await abrirSecao("Sobre o app");
 
     await userEvent.click(screen.getByRole("button", { name: "Instalar 1.0.0" }));
 
@@ -108,10 +118,11 @@ describe("SettingsPage", () => {
     expect(verificar).not.toHaveBeenCalled();
   });
 
-  it("erro da atualização aparece, e a versão mais recente só é anunciada depois de verificar", () => {
+  it("erro da atualização aparece, e a versão mais recente só é anunciada depois de verificar", async () => {
     const { rerender } = render(
       <SettingsPage atualizacao={{ erro: "Não foi possível falar com o servidor" }} aoVerificarAtualizacao={vi.fn()} />,
     );
+    await abrirSecao("Sobre o app");
     expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível falar com o servidor");
     expect(screen.queryByText("Você está usando a versão mais recente.")).not.toBeInTheDocument();
 
@@ -119,9 +130,11 @@ describe("SettingsPage", () => {
     expect(screen.getByText("Você está usando a versão mais recente.")).toBeInTheDocument();
   });
 
-  it("sem os handlers de atualização, o cartão Sobre o app não aparece", () => {
+  it("sem os handlers de atualização, o cartão Sobre o app não aparece", async () => {
     render(<SettingsPage versao="0.9.0" />);
-    expect(screen.queryByText("Sobre o app")).not.toBeInTheDocument();
+    await abrirSecao("Sobre o app");
+    // "Sobre o app" também é o nome do item do menu; o cartão se identifica pelo subtítulo.
+    expect(screen.queryByText("Versão instalada e atualização")).not.toBeInTheDocument();
   });
 
   it("Editar abre o modal de perfil e salva pelo handler da tela", async () => {
@@ -169,6 +182,7 @@ describe("SettingsPage", () => {
     const iniciar = vi.fn().mockResolvedValue({ qrCode: "data:image/png;base64,AAA" });
     const ativar = vi.fn().mockResolvedValue(undefined);
     render(<SettingsPage doisFatores={false} aoIniciar2FA={iniciar} aoAtivar2FA={ativar} aoDesativar2FA={vi.fn()} />);
+    await abrirSecao("Segurança");
 
     // Dois "Gerenciar" na tela (2FA e IPs confiáveis): o primeiro é o do 2FA.
     const [gerenciar2FA] = screen.getAllByRole("button", { name: "Gerenciar" });
@@ -182,8 +196,9 @@ describe("SettingsPage", () => {
     expect(iniciar).toHaveBeenCalledTimes(1);
   });
 
-  it("sem os handlers de 2FA, Gerenciar fica desligado", () => {
+  it("sem os handlers de 2FA, Gerenciar fica desligado", async () => {
     render(<SettingsPage />);
+    await abrirSecao("Segurança");
     // O primeiro "Gerenciar" é o do 2FA; o de IPs confiáveis ainda não tem handler (#396).
     const [gerenciar2FA] = screen.getAllByRole("button", { name: "Gerenciar" });
     expect(gerenciar2FA).toBeDisabled();
@@ -195,6 +210,7 @@ describe("SettingsPage", () => {
       { id: "s-2", browser: "Firefox", os: "Windows", current: false, lastUsed: new Date().toISOString() },
     ]);
     render(<SettingsPage aoCarregarSessoes={carregar} aoEncerrarSessao={vi.fn()} aoEncerrarTodasSessoes={vi.fn()} />);
+    await abrirSecao("Segurança");
 
     await userEvent.click(screen.getByRole("button", { name: "Encerrar outras" }));
     const modal = within(await screen.findByRole("dialog"));
@@ -203,17 +219,20 @@ describe("SettingsPage", () => {
     expect(carregar).toHaveBeenCalledTimes(1);
   });
 
-  it("sem os handlers de sessão, Encerrar outras fica desligado", () => {
+  it("sem os handlers de sessão, Encerrar outras fica desligado", async () => {
     render(<SettingsPage />);
+    await abrirSecao("Segurança");
     expect(screen.getByRole("button", { name: "Encerrar outras" })).toBeDisabled();
   });
 
-  it("IPs confiáveis e integrações ficam desligados enquanto não houver backend", () => {
+  it("IPs confiáveis e integrações ficam desligados enquanto não houver backend", async () => {
     render(<SettingsPage />);
+    await abrirSecao("Segurança");
     // Ordem da tela: 2FA, depois IPs confiáveis.
     const [, gerenciarIps] = screen.getAllByRole("button", { name: "Gerenciar" });
     expect(gerenciarIps).toBeDisabled();
     expect(gerenciarIps).toHaveAttribute("title", expect.stringContaining("Sem backend ainda"));
+    await abrirSecao("Integrações");
     for (const conectar of screen.getAllByRole("button", { name: "Conectar" })) {
       expect(conectar).toBeDisabled();
     }
@@ -222,6 +241,7 @@ describe("SettingsPage", () => {
   it("com handler, o botão de integração chama quem sabe conectar", async () => {
     const conectar = vi.fn();
     render(<SettingsPage aoGerenciarIntegracao={conectar} />);
+    await abrirSecao("Integrações");
 
     await userEvent.click(screen.getAllByRole("button", { name: "Conectar" })[0]);
 
