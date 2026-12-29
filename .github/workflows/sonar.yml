@@ -53,6 +53,10 @@ jobs:
 
       - name: SonarCloud
         if: steps.gate.outputs.run == 'true'
-        uses: SonarSource/sonarcloud-github-action@v3
+        # A sonarcloud-github-action está arquivada no GitHub ("Deprecated. Use
+        # SonarSource/sonarqube-scan-action instead") e a documentação do
+        # SonarQube Cloud manda usar a sonarqube-scan-action. A v5 deixou de ser
+        # Docker; a v9 é a atual.
+        uses: SonarSource/sonarqube-scan-action@v9
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
