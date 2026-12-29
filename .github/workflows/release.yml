@@ -1,0 +1,200 @@
+name: Release
+
+# Build assinado do app desktop e publicação do instalador (#187, #190).
+#
+# - tag `v*`        → builda, assina, cria/atualiza a release e publica o
+#                     instalador (.exe NSIS e .msi), o `.sig` e o `latest.json`.
+# - execução manual → ensaio: builda e guarda os artefatos no próprio run,
+#                     sem criar release.
+#
+# A tag é a versão: `v1.0.1` precisa ser igual ao `version` do
+# `apps/desktop/src-tauri/tauri.conf.json`, senão o job de conferência falha
+# antes de gastar 15 minutos de build.
+#
+# Segredos obrigatórios (Settings → Secrets and variables → Actions):
+#   TAURI_SIGNING_PRIVATE_KEY           conteúdo do `.key` gerado por
+#                                       `npm run tauri signer generate`
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  senha escolhida na geração
+# Sem eles o primeiro job falha de propósito: um app instalado que recebe
+# atualização com assinatura inválida recusa a atualização, e o usuário fica
+# preso numa versão sem saber por quê.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  # Publicar não se cancela no meio: um build interrompido no upload deixa
+  # release pela metade.
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    name: Chave de assinatura e versão
+    runs-on: ubuntu-latest
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tem a chave de assinatura?
+        env:
+          CHAVE: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          SENHA: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          faltando=()
+          [ -z "$CHAVE" ] && faltando+=("TAURI_SIGNING_PRIVATE_KEY")
+          [ -z "$SENHA" ] && faltando+=("TAURI_SIGNING_PRIVATE_KEY_PASSWORD")
+          if [ "${#faltando[@]}" -gt 0 ]; then
+            echo "::error::Falta ${faltando[*]} nos segredos do repositório. Gere o par com 'npm run tauri signer generate' e cole os dois em Settings → Secrets → Actions."
+            exit 1
+          fi
+          echo "Segredos de assinatura presentes."
+
+      - name: Versão da tag é a versão do app?
+        id: versao
+        run: |
+          set -euo pipefail
+          versao="$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")"
+          echo "versao=$versao" >> "$GITHUB_OUTPUT"
+          echo "tauri.conf.json: $versao"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME#v}"
+            if [ "$tag" != "$versao" ]; then
+              echo "::error::A tag ${GITHUB_REF_NAME} não bate com a versão $versao do tauri.conf.json. Suba a versão no tauri.conf.json e recrie a tag."
+              exit 1
+            fi
+            echo "Tag confere com a versão."
+          else
+            echo "::warning::Execução manual: ensaio, sem publicar release."
+          fi
+
+  app:
+    name: Build assinado (Windows)
+    needs: conferir
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # O gerador de notas precisa do histórico e das tags para achar de onde partir.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+
+      - name: Instalar dependências do app
+        working-directory: apps/desktop
+        run: npm ci
+
+      - name: Notas da versão
+        id: notas
+        shell: bash
+        run: |
+          set -euo pipefail
+          versao="${{ needs.conferir.outputs.versao }}"
+          # A tag que está sendo publicada já existe neste checkout, então a
+          # última tag "anterior" é a que sobra quando a atual é excluída.
+          anterior="$(git describe --tags --abbrev=0 --exclude="${GITHUB_REF_NAME}" 2>/dev/null || true)"
+          args=(--versao "$versao" --saida notas.md)
+          if [ -n "$anterior" ]; then args+=(--desde "$anterior"); fi
+          node scripts/changelog.mjs "${args[@]}"
+          echo "de=$anterior" >> "$GITHUB_OUTPUT"
+          {
+            echo "corpo<<__NOTAS__"
+            cat notas.md
+            echo "__NOTAS__"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build, assinatura e release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: apps/desktop
+          # Sem tag não há release: o ensaio só builda e guarda artefato.
+          tagName: ${{ github.event_name == 'push' && github.ref_name || '' }}
+          releaseName: ${{ github.event_name == 'push' && format('MonitorBoard v{0}', needs.conferir.outputs.versao) || '' }}
+          releaseBody: ${{ steps.notas.outputs.corpo }}
+          releaseDraft: false
+          prerelease: false
+          # O app distribui o NSIS (installMode "both" no tauri.conf.json).
+          updaterJsonPreferNsis: true
+          uploadWorkflowArtifacts: ${{ github.event_name != 'push' }}
+          retryAttempts: 2
+
+      - name: Tamanho do que foi gerado
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="apps/desktop/src-tauri/target/release/bundle"
+          {
+            echo "### Artefatos da versão ${{ needs.conferir.outputs.versao }}"
+            echo ""
+            echo "| arquivo | tamanho |"
+            echo "| --- | --- |"
+            for pasta in nsis msi; do
+              for f in "$base/$pasta"/*; do
+                [ -f "$f" ] || continue
+                printf '| `%s` | %s |\n' "$(basename "$f")" "$(du -h "$f" | cut -f1)"
+              done
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  manifesto:
+    name: Entrada do manifesto do updater
+    needs: [conferir, app]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o latest.json do release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir .
+
+      - name: Montar a entrada do update-manifest.json
+        run: |
+          set -euo pipefail
+          versao="$(jq -r '.version' latest.json)"
+          # O app não lê o latest.json do GitHub: ele lê o manifesto servido pela
+          # API, e o binário sai da rota de download dela. O resto (versão, notas,
+          # data, assinatura) é o mesmo, então só a url muda.
+          jq --arg url "https://monitorboard-api.onrender.com/api/v1/updates/download/windows" \
+            '{version, notes, pub_date, platforms: {("windows-x86_64"): {signature: .platforms["windows-x86_64"].signature, url: $url}}}' \
+            latest.json > update-manifest.json
+          cat update-manifest.json
+          {
+            echo "### Publicar a versão $versao no updater"
+            echo ""
+            echo "1. Commitar este \`update-manifest.json\` sobre \`server/nest-api/src/modules/updates/update-manifest.json\`."
+            echo "2. Copiar o bundle do updater do release para \`server/nest-api/src/modules/updates/releases/MonitorBoard_${versao}.nsis.zip\`."
+            echo "3. Conferir depois do deploy: \`curl -s https://monitorboard-api.onrender.com/api/v1/updates/latest | jq .version\`"
+            echo ""
+            echo '```json'
+            cat update-manifest.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: update-manifest-${{ needs.conferir.outputs.versao }}
+          path: update-manifest.json
