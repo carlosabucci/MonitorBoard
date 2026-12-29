@@ -20,7 +20,7 @@ export function ListaComBarra({ itens, variante = "carga" }: ListaComBarraProps)
   const carga = variante === "carga";
   const bloco = {
     display: "flex", flexDirection: "column" as const,
-    gap: carga ? 16 : 26,
+    gap: carga ? 16 : 13,
     marginTop: carga ? 10 : 15,
   };
   return (
@@ -33,7 +33,7 @@ export function ListaComBarra({ itens, variante = "carga" }: ListaComBarraProps)
           </div>
           <BarraProgresso pct={i.pct} mt={carga ? 9 : 6} cor={i.cor} />
           {i.legenda !== undefined && (
-            <div style={{ fontSize: carga ? 12 : 12.5, color: carga ? "var(--p-carga-sub, #6e6e75)" : "var(--p-fraco, #9a9aa0)", marginTop: carga ? 8 : 3 }}>
+            <div style={{ fontSize: carga ? 12 : 12.5, color: carga ? "var(--p-carga-sub, #6e6e75)" : "var(--p-fraco, #9a9aa0)", marginTop: carga ? 8 : 5 }}>
               {i.legenda}
             </div>
           )}
