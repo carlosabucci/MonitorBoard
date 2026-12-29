@@ -461,6 +461,181 @@ async function main() {
   );
 
 
+  console.log('\nFinanças');
+  compararResposta(
+    'GET /finances/overview',
+    await chamar(NEST, 'GET', '/finances/overview', { sub: DONO }),
+    await chamar(RUST, 'GET', '/finances/overview', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /finances/health',
+    await chamar(NEST, 'GET', '/finances/health', { sub: DONO }),
+    await chamar(RUST, 'GET', '/finances/health', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /finances/trend',
+    await chamar(NEST, 'GET', '/finances/trend', { sub: DONO }),
+    await chamar(RUST, 'GET', '/finances/trend', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /finances/trend?months=2',
+    await chamar(NEST, 'GET', '/finances/trend?months=2', { sub: DONO }),
+    await chamar(RUST, 'GET', '/finances/trend?months=2', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /finances/breakdown',
+    await chamar(NEST, 'GET', '/finances/breakdown', { sub: DONO }),
+    await chamar(RUST, 'GET', '/finances/breakdown', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /finances/categories',
+    await chamar(NEST, 'GET', '/finances/categories', { sub: DONO }),
+    await chamar(RUST, 'GET', '/finances/categories', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /finances/transactions',
+    await chamar(NEST, 'GET', '/finances/transactions?limit=100', { sub: DONO }),
+    await chamar(RUST, 'GET', '/finances/transactions?limit=100', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /finances/transactions com filtro',
+    await chamar(NEST, 'GET', '/finances/transactions?type=expense&limit=5', { sub: DONO }),
+    await chamar(RUST, 'GET', '/finances/transactions?type=expense&limit=5', { sub: DONO }),
+  );
+
+  // A folha é comparada por id: a ordem do `findMany` do Prisma não é contrato.
+  const folhaNest = await chamar(NEST, 'GET', '/finances/payroll', { sub: DONO });
+  const folhaRust = await chamar(RUST, 'GET', '/finances/payroll', { sub: DONO });
+  comparar('GET /finances/payroll (status)', folhaNest.status, folhaRust.status);
+  comparar(
+    'GET /finances/payroll (membros por id)',
+    [...(folhaNest.json?.data?.members ?? [])].sort((a, b) => a.id.localeCompare(b.id)),
+    [...(folhaRust.json?.data?.members ?? [])].sort((a, b) => a.id.localeCompare(b.id)),
+  );
+  comparar(
+    'GET /finances/payroll (resumo)',
+    folhaNest.json?.data?.summary,
+    folhaRust.json?.data?.summary,
+  );
+
+  const folhaProibidaNest = await chamar(NEST, 'GET', '/finances/payroll', { sub: FUNCIONARIA });
+  const folhaProibidaRust = await chamar(RUST, 'GET', '/finances/payroll', { sub: FUNCIONARIA });
+  comparar(
+    'GET /finances/payroll como employee (status)',
+    folhaProibidaNest.status,
+    folhaProibidaRust.status,
+  );
+  comparar(
+    'GET /finances/payroll como employee (corpo)',
+    folhaProibidaNest.json,
+    folhaProibidaRust.json,
+  );
+
+  const semRelatorioNest = await chamar(NEST, 'GET', '/finances/overview', { sub: FUNCIONARIA });
+  const semRelatorioRust = await chamar(RUST, 'GET', '/finances/overview', { sub: FUNCIONARIA });
+  comparar(
+    'GET /finances/overview como employee (status)',
+    semRelatorioNest.status,
+    semRelatorioRust.status,
+  );
+  comparar(
+    'GET /finances/overview como employee (corpo)',
+    semRelatorioNest.json,
+    semRelatorioRust.json,
+  );
+
+  const novaLancamentoNest = await chamar(NEST, 'POST', '/finances/transactions', {
+    sub: DONO,
+    corpo: { description: 'Lançamento do contrato', amount: 1500.5, type: 'revenue' },
+  });
+  const novaLancamentoRust = await chamar(RUST, 'POST', '/finances/transactions', {
+    sub: DONO,
+    corpo: { description: 'Lançamento do contrato', amount: 1500.5, type: 'revenue' },
+  });
+  comparar(
+    'POST /finances/transactions (status)',
+    novaLancamentoNest.status,
+    novaLancamentoRust.status,
+  );
+  comparar(
+    'POST /finances/transactions (campos)',
+    Object.keys(novaLancamentoNest.json?.data ?? {}).sort(),
+    Object.keys(novaLancamentoRust.json?.data ?? {}).sort(),
+  );
+  comparar(
+    'POST /finances/transactions (valor e rótulo)',
+    { amount: novaLancamentoNest.json?.data?.amount, val: novaLancamentoNest.json?.data?.val },
+    { amount: novaLancamentoRust.json?.data?.amount, val: novaLancamentoRust.json?.data?.val },
+  );
+
+  const idLancamentoNest = novaLancamentoNest.json?.data?.id;
+  const idLancamentoRust = novaLancamentoRust.json?.data?.id;
+
+  const edicaoLancamentoNest = await chamar(
+    NEST,
+    'PATCH',
+    `/finances/transactions/${idLancamentoNest}`,
+    { sub: DONO, corpo: { amount: 2000, category: 'Serviços' } },
+  );
+  const edicaoLancamentoRust = await chamar(
+    RUST,
+    'PATCH',
+    `/finances/transactions/${idLancamentoRust}`,
+    { sub: DONO, corpo: { amount: 2000, category: 'Serviços' } },
+  );
+  comparar(
+    'PATCH /finances/transactions/:id (status)',
+    edicaoLancamentoNest.status,
+    edicaoLancamentoRust.status,
+  );
+  comparar(
+    'PATCH /finances/transactions/:id (campos que mudaram)',
+    {
+      amount: edicaoLancamentoNest.json?.data?.amount,
+      category: edicaoLancamentoNest.json?.data?.category,
+      val: edicaoLancamentoNest.json?.data?.val,
+    },
+    {
+      amount: edicaoLancamentoRust.json?.data?.amount,
+      category: edicaoLancamentoRust.json?.data?.category,
+      val: edicaoLancamentoRust.json?.data?.val,
+    },
+  );
+
+  compararResposta(
+    'DELETE /finances/transactions/:id que nao existe',
+    await chamar(NEST, 'DELETE', '/finances/transactions/00000000-0000-4000-8000-0000000000aa', {
+      sub: DONO,
+    }),
+    await chamar(RUST, 'DELETE', '/finances/transactions/00000000-0000-4000-8000-0000000000aa', {
+      sub: DONO,
+    }),
+  );
+
+  // Cada API remove o lançamento que ela mesma criou.
+  const removeLancamentoNest = await chamar(
+    NEST,
+    'DELETE',
+    `/finances/transactions/${idLancamentoNest}`,
+    { sub: DONO },
+  );
+  const removeLancamentoRust = await chamar(
+    RUST,
+    'DELETE',
+    `/finances/transactions/${idLancamentoRust}`,
+    { sub: DONO },
+  );
+  comparar(
+    'DELETE /finances/transactions/:id (status)',
+    removeLancamentoNest.status,
+    removeLancamentoRust.status,
+  );
+  comparar(
+    'DELETE /finances/transactions/:id (corpo)',
+    semTimestamp(removeLancamentoNest.json),
+    semTimestamp(removeLancamentoRust.json),
+  );
+
   console.log('\nCalendário');
   const EVENTO_CALENDARIO = '77777777-7777-4777-8777-777777777777';
 

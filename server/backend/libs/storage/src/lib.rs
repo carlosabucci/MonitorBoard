@@ -4,6 +4,7 @@
 //! migration runner the process calls once on boot.
 
 pub mod calendar;
+pub mod finance;
 pub mod invites;
 pub mod people;
 pub mod postgres;
@@ -12,6 +13,7 @@ pub mod tasks;
 pub mod users;
 
 pub use calendar::CalendarStore;
+pub use finance::FinanceStore;
 pub use invites::InviteStore;
 pub use people::PeopleStore;
 pub use postgres::{Database, MigrateError};

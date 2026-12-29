@@ -22,6 +22,7 @@ monitorboard-auth-service.workspace = true
 monitorboard-calendar.workspace = true
 monitorboard-config.workspace = true
 monitorboard-domain.workspace = true
+monitorboard-finance.workspace = true
 monitorboard-http.workspace = true
 monitorboard-invites.workspace = true
 monitorboard-observability.workspace = true
