@@ -162,7 +162,7 @@ export function Painel(_props: Record<string, unknown>) {
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       {/* O divisor do cabeçalho vai de ponta a ponta do painel, como no mockup;
           por isso a linha fica no invólucro e o conteúdo mantém o recuo. */}
-      <div style={{ margin: "0 -19px 0 -21px", borderBottom: `1px solid ${T.linha}` }}>
+      <div style={{ margin: "0 -19px 0 -21px", background: "var(--p-btn, #fff)", borderBottom: `1px solid ${T.linha}` }}>
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
         padding: "4px 22px 16px 22px",
