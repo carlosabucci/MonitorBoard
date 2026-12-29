@@ -21,13 +21,14 @@ use monitorboard_hr::{HrService, HrState};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_invites::InvitesService;
+use monitorboard_notifications::{NotificationService, NotificationsState};
 use monitorboard_observability::{init as init_tracing, trace_layer};
 use monitorboard_okr::{OkrService, OkrState};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_storage::{
-    CalendarStore, Database, FeedbackStore, FinanceStore, HrStore, InviteStore, OkrStore,
-    PeopleStore, ProjectStore, ReportStore, TaskStore, UserStore,
+    CalendarStore, Database, FeedbackStore, FinanceStore, HrStore, InviteStore, NotificationStore,
+    OkrStore, PeopleStore, ProjectStore, ReportStore, TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -93,6 +94,8 @@ struct Storage {
     okr: Option<OkrState>,
     /// The feedback module, mounted with the session service: ele exige sessão.
     feedback: Option<FeedbackState>,
+    /// The notifications module, mounted with the session service: ele exige sessão.
+    notifications: Option<NotificationsState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -118,6 +121,7 @@ async fn storage(migrate: bool) -> Storage {
             hr: None,
             okr: None,
             feedback: None,
+            notifications: None,
         };
     };
 
@@ -203,6 +207,13 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    let notifications = auth.as_ref().map(|servico| {
+        NotificationsState::new(
+            NotificationService::new(Arc::new(NotificationStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
     Storage {
         probe: Arc::new(database),
         tasks: Some(tasks),
@@ -216,6 +227,7 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         hr,
         okr,
         feedback,
+        notifications,
     }
 }
 
@@ -311,6 +323,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         hr,
         okr,
         feedback,
+        notifications,
         ..
     } = storage;
 
@@ -349,6 +362,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(feedback) = feedback {
         api = api.merge(monitorboard_feedback::router(feedback));
+    }
+    if let Some(notifications) = notifications {
+        api = api.merge(monitorboard_notifications::router(notifications));
     }
 
     Router::new()
@@ -494,6 +510,7 @@ mod tests {
             hr: None,
             okr: None,
             feedback: None,
+            notifications: None,
         }
     }
 
