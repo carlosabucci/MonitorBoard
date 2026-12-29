@@ -1,4 +1,4 @@
-import { Button, CabecalhoPagina, CartaoNumero, CartaoPainel, Table } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 
 import { texto } from "../../i18n";
@@ -15,6 +15,15 @@ import type { MembroEquipe } from "./team-page";
  * linha do tempo; nada disso existe hoje na API, então não aparece. Número
  * inventado não entra, nem com rótulo de demonstração.
  */
+/** Seta do pager do cabeçalho, como no `detalhe.html`. */
+function IconeSeta({ paraCima }: { paraCima: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={paraCima ? "m6.5 14.5 5.5-5.5 5.5 5.5" : "m6.5 9.5 5.5 5.5 5.5-5.5"} />
+    </svg>
+  );
+}
+
 export type PessoaProps = {
   membro: MembroEquipe;
   /** Já filtradas pelo dono da tela: as tarefas desta pessoa. */
@@ -76,14 +85,10 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
         acoes={
           <>
             {aoAnterior ? (
-              <Button tamanho="sm" variante="secundaria" onClick={aoAnterior}>
-                {texto("pessoa.anterior")}
-              </Button>
+              <IconButton rotulo={texto("pessoa.anterior")} icone={<IconeSeta paraCima />} onClick={aoAnterior} />
             ) : null}
             {aoProximo ? (
-              <Button tamanho="sm" variante="secundaria" onClick={aoProximo}>
-                {texto("pessoa.proxima")}
-              </Button>
+              <IconButton rotulo={texto("pessoa.proxima")} icone={<IconeSeta paraCima={false} />} onClick={aoProximo} />
             ) : null}
             <Button tamanho="sm" variante="secundaria" onClick={aoVoltar}>
               {texto("pessoa.voltar")}
@@ -100,6 +105,7 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
         <CartaoPainel titulo={texto("pessoa.tarefas.titulo")}>
+          <div style={{ marginTop: 10 }}>
           <Table
             rotulo={texto("pessoa.tarefas.titulo")}
             colunas={colunas}
@@ -107,11 +113,12 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
             chave={(t) => t.id}
             vazio={texto("pessoa.tarefas.vazio")}
           />
+          </div>
         </CartaoPainel>
 
         <CartaoPainel titulo={texto("pessoa.contato.titulo")}>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            {linhaContato(texto("pessoa.contato.email"), membro.email)}
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 10 }}>
+            {linhaContato(texto("pessoa.contato.email"), membro.email?.trim() ? membro.email : texto("pessoa.indisponivel"))}
             {linhaContato(texto("pessoa.contato.papel"), texto(CHAVE_PAPEL[membro.papel]))}
             {linhaContato(texto("pessoa.contato.situacao"), texto(CHAVE_SITUACAO[membro.situacao]))}
             {linhaContato(texto("pessoa.contato.ultimoAcesso"), membro.ultimoAcesso)}
