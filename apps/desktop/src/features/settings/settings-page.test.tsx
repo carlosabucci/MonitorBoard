@@ -60,7 +60,7 @@ describe("SettingsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ações das preferências" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Sair da conta" }));
 
-    expect(screen.getByText("Preferências")).toBeInTheDocument();
+    expect(screen.getByText("Configurações")).toBeInTheDocument();
   });
 
   it("trocar a foto entrega a imagem lida para quem chamou", async () => {
