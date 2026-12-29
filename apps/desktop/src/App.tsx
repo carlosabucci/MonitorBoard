@@ -17,7 +17,7 @@ import {
   fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
   type InviteCode, type InviteStats,
   type ApiSession,
-  financeApi, feedbackApi, projectsApi, markAllNotificationsRead, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
+  financeApi, feedbackApi, projectsApi, markAllNotificationsRead, hrApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
   deleteAccount,
 } from "./api";
@@ -46,6 +46,7 @@ import { ProjectsPage, type ProjetoItem } from "./features/projects/projects-pag
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { montarFinanceiro, type DadosFinanceiro } from "./financeiro-dados";
+import { montarPulse, type DadosPulse } from "./pulse-dados";
 import { montarRelatorios } from "./relatorios-dados";
 import { Calendario, type EventoCalendario } from "./Calendario";
 import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
@@ -2128,6 +2129,10 @@ export default function App() {
   const [financeiroEstado, setFinanceiroEstado] = useState<"carregando" | "pronto" | "indisponivel" | "sem_acesso">("carregando");
   /** Muda para refazer a busca quando a pessoa clica em "Tentar de novo". */
   const [tentativaFinanceiro, setTentativaFinanceiro] = useState(0);
+  /** Pulse com o que a API devolve: kudos e agregados reais, `null` onde não há fonte. */
+  const [pulse, setPulse] = useState<DadosPulse | null>(null);
+  const [pulseEstado, setPulseEstado] = useState<"carregando" | "pronto" | "indisponivel">("carregando");
+  const [tentativaPulse, setTentativaPulse] = useState(0);
   // IDs marcados como lidos localmente (sincronizado entre PageNotification e badges)
   const [readNotifIds, setReadNotifIds] = useState<Set<string>>(new Set());
   const [team, setTeam]               = useState<TeamMember[]>([]);
@@ -2414,6 +2419,29 @@ export default function App() {
       vivo = false;
     };
   }, [authed, user?.roleName, tentativaFinanceiro]);
+
+  /**
+   * Pulse com dado real: `/hr/pulse` entrega os kudos do mês e os agregados.
+   * Quando a rota falha a tela diz que não deu para carregar, em vez de mostrar
+   * exemplo como se fosse dado da empresa.
+   */
+  useEffect(() => {
+    if (!authed) return;
+    let vivo = true;
+    hrApi
+      .getPulse()
+      .then((dados) => {
+        if (!vivo) return;
+        setPulse(montarPulse(dados));
+        setPulseEstado("pronto");
+      })
+      .catch(() => {
+        if (vivo) setPulseEstado("indisponivel");
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [authed, tentativaPulse]);
 
   /** Marcar todas as notificações como lidas: `PATCH /notifications/read-all`. */
   const handleMarcarTodasNotificacoes = () => {
@@ -3214,7 +3242,42 @@ export default function App() {
               {telaNova("hiring") ? <Recrutamento /> : <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />}
             </div>
             <div className={`page${page === "pulse" ? " active" : ""}`}>
-              {telaNova("pulse") ? <Pulse /> : <PagePulse team={team} activity={activity} tasks={tasks} />}
+              {telaNova("pulse") ? (
+                pulse ? (
+                  <Pulse {...pulse} />
+                ) : (
+                  <div role="status" style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
+                    {pulseEstado === "indisponivel" ? (
+                      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+                        Não foi possível carregar o Pulse agora. Os reconhecimentos aparecem quando a API responder.
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPulseEstado("carregando");
+                            setTentativaPulse((n) => n + 1);
+                          }}
+                          style={{
+                            height: 30,
+                            padding: "0 12px",
+                            borderRadius: 8,
+                            border: "1px solid var(--p-linha, var(--mb-border))",
+                            background: "var(--p-painel, var(--mb-surface))",
+                            color: "var(--mb-text)",
+                            fontSize: 12.5,
+                            cursor: "pointer",
+                          }}
+                        >
+                          Tentar de novo
+                        </button>
+                      </span>
+                    ) : (
+                      "Carregando o Pulse…"
+                    )}
+                  </div>
+                )
+              ) : (
+                <PagePulse team={team} activity={activity} tasks={tasks} />
+              )}
             </div>
             <div className={`page${page === "management"    ? " active" : ""}`}>
               {telaNova("management") ? <Gestao convites={dadosReaisDeConvites} /> : <PageManagement currentUserRoleName={safeRoleName} />}

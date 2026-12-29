@@ -21,17 +21,21 @@ export type Kudos = {
   id: string;
   de: string;
   para: string;
-  area: string;
-  categoria: CategoriaKudos;
+  /** Vazio quando a API não tem a área do kudo. */
+  area?: string;
+  /** `null` quando o kudo vem da API: o schema não guarda categoria. */
+  categoria: CategoriaKudos | null;
   mensagem: string;
   quando: string;
-  reacoes: number;
+  /** `null` quando não existe reação registrada. */
+  reacoes?: number | null;
 };
 
 export type TopReconhecido = {
   id: string;
   pessoa: string;
-  area: string;
+  /** Vazio quando a API não devolve a área da pessoa. */
+  area?: string;
   kudos: number;
 };
 
@@ -42,14 +46,19 @@ export type CategoriaMes = {
 
 export type PulseProps = {
   kudos?: Kudos[];
-  categoriasMes?: CategoriaMes[];
+  /** `null` quando o banco não guarda categoria: a tela mostra "indisponível". */
+  categoriasMes?: CategoriaMes[] | null;
   totalMes?: number;
   topReconhecidos?: TopReconhecido[];
   pessoasReconhecidas?: number;
   pessoasTotal?: number;
-  saude?: number;
-  reacoesEnviadas?: number;
+  /** `null` sem pesquisa de clima respondida. */
+  saude?: number | null;
+  /** `null` sem tabela de reação. */
+  reacoesEnviadas?: number | null;
   aoDarKudos?: () => void;
+  /** Diz na tela que o conteúdo é de demonstração. */
+  demonstracao?: boolean;
 };
 
 const KUDOS_DEMO: Kudos[] = [
@@ -189,13 +198,14 @@ export function Pulse({
   saude = 82,
   reacoesEnviadas = 61,
   aoDarKudos,
+  demonstracao: demonstracaoProp,
 }: PulseProps) {
   const [categoria, setCategoria] = useState<CategoriaKudos | "todas">("todas");
 
   // Sem lista de kudos vinda da API, a tela roda com o conteúdo de referência.
   // Nesse caso ela diz que é demonstração, como a Visão geral faz: número de
   // exemplo nunca aparece sem rótulo.
-  const demonstracao = kudos === KUDOS_DEMO;
+  const demonstracao = demonstracaoProp ?? kudos === KUDOS_DEMO;
 
   const visiveis = useMemo(
     () => (categoria === "todas" ? kudos : kudos.filter((k) => k.categoria === categoria)),
@@ -203,7 +213,8 @@ export function Pulse({
   );
 
   const porCategoria = useMemo(
-    () => categoriasMes.map((c) => ({ id: c.categoria, categoria: c.categoria, kudos: c.kudos })),
+    // Sem categoria no banco a lista fica vazia: o card mostra "indisponível".
+    () => (categoriasMes ?? []).map((c) => ({ id: c.categoria, categoria: c.categoria, kudos: c.kudos })),
     [categoriasMes],
   );
 
@@ -222,7 +233,7 @@ export function Pulse({
     {
       chave: "area",
       titulo: texto("pulse.coluna.area"),
-      render: (t) => <span style={{ color: "var(--mb-text-2)" }}>{t.area}</span>,
+      render: (t) => <span style={{ color: "var(--mb-text-2)" }}>{t.area || "—"}</span>,
     },
     {
       chave: "kudos",
@@ -256,7 +267,9 @@ export function Pulse({
         <div>
           <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("pulse.titulo")}</h1>
           <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("pulse.resumo", "pt", { n: totalMes, p: pessoasReconhecidas, s: saude })}
+            {saude === null
+              ? texto("pulse.resumo.semSaude", "pt", { n: totalMes, p: pessoasReconhecidas })
+              : texto("pulse.resumo", "pt", { n: totalMes, p: pessoasReconhecidas, s: saude })}
             {demonstracao ? ` · ${texto("pulse.demonstracao")}` : null}
           </div>
         </div>
@@ -287,29 +300,40 @@ export function Pulse({
             <span style={{ fontSize: 15, fontWeight: 400, color: "var(--mb-text-3)" }}> / {pessoasTotal}</span>
           </span>
         </Card>
-        <Card variante="kpi" titulo={texto("pulse.kpi.saude")} subtitulo={texto("pulse.kpi.saudeNota")}>
+        <Card
+          variante="kpi"
+          titulo={texto("pulse.kpi.saude")}
+          subtitulo={saude === null ? texto("pulse.indisponivel") : texto("pulse.kpi.saudeNota")}
+        >
           <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-            {saude}
-            <span style={{ fontSize: 15, fontWeight: 400, color: "var(--mb-text-3)" }}> / 100</span>
+            {saude ?? "—"}
+            {saude === null ? null : <span style={{ fontSize: 15, fontWeight: 400, color: "var(--mb-text-3)" }}> / 100</span>}
           </span>
         </Card>
-        <Card variante="kpi" titulo={texto("pulse.kpi.reacoes")} subtitulo={texto("pulse.kpi.reacoesNota")}>
+        <Card
+          variante="kpi"
+          titulo={texto("pulse.kpi.reacoes")}
+          subtitulo={reacoesEnviadas === null ? texto("pulse.indisponivel") : texto("pulse.kpi.reacoesNota")}
+        >
           <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-            {reacoesEnviadas}
+            {reacoesEnviadas ?? "—"}
           </span>
         </Card>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, flexWrap: "wrap" }}>
-        <Button tamanho="sm" variante={categoria === "todas" ? "primaria" : "secundaria"} onClick={() => setCategoria("todas")}>
-          {texto("pulse.filtro.todas")}
-        </Button>
-        {CATEGORIAS.map((c) => (
-          <Button key={c} tamanho="sm" variante={categoria === c ? "primaria" : "secundaria"} onClick={() => setCategoria(c)}>
-            {texto(CHAVE_CATEGORIA[c])}
+      {/* Sem categoria no banco não há o que filtrar: a barra não aparece. */}
+      {categoriasMes === null ? null : (
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, flexWrap: "wrap" }}>
+          <Button tamanho="sm" variante={categoria === "todas" ? "primaria" : "secundaria"} onClick={() => setCategoria("todas")}>
+            {texto("pulse.filtro.todas")}
           </Button>
-        ))}
-      </div>
+          {CATEGORIAS.map((c) => (
+            <Button key={c} tamanho="sm" variante={categoria === c ? "primaria" : "secundaria"} onClick={() => setCategoria(c)}>
+              {texto(CHAVE_CATEGORIA[c])}
+            </Button>
+          ))}
+        </div>
+      )}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
         <Card titulo={texto("pulse.reconhecimentos.titulo")} subtitulo={texto("pulse.reconhecimentos.nota", "pt", { n: visiveis.length })}>
@@ -335,30 +359,34 @@ export function Pulse({
                     <span style={{ fontWeight: 500 }}>{k.de}</span>
                     <span style={{ color: "var(--mb-text-3)" }}>→</span>
                     <span style={{ fontWeight: 500 }}>{k.para}</span>
-                    <span
-                      style={{
-                        marginLeft: 4,
-                        padding: "1px 7px",
-                        borderRadius: 999,
-                        border: "1px solid var(--mb-border)",
-                        color: "var(--mb-text-2)",
-                        fontSize: 11.5,
-                      }}
-                    >
-                      {texto(CHAVE_CATEGORIA[k.categoria])}
-                    </span>
+                    {k.categoria ? (
+                      <span
+                        style={{
+                          marginLeft: 4,
+                          padding: "1px 7px",
+                          borderRadius: 999,
+                          border: "1px solid var(--mb-border)",
+                          color: "var(--mb-text-2)",
+                          fontSize: 11.5,
+                        }}
+                      >
+                        {texto(CHAVE_CATEGORIA[k.categoria])}
+                      </span>
+                    ) : null}
                     <span style={{ marginLeft: "auto", color: "var(--mb-text-3)", fontVariantNumeric: "tabular-nums" }}>
                       {k.quando}
                     </span>
                   </div>
                   <div style={{ fontSize: 13, color: "var(--mb-text)", lineHeight: 1.5 }}>{k.mensagem}</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--mb-text-3)" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                      <IconeCoracao />
-                      {k.reacoes}
-                    </span>
-                    <span>·</span>
-                    <span>{k.area}</span>
+                    {k.reacoes == null ? null : (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <IconeCoracao />
+                        {k.reacoes}
+                      </span>
+                    )}
+                    {k.reacoes != null && k.area ? <span>·</span> : null}
+                    {k.area ? <span>{k.area}</span> : null}
                   </div>
                 </div>
               ))}
@@ -370,13 +398,20 @@ export function Pulse({
           <Card titulo={texto("pulse.top.titulo")} subtitulo={texto("pulse.top.nota")}>
             <Table rotulo={texto("pulse.top.titulo")} colunas={colunasTop} linhas={topReconhecidos} chave={(t) => t.id} />
           </Card>
-          <Card titulo={texto("pulse.categoria.titulo")} subtitulo={texto("pulse.categoria.nota")}>
-            <Table
-              rotulo={texto("pulse.categoria.titulo")}
-              colunas={colunasCategoria}
-              linhas={porCategoria}
-              chave={(c) => c.id}
-            />
+          <Card
+            titulo={texto("pulse.categoria.titulo")}
+            subtitulo={categoriasMes === null ? texto("pulse.indisponivel") : texto("pulse.categoria.nota")}
+          >
+            {categoriasMes === null ? (
+              <div style={{ padding: "18px 0", fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("pulse.indisponivel")}</div>
+            ) : (
+              <Table
+                rotulo={texto("pulse.categoria.titulo")}
+                colunas={colunasCategoria}
+                linhas={porCategoria}
+                chave={(c) => c.id}
+              />
+            )}
           </Card>
         </div>
       </div>
