@@ -46,6 +46,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       error,
       message,
       path: req.url,
+      requestId: (req as any).requestId,
       timestamp: new Date().toISOString(),
     };
 
