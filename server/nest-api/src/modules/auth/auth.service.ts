@@ -13,10 +13,10 @@ import { PrismaService } from '../../config/prisma.module';
 import { hashPassword, comparePassword } from '../../shared/utils/bcrypt';
 import { MailService } from '../../shared/mail/mail.service';
 import {
-import { abrirSegredo, chaveDoAmbiente, cifrarSegredo, SegredoTotpError } from '../../shared/totp-secret';
   LoginDto, RegisterDto, VerifyRegisterDto, ChangePasswordDto,
   ForgotPasswordDto, ResetPasswordDto, Verify2FADto,
 } from './auth.schema';
+import { abrirSegredo, chaveDoAmbiente, cifrarSegredo, SegredoTotpError } from '../../shared/totp-secret';
 
 const REFRESH_TOKEN_DAYS  = 7;
 const RESET_TOKEN_TTL_MS  = 60 * 60 * 1000;       // 1h
