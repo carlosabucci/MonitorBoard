@@ -382,8 +382,8 @@ mod tests {
         let verificado = tokens.verify(&token, agora).unwrap();
 
         assert_eq!(verificado.sub, "u1");
-        assert!(verificado.email.is_empty());
-        assert!(verificado.role_name.is_empty());
+        assert_eq!(verificado.email, "");
+        assert_eq!(verificado.role_name, "");
     }
 
     #[test]

@@ -347,20 +347,42 @@ async function main() {
     ausenteConviteRust.json,
   );
 
+  // Cada API revoga o código que ela mesma gerou: mesma resposta, código diferente.
   const codigoDoNest = conviteNest.json?.data?.code;
+  const codigoDoRust = conviteRust.json?.data?.code;
   const revogadoNoNest = await chamar(NEST, 'DELETE', '/invites/revoke', {
     sub: ADMIN,
     corpo: { code: codigoDoNest },
   });
   const revogadoNoRust = await chamar(RUST, 'DELETE', '/invites/revoke', {
     sub: ADMIN,
-    corpo: { code: codigoDoNest },
+    corpo: { code: codigoDoRust },
   });
   comparar('DELETE /invites/revoke (status)', revogadoNoNest.status, revogadoNoRust.status);
   comparar(
-    'DELETE /invites/revoke (mensagem do código já revogado)',
-    revogadoNoNest.json,
-    revogadoNoRust.json,
+    'DELETE /invites/revoke (mensagem)',
+    (revogadoNoNest.json?.data?.message ?? '').replace(codigoDoNest, 'CODIGO'),
+    (revogadoNoRust.json?.data?.message ?? '').replace(codigoDoRust, 'CODIGO'),
+  );
+
+  // Revogar de novo: o estado já mudou nas duas, e as duas recusam igual.
+  const jaRevogadoNest = await chamar(NEST, 'DELETE', '/invites/revoke', {
+    sub: ADMIN,
+    corpo: { code: codigoDoNest },
+  });
+  const jaRevogadoRust = await chamar(RUST, 'DELETE', '/invites/revoke', {
+    sub: ADMIN,
+    corpo: { code: codigoDoRust },
+  });
+  comparar(
+    'DELETE /invites/revoke de código já revogado (status)',
+    jaRevogadoNest.status,
+    jaRevogadoRust.status,
+  );
+  comparar(
+    'DELETE /invites/revoke de código já revogado (corpo)',
+    jaRevogadoNest.json,
+    jaRevogadoRust.json,
   );
 
   const limpezaNest = await chamar(NEST, 'DELETE', '/invites/cleanup', { sub: ADMIN });
