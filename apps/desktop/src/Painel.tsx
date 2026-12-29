@@ -197,7 +197,7 @@ export function Painel(_props: Record<string, unknown>) {
       </div>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8, paddingLeft: 18, paddingRight: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <Etiqueta icone={<Icon nome="calendario" />} seta>{periodo}</Etiqueta>
         <Etiqueta icone={<Icon nome="pessoas" />} seta>Toda a empresa</Etiqueta>
         <Etiqueta icone={<Icon nome="filtro" />}>Filtros</Etiqueta>
@@ -221,12 +221,12 @@ export function Painel(_props: Record<string, unknown>) {
             <div>
               <div style={{ ...rotulo, fontSize: 14 }}>Tarefas concluídas ao longo do tempo</div>
               <div style={{ fontSize: 30, fontWeight: 600, color: T.texto, marginTop: 8, letterSpacing: "-0.02em" }}>62</div>
-              <div style={{ fontSize: 11.5, color: T.fraco }}>esta semana · média de 8,9 por dia</div>
+              <div style={{ fontSize: 12.5, color: T.fraco }}>esta semana · média de 8,9 por dia</div>
             </div>
-            <span style={{ fontSize: 12, color: T.verde }}>Ver relatório</span>
+            <span style={{ fontSize: 13, color: T.verde }}>Ver relatório</span>
           </div>
           <Grafico />
-          <div style={{ display: "flex", gap: 16, marginTop: 0, fontSize: 11.5, color: T.suave, justifyContent: "center" }}>
+          <div style={{ display: "flex", gap: 16, marginTop: 0, fontSize: 12.5, color: T.suave, justifyContent: "center" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <i style={{ width: 8, height: 8, borderRadius: 999, background: T.verde }} /> Esta semana
             </span>
@@ -242,7 +242,7 @@ export function Painel(_props: Record<string, unknown>) {
             {resumo.map(([k, v], i) => (
               <div key={k} style={{
                 display: "flex", alignItems: "center", justifyContent: "space-between",
-                height: 34, padding: "0 8px", margin: "0 -8px 1px", borderRadius: 6, fontSize: 12.5,
+                height: 34, padding: "0 8px", margin: "0 0 1px", borderRadius: 6, fontSize: 13.5,
                 background: i % 2 === 0 ? "var(--p-inset, #f6f6f7)" : "transparent",
               }}>
                 <span style={{ color: i === resumo.length - 1 ? T.texto : T.suave, fontWeight: i === resumo.length - 1 ? 600 : 400 }}>{k}</span>
