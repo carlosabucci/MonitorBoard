@@ -161,6 +161,7 @@ const TEXTOS = {
   "contratacao.emEntrevista": { pt: "Em entrevista", en: "Interviewing", es: "En entrevista" },
   "contratacao.propostasAbertas": { pt: "Propostas abertas", en: "Open offers", es: "Ofertas abiertas" },
   "contratacao.tempoFechamento": { pt: "Tempo médio de fechamento", en: "Average time to close", es: "Tiempo medio de cierre" },
+  "contratacao.tempoFechamentoCurto": { pt: "Tempo médio", en: "Average time", es: "Tiempo medio" },
   "contratacao.etapa.triagem": { pt: "Triagem", en: "Screening", es: "Triaje" },
   "contratacao.etapa.entrevista": { pt: "Entrevista", en: "Interview", es: "Entrevista" },
   "contratacao.etapa.proposta": { pt: "Proposta", en: "Offer", es: "Oferta" },

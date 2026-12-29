@@ -12,6 +12,15 @@ import type { CSSProperties, ReactNode } from "react";
  * cartão funcionar fora do app (catálogo do kit, teste isolado).
  */
 
+/**
+ * Corpo do título do cartão de número. Desceu de 18.6 para no máximo 15.5 para
+ * o título mais longo do produto ("Tempo médio de fechamento") caber em uma
+ * linha na largura de quatro cartões; o `clamp` encolhe um pouco mais quando a
+ * janela é estreita, em vez de cortar o texto. Vale para todas as telas, Visão
+ * geral incluída.
+ */
+export const TITULO_CARTAO = "clamp(14px, 1.1vw, 15.5px)";
+
 const T = {
   texto: "var(--p-texto, var(--mb-text))",
   linha: "var(--p-linha, var(--mb-border))",
@@ -164,7 +173,7 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
           <div
             style={{
               width: "fit-content",
-              fontSize: 18.6,
+              fontSize: TITULO_CARTAO,
               fontWeight: 500,
               color: T.texto,
               letterSpacing: "-0.005em",
@@ -176,17 +185,17 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
             {titulo}
           </div>
         ) : (
-          <div style={{ flex: "0 0 38px", display: "flex", alignItems: "flex-start", overflow: "hidden", paddingTop: 2 }}>
+          <div style={{ flex: "0 0 38px", display: "flex", alignItems: "center", overflow: "hidden" }}>
             <span
               style={{
                 display: "inline-block",
                 maxWidth: "100%",
-                // Mesmo corpo do cartão da Visão geral. Sem a faísca à direita
-                // sobra largura, e o título longo quebra em duas linhas dentro
-                // da caixa de 38px em vez de virar "…".
-                fontSize: 18.6,
+                // Um corpo só em todos os cartões, inclusive na Visão geral: é o
+                // que faz "Tempo médio de fechamento" caber em uma linha.
+                fontSize: TITULO_CARTAO,
                 fontWeight: 500,
-                lineHeight: "17px",
+                lineHeight: "18px",
+                whiteSpace: "nowrap",
                 color: T.texto,
                 letterSpacing: "-0.005em",
                 borderBottom: `1px dotted ${T.pontilhado}`,

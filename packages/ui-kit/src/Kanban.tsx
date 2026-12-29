@@ -27,7 +27,7 @@ export function ColunaKanban({ titulo, cor, contagem, vazio, children, style }: 
         background: "var(--p-painel, var(--mb-surface))",
         border: "1px solid var(--p-linha, var(--mb-border))",
         borderRadius: 12,
-        padding: "14px 14px 16px",
+        padding: "14px 18px 16px 23px",
         display: "flex",
         flexDirection: "column",
         gap: 10,
@@ -76,7 +76,7 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo }: CartaoKanb
         background: "var(--p-painel, var(--mb-surface))",
         border: "1px solid var(--p-linha, var(--mb-border))",
         borderRadius: 12,
-        padding: "14px 14px 12px",
+        padding: "14px 18px 12px 23px",
         display: "flex",
         flexDirection: "column",
         gap: 8,
@@ -105,9 +105,9 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo }: CartaoKanb
         </div>
       ) : null}
       {dono || selo ? (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 2 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", columnGap: 8, rowGap: 6, marginTop: 2 }}>
           {dono ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "var(--p-dono-texto, var(--mb-text))" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, whiteSpace: "nowrap", minWidth: 0, flex: "1 1 auto", color: "var(--p-dono-texto, var(--mb-text))" }}>
               <span
                 aria-hidden="true"
                 style={{
@@ -121,16 +121,17 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo }: CartaoKanb
                   justifyContent: "center",
                   fontSize: 10,
                   fontWeight: 600,
+                  flex: "0 0 auto",
                 }}
               >
                 {dono.iniciais}
               </span>
-              {dono.nome}
+              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{dono.nome}</span>
             </span>
           ) : (
             <span />
           )}
-          {selo}
+          {selo ? <span style={{ flex: "0 0 auto", marginLeft: "auto" }}>{selo}</span> : null}
         </div>
       ) : null}
     </div>

@@ -146,7 +146,7 @@ export function Recrutamento({
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
         <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(emProcesso)} />
         <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} />
         <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} />
@@ -158,7 +158,7 @@ export function Recrutamento({
         />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16, alignItems: "stretch" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16, alignItems: "stretch" }}>
         {ETAPAS.map((etapa) => {
           const daEtapa = lista.filter((c) => c.etapa === etapa.chave);
           return (

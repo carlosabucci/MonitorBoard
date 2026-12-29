@@ -71,8 +71,10 @@ export type BarraFiltrosProps = {
 
 export function BarraFiltros({ filtros, acoes }: BarraFiltrosProps) {
   return (
+    // A margem negativa cancela o padding interno da pílula, para o texto do
+    // primeiro filtro cair na mesma vertical do título da página.
     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>{filtros}</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginLeft: -12 }}>{filtros}</div>
       {acoes ? <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>{acoes}</div> : null}
     </div>
   );
