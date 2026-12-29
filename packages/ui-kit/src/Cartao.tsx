@@ -47,10 +47,18 @@ export type CartaoPainelProps = {
   acoes?: ReactNode;
   children?: ReactNode;
   style?: CSSProperties;
+  /**
+   * Nível do título na hierarquia da tela. Padrão 2: a tela tem um `h1` no
+   * cabeçalho e cada cartão abre uma seção. Cartão dentro de cartão passa 3 —
+   * sem isso, todo título sai em `h2` e quem navega por título ouve a mesma
+   * profundidade em seções aninhadas.
+   */
+  nivel?: 2 | 3;
 };
 
 /** Superfície de painel: título, subtítulo, ações no canto e o conteúdo. */
-export function CartaoPainel({ titulo, subtitulo, acoes, children, style }: CartaoPainelProps) {
+export function CartaoPainel({ titulo, subtitulo, acoes, children, style, nivel = 2 }: CartaoPainelProps) {
+  const Titulo = nivel === 3 ? "h3" : "h2";
   return (
     <div style={{ ...cartaoPainel, ...style }}>
       {(titulo || acoes) && (
@@ -62,7 +70,7 @@ export function CartaoPainel({ titulo, subtitulo, acoes, children, style }: Cart
                  leitor de tela navega por título em vez de ouvir tudo como
                  texto solto (#171). O desenho é o mesmo: as medidas são as do
                  mockup, inline. */
-              <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>{titulo}</h2>
+              <Titulo style={{ margin: 0, fontSize: 15, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>{titulo}</Titulo>
             ) : null}
             {subtitulo ? <div style={{ fontSize: 12, color: T.suave, marginTop: 3 }}>{subtitulo}</div> : null}
           </div>
