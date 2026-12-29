@@ -27,13 +27,13 @@ export function ListaComBarra({ itens, variante = "carga" }: ListaComBarraProps)
     <div className="mb-stagger" style={bloco}>
       {itens.map((i) => (
         <div key={i.nome}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: carga ? 13 : 12.5, color: carga ? "var(--p-carga-nome, #1f1f23)" : "var(--p-texto, #1d1d1f)", fontWeight: carga ? 500 : undefined }}>
-            <span style={carga ? undefined : { fontSize: 13.5, fontWeight: 500 }}>{i.nome}</span>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: carga ? 13 : 12.5, lineHeight: 1.45, color: carga ? "var(--p-carga-nome, #1f1f23)" : "var(--p-texto, #1d1d1f)", fontWeight: carga ? 500 : undefined }}>
+            <span style={carga ? undefined : { fontSize: 13.5, fontWeight: 500, lineHeight: 1.45 }}>{i.nome}</span>
             <span style={{ color: "var(--p-suave, #6e6e73)", fontWeight: undefined }}>{i.pct}%</span>
           </div>
           <BarraProgresso pct={i.pct} mt={carga ? 9 : 6} cor={i.cor} />
           {i.legenda !== undefined && (
-            <div style={{ fontSize: carga ? 12 : 12.5, color: carga ? "var(--p-carga-sub, #6e6e75)" : "var(--p-fraco, #9a9aa0)", marginTop: carga ? 8 : 5 }}>
+            <div style={{ fontSize: carga ? 12 : 12.5, lineHeight: 1.45, color: carga ? "var(--p-carga-sub, #6e6e75)" : "var(--p-fraco, #9a9aa0)", marginTop: carga ? 8 : 5 }}>
               {i.legenda}
             </div>
           )}

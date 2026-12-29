@@ -15,7 +15,7 @@ export type CardTituloProps = {
  * o alinhamento entre eles é o que faz a grade parecer reta.
  */
 export function CardTitulo({ children, tamanho = 14, acao, style }: CardTituloProps) {
-  const texto = { fontSize: tamanho, fontWeight: 600, color: "var(--p-texto, #1d1d1f)", letterSpacing: "-0.005em" } as const;
+  const texto = { fontSize: tamanho, fontWeight: 600, color: "var(--p-texto, #1d1d1f)", letterSpacing: "-0.005em", lineHeight: 1.45 } as const;
   if (!acao) return <div style={{ ...texto, ...style }}>{children}</div>;
   const titulo = <span style={texto}>{children}</span>;
   return (
