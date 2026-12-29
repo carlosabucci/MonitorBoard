@@ -20,9 +20,10 @@ use serde_json::{Value, json};
 use time::OffsetDateTime;
 
 use crate::dto::{
-    AccessTokenResponse, ChangePasswordRequest, ForgotPasswordRequest, LoginRequest,
-    MessageResponse, RefreshRequest, RegisterRequest, RegisterResponse, ResetPasswordRequest,
-    VerifyCodeRequest, VerifyRegisterRequest,
+    AccessTokenResponse, ChangePasswordRequest, CurrentSessionResponse, ForgotPasswordRequest,
+    LoginHistoryResponse, LoginRequest, MeResponse, MessageResponse, RefreshRequest,
+    RegisterRequest, RegisterResponse, ResetPasswordRequest, SessionsResponse, VerifyCodeRequest,
+    VerifyRegisterRequest,
 };
 use crate::modules::registration;
 
@@ -242,27 +243,27 @@ async fn logout(
 async fn me(
     State(sessions): State<Arc<SessionService>>,
     CurrentUser(user): CurrentUser,
-) -> Result<ApiResponse<Value>, ApiError> {
+) -> Result<ApiResponse<MeResponse>, ApiError> {
     let perfil = sessions
         .me(&user.id)
         .await
         .map_err(|erro| profile_error(&erro))?;
 
-    Ok(ApiResponse::new(json!({
-        "id": perfil.id,
-        "email": perfil.email,
-        "name": perfil.name,
-        "initials": perfil.initials,
-        "dept": perfil.dept,
-        "roleName": perfil.role.as_str(),
-        "status": perfil.status,
-        "avatarGradient": perfil.avatar_gradient,
-        "avatarUrl": perfil.avatar_url,
-        "twoFactorEnabled": perfil.two_factor_enabled,
-        "emailVerified": perfil.email_verified,
-        "lastLoginAt": perfil.last_login_at.map(monitorboard_http::time::iso8601),
-        "createdAt": perfil.created_at.map(monitorboard_http::time::iso8601),
-    })))
+    Ok(ApiResponse::new(MeResponse {
+        id: perfil.id,
+        email: perfil.email,
+        name: perfil.name,
+        initials: perfil.initials,
+        dept: perfil.dept,
+        role_name: perfil.role.as_str().to_owned(),
+        status: perfil.status,
+        avatar_gradient: perfil.avatar_gradient,
+        avatar_url: perfil.avatar_url,
+        two_factor_enabled: perfil.two_factor_enabled,
+        email_verified: perfil.email_verified,
+        last_login_at: perfil.last_login_at.map(monitorboard_http::time::iso8601),
+        created_at: perfil.created_at.map(monitorboard_http::time::iso8601),
+    }))
 }
 
 async fn change_password(
@@ -292,37 +293,43 @@ async fn change_password(
 async fn sessions(
     State(sessions): State<Arc<SessionService>>,
     CurrentUser(user): CurrentUser,
-) -> Result<ApiResponse<Value>, ApiError> {
+) -> Result<ApiResponse<SessionsResponse>, ApiError> {
     let (atual, historico) = sessions
         .sessions(&user.id)
         .await
         .map_err(|erro| profile_error(&erro))?;
 
-    let logins: Vec<Value> = historico
+    let logins = historico
         .into_iter()
-        .map(|linha| {
-            json!({
-                "id": linha.id,
-                "ipAddress": linha.ip_address.unwrap_or_else(|| "Desconhecido".to_owned()),
-                "userAgent": linha.user_agent.unwrap_or_else(|| "Desconhecido".to_owned()),
-                "createdAt": linha.created_at.map(monitorboard_http::time::iso8601),
-                "failed": linha.failed,
-            })
+        .map(|linha| LoginHistoryResponse {
+            id: linha.id,
+            ip_address: linha
+                .ip_address
+                .unwrap_or_else(|| "Desconhecido".to_owned()),
+            user_agent: linha
+                .user_agent
+                .unwrap_or_else(|| "Desconhecido".to_owned()),
+            created_at: linha.created_at.map(monitorboard_http::time::iso8601),
+            failed: linha.failed,
         })
         .collect();
 
-    Ok(ApiResponse::new(json!({
-        "currentSession": {
-            "ipAddress": atual.ip_address.unwrap_or_else(|| "Desconhecido".to_owned()),
+    Ok(ApiResponse::new(SessionsResponse {
+        current_session: CurrentSessionResponse {
+            ip_address: atual
+                .ip_address
+                .unwrap_or_else(|| "Desconhecido".to_owned()),
             // O Nest usa `lastLoginAt ?? new Date()`: sem login, o instante da resposta.
-            "lastSeenAt": monitorboard_http::time::iso8601(
-                atual.last_seen_at.unwrap_or_else(time::OffsetDateTime::now_utc),
+            last_seen_at: monitorboard_http::time::iso8601(
+                atual
+                    .last_seen_at
+                    .unwrap_or_else(time::OffsetDateTime::now_utc),
             ),
-            "expiresAt": atual.expires_at.map(monitorboard_http::time::iso8601),
-            "isActive": atual.is_active,
+            expires_at: atual.expires_at.map(monitorboard_http::time::iso8601),
+            is_active: atual.is_active,
         },
-        "loginHistory": logins,
-    })))
+        login_history: logins,
+    }))
 }
 
 async fn revoke_all_sessions(
