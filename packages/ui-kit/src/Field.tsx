@@ -74,7 +74,7 @@ export const Field = forwardRef<HTMLInputElement & HTMLTextAreaElement, FieldPro
         .filter(Boolean)
         .join(" ")}
     >
-      <label className={["mb-field__label", rotuloOculto ? "mb-field__label--oculto" : ""].filter(Boolean).join(" ")} htmlFor={id}>
+      <label className={["mb-field__label", rotuloOculto ? "mb-oculto" : ""].filter(Boolean).join(" ")} htmlFor={id}>
         {rotulo}
         {obrigatorio ? (
           <span className="mb-field__obrigatorio" aria-hidden="true">
