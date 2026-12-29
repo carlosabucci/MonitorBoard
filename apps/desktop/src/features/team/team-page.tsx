@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoFaixa, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import type { Task } from "../../api";
@@ -306,10 +306,18 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("equipe.titulo")}
-        subtitulo={texto("equipe.resumo", undefined, { total: membros.length, online, pendentes })}
+        meta={texto("equipe.resumo", undefined, { total: membros.length, online, pendentes })}
         acoes={
           <>
             <Button variante="primaria" icone={<IconeConvite />} onClick={aoConvidar}>
@@ -348,7 +356,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
         }
       />
 
-      <CartaoPainel titulo={texto("equipe.lista.titulo")} subtitulo={texto("equipe.lista.nota", undefined, { n: visiveis.length })}>
+      <CartaoPainel titulo={texto("equipe.lista.titulo")} meta={texto("equipe.lista.nota", undefined, { n: visiveis.length })}>
         {visiveis.length === 0 ? (
           <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
             {texto("equipe.vazio")}
