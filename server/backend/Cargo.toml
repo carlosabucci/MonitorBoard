@@ -21,6 +21,7 @@ monitorboard-observability = { path = "libs/observability" }
 monitorboard-storage = { path = "libs/storage" }
 monitorboard-system = { path = "services/system" }
 monitorboard-tasks = { path = "services/tasks" }
+monitorboard-users = { path = "services/users" }
 
 axum = "0.8.9"
 jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_lc_rs"] }
