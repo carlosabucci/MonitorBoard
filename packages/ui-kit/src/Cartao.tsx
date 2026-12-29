@@ -263,7 +263,6 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
               backgroundRepeat: "repeat-x",
               backgroundPosition: "0 100%",
               backgroundSize: "100% 2px",
-              whiteSpace: "nowrap",
             }}
           >
             {titulo}

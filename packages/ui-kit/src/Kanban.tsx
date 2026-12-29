@@ -173,7 +173,7 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover 
                 fontSize: 12.5,
                 color: "var(--p-chip-texto, var(--mb-text-2))",
                 background: "var(--p-chip-fundo, var(--mb-surface-2))",
-                border: "1px solid var(--p-chip-borda, var(--mb-border-strong))",
+                border: "1px solid var(--p-linha, var(--mb-border))",
                 borderRadius: 6,
                 padding: "1px 6px",
                 lineHeight: 1.35,
@@ -188,7 +188,7 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover 
         // Uma linha só, como o `.kfoot` do mockup: dono à esquerda, selo à direita.
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 1 }}>
           {dono ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, whiteSpace: "nowrap", minWidth: 0, color: "var(--p-dono-texto, var(--mb-text))" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13.5, whiteSpace: "nowrap", minWidth: 0, color: "var(--p-dono-texto, var(--mb-text))" }}>
               <span
                 aria-hidden="true"
                 style={{
