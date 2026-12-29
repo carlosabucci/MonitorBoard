@@ -17,6 +17,7 @@ monitorboard-config = { path = "libs/config" }
 monitorboard-domain = { path = "libs/domain" }
 monitorboard-finance = { path = "services/finance" }
 monitorboard-http = { path = "libs/http" }
+monitorboard-hr = { path = "services/hr" }
 monitorboard-invites = { path = "services/invites" }
 monitorboard-mail = { path = "libs/mail" }
 monitorboard-observability = { path = "libs/observability" }
