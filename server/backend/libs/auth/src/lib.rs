@@ -14,6 +14,7 @@ pub mod password_reset;
 pub mod profile;
 pub mod refresh;
 pub mod registration;
+pub mod secrets;
 pub mod session;
 pub mod token;
 pub mod totp;

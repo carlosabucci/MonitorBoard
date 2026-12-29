@@ -235,6 +235,45 @@ impl UserStore {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
+
+    /// Segredos TOTP ainda em texto claro, para a migração manual cifrar.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`UserStoreError`] when the database does not answer.
+    pub async fn segredos_em_texto_claro(&self) -> Result<Vec<(String, String)>, UserStoreError> {
+        let linhas: Vec<(String, String)> = sqlx::query_as(
+            r#"SELECT "id", "twoFactorSecret" FROM "User"
+               WHERE "twoFactorSecret" IS NOT NULL
+                 AND "twoFactorSecret" NOT LIKE 'enc:v1:%'
+               ORDER BY "id""#,
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(|error| UserStoreError::Unavailable(error.to_string()))?;
+
+        Ok(linhas)
+    }
+
+    /// Grava o segredo TOTP já cifrado, sem mexer no resto da conta.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`UserStoreError`] when the database does not answer.
+    pub async fn gravar_segredo_cifrado(
+        &self,
+        user_id: &str,
+        valor: &str,
+    ) -> Result<(), UserStoreError> {
+        sqlx::query(r#"UPDATE "User" SET "twoFactorSecret" = $2 WHERE "id" = $1"#)
+            .bind(user_id)
+            .bind(valor)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| UserStoreError::Unavailable(error.to_string()))?;
+
+        Ok(())
+    }
 }
 
 fn unavailable(error: &sqlx::Error) -> UserStoreError {

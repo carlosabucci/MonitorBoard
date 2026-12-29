@@ -25,6 +25,10 @@ pub struct AuthService {
     users: Arc<dyn monitorboard_domain::UserRepository>,
     tokens: Arc<AccessTokens>,
     refresh: Arc<RefreshTokens>,
+    /// A porta da redefinição, quando o processo a tem.
+    reset: Option<Arc<dyn monitorboard_domain::PasswordResetRepository>>,
+    /// A chave do segredo TOTP, quando o processo a tem.
+    totp_key: Option<Arc<monitorboard_auth::secrets::TotpKey>>,
 }
 
 impl AuthService {
@@ -52,7 +56,31 @@ impl AuthService {
             users,
             tokens,
             refresh,
+            reset: None,
+            totp_key: None,
         }
+    }
+
+    /// Remonta o serviço de sessão com todas as peças já ligadas.
+    ///
+    /// Cada `with_*` guarda a peça e chama isto: remontar do zero a cada opção
+    /// apagaria as anteriores, que foi como a porta da redefinição sumiu uma vez.
+    fn remontar(&mut self) {
+        let mut sessions = SessionService::new(
+            Arc::clone(&self.users),
+            Arc::clone(&self.tokens),
+            Arc::clone(&self.refresh),
+        );
+
+        if let Some(reset) = self.reset.as_ref() {
+            sessions = sessions.with_password_reset(Arc::clone(reset));
+        }
+
+        if let Some(chave) = self.totp_key.as_ref() {
+            sessions = sessions.with_totp_key(Arc::clone(chave));
+        }
+
+        self.sessions = Arc::new(sessions);
     }
 
     /// Liga a porta da redefinição de senha, remontando o serviço de sessão.
@@ -64,13 +92,16 @@ impl AuthService {
         mut self,
         reset: Arc<dyn monitorboard_domain::PasswordResetRepository>,
     ) -> Self {
-        let sessions = SessionService::new(
-            Arc::clone(&self.users),
-            Arc::clone(&self.tokens),
-            Arc::clone(&self.refresh),
-        )
-        .with_password_reset(reset);
-        self.sessions = Arc::new(sessions);
+        self.reset = Some(reset);
+        self.remontar();
+        self
+    }
+
+    /// Liga a chave que cifra o segredo TOTP no banco (`TOTP_ENC_KEY`).
+    #[must_use]
+    pub fn with_totp_key(mut self, chave: Arc<monitorboard_auth::secrets::TotpKey>) -> Self {
+        self.totp_key = Some(chave);
+        self.remontar();
         self
     }
 

@@ -70,11 +70,27 @@ Variáveis de ambiente que o serviço precisa ter (o código falha cedo se falta
 - `CORS_ORIGINS` — origens permitidas; o log lista quais entraram.
 - `PORT` — 3000 no Render.
 - `COMPANY_INVITE_CODE` — sem default.
-- A API em Rust usa as mesmas três (`JWT_SECRET`, `JWT_REFRESH_SECRET`, `COMPANY_INVITE_CODE`) e
+- `TOTP_ENC_KEY` — chave que cifra o segredo de 2FA no banco (mínimo 32 caracteres).
+- A API em Rust usa as mesmas (`JWT_SECRET`, `JWT_REFRESH_SECRET`, `COMPANY_INVITE_CODE`, `TOTP_ENC_KEY`) e
   **não sobe** sem elas: o processo sai com o nome da que faltou. Antes ele subia sem as rotas de
   sessão, o que escondia o erro até o primeiro login.
 - SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) — o envio de e-mail falha silencioso sem
   eles; o log de boot tem o health check de SMTP.
+
+### 1.4.1 Migração do segredo de 2FA (uma vez, à mão)
+
+O segredo TOTP passou a ser gravado cifrado (`enc:v1:`). Quem já tem segredo em texto claro
+continua entrando, porque a leitura aceita os dois formatos. A migração é um passo manual e
+**não** roda na subida nem no deploy:
+
+```bash
+cd server/backend
+DATABASE_URL=... TOTP_ENC_KEY=... cargo run -p monitorboard-api --bin encrypt-totp
+```
+
+O comando imprime quantos segredos estavam em texto claro e quantos cifrou, e é idempotente:
+só toca em linha sem o prefixo. Rode com o banco de produção só depois de o serviço com
+`TOTP_ENC_KEY` estar no ar.
 
 ### 1.5 Verificação pós-deploy
 
