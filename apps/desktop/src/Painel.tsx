@@ -60,9 +60,9 @@ function Etiqueta({ children, icone, contorno, seta }: {
 }) {
   return (
     <span style={{
-      display: "inline-flex", alignItems: "center", gap: 7, height: 34, padding: "0 12px",
-      borderRadius: 9, fontSize: 13, color: T.texto,
-      background: contorno ? "var(--p-btn, #fff)" : "var(--p-inset, #f4f4f5)",
+      display: "inline-flex", alignItems: "center", gap: 7, height: 32, padding: "0 14px",
+      borderRadius: 999, fontSize: 14, color: T.texto,
+      background: contorno ? "var(--p-btn, #fff)" : "var(--p-inset, #f1f1f1)",
       border: contorno ? `1px solid ${T.linha}` : "none",
       boxShadow: contorno ? "0 1px 2px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.9)" : "none",
     }}>
@@ -199,7 +199,7 @@ export function Painel(_props: Record<string, unknown>) {
         <div style={cartaoPainel}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
-              <div style={{ ...rotulo, fontSize: 16.6 }}>Tarefas concluídas ao longo do tempo</div>
+              <div style={{ ...rotulo, fontSize: 14 }}>Tarefas concluídas ao longo do tempo</div>
               <div style={{ fontSize: 30, fontWeight: 600, color: T.texto, marginTop: 8, letterSpacing: "-0.02em" }}>62</div>
               <div style={{ fontSize: 11.5, color: T.fraco }}>esta semana · média de 8,9 por dia</div>
             </div>
