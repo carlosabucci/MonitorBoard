@@ -121,7 +121,7 @@ const TEXTOS = {
   "projetos.total": { pt: "{visiveis} de {total} projetos", en: "{visiveis} of {total} projects", es: "{visiveis} de {total} proyectos" },
   "projetos.todos": { pt: "Todos os projetos", en: "All projects", es: "Todos los proyectos" },
   "projetos.coluna.projeto": { pt: "Projeto", en: "Project", es: "Proyecto" },
-  "projetos.coluna.equipe": { pt: "Equipe", en: "Team", es: "Equipo" },
+  "projetos.coluna.dono": { pt: "Dono", en: "Owner", es: "Dueño" },
   "projetos.coluna.progresso": { pt: "Progresso", en: "Progress", es: "Progreso" },
   "projetos.coluna.tarefas": { pt: "Tarefas", en: "Tasks", es: "Tareas" },
   "projetos.coluna.prazo": { pt: "Prazo", en: "Due", es: "Plazo" },
