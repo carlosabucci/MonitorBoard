@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
@@ -295,49 +295,47 @@ export function TeamPage({ membros = MEMBROS_DEMO, aoConvidar }: EquipeProps) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("equipe.titulo")}</h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("equipe.resumo", "pt", { total: membros.length, online, pendentes })}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeConvite />} onClick={aoConvidar}>
-            {texto("equipe.convidar")}
-          </Button>
-          <Menu
-            rotulo={texto("equipe.acoes")}
-            itens={[
-              { rotulo: texto("equipe.exportar"), onSelect: () => undefined },
-              { rotulo: texto("equipe.permissoes"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("equipe.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {FILTROS.map((f) => (
-            <Button key={f} tamanho="sm" variante={filtro === f ? "primaria" : "secundaria"} onClick={() => setFiltro(f)}>
-              {texto(CHAVE_FILTRO[f])}
+      <CabecalhoPagina
+        titulo={texto("equipe.titulo")}
+        subtitulo={texto("equipe.resumo", undefined, { total: membros.length, online, pendentes })}
+        acoes={
+          <>
+            <Button variante="primaria" icone={<IconeConvite />} onClick={aoConvidar}>
+              {texto("equipe.convidar")}
             </Button>
-          ))}
-        </div>
-        <div style={{ width: 240 }}>
-          <Field
-            rotulo={texto("equipe.buscar")}
-            aria-label={texto("equipe.buscar")}
-            placeholder={texto("equipe.buscarDica")}
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            icone={<IconeBusca />}
-          />
-        </div>
-      </div>
+            <Menu
+              rotulo={texto("equipe.acoes")}
+              itens={[
+                { rotulo: texto("equipe.exportar"), onSelect: () => undefined },
+                { rotulo: texto("equipe.permissoes"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("equipe.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
 
-      <Card titulo={texto("equipe.lista.titulo")} subtitulo={texto("equipe.lista.nota", "pt", { n: visiveis.length })}>
+      <BarraFiltros
+        filtros={FILTROS.map((f) => (
+          <Button key={f} tamanho="sm" variante={filtro === f ? "primaria" : "secundaria"} onClick={() => setFiltro(f)}>
+            {texto(CHAVE_FILTRO[f])}
+          </Button>
+        ))}
+        acoes={
+          <div style={{ width: 260 }}>
+            <Field
+              rotulo={texto("equipe.buscar")}
+              rotuloOculto
+              placeholder={texto("equipe.buscarDica")}
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              icone={<IconeBusca />}
+            />
+          </div>
+        }
+      />
+
+      <CartaoPainel titulo={texto("equipe.lista.titulo")} subtitulo={texto("equipe.lista.nota", undefined, { n: visiveis.length })}>
         {visiveis.length === 0 ? (
           <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
             {texto("equipe.vazio")}
@@ -345,7 +343,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, aoConvidar }: EquipeProps) {
         ) : (
           <Table rotulo={texto("equipe.lista.titulo")} colunas={colunas} linhas={visiveis} chave={(m) => m.id} />
         )}
-      </Card>
+      </CartaoPainel>
     </div>
   );
 }
