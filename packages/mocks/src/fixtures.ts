@@ -159,9 +159,55 @@ export const eventos = [
 ];
 
 export const okrs = [
-  { id: "o-001", title: "Chegar a 40 clientes ativos", description: "Expansão Sul + inbound", progress: 62, colorClass: "okr-roxo", quarter: "Q4", year: 2026, projectId: "p-001" },
-  { id: "o-002", title: "Reduzir churn para 2%", description: "Onboarding e suporte", progress: 44, colorClass: "okr-azul", quarter: "Q4", year: 2026, projectId: "p-003" },
-  { id: "o-003", title: "Publicar o app desktop", description: "Tauri, updater e assinatura", progress: 81, colorClass: "okr-verde", quarter: "Q4", year: 2026, projectId: "p-003" },
+  {
+    id: "o-001",
+    title: "Publicar o redesign completo",
+    description: "Objetivo da empresa · trimestre atual",
+    progress: 82,
+    colorClass: "okr-roxo",
+    quarter: "Q4",
+    year: 2026,
+    projectId: "p-001",
+    owner: "Ana Ribeiro",
+    keyResults: [
+      { id: "kr-001", label: "Cobertura do design system", note: "4 de 5 resultados-chave", pct: 82 },
+      { id: "kr-002", label: "Telas migradas para o kit", note: "16 de 16 telas", pct: 100 },
+      { id: "kr-003", label: "Contraste AA em todas as telas", note: "meta 100% · hoje 64%", pct: 64 },
+      { id: "kr-004", label: "i18n em PT, EN e ES", note: "3 de 3 idiomas", pct: 88 },
+    ],
+  },
+  {
+    id: "o-002",
+    title: "Reduzir o ciclo de entrega para 2 dias",
+    description: "Objetivo de engenharia",
+    progress: 64,
+    colorClass: "okr-azul",
+    quarter: "Q4",
+    year: 2026,
+    projectId: "p-003",
+    owner: "Diego Prado",
+    keyResults: [
+      { id: "kr-005", label: "Tempo médio de ciclo", note: "meta 2,0 dias · hoje 2,4", pct: 64 },
+      { id: "kr-006", label: "PRs com revisão em 24 h", note: "meta 90% · hoje 76%", pct: 76 },
+      { id: "kr-007", label: "Pipeline verde no primeiro push", note: "meta 85% · hoje 71%", pct: 71 },
+    ],
+  },
+  {
+    id: "o-003",
+    title: "Migrar a API para Rust",
+    description: "Objetivo de plataforma",
+    progress: 38,
+    colorClass: "okr-verde",
+    quarter: "Q4",
+    year: 2026,
+    projectId: "p-003",
+    owner: "Rafael Lima",
+    keyResults: [
+      { id: "kr-008", label: "Módulos migrados", note: "3 de 8 módulos", pct: 38 },
+      { id: "kr-009", label: "Cobertura de testes do núcleo", note: "meta 80% · hoje 52%", pct: 52 },
+      { id: "kr-010", label: "p99 abaixo de 120 ms", note: "meta 120 ms · hoje 168 ms", pct: 28 },
+    ],
+  },
 ];
 
 export const financeiro = {
