@@ -10,6 +10,7 @@ use monitorboard_auth::{
     AccessTokens, LoginOutcome, RefreshTokens, SessionService, TokenSettings, Totp, TwoFactorError,
 };
 use monitorboard_domain::{AccountStatus, RoleName};
+use secrecy::SecretString;
 use support::{Contas, conta};
 use time::OffsetDateTime;
 
@@ -41,7 +42,7 @@ fn servico(contas: &Contas) -> SessionService {
 }
 
 async fn com_conta() -> (Contas, SessionService) {
-    let hash = monitorboard_auth::password::hash_password(SENHA.to_owned())
+    let hash = monitorboard_auth::password::hash_password(SecretString::from(SENHA.to_owned()))
         .await
         .unwrap();
     let contas = Contas::com(vec![conta(

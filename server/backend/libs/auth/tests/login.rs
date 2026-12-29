@@ -11,6 +11,7 @@ use monitorboard_auth::{
     TokenSettings,
 };
 use monitorboard_domain::{AccountStatus, RoleName};
+use secrecy::SecretString;
 use support::{Contas, conta};
 use time::{Duration, OffsetDateTime};
 
@@ -39,7 +40,7 @@ fn servico(contas: &Contas) -> SessionService {
 
 /// Hash de `SENHA`, como o banco guardaria.
 async fn hash_da_senha() -> String {
-    monitorboard_auth::password::hash_password(SENHA.to_owned())
+    monitorboard_auth::password::hash_password(SecretString::from(SENHA.to_owned()))
         .await
         .unwrap()
 }
@@ -400,7 +401,7 @@ async fn a_database_that_does_not_answer_is_not_a_wrong_password() {
 /// Hash bcrypt antigo continua valendo e é trocado por Argon2id no login.
 #[tokio::test]
 async fn an_old_bcrypt_hash_logs_in_and_gets_rehashed() {
-    let antigo = monitorboard_auth::password::hash(SENHA.to_owned(), 12)
+    let antigo = monitorboard_auth::password::hash(SecretString::from(SENHA.to_owned()), 12)
         .await
         .unwrap();
     assert!(antigo.starts_with("$2b$"), "semeado com bcrypt");
@@ -420,7 +421,7 @@ async fn an_old_bcrypt_hash_logs_in_and_gets_rehashed() {
         "o hash antigo vira Argon2id: {gravado}"
     );
     assert!(
-        monitorboard_auth::password::verify(SENHA.to_owned(), gravado).await,
+        monitorboard_auth::password::verify(SecretString::from(SENHA.to_owned()), gravado).await,
         "a senha continua valendo depois da troca"
     );
 }
