@@ -1,6 +1,9 @@
 /**
  * O cartão de projeto não tinha ação nenhuma (#384). Estes testes prendem a
  * exclusão com confirmação e o caminho de erro.
+ *
+ * O projeto aparece duas vezes na tela (cartão e linha da tabela "Todos os
+ * projetos"), então cada teste pega o primeiro botão de ações do projeto.
  */
 import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -18,7 +21,7 @@ describe("ProjectsPage — excluir", () => {
     const excluir = vi.fn().mockResolvedValue(undefined);
     render(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Ações do projeto Redesign do painel" }));
+    await userEvent.click(screen.getAllByRole("button", { name: "Ações do projeto Redesign do painel" })[0]);
     await userEvent.click(screen.getByRole("menuitem", { name: "Excluir projeto" }));
     expect(excluir).not.toHaveBeenCalled();
 
@@ -34,7 +37,7 @@ describe("ProjectsPage — excluir", () => {
     const excluir = vi.fn();
     render(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Ações do projeto App de campo" }));
+    await userEvent.click(screen.getAllByRole("button", { name: "Ações do projeto App de campo" })[0]);
     await userEvent.click(screen.getByRole("menuitem", { name: "Excluir projeto" }));
     const modal = within(await screen.findByRole("dialog"));
     await userEvent.click(modal.getByRole("button", { name: "Cancelar" }));
@@ -46,7 +49,7 @@ describe("ProjectsPage — excluir", () => {
     const excluir = vi.fn().mockRejectedValue(new Error("Projeto tem tarefas abertas"));
     render(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Ações do projeto Redesign do painel" }));
+    await userEvent.click(screen.getAllByRole("button", { name: "Ações do projeto Redesign do painel" })[0]);
     await userEvent.click(screen.getByRole("menuitem", { name: "Excluir projeto" }));
     const modal = within(await screen.findByRole("dialog"));
     await userEvent.click(modal.getByRole("button", { name: "Excluir" }));

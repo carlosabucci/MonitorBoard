@@ -72,7 +72,8 @@
   background: var(--mb-text-3);
 }
 
-/* Grupo: sobreposição de 8px e "+N" no fim. */
+/* Grupo: sobreposição proporcional ao tamanho e "+N" no fim. Fixo em 8px, o
+   avatar xs (20px) ficava com só 12px de rosto e as iniciais sumiam. */
 .mb-avatar-grupo {
   display: inline-flex;
   align-items: center;
@@ -80,7 +81,7 @@
 
 .mb-avatar-grupo__item + .mb-avatar-grupo__item,
 .mb-avatar-grupo__item + .mb-avatar-grupo__resto {
-  margin-left: -8px;
+  margin-left: calc(var(--_d) * -0.3);
 }
 
 .mb-avatar-grupo__item,
