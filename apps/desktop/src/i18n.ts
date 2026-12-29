@@ -723,6 +723,7 @@ const TEXTOS = {
   "calendario.prazos.nota": { pt: "o que vence no mês", en: "what is due this month", es: "lo que vence en el mes" },
   "calendario.prazos.vazio": { pt: "Nenhum prazo no mês", en: "No deadline this month", es: "Ningún plazo en el mes" },
   "calendario.novoEvento": { pt: "Novo evento", en: "New event", es: "Nuevo evento" },
+  "calendario.filtrar": { pt: "Filtrar", en: "Filter", es: "Filtrar" },
   "calendario.acoes": { pt: "Ações do calendário", en: "Calendar actions", es: "Acciones del calendario" },
   "calendario.exportar": { pt: "Exportar .ics", en: "Export .ics", es: "Exportar .ics" },
   "calendario.assinar": { pt: "Assinar calendário", en: "Subscribe to calendar", es: "Suscribirse al calendario" },
