@@ -1398,3 +1398,167 @@ async fn an_unknown_email_takes_as_long_as_a_wrong_password() {
         "e-mail sem conta levou {sem_conta:?} contra {com_conta:?} da senha errada (razão {razao:.2})"
     );
 }
+
+/// Cada `@Throttle` do `auth.controller.ts` provado com o 429 da rota.
+#[tokio::test]
+async fn the_refresh_limit_is_20_per_minute() {
+    let contas = Contas::com(vec![]);
+    let (app, _) = app(contas);
+
+    for _ in 0..20 {
+        let (status, _) = chamar(
+            app.clone(),
+            "/auth/refresh",
+            serde_json::json!({ "refreshToken": "nao-e-um-token" }),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    let (status, body) = chamar(
+        app,
+        "/auth/refresh",
+        serde_json::json!({ "refreshToken": "nao-e-um-token" }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("Muitas tentativas. Aguarde 1 minuto.")
+    );
+}
+
+#[tokio::test]
+async fn the_second_step_limit_is_5_per_5_minutes() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, _) = app(contas);
+
+    for _ in 0..5 {
+        let (status, _) = chamar(
+            app.clone(),
+            "/auth/2fa/verify",
+            serde_json::json!({ "token": "123456" }),
+            Some("nao-e-um-token-temporario"),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+    }
+
+    let (status, body) = chamar(
+        app,
+        "/auth/2fa/verify",
+        serde_json::json!({ "token": "123456" }),
+        Some("nao-e-um-token-temporario"),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("Muitas tentativas. Aguarde 5 minutos.")
+    );
+}
+
+#[tokio::test]
+async fn the_verify_limit_is_10_per_10_minutes() {
+    let contas = Contas::com(vec![]);
+    let (app, _) = app(contas);
+
+    for _ in 0..10 {
+        let (status, _) = chamar(
+            app.clone(),
+            "/auth/register/verify",
+            serde_json::json!({ "pendingToken": "nao-e-um-token", "code": "123456" }),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
+    let (status, body) = chamar(
+        app,
+        "/auth/register/verify",
+        serde_json::json!({ "pendingToken": "nao-e-um-token", "code": "123456" }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("Muitas tentativas. Aguarde 10 minutos.")
+    );
+}
+
+#[tokio::test]
+async fn the_forgot_limit_is_3_per_15_minutes() {
+    let contas = Contas::com(vec![]);
+    let (app, _) = app(contas);
+
+    for _ in 0..3 {
+        let _ = chamar(
+            app.clone(),
+            "/auth/forgot-password",
+            serde_json::json!({ "email": "ninguem@teste.local" }),
+            None,
+        )
+        .await;
+    }
+
+    let (status, body) = chamar(
+        app,
+        "/auth/forgot-password",
+        serde_json::json!({ "email": "ninguem@teste.local" }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("Muitas tentativas. Aguarde 15 minutos.")
+    );
+}
+
+#[tokio::test]
+async fn the_reset_limit_is_5_per_15_minutes() {
+    let contas = Contas::com(vec![]);
+    let (app, _) = app(contas);
+
+    for _ in 0..5 {
+        let _ = chamar(
+            app.clone(),
+            "/auth/reset-password",
+            serde_json::json!({
+                "token": "00000000-0000-0000-0000-000000000000",
+                "newPassword": SENHA,
+            }),
+            None,
+        )
+        .await;
+    }
+
+    let (status, body) = chamar(
+        app,
+        "/auth/reset-password",
+        serde_json::json!({
+            "token": "00000000-0000-0000-0000-000000000000",
+            "newPassword": SENHA,
+        }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("Muitas tentativas. Aguarde 15 minutos.")
+    );
+}
