@@ -63,7 +63,20 @@ export class HrService {
 
   async updateHiringRole(id: string, dto: any) {
     const data = HiringRoleSchema.partial().parse(dto);
-    return this.prisma.hiringRole.update({ where: { id }, data: data as any });
+
+    // Id que não existe é 404, não erro do servidor (divergência 16 do
+    // `docs/contract-divergences.md`): o `update` do Prisma estourava e virava 500.
+    const existe = await this.prisma.hiringRole.findUnique({ where: { id }, select: { id: true } });
+    if (!existe) throw new NotFoundException('Vaga não encontrada');
+
+    try {
+      return await this.prisma.hiringRole.update({ where: { id }, data: data as any });
+    } catch (erro) {
+      // Corrida: outra requisição apagou a vaga entre a checagem e o update. O P2025 não
+      // chega ao filtro que o traduz, então a tradução para 404 fica aqui.
+      if ((erro as any)?.code === 'P2025') throw new NotFoundException('Vaga não encontrada');
+      throw erro;
+    }
   }
 
   /**

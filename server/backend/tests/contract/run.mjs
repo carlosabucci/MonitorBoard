@@ -744,6 +744,13 @@ async function main() {
     await chamar(RUST, 'GET', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
   );
 
+  // Divergência 15 do `docs/contract-divergences.md`: id que não existe é 404 nos dois.
+  compararResposta(
+    'DELETE /okr/:id que nao existe',
+    await chamar(NEST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+    await chamar(RUST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+  );
+
   const okrNest = await chamar(NEST, 'POST', '/okr', {
     sub: DONO,
     corpo: { title: 'OKR do contrato', quarter: 'Q4', year: 2026, progress: 20 },
@@ -1269,6 +1276,19 @@ async function main() {
     'GET /hr/hiring',
     await chamar(NEST, 'GET', '/hr/hiring', { sub: DONO }),
     await chamar(RUST, 'GET', '/hr/hiring', { sub: DONO }),
+  );
+
+  // Divergência 16 do `docs/contract-divergences.md`: vaga que não existe é 404 nos dois.
+  compararResposta(
+    'PATCH /hr/hiring/:id que nao existe',
+    await chamar(NEST, 'PATCH', '/hr/hiring/00000000-0000-4000-8000-0000000000cc', {
+      sub: DONO,
+      corpo: { title: 'Vaga fantasma' },
+    }),
+    await chamar(RUST, 'PATCH', '/hr/hiring/00000000-0000-4000-8000-0000000000cc', {
+      sub: DONO,
+      corpo: { title: 'Vaga fantasma' },
+    }),
   );
   compararResposta(
     'GET /hr/pulse',
@@ -1958,10 +1978,10 @@ async function main() {
   );
 
   console.log('\nDivergências registradas (o doc diz que são de propósito)');
-  // O Nest não checa existência antes do delete: o Prisma estoura e vira 500.
+  // Item 15 resolvido: os dois respondem 404 para OKR que não existe.
   const removeOkrAusenteNest = await chamar(NEST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO });
   const removeOkrAusenteRust = await chamar(RUST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO });
-  comparar('DELETE /okr/:id que nao existe no NestJS vira 500', removeOkrAusenteNest.status, 500);
+  comparar('DELETE /okr/:id que nao existe no NestJS é 404', removeOkrAusenteNest.status, 404);
   comparar('DELETE /okr/:id que nao existe no Rust é 404', removeOkrAusenteRust.status, 404);
   // No Nest, `+page` com texto vira NaN, e NaN é falsy: o `|| 1` devolve a página 1.
   const paginaInvalidaNest = await chamar(NEST, 'GET', '/tasks?page=abc');
