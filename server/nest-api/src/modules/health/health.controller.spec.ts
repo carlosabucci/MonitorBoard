@@ -1,0 +1,91 @@
+import { HealthController } from './health.controller';
+
+const relatorio = {
+  status: 'degraded',
+  app: 'Inserth API',
+  version: '1.0.0',
+  environment: 'test',
+  uptimeSeconds: 42,
+  timestamp: '2026-12-29T21:00:00.000Z',
+  checks: {
+    database: { status: 'ok', latencyMs: 3 },
+    memory: { status: 'degraded', detail: 'heap em 600 MB de 512 MB' },
+  },
+};
+
+function montar() {
+  const healthService = {
+    check: jest.fn().mockResolvedValue(relatorio),
+    ready: jest.fn().mockResolvedValue({
+      status: 'ok',
+      timestamp: relatorio.timestamp,
+      checks: { database: { status: 'ok' } },
+    }),
+  };
+  const res = { status: jest.fn() };
+  const controller = new HealthController(healthService as any);
+  return { healthService, res, controller };
+}
+
+function request(headers: Record<string, string> = {}) {
+  return { headers } as any;
+}
+
+describe('HealthController — detalhe só com token', () => {
+  afterEach(() => {
+    delete process.env.OBSERVABILITY_TOKEN;
+  });
+
+  it('sem OBSERVABILITY_TOKEN configurado, /health devolve só estado e uptime', async () => {
+    const { controller, res } = montar();
+    delete process.env.OBSERVABILITY_TOKEN;
+
+    const corpo: any = await controller.check(request(), res as any);
+
+    expect(corpo.status).toBe('degraded');
+    expect(corpo.uptimeSeconds).toBe(42);
+    expect(corpo.checks).toBeUndefined();
+    expect(corpo.environment).toBeUndefined();
+  });
+
+  it('com o token certo, /health devolve o painel completo', async () => {
+    const { controller, res } = montar();
+    process.env.OBSERVABILITY_TOKEN = 'um-token-bem-comprido';
+
+    const corpo: any = await controller.check(
+      request({ 'x-metrics-token': 'um-token-bem-comprido' }),
+      res as any,
+    );
+
+    expect(corpo.checks.memory.detail).toContain('600 MB');
+    expect(corpo.environment).toBe('test');
+  });
+
+  it('token errado cai na visão pública, sem detalhe', async () => {
+    const { controller, res } = montar();
+    process.env.OBSERVABILITY_TOKEN = 'um-token-bem-comprido';
+
+    const corpo: any = await controller.check(request({ 'x-metrics-token': 'errado' }), res as any);
+
+    expect(corpo.checks).toBeUndefined();
+  });
+
+  it('o código HTTP é o mesmo nas duas visões: 503 quando está down', async () => {
+    const { controller, res, healthService } = montar();
+    healthService.check.mockResolvedValue({ ...relatorio, status: 'down' });
+    delete process.env.OBSERVABILITY_TOKEN;
+
+    await controller.check(request(), res as any);
+
+    expect(res.status).toHaveBeenCalledWith(503);
+  });
+
+  it('o painel completo mostra 200 quando só está degradado', async () => {
+    const { controller, res } = montar();
+    process.env.OBSERVABILITY_TOKEN = 'um-token-bem-comprido';
+
+    await controller.check(request({ authorization: 'Bearer um-token-bem-comprido' }), res as any);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+});
