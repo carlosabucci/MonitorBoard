@@ -41,6 +41,11 @@ export type TableProps<T> = {
    * linha. O foco entra na ordem do Tab e aparece no anel do kit.
    */
   aoAbrirLinha?: (linha: T) => void;
+  /**
+   * Largura mínima da tabela. Abaixo dela o conteúdo rola na horizontal em vez
+   * de cortar nome e selo com reticências — o que acontece em janela estreita.
+   */
+  larguraMinima?: number;
 };
 
 const FOLGA = 4;
@@ -72,6 +77,7 @@ export function Table<T>({
   alturaRolagem = 440,
   alturaLinha = 40,
   aoAbrirLinha,
+  larguraMinima,
 }: TableProps<T>) {
   const [ordenacao, setOrdenacao] = useState<Ordenacao | null>(ordenacaoInicial);
   const [selecaoInterna, setSelecaoInterna] = useState<string[]>([]);
@@ -142,7 +148,12 @@ export function Table<T>({
         style={virtualizar ? { maxHeight: alturaRolagem, overflowY: "auto" } : undefined}
         onScroll={(e) => virtualizar && setScrollTop(e.currentTarget.scrollTop)}
       >
-        <table className="mb-table__tabela" aria-label={rotulo} aria-busy={carregando || undefined}>
+        <table
+          className="mb-table__tabela"
+          aria-label={rotulo}
+          aria-busy={carregando || undefined}
+          style={larguraMinima ? { minWidth: larguraMinima } : undefined}
+        >
           <thead>
             <tr>
               {selecionavel ? (
