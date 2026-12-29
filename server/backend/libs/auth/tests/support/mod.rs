@@ -261,7 +261,7 @@ impl UserRepository for Contas {
         refresh_hash: &str,
         refresh_expires_at: OffsetDateTime,
         _ip: Option<&str>,
-    ) -> Resposta<()> {
+    ) -> Resposta<Option<String>> {
         let user_id = user_id.to_owned();
         let refresh_hash = refresh_hash.to_owned();
         let estado = Arc::clone(&self.estado);
@@ -272,7 +272,7 @@ impl UserRepository for Contas {
                 conta.refresh_token = Some(refresh_hash);
                 conta.refresh_token_exp = Some(refresh_expires_at);
             }
-            Ok(())
+            Ok(None)
         })
     }
 

@@ -508,12 +508,29 @@ impl UserRepository for UserStore {
         refresh_hash: &str,
         refresh_expires_at: OffsetDateTime,
         ip: Option<&str>,
-    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+    ) -> Pin<Box<dyn Future<Output = Result<Option<String>, UserStoreError>> + Send + '_>> {
         let user_id = user_id.to_owned();
         let refresh_hash = refresh_hash.to_owned();
         let ip = ip.map(str::to_owned);
 
         Box::pin(async move {
+            // A leitura do IP antigo e a gravação do novo vão na mesma transação, com a
+            // linha travada: dois logins simultâneos do mesmo IP novo recebem o valor
+            // antigo uma vez só, e o aviso de acesso novo sai uma vez.
+            let mut transacao = self
+                .pool
+                .begin()
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            let anterior: Option<Option<String>> = sqlx::query_scalar(
+                r#"SELECT "lastLoginIp" FROM "User" WHERE "id" = $1 FOR UPDATE"#,
+            )
+            .bind(&user_id)
+            .fetch_optional(&mut *transacao)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
             sqlx::query(
                 r#"UPDATE "User"
                    SET "refreshToken" = $2,
@@ -524,15 +541,20 @@ impl UserRepository for UserStore {
                        "updatedAt" = now()
                    WHERE "id" = $1"#,
             )
-            .bind(user_id)
+            .bind(&user_id)
             .bind(refresh_hash)
             .bind(refresh_expires_at)
             .bind(ip)
-            .execute(&self.pool)
+            .execute(&mut *transacao)
             .await
             .map_err(|error| unavailable(&error))?;
 
-            Ok(())
+            transacao
+                .commit()
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            Ok(anterior.flatten())
         })
     }
 
