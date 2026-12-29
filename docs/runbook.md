@@ -330,3 +330,67 @@ O container sobe a aplicação, não migration: o passo é sempre manual (§1.2)
 - **A versão do manifesto está atrás da versão do app** (`update-manifest.json` em 1.0.0,
   `tauri.conf.json` em 1.0.1): hoje o updater não ofereceria atualização para quem está em 1.0.1.
   Anotado na #188.
+
+---
+
+## 7. Observabilidade: o que olhar e onde
+
+Três superfícies, cada uma respondendo uma pergunta diferente. Todas em `/api/v1`.
+
+### 7.1 Saúde
+
+| Rota | Responde | Precisa de token |
+| --- | --- | --- |
+| `GET /health/live` | o processo está de pé | não |
+| `GET /health/ready` | o banco responde (503 quando não) | não |
+| `GET /health` | `status` + `uptimeSeconds`; com token, também `checks` (banco com latência e memória), versão e ambiente | detalhe sim |
+
+`200` em `/health` significa `ok` **ou** `degraded` (heap acima de `HEALTH_HEAP_LIMIT_MB`, padrão 512 MB).
+`503` significa `down`: alguma dependência fora. O código é o mesmo com ou sem token, então um monitor
+de fora sabe que a API caiu sem precisar de credencial.
+
+### 7.2 Métricas
+
+`GET /metrics` responde texto do Prometheus com `http_requests_total` (método, rota, status) e
+`http_request_duration_seconds` (histograma por rota). **Sem `OBSERVABILITY_TOKEN` configurada a rota
+responde 404**; com ela, exige `X-Metrics-Token: <token>` ou `Authorization: Bearer <token>`.
+
+```bash
+curl -s -H "X-Metrics-Token: $OBSERVABILITY_TOKEN" https://monitorboard-api.onrender.com/api/v1/metrics | head
+```
+
+O rótulo `route` é o template (`/tasks/:id`), não o caminho com id: é isso que mantém o número de séries
+finito. As métricas vivem na memória do processo e zeram a cada restart; quem guarda histórico é o
+coletor.
+
+### 7.3 Alertas
+
+Duas regras rodam a cada minuto sobre a janela do minuto anterior:
+
+| Regra | Dispara quando | Variável |
+| --- | --- | --- |
+| taxa de erro | a fatia de 5xx na janela passa do limite | `ALERT_ERROR_PCT` (padrão 5; `0` avisa em qualquer erro) |
+| latência | o p95 **de uma rota** passa do limite | `ALERT_P95_SECONDS` (padrão 2) |
+
+A entrega é um `POST` JSON (`{ text, regra, valores, em }`) para `ALERT_WEBHOOK_URL`, com teto de 5 s.
+**Sem essa variável o alerta vai para o log em nível de aviso** — não inventa canal e não some calado.
+Cada regra tem cooldown de 15 minutos, e o cooldown só é marcado **depois** de a entrega dar certo:
+webhook fora não vira quinze minutos de silêncio.
+
+### 7.4 Caçar um erro que o usuário viu
+
+1. O corpo do erro traz `requestId`. Peça esse id (ou leia no console do app).
+2. No log do Render, procure `[rid:<os 8 primeiros caracteres>]`: a linha tem método, rota, status,
+   duração e IP.
+3. Se o app mandou `X-Request-ID`, ele é reaproveitado (com alfabeto e tamanho validados); senão a API
+   gera. O id volta no cabeçalho da resposta.
+
+### 7.5 Variáveis de ambiente desta área
+
+| Variável | Padrão | Para que serve |
+| --- | --- | --- |
+| `OBSERVABILITY_TOKEN` | vazio (rotas fechadas) | token de `/metrics` e do detalhe de `/health`; mínimo 16 caracteres |
+| `HEALTH_HEAP_LIMIT_MB` | 512 | teto de heap antes de `/health` responder `degraded` |
+| `ALERT_ERROR_PCT` | 5 | limite de 5xx na janela do alerta |
+| `ALERT_P95_SECONDS` | 2 | limite de p95 por rota |
+| `ALERT_WEBHOOK_URL` | vazio (alerta só no log) | para onde o alerta é entregue |
