@@ -520,3 +520,40 @@ html, body { box-shadow: none; }
   --p-bolinha-atrasada: #f08a80;
   --p-bolinha-neutra: #a1a1aa;
 }
+
+/* O tema escuro do app veste a paleta do mockup aprovado (app.css,
+   [data-theme="dark"]). O bloco acima vale para a família escura inteira;
+   este ajusta só o "escuro", que é o que o mockup desenha. */
+[data-theme="dark"] {
+  --casca-fundo: #050506;    /* --frame */
+  --casca-painel: #151517;   /* --surface */
+  --casca-conteudo: #101013; /* --bg */
+  --casca-linha: #26262a;    /* --border */
+  --p-fundo: #101013;
+  --p-painel: #151517;
+  --p-linha: #26262a;
+  --p-inset: #1a1a1d;        /* --surface-2: cabeçalho de tabela e linhas ímpares */
+  --p-pill: #242428;
+  --p-pill-texto: #d4d4d8;
+  --p-chip-fundo: #1a1a1d;
+  --p-chip-borda: #26262a;
+  --p-chip-texto: #a1a1aa;
+  --p-texto: #f4f4f5;
+  --p-suave: #a1a1aa;
+  --p-fraco: #71717a;
+  --p-verde: #3ecfa0;
+  --p-verde-claro: rgba(62, 207, 160, 0.13);
+  --p-trilho: #26262a;
+  --p-passada: #a1a1aa;
+  --p-ponto: #151517;
+  --p-faisca: rgba(113, 113, 122, 0.55);
+  --p-avatar: #26262a;
+  --p-avatar-texto: #d4d4d8;
+  /* A borda da caixa de seleção segue a do bloco da família escura: #33333a é
+     o que o mockup desenha, mas fica em 1,6:1 e o teste de contraste exige 3:1. */
+  --p-cabecalho-texto: #a1a1aa;
+  --p-dono-texto: #f4f4f5;
+  --p-carga-nome: #f4f4f5;
+  --p-carga-sub: #71717a;
+  --p-pontilhado: #c9c9c9;
+}

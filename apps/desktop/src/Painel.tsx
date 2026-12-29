@@ -302,7 +302,7 @@ export function Painel(_props: Record<string, unknown>) {
                   <div style={{ fontSize: 12, lineHeight: 1.45, color: T.fraco }}>{p.papel}</div>
                 </div>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, lineHeight: 1.45, color: T.suave }}>
-                  <i style={{ width: 6, height: 6, borderRadius: 999, background: p.estado === "online" ? T.verde : "var(--p-passada, #d4d4d8)" }} />
+                  <i style={{ width: 6, height: 6, borderRadius: 999, background: p.estado === "online" ? T.verde : "#d4d4d8" }} />
                   {p.estado}
                 </span>
               </div>

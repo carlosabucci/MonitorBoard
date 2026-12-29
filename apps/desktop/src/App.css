@@ -99,9 +99,10 @@ body {
 
 [data-theme="dark"] body { background: #08080f; }
 
-/* O conteúdo da casca no escuro é #141416; o cabeçalho do kit acompanha. */
+/* O conteúdo da casca no escuro é #101013 (--bg do mockup); o cabeçalho do kit
+   acompanha, senão sobra uma faixa de outra cor atrás do título. */
 [data-theme="dark"] {
-  --p-fundo: #141416;
+  --p-fundo: #101013;
 }
 
 
