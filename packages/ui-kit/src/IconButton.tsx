@@ -28,7 +28,11 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       title={rotulo}
       {...rest}
     >
-      {icone}
+      {/* O ícone é decoração: o nome acessível já vem do `aria-label`. Sem o
+          `aria-hidden` o leitor de tela pode anunciar o SVG duas vezes. */}
+      <span className="mb-iconbtn__icon" aria-hidden="true">
+        {icone}
+      </span>
     </button>
   );
 });
