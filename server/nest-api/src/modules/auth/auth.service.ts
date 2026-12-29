@@ -18,6 +18,15 @@ import {
 } from './auth.schema';
 import { abrirSegredo, chaveDoAmbiente, cifrarSegredo, SegredoTotpError } from '../../shared/totp-secret';
 
+/**
+ * Campos de bloqueio por tentativa. Não estão no model do Prisma hoje (por isso o
+ * cast), mas ficam tipados: `any` aqui escondia erro de escrita e barrava o lint.
+ */
+type CamposDeBloqueio = {
+  failedLoginCount?: number | null;
+  failedLoginResetAt?: Date | string | null;
+};
+
 const REFRESH_TOKEN_DAYS  = 7;
 const RESET_TOKEN_TTL_MS  = 60 * 60 * 1000;       // 1h
 const TEMP_2FA_TOKEN_TTL  = '5m';
@@ -81,7 +90,8 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
 
     if (user) {
-      const count   = (user as any).failedLoginCount ?? 0;
+      const bloqueio = user as unknown as CamposDeBloqueio;
+      const count    = bloqueio.failedLoginCount ?? 0;
       const resetAt = new Date(Date.now() + LOCKOUT_MINUTES * 60_000);
 
       await this.prisma.user.update({
@@ -117,10 +127,13 @@ export class AuthService {
     throw new UnauthorizedException('Email ou senha incorretos');
   }
 
-  private isLocked(user: any): boolean {
-    if (!user.failedLoginCount || user.failedLoginCount < MAX_FAILED_ATTEMPTS) return false;
-    if (!user.failedLoginResetAt) return false;
-    return new Date() < new Date(user.failedLoginResetAt);
+  private isLocked(user: unknown): boolean {
+    const bloqueio = user as CamposDeBloqueio;
+
+    if (!bloqueio.failedLoginCount || bloqueio.failedLoginCount < MAX_FAILED_ATTEMPTS) return false;
+    if (!bloqueio.failedLoginResetAt) return false;
+
+    return new Date() < new Date(bloqueio.failedLoginResetAt);
   }
 
   private async resetFailedAttempts(userId: string): Promise<void> {
