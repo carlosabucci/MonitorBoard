@@ -2873,14 +2873,16 @@ function rotuloTrimestre(trimestre: string, ano: number): string {
   return meses ? `${meses} ${ano}` : `${trimestre} ${ano}`.trim();
 }
 
-/** "2026-12-28" vira "28 dez 2026", sem passar por fuso: a data é do calendário. */
+/** "2026-12-28" vira "28 dez", sem passar por fuso: a data é do calendário.
+ *  O mês sai do idioma ativo (formatarComFormato), não de uma lista fixa em
+ *  português; por isso a coluna não precisa mais cortar o ano por regex. */
 function prazoDoProjeto(iso: string | null | undefined): string {
   if (!iso) return "—";
-  const [ano, mes, dia] = iso.split("T")[0].split("-");
-  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-  const indice = Number(mes) - 1;
-  if (!ano || Number.isNaN(indice) || !MESES[indice]) return "—";
-  return `${dia} ${MESES[indice]} ${ano}`;
+  const data = new Date(`${iso.split("T")[0]}T12:00:00`);
+  if (Number.isNaN(data.getTime())) return "—";
+  return formatarComFormato(data, { day: "numeric", month: "short" })
+    .replace(".", "")
+    .replace(" de ", " ");
 }
 
 /** "2026-12-26T18:20" vira "26 dez · 18:20", como o mockup escreve. */
