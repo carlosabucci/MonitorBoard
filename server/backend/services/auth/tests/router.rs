@@ -339,7 +339,12 @@ fn app_configurado(
     );
 
     let users: Arc<dyn UserRepository> = contas;
-    let service = AuthService::new(users, Arc::clone(&tokens), refresh);
+    // Como em produção: o roteador de teste tem a chave que cifra o segredo de 2FA.
+    let chave = Arc::new(
+        monitorboard_auth::secrets::TotpKey::from_env_value(&"k".repeat(32))
+            .expect("chave de teste válida"),
+    );
+    let service = AuthService::new(users, Arc::clone(&tokens), refresh).with_totp_key(chave);
 
     let service = match outbox {
         Some(dir) => service.with_mail(Arc::new(monitorboard_mail::OutboxMailer::new(dir))),
