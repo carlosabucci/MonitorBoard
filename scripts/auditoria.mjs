@@ -73,7 +73,8 @@ export function avisosGraves(auditoria) {
       pacote: nome,
       gravidade: v.severity,
       titulo: titulo ?? "sem título no relatório",
-      correcao: v.fixAvailable === true ? "sim" : v.fixAvailable === false ? "não" : "fora da faixa",
+      correcao:
+        v.fixAvailable === true ? "sim" : v.fixAvailable === false ? "não" : "fora da faixa",
     });
   }
   return graves.sort((a, b) => a.pacote.localeCompare(b.pacote));
@@ -117,7 +118,11 @@ export function tabelaMarkdown(relatorio) {
 
   const graves = relatorio.flatMap(({ nome, graves: g }) => g.map((x) => ({ ...x, nome })));
   if (graves.length) {
-    linhas.push("", "| pacote | dependência | gravidade | correção | aviso |", "| --- | --- | --- | --- | --- |");
+    linhas.push(
+      "",
+      "| pacote | dependência | gravidade | correção | aviso |",
+      "| --- | --- | --- | --- | --- |",
+    );
     for (const g of graves) {
       linhas.push(`| ${g.nome} | \`${g.pacote}\` | ${g.gravidade} | ${g.correcao} | ${g.titulo} |`);
     }
