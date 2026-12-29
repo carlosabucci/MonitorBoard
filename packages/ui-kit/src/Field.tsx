@@ -3,6 +3,12 @@ import "./field.css";
 
 type BaseProps = {
   rotulo: string;
+  /**
+   * Esconde o rótulo na tela e mantém para leitor de tela. É o caso da busca em
+   * barra de filtros: o desenho é um campo com ícone, mas quem não vê precisa
+   * ouvir o que ele busca.
+   */
+  rotuloOculto?: boolean;
   /** Texto de apoio abaixo do campo. Some quando há erro, para não empilhar dois textos. */
   dica?: string;
   /** Mensagem de erro: pinta a borda, troca a dica e é anunciada por leitor de tela. */
@@ -32,7 +38,7 @@ export type FieldProps = BaseProps &
  * o campo está vermelho.
  */
 export const Field = forwardRef<HTMLInputElement & HTMLTextAreaElement, FieldProps>(function Field(
-  { rotulo, dica, erro, obrigatorio = false, icone, sufixo, multilinha = false, className, disabled, ...rest },
+  { rotulo, rotuloOculto = false, dica, erro, obrigatorio = false, icone, sufixo, multilinha = false, className, disabled, ...rest },
   ref,
 ) {
   const id = useId();
@@ -56,7 +62,7 @@ export const Field = forwardRef<HTMLInputElement & HTMLTextAreaElement, FieldPro
         .filter(Boolean)
         .join(" ")}
     >
-      <label className="mb-field__label" htmlFor={id}>
+      <label className={["mb-field__label", rotuloOculto ? "mb-field__label--oculto" : ""].filter(Boolean).join(" ")} htmlFor={id}>
         {rotulo}
         {obrigatorio ? (
           <span className="mb-field__obrigatorio" aria-hidden="true">
