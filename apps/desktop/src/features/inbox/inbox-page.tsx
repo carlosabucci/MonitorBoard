@@ -220,13 +220,13 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
         }
       />
 
-      <CartaoPainel style={{ flex: 1, minHeight: 0 }}>
+      <CartaoPainel style={{ flex: 1, minHeight: 560 }}>
         {/* A grade recebe a altura que sobra da tela: sem isso a coluna da
             lista cresce com as 48 conversas (60px cada), estica o painel de
             leitura junto e empurra o compositor de resposta para ~2.000px
             abaixo da dobra. Com altura limitada, cada coluna rola por dentro,
             como no mockup, e o compositor fica no rodapé do painel. */}
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 331px) minmax(0, 1fr)", gap: 0, margin: "-18px", flex: 1, minHeight: 560, overflow: "hidden" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 331px) minmax(0, 1fr)", gap: 0, margin: "-18px", flex: 1, minHeight: 0, overflow: "hidden" }}>
           <div style={{ borderRight: "1px solid var(--mb-border)", display: "flex", flexDirection: "column", minHeight: 0 }}>
             <div style={{ padding: "11px 12px", borderBottom: "1px solid var(--mb-border)" }}>
               <Segmentado
