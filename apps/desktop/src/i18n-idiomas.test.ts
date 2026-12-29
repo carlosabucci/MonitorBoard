@@ -18,6 +18,7 @@ const CHAVES = Object.keys(DICIONARIO) as ChaveTexto[];
  */
 const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "tarefas.coluna.status",
+  "projetos.filtro.status",
   "projetos.coluna.status",
   "relatorios.coluna.status",
   "gestao.coluna.status",

@@ -77,7 +77,11 @@ describe("ProjectsPage — vazio", () => {
   it("filtro sem resultado oferece voltar para Todos em vez de criar", async () => {
     render(<ProjectsPage projetos={projetos} aoCriar={() => undefined} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Concluídos" }));
+    // O filtro virou menu, como no mockup: abre e escolhe o item.
+    // O primeiro "Status" da página é o gatilho do filtro; o outro é o
+    // cabeçalho ordenável da tabela.
+    await userEvent.click(screen.getAllByRole("button", { name: "Status" })[0]);
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Concluídos" }));
     // Um vazio por resultado: o cartão com o EmptyState. A tabela de baixo sai,
     // senão a tela repete o mesmo "nenhum projeto" duas vezes.
     expect(screen.getAllByText("Nenhum projeto neste filtro.")).toHaveLength(1);

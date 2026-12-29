@@ -13,6 +13,7 @@ import {
   IconButton,
   Menu,
   Modal,
+  PilulaFiltro,
   Table,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
@@ -88,6 +89,21 @@ const IconeTresPontos = () => (
   </svg>
 );
 
+const IconeEmpresa = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="9.7" cy="8.5" r="3.5" />
+    <path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7" />
+    <path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5" />
+    <path d="M17.6 15.1c1.7.6 2.8 1.9 2.8 3.9" />
+  </svg>
+);
+
+const IconeFunil = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M22 3H2l8 9.5V19l4 2v-8.5L22 3Z" />
+  </svg>
+);
+
 const IconeMais = () => (
   <svg viewBox="0 0 12 12" aria-hidden="true">
     <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -96,8 +112,12 @@ const IconeMais = () => (
 
 type Filtro = "todos" | StatusProjeto;
 
+/** Esfera do filtro: a empresa inteira ou um responsável. */
+type Escopo = "empresa" | string;
+
 export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [escopo, setEscopo] = useState<Escopo>("empresa");
   const [confirmando, setConfirmando] = useState<ProjetoItem | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -118,12 +138,20 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
   }
 
   const visiveis = useMemo(
-    () => (filtro === "todos" ? projetos : projetos.filter((p) => p.status === filtro)),
-    [projetos, filtro],
+    () =>
+      projetos
+        .filter((p) => (escopo === "empresa" ? true : p.dono === escopo))
+        .filter((p) => (filtro === "todos" ? true : p.status === filtro)),
+    [projetos, filtro, escopo],
   );
 
   const ativos = projetos.filter((p) => p.status !== "concluido" && p.status !== "pausado").length;
   const emRisco = projetos.filter((p) => p.status === "emRisco").length;
+
+  const donos = useMemo(
+    () => [...new Set(projetos.map((p) => p.dono).filter((d): d is string => Boolean(d)))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [projetos],
+  );
 
   const pilulas: { valor: Filtro; chave: ChaveSemVariaveis }[] = [
     { valor: "todos", chave: "projetos.filtro.todos" },
@@ -259,16 +287,40 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       />
 
       <BarraFiltros
-        filtros={pilulas.map((p) => (
-          <Button
-            key={p.valor}
-            tamanho="sm"
-            variante={filtro === p.valor ? "primaria" : "secundaria"}
-            onClick={() => setFiltro(p.valor)}
-          >
-            {texto(p.chave)}
-          </Button>
-        ))}
+        filtros={
+          <>
+            {/* O mockup tem dois menus aqui. A empresa é a única esfera que a
+                API entrega hoje, então ela é uma pílula sem menu (não há o que
+                escolher); o status é menu de verdade, com os quatro estados. */}
+            <Menu
+              rotulo={texto("projetos.escopo")}
+              itens={[
+                { rotulo: texto("projetos.escopo.empresa"), selecionado: escopo === "empresa", onSelect: () => setEscopo("empresa") },
+                ...donos.map((d) => ({ rotulo: d, selecionado: escopo === d, onSelect: () => setEscopo(d) })),
+              ]}
+              gatilho={(props) => (
+                <PilulaFiltro {...props} icone={<IconeEmpresa />}>
+                  {escopo === "empresa" ? texto("projetos.escopo.empresa") : escopo}
+                </PilulaFiltro>
+              )}
+            />
+            <Menu
+              rotulo={texto("projetos.filtro.status")}
+              itens={pilulas.map((p) => ({
+                rotulo: texto(p.chave),
+                selecionado: filtro === p.valor,
+                onSelect: () => setFiltro(p.valor),
+              }))}
+              gatilho={(props) => (
+                <PilulaFiltro {...props} icone={<IconeFunil />}>
+                  {filtro === "todos"
+                    ? texto("projetos.filtro.status")
+                    : texto(pilulas.find((p) => p.valor === filtro)?.chave ?? "projetos.filtro.status")}
+                </PilulaFiltro>
+              )}
+            />
+          </>
+        }
       />
 
       {visiveis.length === 0 ? (
