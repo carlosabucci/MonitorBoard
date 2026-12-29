@@ -3,10 +3,12 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { UiCatalog } from "./UiCatalog";
 import { CartoesVariacoes } from "./CartoesVariacoes";
+import { CartoesVariacoes2 } from "./CartoesVariacoes2";
 
 // O catálogo do ui-kit vive em `#/ui`, fora do fluxo do produto: serve para
 // revisar primitivo e estado sem precisar entrar em cada tela.
 const catalogo = window.location.hash.startsWith("#/ui");
+const variacoes2 = window.location.hash.startsWith("#/variacoes-cartao-2");
 const variacoes = window.location.hash.startsWith("#/variacoes-cartao");
 
 /**
@@ -22,7 +24,7 @@ async function iniciar() {
 
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
-      {variacoes ? <CartoesVariacoes /> : catalogo ? <UiCatalog /> : <App />}
+      {variacoes2 ? <CartoesVariacoes2 /> : variacoes ? <CartoesVariacoes /> : catalogo ? <UiCatalog /> : <App />}
     </React.StrictMode>,
   );
 }
