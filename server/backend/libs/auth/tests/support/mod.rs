@@ -420,5 +420,6 @@ pub fn conta(id: &str, role: RoleName, status: AccountStatus, senha_hash: &str) 
         failed_login_reset_at: None,
         two_factor_enabled: false,
         two_factor_secret: None,
+        last_login_ip: None,
     }
 }
