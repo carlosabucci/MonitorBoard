@@ -66,4 +66,24 @@ describe("Calendario — cabeçalho e navegação", () => {
     expect(screen.getByText("1 evento")).toBeInTheDocument();
     expect(screen.queryByText("Fechamento financeiro")).not.toBeInTheDocument();
   });
+
+  it("a semana usa a grade do mês: dias no topo e evento como barra", async () => {
+    render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Semana" }));
+
+    expect(screen.getByText("Dom")).toBeInTheDocument();
+    expect(screen.getByText("Sáb")).toBeInTheDocument();
+    expect(screen.getByTitle("10:00 Revisão do plano")).toBeInTheDocument();
+  });
+
+  it("a agenda agrupa os eventos por dia", async () => {
+    render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Agenda" }));
+
+    expect(screen.getByText("Hoje · 30 de dezembro")).toBeInTheDocument();
+    expect(screen.getByText("Revisão do plano")).toBeInTheDocument();
+    expect(screen.getByText("Reunião")).toBeInTheDocument();
+  });
 });
