@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, Rosca, GraficoLinhas } from "@monitorboard/ui-kit";
+import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoFaixa, BarraFiltros, PilulaFiltro, Rosca, GraficoLinhas } from "@monitorboard/ui-kit";
 
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
@@ -158,10 +158,18 @@ export function Relatorios({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("relatorios.titulo")}
-        subtitulo={`${texto("relatorios.subtitulo")} · ${semanas[0]?.rotulo} – ${semanas[semanas.length - 1]?.rotulo}`}
+        meta={`${texto("relatorios.subtitulo")} · ${semanas[0]?.rotulo} – ${semanas[semanas.length - 1]?.rotulo}`}
         acoes={
           <>
             <Button variante="primaria" icone={<IconeDownload />}>
@@ -210,7 +218,7 @@ export function Relatorios({
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.05fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
         <CartaoPainel
           titulo={texto("relatorios.grafico.titulo")}
-          subtitulo={texto("relatorios.grafico.nota12")}
+          meta={texto("relatorios.grafico.nota12")}
           acoes={
             <Button tamanho="sm" variante={comparar ? "primaria" : "secundaria"} onClick={() => setComparar((v) => !v)}>
               {texto("relatorios.grafico.comparar")}
@@ -237,7 +245,7 @@ export function Relatorios({
           />
         </CartaoPainel>
 
-        <CartaoPainel titulo={texto("relatorios.area.titulo")} subtitulo={texto("relatorios.grafico.nota12")}>
+        <CartaoPainel titulo={texto("relatorios.area.titulo")} meta={texto("relatorios.grafico.nota12")}>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 4 }}>
             {porArea.length === 0 ? (
               <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("relatorios.indisponivel")}</span>
@@ -308,7 +316,7 @@ export function Relatorios({
         </CartaoPainel>
       </div>
 
-      <CartaoPainel titulo={texto("relatorios.projetos.titulo")} subtitulo={texto("relatorios.projetos.nota")}>
+      <CartaoPainel titulo={texto("relatorios.projetos.titulo")} meta={texto("relatorios.projetos.nota")}>
         {projetos.length === 0 ? (
           <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("relatorios.indisponivel")}</span>
         ) : (
