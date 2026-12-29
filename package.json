@@ -15,10 +15,11 @@
     "test:app": "npm --prefix apps/desktop run test",
     "test:all": "npm --prefix server/nest-api test && npm --prefix apps/desktop run test",
     "changelog": "node scripts/changelog.mjs",
-    "test:scripts": "node --test scripts/changelog.test.mjs scripts/qualidade.test.mjs",
+    "test:scripts": "node --test scripts/changelog.test.mjs scripts/qualidade.test.mjs scripts/auditoria.test.mjs",
     "qualidade": "node scripts/qualidade.mjs",
     "formatar": "biome format --write .",
-    "check:biome": "biome check ."
+    "check:biome": "biome check .",
+    "auditoria": "node scripts/auditoria.mjs"
   },
   "engines": {
     "node": ">=22"
