@@ -14,6 +14,8 @@ export type ModalProps = {
   /**
    * Clique no véu fecha. `false` para o modal que exige uma decisão explícita
    * (confirmação de exclusão, por exemplo), onde fechar por fora é acidente.
+   * O Esc continua fechando de qualquer jeito: é a saída do teclado, e um
+   * diálogo modal sem saída pelo teclado é armadilha de foco.
    */
   fecharNoVeu?: boolean;
 };
