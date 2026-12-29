@@ -296,6 +296,69 @@ async function main() {
   );
 
 
+
+  console.log('\nPessoas');
+  compararResposta(
+    'GET /users como owner',
+    await chamar(NEST, 'GET', '/users?page=1&limit=100', { sub: DONO }),
+    await chamar(RUST, 'GET', '/users?page=1&limit=100', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /users com busca',
+    await chamar(NEST, 'GET', '/users?search=funcionaria', { sub: DONO }),
+    await chamar(RUST, 'GET', '/users?search=funcionaria', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /users/:id',
+    await chamar(NEST, 'GET', `/users/${FUNCIONARIA}`, { sub: DONO }),
+    await chamar(RUST, 'GET', `/users/${FUNCIONARIA}`, { sub: DONO }),
+  );
+  compararResposta(
+    'GET /users/:id que nao existe',
+    await chamar(NEST, 'GET', '/users/00000000-0000-4000-8000-0000000000ff', { sub: DONO }),
+    await chamar(RUST, 'GET', '/users/00000000-0000-4000-8000-0000000000ff', { sub: DONO }),
+  );
+
+  const filaNest = await chamar(NEST, 'GET', '/users/pending', { sub: FUNCIONARIA });
+  const filaRust = await chamar(RUST, 'GET', '/users/pending', { sub: FUNCIONARIA });
+  comparar('GET /users/pending sem permissao (status)', filaNest.status, filaRust.status);
+  comparar('GET /users/pending sem permissao (corpo)', filaNest.json, filaRust.json);
+
+  compararResposta(
+    'PATCH de cargo do proprio ator',
+    await chamar(NEST, 'PATCH', `/users/${ADMIN}/role`, {
+      sub: ADMIN,
+      corpo: { roleName: 'manager' },
+    }),
+    await chamar(RUST, 'PATCH', `/users/${ADMIN}/role`, {
+      sub: ADMIN,
+      corpo: { roleName: 'manager' },
+    }),
+  );
+
+  // Preferencias: cada API grava na propria linha do mesmo banco, entao o valor e o
+  // mesmo objeto nas duas depois da escrita.
+  const preferencias = { theme: 'dark', density: 'compact' };
+  const prefNest = await chamar(NEST, 'PATCH', '/users/me/preferences', {
+    sub: FUNCIONARIA,
+    corpo: preferencias,
+  });
+  const prefRust = await chamar(RUST, 'PATCH', '/users/me/preferences', {
+    sub: FUNCIONARIA,
+    corpo: preferencias,
+  });
+  comparar('PATCH /users/me/preferences (status)', prefNest.status, prefRust.status);
+  comparar(
+    'PATCH /users/me/preferences (corpo)',
+    prefNest.json?.data?.preferences,
+    prefRust.json?.data?.preferences,
+  );
+  compararResposta(
+    'GET /users/me/preferences depois da escrita',
+    await chamar(NEST, 'GET', '/users/me/preferences', { sub: FUNCIONARIA }),
+    await chamar(RUST, 'GET', '/users/me/preferences', { sub: FUNCIONARIA }),
+  );
+
   console.log('\nConvites');
   const conviteNest = await chamar(NEST, 'POST', '/invites', {
     sub: ADMIN,
