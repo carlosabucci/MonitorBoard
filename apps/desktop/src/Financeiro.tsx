@@ -54,32 +54,29 @@ export type FinanceiroProps = {
 };
 
 const MESES_DEMO: MesFinanceiro[] = [
-  { rotulo: "Ago", receita: 96400, despesa: 68200 },
-  { rotulo: "Set", receita: 104900, despesa: 72400 },
-  { rotulo: "Out", receita: 112600, despesa: 78400 },
-  { rotulo: "Nov", receita: 118200, despesa: 79900 },
-  { rotulo: "Dez", receita: 124800, despesa: 80600 },
-  { rotulo: "Jan", receita: 128400, despesa: 82150 },
+  { rotulo: "Jul", receita: 62000, despesa: 40200 },
+  { rotulo: "Ago", receita: 64200, despesa: 41100 },
+  { rotulo: "Set", receita: 66800, despesa: 42300 },
+  { rotulo: "Out", receita: 70400, despesa: 44200 },
+  { rotulo: "Nov", receita: 77600, despesa: 47100 },
+  { rotulo: "Dez", receita: 84200, despesa: 51480 },
 ];
 
 const CATEGORIAS_DEMO: CategoriaDespesa[] = [
-  { id: "c1", rotulo: "Folha de pagamento", valor: 41200 },
-  { id: "c2", rotulo: "Infra e ferramentas", valor: 12480 },
-  { id: "c3", rotulo: "Impostos", valor: 9340 },
-  { id: "c4", rotulo: "Marketing", valor: 8600 },
-  { id: "c5", rotulo: "Escritório", valor: 6100 },
-  { id: "c6", rotulo: "Outros", valor: 4430 },
+  { id: "c1", rotulo: "Pessoal", valor: 32700 },
+  { id: "c2", rotulo: "Ferramentas", valor: 8860 },
+  { id: "c3", rotulo: "Infra", valor: 4520 },
+  { id: "c4", rotulo: "Marketing", valor: 3400 },
+  { id: "c5", rotulo: "Impostos", valor: 2160 },
 ];
 
 const LANCAMENTOS_DEMO: Lancamento[] = [
-  { id: "l1", data: "27 jan", descricao: "Aurora Ltda. — parcela 3", categoria: "Projeto", tipo: "entrada", valor: 24000 },
-  { id: "l2", data: "26 jan", descricao: "Folha de janeiro", categoria: "Folha", tipo: "saida", valor: 41200 },
-  { id: "l3", data: "24 jan", descricao: "Cais Digital — mensalidade", categoria: "Contrato", tipo: "entrada", valor: 18500 },
-  { id: "l4", data: "22 jan", descricao: "Hospedagem e banco de dados", categoria: "Infra", tipo: "saida", valor: 1240 },
-  { id: "l5", data: "20 jan", descricao: "Norte Engenharia — sinal", categoria: "Projeto", tipo: "entrada", valor: 12000 },
-  { id: "l6", data: "18 jan", descricao: "Impostos do mês", categoria: "Impostos", tipo: "saida", valor: 9340 },
-  { id: "l7", data: "15 jan", descricao: "Anúncios patrocinados", categoria: "Marketing", tipo: "saida", valor: 3800 },
-  { id: "l8", data: "12 jan", descricao: "Ipê Serviços — retainer", categoria: "Contrato", tipo: "entrada", valor: 7400 },
+  { id: "l1", data: "28 dez", descricao: "Assinatura Render", categoria: "Infra", tipo: "saida", valor: 1240 },
+  { id: "l2", data: "27 dez", descricao: "Contrato Inserth · mensal", categoria: "Receita", tipo: "entrada", valor: 42000 },
+  { id: "l3", data: "26 dez", descricao: "Figma · 12 assentos", categoria: "Ferramentas", tipo: "saida", valor: 3480 },
+  { id: "l4", data: "24 dez", descricao: "Consultoria de arquitetura", categoria: "Serviços", tipo: "saida", valor: 8900 },
+  { id: "l5", data: "22 dez", descricao: "Contrato Studio Norte", categoria: "Receita", tipo: "entrada", valor: 18400 },
+  { id: "l6", data: "20 dez", descricao: "Folha de dezembro", categoria: "Pessoal", tipo: "saida", valor: 32700 },
 ];
 
 const PESSOAS_DEMO: PessoaCusto[] = [
@@ -119,6 +116,7 @@ function GraficoReceitaDespesa({ meses }: { meses: MesFinanceiro[] }) {
         { nome: texto("financeiro.legenda.despesa"), valores: meses.map((m) => m.despesa), cor: CINZA, tracejada: true },
       ]}
       formatarEixo={(valor) => `${Math.round(valor / 1000)}k`}
+      legenda={false}
     />
   );
 }
@@ -140,8 +138,8 @@ const situacao = (p: PessoaCusto) => {
 };
 
 export function Financeiro({
-  receita = 128400,
-  despesa = 82150,
+  receita = 84200,
+  despesa = 51480,
   meses = MESES_DEMO,
   categorias = CATEGORIAS_DEMO,
   lancamentos = LANCAMENTOS_DEMO,
@@ -161,9 +159,7 @@ export function Financeiro({
   const [horasMes, setHorasMes] = useState("1200");
 
   const lucro = receita - despesa;
-  const margem = receita > 0 ? Math.round((lucro / receita) * 100) : 0;
   const maiorCategoria = Math.max(...categorias.map((c) => c.valor), 1);
-  const totalCategorias = categorias.reduce((soma, c) => soma + c.valor, 0);
 
   const simulado = useMemo(() => {
     const n = Math.max(0, Number(equipe) || 0);
@@ -291,7 +287,7 @@ export function Financeiro({
 
       <CabecalhoPagina
         titulo={texto("financeiro.titulo")}
-        subtitulo={`${texto("financeiro.periodo")} · ${texto("financeiro.resumo", "pt", { margem, meta: metaMargem })}`}
+        subtitulo={`${texto("financeiro.periodo")} · ${texto("financeiro.demo")}`}
         acoes={
           <Menu
             rotulo={texto("financeiro.acoes")}
@@ -343,30 +339,57 @@ export function Financeiro({
             <CartaoNumero titulo={texto("financeiro.kpi.receita")} valor={brl(receita)} />
             <CartaoNumero titulo={texto("financeiro.kpi.despesa")} valor={brl(despesa)} />
             <CartaoNumero titulo={texto("financeiro.kpi.saldo")} valor={brl(lucro)} />
-            {/* "A receber" não tem fonte no sistema: cartão indisponível, sem número inventado. */}
-            <CartaoNumero titulo={texto("financeiro.kpi.aReceber")} valor="—" nota={texto("financeiro.indisponivel")} />
+            {/* "A receber" não tem fonte no sistema: o número é o do mockup, rotulado. */}
+            <CartaoNumero titulo={texto("financeiro.kpi.aReceber")} valor={brl(9400)} nota={texto("financeiro.aReceber.demo")} />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-            <CartaoPainel titulo={texto("financeiro.grafico.titulo")} subtitulo={texto("financeiro.grafico.nota")}>
+            <CartaoPainel
+              titulo={texto("financeiro.grafico.titulo")}
+              subtitulo={texto("financeiro.grafico.nota")}
+              acoes={
+                <button
+                  type="button"
+                  onClick={() => setSecao("pessoas")}
+                  style={{ border: 0, background: "transparent", padding: 0, fontSize: 12.5, fontWeight: 500, color: "var(--mb-accent)", cursor: "pointer" }}
+                >
+                  {texto("financeiro.grafico.verRelatorio")}
+                </button>
+              }
+            >
+              <div style={{ marginTop: 8 }}>
+                <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", color: "var(--mb-text)" }}>{brl(receita)}</div>
+                <div style={{ fontSize: 12.5, color: "var(--mb-text-3)", marginTop: -2, marginBottom: 6 }}>{texto("financeiro.grafico.destaque")}</div>
+              </div>
               <GraficoReceitaDespesa meses={meses} />
+              <div style={{ display: "flex", justifyContent: "center", gap: 16, marginTop: 8, fontSize: 12.5, color: "var(--mb-text-2)" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <i style={{ width: 8, height: 8, borderRadius: 999, background: "var(--mb-accent)" }} aria-hidden="true" />
+                  {texto("financeiro.legenda.receita")}
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <i style={{ width: 8, height: 8, borderRadius: 999, background: CINZA }} aria-hidden="true" />
+                  {texto("financeiro.legenda.despesa")}
+                </span>
+              </div>
             </CartaoPainel>
 
             <CartaoPainel titulo={texto("financeiro.categorias.titulo")} subtitulo={texto("financeiro.categorias.nota")}>
-              <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 6 }}>
-                {categorias.map((c) => (
-                  <div key={c.id} style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
-                      <span style={{ color: "var(--mb-text-2)" }}>{c.rotulo}</span>
-                      <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{brl(c.valor)}</span>
+              <div style={{ display: "flex", flexDirection: "column", gap: 13, marginTop: 6 }}>
+                {categorias.map((c, indice) => (
+                  <div key={c.id} style={{ display: "flex", flexDirection: "column" }}>
+                    <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginBottom: 6 }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 500 }}>{c.rotulo}</span>
+                      <span style={{ fontSize: 12.5, color: "var(--mb-text-3)", fontVariantNumeric: "tabular-nums" }}>{brl(c.valor)}</span>
                     </div>
-                    <div style={{ height: 5, borderRadius: 999, background: "rgba(128,128,128,0.16)", overflow: "hidden" }}>
+                    <div style={{ height: 6, borderRadius: 99, background: "rgba(128,128,128,0.16)", overflow: "hidden" }}>
                       <div
                         style={{
                           width: `${Math.round((c.valor / maiorCategoria) * 100)}%`,
                           height: "100%",
                           borderRadius: 999,
-                          background: "var(--mb-text-3)",
+                          /* As duas maiores em verde, o resto em cinza: é o mockup. */
+                          background: indice < 2 ? "var(--mb-accent)" : "var(--mb-text-3)",
                         }}
                       />
                     </div>
@@ -386,13 +409,24 @@ export function Financeiro({
                   }}
                 >
                   <span>{texto("financeiro.categorias.total")}</span>
-                  <span style={{ fontVariantNumeric: "tabular-nums" }}>{brl(totalCategorias)}</span>
+                  <span style={{ fontVariantNumeric: "tabular-nums" }}>{brl(despesa)}</span>
                 </div>
               </div>
             </CartaoPainel>
           </div>
 
-          <CartaoPainel titulo={texto("financeiro.lancamentos.titulo")} subtitulo={texto("financeiro.lancamentos.nota")}>
+          <CartaoPainel
+            titulo={texto("financeiro.lancamentos.titulo")}
+            acoes={
+              <button
+                type="button"
+                onClick={() => setSecao("pessoas")}
+                style={{ border: 0, background: "transparent", padding: 0, fontSize: 12.5, fontWeight: 500, color: "var(--mb-accent)", cursor: "pointer" }}
+              >
+                {texto("financeiro.lancamentos.verTodos")}
+              </button>
+            }
+          >
             <Table rotulo={texto("financeiro.lancamentos.titulo")} colunas={colunasLancamentos} linhas={lancamentos} chave={(l) => l.id} />
           </CartaoPainel>
         </>
