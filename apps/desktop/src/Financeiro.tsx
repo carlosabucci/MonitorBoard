@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { formatarMoeda } from "./formato";
@@ -220,6 +220,7 @@ export function Financeiro({
   const lucro = receita - despesa;
   const margem = receita > 0 ? Math.round((lucro / receita) * 100) : 0;
   const maiorCategoria = Math.max(...categorias.map((c) => c.valor), 1);
+  const totalCategorias = categorias.reduce((soma, c) => soma + c.valor, 0);
 
   const simulado = useMemo(() => {
     const n = Math.max(0, Number(equipe) || 0);
@@ -337,7 +338,6 @@ export function Financeiro({
     },
   ];
 
-  const secoes: Secao[] = ["visao", "pessoas", "simulador", "precos"];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -346,16 +346,33 @@ export function Financeiro({
         [data-mb-tema="escuro"] .mb-fin-alerta { color: #e8913a; }
       `}</style>
 
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>
-            {texto("financeiro.titulo")}
-          </h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("financeiro.resumo", "pt", { margem, meta: metaMargem })}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <CabecalhoPagina
+        titulo={texto("financeiro.titulo")}
+        subtitulo={`${texto("financeiro.periodo")} · ${texto("financeiro.resumo", "pt", { margem, meta: metaMargem })}`}
+        acoes={
+          <Menu
+            rotulo={texto("financeiro.acoes")}
+            itens={[
+              { rotulo: texto("financeiro.exportarCsv"), onSelect: () => undefined },
+              { rotulo: texto("financeiro.exportarXlsx"), onSelect: () => undefined },
+              { rotulo: texto("financeiro.fecharMes"), onSelect: () => undefined },
+              { rotulo: texto(CHAVE_SECAO.pessoas), onSelect: () => setSecao("pessoas") },
+              { rotulo: texto(CHAVE_SECAO.simulador), onSelect: () => setSecao("simulador") },
+              { rotulo: texto(CHAVE_SECAO.precos), onSelect: () => setSecao("precos") },
+            ]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("financeiro.acoes")} icone={<IconeTresPontos />} />}
+          />
+        }
+      />
+
+      <BarraFiltros
+        filtros={
+          <>
+            <PilulaFiltro>{texto("financeiro.periodo")}</PilulaFiltro>
+            <PilulaFiltro>{texto("financeiro.filtro.empresa")}</PilulaFiltro>
+          </>
+        }
+        acoes={
           <Button
             variante="primaria"
             icone={<IconeMais />}
@@ -365,61 +382,36 @@ export function Financeiro({
           >
             {texto("financeiro.novoLancamento")}
           </Button>
-          <Menu
-            rotulo={texto("financeiro.acoes")}
-            itens={[
-              { rotulo: texto("financeiro.exportarCsv"), onSelect: () => undefined },
-              { rotulo: texto("financeiro.exportarXlsx"), onSelect: () => undefined },
-              { rotulo: texto("financeiro.fecharMes"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("financeiro.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
+        }
+      />
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {secoes.map((s) => (
-          <Button
-            key={s}
-            tamanho="sm"
-            variante={secao === s ? "primaria" : "secundaria"}
-            onClick={() => setSecao(s)}
-          >
-            {texto(CHAVE_SECAO[s])}
+      {secao === "visao" ? null : (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <Button tamanho="sm" variante="secundaria" onClick={() => setSecao("visao")}>
+            {texto("financeiro.voltarVisao")}
           </Button>
-        ))}
-      </div>
+        </div>
+      )}
 
       {secao === "visao" ? (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
-            <Card variante="kpi" titulo={texto("financeiro.kpi.receita")} subtitulo={texto("financeiro.kpi.noMes")}>
-              {brl(receita)}
-            </Card>
-            <Card variante="kpi" titulo={texto("financeiro.kpi.despesa")} subtitulo={texto("financeiro.kpi.noMes")}>
-              {brl(despesa)}
-            </Card>
-            <Card variante="kpi" titulo={texto("financeiro.kpi.lucro")} subtitulo={texto("financeiro.kpi.receitaMenosDespesa")}>
-              {brl(lucro)}
-            </Card>
-            <Card
-              variante="kpi"
-              titulo={texto("financeiro.kpi.margem")}
-              subtitulo={texto("financeiro.kpi.meta", "pt", { meta: metaMargem })}
-            >
-              {margem}%
-            </Card>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+            <CartaoNumero titulo={texto("financeiro.kpi.receita")} valor={brl(receita)} />
+            <CartaoNumero titulo={texto("financeiro.kpi.despesa")} valor={brl(despesa)} />
+            <CartaoNumero titulo={texto("financeiro.kpi.saldo")} valor={brl(lucro)} />
+            {/* "A receber" não tem fonte no sistema: cartão indisponível, sem número inventado. */}
+            <CartaoNumero titulo={texto("financeiro.kpi.aReceber")} valor="—" nota={texto("financeiro.indisponivel")} />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-            <Card titulo={texto("financeiro.grafico.titulo")} subtitulo={texto("financeiro.grafico.nota")}>
+            <CartaoPainel titulo={texto("financeiro.grafico.titulo")} subtitulo={texto("financeiro.grafico.nota")}>
               <GraficoReceitaDespesa meses={meses} />
-            </Card>
+            </CartaoPainel>
 
-            <Card titulo={texto("financeiro.categorias.titulo")} subtitulo={texto("financeiro.categorias.nota")}>
-              <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
+            <CartaoPainel titulo={texto("financeiro.categorias.titulo")} subtitulo={texto("financeiro.categorias.nota")}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 6 }}>
                 {categorias.map((c) => (
-                  <div key={c.id} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  <div key={c.id} style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
                       <span style={{ color: "var(--mb-text-2)" }}>{c.rotulo}</span>
                       <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{brl(c.valor)}</span>
@@ -436,13 +428,29 @@ export function Financeiro({
                     </div>
                   </div>
                 ))}
+                {/* Total do mês, como a referência fecha o card. */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    marginTop: 4,
+                    paddingTop: 10,
+                    borderTop: "1px solid var(--mb-border)",
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  <span>{texto("financeiro.categorias.total")}</span>
+                  <span style={{ fontVariantNumeric: "tabular-nums" }}>{brl(totalCategorias)}</span>
+                </div>
               </div>
-            </Card>
+            </CartaoPainel>
           </div>
 
-          <Card titulo={texto("financeiro.lancamentos.titulo")} subtitulo={texto("financeiro.lancamentos.nota")}>
+          <CartaoPainel titulo={texto("financeiro.lancamentos.titulo")} subtitulo={texto("financeiro.lancamentos.nota")}>
             <Table rotulo={texto("financeiro.lancamentos.titulo")} colunas={colunasLancamentos} linhas={lancamentos} chave={(l) => l.id} />
-          </Card>
+          </CartaoPainel>
         </>
       ) : null}
 
