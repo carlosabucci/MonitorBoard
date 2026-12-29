@@ -36,6 +36,9 @@ jsonwebtoken = { version = "12.0.0", default-features = false, features = ["aws_
 bcrypt = "0.19.3"
 argon2 = { version = "0.5.3", features = ["std"] }
 secrecy = "0.10.3"
+chacha20poly1305 = "0.10.1"
+base64 = "0.22.1"
+sha2 = "0.10.9"
 zeroize = "1.8.1"
 totp-rs = { version = "6.0.0", features = ["otpauth", "gen_secret", "qr"] }
 serde = { version = "1.0.230", features = ["derive"] }

@@ -10,6 +10,7 @@ pub mod claims;
 pub mod decision;
 pub mod login;
 pub mod password;
+pub mod secrets;
 pub mod password_reset;
 pub mod profile;
 pub mod refresh;
