@@ -113,9 +113,11 @@ function AuthSuccessPreloader({
           notifications: notifications ?? [], 
           team: team ?? [], 
           activity: activity ?? [], 
-          projects: projects ?? [], 
-          okrs: okrs ?? [], 
-          announcements: announcements ?? [] 
+          // Mesmo motivo do App: a forma nova vem da camada de API tipada, e o
+          // `PreloadedData` ainda fala a forma antiga (#43).
+          projects: (projects ?? []) as unknown as PreloadedData["projects"],
+          okrs: (okrs ?? []) as unknown as PreloadedData["okrs"],
+          announcements: (announcements ?? []) as unknown as PreloadedData["announcements"] 
         });
       }
     }

@@ -2355,7 +2355,21 @@ export default function App() {
               fetchOKRs().catch(() => []),
               fetchAnnouncements().catch(() => []),
             ]);
-          handleLogin({ user: userData, stats: stats as Stats, messages: messages ?? [], tasks: tasks ?? [], notifications: notifications ?? [], team: team ?? [], activity: activity ?? [], projects: projects ?? [], okrs: okrs ?? [], announcements: announcements ?? [] });
+          // `projects`, `okrs` e `announcements` já vêm tipados da camada de API (#43)
+          // com a forma que as telas novas usam. `PreloadedData` ainda fala a forma
+          // antiga, das telas que vão sair do repositório — o cast morre com elas.
+          handleLogin({
+            user: userData,
+            stats: stats as Stats,
+            messages: messages ?? [],
+            tasks: tasks ?? [],
+            notifications: notifications ?? [],
+            team: team ?? [],
+            activity: activity ?? [],
+            projects: (projects ?? []) as unknown as Project[],
+            okrs: (okrs ?? []) as unknown as OKR[],
+            announcements: (announcements ?? []) as unknown as Announcement[],
+          });
         }
       })
       .catch(() => {})
