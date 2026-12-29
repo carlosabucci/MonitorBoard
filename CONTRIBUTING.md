@@ -60,6 +60,17 @@ cd server/backend && cargo fmt --check && cargo clippy -- -D warnings && cargo t
 
 Enquanto o job de Rust não existe no CI, o resultado do comando acima vai no corpo do PR. Não é gate automático ainda — e por isso não está na lista de "só entra verde".
 
+**Migrações — job `Migrações (schema x banco)`**
+
+```bash
+cd server/nest-api && npx prisma migrate deploy   # num Postgres vazio
+npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+```
+
+O job sobe um Postgres vazio, aplica as migrations e falha se o schema tiver mudança que não está numa
+migration (`--exit-code` sai 2 quando há diferença). Mudou o schema sem gerar migration, o PR fica
+vermelho aqui.
+
 **Licença — job `Licença`**
 
 ```bash

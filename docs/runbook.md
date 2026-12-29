@@ -191,13 +191,29 @@ menor.
 
 O banco de produção foi criado com `prisma db push`: ele já tem as tabelas e **não** tem a tabela
 `_prisma_migrations`. Rodar `migrate deploy` nesse estado tentaria criar tudo de novo e falharia.
-O caminho, uma vez por banco:
+O caminho, uma vez por banco, **nesta ordem**:
 
 ```bash
 cd server/nest-api
-npx prisma migrate resolve --applied 0_init   # marca a linha de base como já aplicada
+
+# 1. O que produção tem de diferente do schema? Se imprimir SQL, é isso que falta lá.
+npx prisma migrate diff \
+  --from-url "$DATABASE_URL" \
+  --to-schema-datamodel prisma/schema.prisma \
+  --script
+
+# 2. Se o passo 1 imprimiu alguma coisa, essa diferença vira migration de verdade
+#    (prisma/migrations/1_.../migration.sql), revisada e aplicada — não é "resolve".
+
+# 3. Só então marque a linha de base como já aplicada.
+npx prisma migrate resolve --applied 0_init
 npx prisma migrate status                     # "Database schema is up to date!"
 ```
+
+`resolve --applied` diz "o banco já está neste estado" — ele **não** confere nada. Rodar sem o passo 1
+num banco que diverge marca como aplicado um estado que não existe, e o `migrate deploy` seguinte passa
+por cima da diferença. Por isso o diff vem antes: ele é a única coisa que responde "o banco está igual
+ao `0_init`?".
 
 O `0_init` em `prisma/migrations` é a **linha de base**: o schema como ele já estava. Só depois disso
 `migrate deploy` passa a aplicar apenas o que for novo. Faça isso com o backup do §3.1 feito e o
