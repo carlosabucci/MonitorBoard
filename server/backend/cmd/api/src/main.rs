@@ -18,7 +18,10 @@ use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_invites::InvitesService;
 use monitorboard_observability::{init as init_tracing, trace_layer};
-use monitorboard_storage::{Database, InviteStore, PeopleStore, TaskStore, UserStore};
+use monitorboard_projects::{ProjectService, ProjectState};
+use monitorboard_storage::{
+    Database, InviteStore, PeopleStore, ProjectStore, TaskStore, UserStore,
+};
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
 use monitorboard_users::{PeopleService, PeopleState};
@@ -45,6 +48,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         storage.auth,
         storage.invites,
         storage.people,
+        storage.projects,
     );
 
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
@@ -76,6 +80,8 @@ struct Storage {
     invites: Option<InvitesService>,
     /// The people module, mounted with the session service: ele exige sessão.
     people: Option<PeopleState>,
+    /// The project module, mounted with the session service: ele exige sessão.
+    projects: Option<ProjectState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -94,6 +100,7 @@ async fn storage(migrate: bool) -> Storage {
             auth: None,
             invites: None,
             people: None,
+            projects: None,
         };
     };
 
@@ -113,6 +120,12 @@ async fn storage(migrate: bool) -> Storage {
                         servico.authenticator.clone(),
                     )
                 });
+                let projects = auth.as_ref().map(|servico| {
+                    ProjectState::new(
+                        ProjectService::new(Arc::new(ProjectStore::new(database.pool().clone()))),
+                        servico.authenticator.clone(),
+                    )
+                });
 
                 Storage {
                     probe: Arc::new(database),
@@ -120,6 +133,7 @@ async fn storage(migrate: bool) -> Storage {
                     auth,
                     invites,
                     people,
+                    projects,
                 }
             }
             Err(error) => {
@@ -220,6 +234,7 @@ fn build_router(
     auth: Option<AuthService>,
     invites: Option<InvitesService>,
     people: Option<PeopleState>,
+    projects: Option<ProjectState>,
 ) -> Router {
     let production = config.environment == Environment::Production;
 
@@ -235,6 +250,9 @@ fn build_router(
     }
     if let Some(people) = people {
         api = api.merge(monitorboard_users::router(people));
+    }
+    if let Some(projects) = projects {
+        api = api.merge(monitorboard_projects::router(projects));
     }
 
     Router::new()
@@ -390,6 +408,7 @@ mod tests {
             None,
             None,
             None,
+            None,
         )
     }
 
@@ -397,6 +416,7 @@ mod tests {
         build_router(
             &proxy_config(),
             SystemService::new(Arc::new(NoDatabase), build_info()),
+            None,
             None,
             None,
             None,
