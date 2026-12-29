@@ -125,6 +125,25 @@ INSERT INTO "FeedbackAccess" ("id", "userId", "grantedBy", "grantedAt")
 VALUES ('ffffffff-1111-4111-8111-ffffffffffff', '44444444-4444-4444-8444-444444444444',
         '11111111-1111-4111-8111-111111111111', TIMESTAMP '2026-12-18 12:00:00');
 
+-- Notificações: uma lida e uma não lida para o owner, uma não lida para a employee.
+-- As datas são antigas de propósito: o texto relativo ("Há 2 dias") não pode
+-- depender do minuto em que o contrato roda.
+INSERT INTO "Notification"
+    ("id", "userId", "title", "body", "type", "isNew", "icon", "iconBg", "iconColor", "readAt", "link", "createdAt")
+VALUES
+    ('aaaa1111-1111-4111-8111-aaaa11111111', '11111111-1111-4111-8111-111111111111',
+     'Tarefa atribuída', 'Você recebeu a tarefa do contrato', 'task', true,
+     'bell', 'var(--blue-tint)', 'var(--blue)', NULL, '/tarefas',
+     TIMESTAMP '2026-12-27 12:00:00'),
+    ('aaaa2222-2222-4222-8222-aaaa22222222', '11111111-1111-4111-8111-111111111111',
+     'Relatório pronto', 'O relatório semanal está pronto', 'system', false,
+     'bell', 'var(--blue-tint)', 'var(--blue)', TIMESTAMP '2026-12-26 12:00:00', NULL,
+     TIMESTAMP '2026-12-26 12:00:00'),
+    ('aaaa3333-3333-4333-8333-aaaa33333333', '44444444-4444-4444-8444-444444444444',
+     'Nova mensagem', 'Você recebeu uma mensagem no inbox', 'message', true,
+     'bell', 'var(--blue-tint)', 'var(--blue)', NULL, '/inbox',
+     TIMESTAMP '2026-12-25 12:00:00');
+
 -- Dois OKRs com progressos distintos: a lista vem do maior para o menor.
 INSERT INTO "OKR" ("id", "title", "description", "progress", "colorClass", "quarter", "year", "createdAt", "updatedAt")
 VALUES
