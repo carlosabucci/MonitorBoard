@@ -162,7 +162,13 @@ impl HrService {
     ) -> Result<HiringRole, HrError> {
         let change = hiring_change(corpo)?;
 
-        Ok(self.hr.update_hiring(id, change, now).await?)
+        self.hr
+            .update_hiring(id, change, now)
+            .await
+            .map_err(|erro| match erro {
+                HrStoreError::NotFound => HrError::NotFound("Vaga não encontrada"),
+                outro @ HrStoreError::Unavailable(_) => HrError::from(outro),
+            })
     }
 
     /// O pulse: pesquisa mais recente, últimos kudos e os agregados.
