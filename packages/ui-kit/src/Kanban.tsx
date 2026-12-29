@@ -1,4 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
+import type { CSSProperties, DragEvent, KeyboardEvent, ReactNode } from "react";
+import "./kanban.css";
 
 /**
  * Quadro por etapa: coluna e cartão do kanban.
@@ -17,12 +19,35 @@ export type ColunaKanbanProps = {
   vazio?: string;
   children?: ReactNode;
   style?: CSSProperties;
+  /**
+   * Recebe o id do cartão solto nesta coluna (#56). Sem esta função a coluna
+   * não é zona de destino: nada de borda tracejada onde não há o que fazer.
+   */
+  aoReceber?: (id: string) => void;
 };
 
-export function ColunaKanban({ titulo, cor, contagem, vazio, children, style }: ColunaKanbanProps) {
+export function ColunaKanban({ titulo, cor, contagem, vazio, children, style, aoReceber }: ColunaKanbanProps) {
   const temFilhos = Array.isArray(children) ? children.length > 0 : Boolean(children);
+  const [sobre, setSobre] = useState(false);
+
+  const aceitaSolta = (evento: DragEvent<HTMLDivElement>) => {
+    if (!aoReceber) return;
+    evento.preventDefault();
+    setSobre(true);
+  };
+
   return (
     <div
+      className={sobre && aoReceber ? "mb-kanban-coluna mb-kanban-coluna--alvo" : "mb-kanban-coluna"}
+      onDragOver={aceitaSolta}
+      onDragLeave={() => setSobre(false)}
+      onDrop={(evento) => {
+        if (!aoReceber) return;
+        evento.preventDefault();
+        setSobre(false);
+        const id = evento.dataTransfer.getData("text/plain");
+        if (id) aoReceber(id);
+      }}
       style={{
         background: "var(--p-painel, var(--mb-surface))",
         border: "1px solid var(--p-linha, var(--mb-border))",
@@ -74,11 +99,53 @@ export type CartaoKanbanProps = {
   dono?: { nome: string; iniciais: string };
   /** Selo de estado à direita. */
   selo?: ReactNode;
+  /** Id do item. Com id, o cartão vira arrastável (#56). */
+  id?: string;
+  /**
+   * Move o cartão uma coluna para o lado pelo teclado: -1 é a coluna anterior,
+   * +1 a seguinte. Quem conhece a ordem das colunas é a tela.
+   */
+  aoMover?: (id: string, direcao: -1 | 1) => void;
 };
 
-export function CartaoKanban({ titulo, meta, tags = [], dono, selo }: CartaoKanbanProps) {
+export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover }: CartaoKanbanProps) {
+  const [arrastando, setArrastando] = useState(false);
+  const [pego, setPego] = useState(false);
+  const podeArrastar = Boolean(id);
+  const levantado = arrastando || pego;
+
+  const aoTeclar = (evento: KeyboardEvent<HTMLDivElement>) => {
+    if (!id || !aoMover) return;
+    if (evento.key === " " || evento.key === "Enter") {
+      evento.preventDefault();
+      setPego((anterior) => !anterior);
+      return;
+    }
+    if (evento.key === "Escape") {
+      setPego(false);
+      return;
+    }
+    if (!pego) return;
+    if (evento.key === "ArrowLeft" || evento.key === "ArrowRight") {
+      evento.preventDefault();
+      aoMover(id, evento.key === "ArrowLeft" ? -1 : 1);
+      setPego(false);
+    }
+  };
+
   return (
     <div
+      className={`mb-kanban-cartao${levantado ? " mb-kanban-cartao--arrastando" : ""}`}
+      draggable={podeArrastar}
+      tabIndex={podeArrastar ? 0 : undefined}
+      onDragStart={(evento) => {
+        if (!id) return;
+        evento.dataTransfer.setData("text/plain", id);
+        evento.dataTransfer.effectAllowed = "move";
+        setArrastando(true);
+      }}
+      onDragEnd={() => setArrastando(false)}
+      onKeyDown={aoTeclar}
       style={{
         background: "var(--p-painel, var(--mb-surface))",
         border: "1px solid var(--p-linha, var(--mb-border))",
