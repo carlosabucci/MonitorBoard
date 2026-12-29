@@ -79,7 +79,10 @@ Variáveis de ambiente que o serviço precisa ter (o código falha cedo se falta
 - `CORS_ORIGINS` — origens permitidas; o log lista quais entraram.
 - `PORT` — 3000 no Render.
 - `COMPANY_INVITE_CODE` — sem default.
-- `TOTP_ENC_KEY` — chave que cifra o segredo de 2FA no banco (mínimo 32 caracteres).
+- `TOTP_ENC_KEY` — chave que cifra o segredo de 2FA no banco (mínimo 32 caracteres; gere com
+  `openssl rand -base64 48`). **Obrigatória nas duas APIs**: a em Rust sai na subida sem ela, e
+  a em Nest falha a validação de ambiente. Trocá-la depois exige a migração abaixo, senão todo
+  segredo já cifrado fica ilegível.
 - A API em Rust usa as mesmas (`JWT_SECRET`, `JWT_REFRESH_SECRET`, `COMPANY_INVITE_CODE`, `TOTP_ENC_KEY`) e
   **não sobe** sem elas: o processo sai com o nome da que faltou. Antes ele subia sem as rotas de
   sessão, o que escondia o erro até o primeiro login.
@@ -88,15 +91,19 @@ Variáveis de ambiente que o serviço precisa ter (o código falha cedo se falta
 
 ### 1.4.1 Migração do segredo de 2FA (uma vez, à mão)
 
-O segredo TOTP passou a ser gravado cifrado (`enc:v1:`). **O que foi gravado antes da
-`TOTP_ENC_KEY` existir está em texto claro no banco** — qualquer leitura do banco entrega o
-segundo fator inteiro —, e o serviço não lê mais esse formato: sem o prefixo `enc:v1:` a
-verificação responde **503 "2FA indisponível"** (falha fechada), não 400. São duas saídas, e
-uma delas precisa ser escolhida:
+O segredo TOTP passou a ser gravado cifrado (`enc:v1:`) nas duas APIs. **O que foi gravado antes
+da `TOTP_ENC_KEY` existir está em texto claro no banco** — qualquer leitura do banco entrega o
+segundo fator inteiro — e **não abre mais**: as duas APIs recusam valor sem o prefixo (falha
+fechada), e quem tem linha antiga vê "2FA indisponível" no login até a linha ser cifrada ou o
+segundo fator ser recadastrado. São duas saídas:
 
 1. rodar a migração abaixo, que re-cifra as linhas sem o prefixo; ou
 2. não rodar nada e pedir para essas pessoas **recadastrarem o segundo fator** no app
    (desligar e ligar de novo o 2FA), o que grava um segredo novo já cifrado.
+
+Responde **503 "2FA indisponível"** (falha fechada, não 400) em três casos: a chave ausente na
+instância, a chave trocada sem migração e a linha antiga em texto claro. Nos três o segredo não
+abre e o 2FA não opera, em vez de cair para um caminho inseguro.
 
 A migração é um passo manual e **não** roda na subida nem no deploy:
 

@@ -6,6 +6,7 @@ const baseEnv = {
   JWT_REFRESH_SECRET: 'y'.repeat(32),
   UPDATER_SECRET: 'z'.repeat(16),
   COMPANY_INVITE_CODE: 'convite-unico-2026',
+  TOTP_ENC_KEY: 'w'.repeat(32),
 };
 
 describe('envValidation — código de convite', () => {
