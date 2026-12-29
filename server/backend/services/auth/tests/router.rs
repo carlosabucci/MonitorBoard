@@ -306,6 +306,23 @@ fn app_com_mail(
     contas: Arc<Contas>,
     outbox: Option<&std::path::Path>,
 ) -> (Router, Arc<AccessTokens>) {
+    app_configurado(contas, outbox, None)
+}
+
+/// O app com o `COMPANY_INVITE_CODE`: o convite do ambiente que dispensa linha no banco.
+fn app_com_convite_mestre(
+    contas: Arc<Contas>,
+    outbox: Option<&std::path::Path>,
+    mestre: &str,
+) -> (Router, Arc<AccessTokens>) {
+    app_configurado(contas, outbox, Some(mestre))
+}
+
+fn app_configurado(
+    contas: Arc<Contas>,
+    outbox: Option<&std::path::Path>,
+    mestre: Option<&str>,
+) -> (Router, Arc<AccessTokens>) {
     let tokens = Arc::new(
         AccessTokens::new(TokenSettings::new(SEGREDO, Some("Inserth".to_owned()), None).unwrap())
             .unwrap(),
@@ -322,6 +339,11 @@ fn app_com_mail(
 
     let service = match outbox {
         Some(dir) => service.with_mail(Arc::new(monitorboard_mail::OutboxMailer::new(dir))),
+        None => service,
+    };
+
+    let service = match mestre {
+        Some(codigo) => service.with_master_invite(codigo.to_owned()),
         None => service,
     };
 
@@ -851,10 +873,7 @@ async fn the_second_step_without_a_temporary_token_is_401() {
     .await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    assert_eq!(
-        body,
-        serde_json::json!({ "message": "Token 2FA inválido ou expirado" })
-    );
+    assert_eq!(body, serde_json::json!({ "message": "Token 2FA ausente" }));
 }
 
 /// Lê o código de seis dígitos que o outbox gravou, como o usuário leria no e-mail.
@@ -1158,5 +1177,224 @@ async fn the_register_limit_counts_separately_from_login() {
         status,
         StatusCode::TOO_MANY_REQUESTS,
         "outra rota tem outra conta"
+    );
+}
+
+#[tokio::test]
+async fn a_temporary_2fa_token_is_not_a_session() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let temporario = tokens
+        .sign_temporary("u1", time::Duration::minutes(5), OffsetDateTime::now_utc())
+        .unwrap();
+
+    let (status, body) = chamar_com(app, "GET", "/auth/me", Value::Null, Some(&temporario)).await;
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        body,
+        serde_json::json!({
+            "message": "Token temporário de 2FA não pode ser usado como acesso geral"
+        })
+    );
+}
+
+#[tokio::test]
+async fn an_access_token_is_not_a_temporary_token() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let acesso = tokens
+        .sign(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, body) = chamar_com(
+        app,
+        "POST",
+        "/auth/2fa/verify",
+        serde_json::json!({ "token": "123456" }),
+        Some(&acesso),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        body,
+        serde_json::json!({ "message": "Token inválido para este endpoint" })
+    );
+}
+
+/// Um convite no estado que o teste quer: usado, revogado ou vencido.
+fn convite_usado(code: &str) -> Invite {
+    Invite {
+        used_at: Some(OffsetDateTime::now_utc() - time::Duration::minutes(5)),
+        ..convite(code)
+    }
+}
+
+fn convite_revogado(code: &str) -> Invite {
+    Invite {
+        revoked_at: Some(OffsetDateTime::now_utc() - time::Duration::minutes(5)),
+        ..convite(code)
+    }
+}
+
+fn convite_vencido(code: &str) -> Invite {
+    Invite {
+        expires_at: Some(OffsetDateTime::now_utc() - time::Duration::minutes(1)),
+        ..convite(code)
+    }
+}
+
+/// Registro com o convite nas três recusas que dependem do estado dele.
+async fn registro_recusado(invite: Invite, mensagem: &str) {
+    let contas = Contas::com(vec![]);
+    contas.convites.lock().unwrap().push(invite);
+    let (app, _) = app(contas);
+
+    let (status, body) = chamar(
+        app,
+        "/auth/register",
+        serde_json::json!({
+            "name": "Carlos Abucci",
+            "email": "carlos@teste.local",
+            "password": SENHA,
+            "inviteCode": "ABCD-1234",
+        }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body["message"], serde_json::json!(mensagem));
+}
+
+#[tokio::test]
+async fn register_refuses_an_invite_already_used() {
+    registro_recusado(convite_usado("ABCD-1234"), "Código de convite já utilizado").await;
+}
+
+#[tokio::test]
+async fn register_refuses_a_revoked_invite() {
+    registro_recusado(convite_revogado("ABCD-1234"), "Código de convite revogado").await;
+}
+
+#[tokio::test]
+async fn register_refuses_an_expired_invite() {
+    registro_recusado(convite_vencido("ABCD-1234"), "Código de convite expirado").await;
+}
+
+#[tokio::test]
+async fn register_accepts_the_environment_invite_without_a_row_in_the_bank() {
+    let dir = std::env::temp_dir().join(format!("outbox-{}", uuid::Uuid::now_v7()));
+    let contas = Contas::com(vec![]);
+    let (app, _) = app_com_convite_mestre(Arc::clone(&contas), Some(&dir), "MSTR-1234");
+
+    let (status, body) = chamar(
+        app.clone(),
+        "/auth/register",
+        serde_json::json!({
+            "name": "Carlos Abucci",
+            "email": "carlos@teste.local",
+            "password": SENHA,
+            "inviteCode": "MSTR-1234",
+        }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let pending = body["data"]["pendingToken"].as_str().unwrap().to_owned();
+
+    let (status, _) = chamar(
+        app,
+        "/auth/register/verify",
+        serde_json::json!({ "pendingToken": pending, "code": codigo_do_outbox(&dir) }),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert!(
+        contas.convites.lock().unwrap().is_empty(),
+        "o convite do ambiente não tem linha para consumir"
+    );
+    assert_eq!(contas.criadas.lock().unwrap().len(), 1);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// E-mail sem conta não pode responder mais rápido que senha errada: seria enumeração.
+#[tokio::test]
+async fn an_unknown_email_takes_as_long_as_a_wrong_password() {
+    let hash = senha_hash().await;
+    let contas = || Contas::com(vec![conta("u1", AccountStatus::Active, &hash)]);
+    let entrada =
+        |email: &str, senha: &str| serde_json::json!({ "email": email, "password": senha });
+
+    // A primeira conferência paga a inicialização do bcrypt: fica fora da medição.
+    let (aquecimento, _) = app(contas());
+    let (status, _) = chamar(
+        aquecimento,
+        "/auth/login",
+        entrada("u1@teste.local", "SenhaErrada@123"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let mut sem_conta = Vec::new();
+    let mut senha_errada = Vec::new();
+
+    // Um app por volta: o limite de tentativas por rota é por processo.
+    for _ in 0..5 {
+        let (app, _) = app(contas());
+
+        let inicio = std::time::Instant::now();
+        let (status, _) = chamar(
+            app.clone(),
+            "/auth/login",
+            entrada("ninguem@teste.local", SENHA),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        sem_conta.push(inicio.elapsed());
+
+        let inicio = std::time::Instant::now();
+        let (status, _) = chamar(
+            app,
+            "/auth/login",
+            entrada("u1@teste.local", "SenhaErrada@123"),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        senha_errada.push(inicio.elapsed());
+    }
+
+    let mediana = |mut tempos: Vec<std::time::Duration>| {
+        tempos.sort();
+        tempos[tempos.len() / 2]
+    };
+    let com_conta = mediana(senha_errada);
+    let sem_conta = mediana(sem_conta);
+    let razao = sem_conta.as_secs_f64() / com_conta.as_secs_f64();
+
+    assert!(
+        (0.8..=1.2).contains(&razao),
+        "e-mail sem conta levou {sem_conta:?} contra {com_conta:?} da senha errada (razão {razao:.2})"
     );
 }

@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use crate::login::{Session, SessionService, TEMP_2FA_TTL};
 use crate::password;
+use crate::token::TokenError;
 use crate::totp::{DEFAULT_ISSUER, Totp, TotpError};
 
 /// Falha nas rotas de 2FA, com a mensagem que o Nest responde.
@@ -39,6 +40,9 @@ pub enum TwoFactorError {
     /// O token temporário do login parcial não vale.
     #[error("Token 2FA inválido ou expirado")]
     InvalidTempToken,
+    /// O token é de outro tipo: um token de acesso na rota do segundo fator.
+    #[error("Token inválido para este endpoint")]
+    WrongEndpoint,
     /// O banco não respondeu.
     #[error("banco indisponivel: {0}")]
     Store(String),
@@ -214,10 +218,13 @@ impl SessionService {
         ip: Option<&str>,
         now: OffsetDateTime,
     ) -> Result<Session, TwoFactorError> {
-        let claims = self
-            .tokens
-            .verify_temporary(temp_token, now)
-            .map_err(|_error| TwoFactorError::InvalidTempToken)?;
+        let claims =
+            self.tokens
+                .verify_temporary(temp_token, now)
+                .map_err(|error| match error {
+                    TokenError::NotTwoFactor => TwoFactorError::WrongEndpoint,
+                    _ => TwoFactorError::InvalidTempToken,
+                })?;
 
         let account = self
             .users
