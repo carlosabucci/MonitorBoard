@@ -20,7 +20,8 @@ totp-rs.workspace = true
 jsonwebtoken.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tokio.workspace = true
+# `sync` é o `Semaphore` que põe teto no Argon2 ao mesmo tempo.
+tokio = { workspace = true, features = ["sync"] }
 time.workspace = true
 thiserror.workspace = true
 uuid.workspace = true

@@ -13,6 +13,7 @@ use std::sync::OnceLock;
 use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::{Argon2, Params};
 use secrecy::{ExposeSecret, SecretString};
+use tokio::sync::Semaphore;
 
 /// Custo do hash do refresh token: o Nest passa `10` de propósito nesse caso.
 pub const REFRESH_COST: u32 = 10;
@@ -56,9 +57,29 @@ pub enum PasswordError {
     Hash(String),
 }
 
+/// Teto de Argon2 ao mesmo tempo, em qualquer processo.
+///
+/// Cada hash ocupa 19 MiB e duas passadas: um login por vez é barato, mas uma rajada
+/// de requisições abriria uma thread bloqueante e 19 MiB por requisição até a máquina
+/// trocar de memória. O teto acompanha os núcleos, sem passar de oito.
+const ARGON2_SIMULTANEOS_MAX: usize = 8;
+
 /// O Argon2id desta build: o `default` da crate, que é o perfil do OWASP.
 fn argon2() -> Argon2<'static> {
     Argon2::default()
+}
+
+/// As vagas de Argon2 do processo.
+///
+/// A vaga é pega antes de abrir a thread bloqueante e solta quando o hash termina, de
+/// modo que a fila espera sem ocupar thread nem a memória do Argon2.
+fn argon2_vagas() -> &'static Semaphore {
+    static VAGAS: OnceLock<Semaphore> = OnceLock::new();
+
+    VAGAS.get_or_init(|| {
+        let nucleos = std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+        Semaphore::new(nucleos.clamp(1, ARGON2_SIMULTANEOS_MAX))
+    })
 }
 
 /// Confere a senha contra o hash gravado, seja Argon2id ou bcrypt.
@@ -66,16 +87,26 @@ fn argon2() -> Argon2<'static> {
 /// Hash inválido conta como senha errada, como no `bcryptjs`: o cliente recebe a
 /// mesma resposta e não descobre que a linha do banco está estranha.
 pub async fn verify(plain: SecretString, hash: String) -> bool {
-    tokio::task::spawn_blocking(move || {
-        if hash.starts_with("$argon2") {
+    if hash.starts_with("$argon2") {
+        let Ok(vaga) = argon2_vagas().acquire().await else {
+            return false;
+        };
+
+        return tokio::task::spawn_blocking(move || {
+            let _vaga = vaga;
             PasswordHash::new(&hash).is_ok_and(|parsed| {
                 argon2()
                     .verify_password(plain.expose_secret().as_bytes(), &parsed)
                     .is_ok()
             })
-        } else {
-            bcrypt::verify(plain.expose_secret(), &hash).unwrap_or(false)
-        }
+        })
+        .await
+        .unwrap_or(false);
+    }
+
+    // bcrypt de segredo curto é barato: não disputa a vaga do Argon2.
+    tokio::task::spawn_blocking(move || {
+        bcrypt::verify(plain.expose_secret(), &hash).unwrap_or(false)
     })
     .await
     .unwrap_or(false)
@@ -87,7 +118,13 @@ pub async fn verify(plain: SecretString, hash: String) -> bool {
 ///
 /// Returns [`PasswordError::Hash`] when the salt or the hash fails.
 pub async fn hash_password(plain: SecretString) -> Result<String, PasswordError> {
+    let vaga = argon2_vagas()
+        .acquire()
+        .await
+        .map_err(|error| PasswordError::Hash(error.to_string()))?;
+
     tokio::task::spawn_blocking(move || {
+        let _vaga = vaga;
         let salt = SaltString::generate(&mut argon2::password_hash::rand_core::OsRng);
 
         argon2()
@@ -131,6 +168,9 @@ pub fn needs_rehash(hash: &str) -> bool {
     };
 
     parsed.algorithm.as_str() != "argon2id"
+        // O Argon2 0x10 gera o mesmo formato com um miolo mais fraco: a versão entra
+        // na comparação, senão um hash antigo passa por atual.
+        || parsed.version != Some(u32::from(argon2::Version::V0x13))
         || valor("m") != Some(atual.m_cost())
         || valor("t") != Some(atual.t_cost())
         || valor("p") != Some(atual.p_cost())
@@ -165,6 +205,7 @@ pub async fn verify_dummy(plain: SecretString) -> bool {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+    use argon2::password_hash::PasswordHasher;
     use secrecy::SecretString;
 
     use super::{
@@ -187,6 +228,26 @@ mod tests {
             strong_password("Senha1234"),
             Err("Necessario caractere especial")
         );
+    }
+
+    #[test]
+    fn um_hash_de_argon2_0x10_pede_troca() {
+        // A versão 0x10 usa o mesmo formato `$argon2id$v=16$`: só a versão a separa
+        // do hash atual, e sem comparar a versão o hash antigo passaria por novo.
+        let salt = argon2::password_hash::SaltString::generate(
+            &mut argon2::password_hash::rand_core::OsRng,
+        );
+        let antigo = argon2::Argon2::new(
+            argon2::Algorithm::Argon2id,
+            argon2::Version::V0x10,
+            argon2::Params::default(),
+        )
+        .hash_password(b"Senha@123", &salt)
+        .unwrap()
+        .to_string();
+
+        assert!(antigo.contains("$v=16$"), "hash antigo: {antigo}");
+        assert!(needs_rehash(&antigo), "versão 0x10 pede troca");
     }
 
     #[tokio::test]
