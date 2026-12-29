@@ -1230,6 +1230,219 @@ async function main() {
     rhProibidoRust.json,
   );
 
+  console.log('\nFeedback');
+
+  const RELATO = 'eeeeeeee-1111-4111-8111-eeeeeeeeeeee';
+
+  // O owner sempre vê; a lista de acesso decide o resto, e o admin não está nela.
+  compararResposta(
+    'GET /feedback/access/check do owner',
+    await chamar(NEST, 'GET', '/feedback/access/check', { sub: DONO }),
+    await chamar(RUST, 'GET', '/feedback/access/check', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /feedback/access/check de quem está na lista',
+    await chamar(NEST, 'GET', '/feedback/access/check', { sub: FUNCIONARIA }),
+    await chamar(RUST, 'GET', '/feedback/access/check', { sub: FUNCIONARIA }),
+  );
+  compararResposta(
+    'GET /feedback/access/check de quem não está na lista',
+    await chamar(NEST, 'GET', '/feedback/access/check', { sub: ADMIN }),
+    await chamar(RUST, 'GET', '/feedback/access/check', { sub: ADMIN }),
+  );
+
+  compararResposta(
+    'GET /feedback/access (owner)',
+    await chamar(NEST, 'GET', '/feedback/access', { sub: DONO }),
+    await chamar(RUST, 'GET', '/feedback/access', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /feedback/access como admin',
+    await chamar(NEST, 'GET', '/feedback/access', { sub: ADMIN }),
+    await chamar(RUST, 'GET', '/feedback/access', { sub: ADMIN }),
+  );
+  compararResposta(
+    'GET /feedback/access/users',
+    await chamar(NEST, 'GET', '/feedback/access/users', { sub: DONO }),
+    await chamar(RUST, 'GET', '/feedback/access/users', { sub: DONO }),
+  );
+
+  // A lista é a fronteira: quem não está nela não lê feedback nenhum.
+  compararResposta(
+    'GET /feedback sem acesso',
+    await chamar(NEST, 'GET', '/feedback', { sub: ADMIN }),
+    await chamar(RUST, 'GET', '/feedback', { sub: ADMIN }),
+  );
+  compararResposta(
+    'GET /feedback com acesso',
+    await chamar(NEST, 'GET', '/feedback', { sub: FUNCIONARIA }),
+    await chamar(RUST, 'GET', '/feedback', { sub: FUNCIONARIA }),
+  );
+
+  // As duas APIs gravam na mesma lista de acesso, então cada uma concede para uma
+  // pessoa diferente: conceder o mesmo alvo nas duas daria 409 na segunda.
+  const concessaoNest = await chamar(NEST, 'POST', '/feedback/access', {
+    sub: DONO,
+    corpo: { userId: ADMIN },
+  });
+  const concessaoRust = await chamar(RUST, 'POST', '/feedback/access', {
+    sub: DONO,
+    corpo: { userId: PENDENTE },
+  });
+  comparar('POST /feedback/access (status)', concessaoNest.status, concessaoRust.status);
+  comparar(
+    'POST /feedback/access (campos)',
+    Object.keys(concessaoNest.json?.data ?? {}).sort(),
+    Object.keys(concessaoRust.json?.data ?? {}).sort(),
+  );
+  comparar(
+    'POST /feedback/access (quem concedeu e o select da pessoa)',
+    {
+      grantedBy: concessaoNest.json?.data?.grantedBy,
+      user: Object.keys(concessaoNest.json?.data?.user ?? {}).sort(),
+    },
+    {
+      grantedBy: concessaoRust.json?.data?.grantedBy,
+      user: Object.keys(concessaoRust.json?.data?.user ?? {}).sort(),
+    },
+  );
+
+  compararResposta(
+    'POST /feedback/access repetido',
+    await chamar(NEST, 'POST', '/feedback/access', { sub: DONO, corpo: { userId: ADMIN } }),
+    await chamar(RUST, 'POST', '/feedback/access', { sub: DONO, corpo: { userId: ADMIN } }),
+  );
+  compararResposta(
+    'POST /feedback/access para o próprio owner',
+    await chamar(NEST, 'POST', '/feedback/access', { sub: DONO, corpo: { userId: DONO } }),
+    await chamar(RUST, 'POST', '/feedback/access', { sub: DONO, corpo: { userId: DONO } }),
+  );
+  compararResposta(
+    'POST /feedback/access como admin',
+    await chamar(NEST, 'POST', '/feedback/access', { sub: ADMIN, corpo: { userId: ADMIN } }),
+    await chamar(RUST, 'POST', '/feedback/access', { sub: ADMIN, corpo: { userId: ADMIN } }),
+  );
+
+  compararResposta(
+    'DELETE /feedback/access/:userId',
+    await chamar(NEST, 'DELETE', `/feedback/access/${ADMIN}`, { sub: DONO }),
+    await chamar(RUST, 'DELETE', `/feedback/access/${PENDENTE}`, { sub: DONO }),
+  );
+  compararResposta(
+    'DELETE /feedback/access que não existe',
+    await chamar(NEST, 'DELETE', `/feedback/access/${ADMIN}`, { sub: DONO }),
+    await chamar(RUST, 'DELETE', `/feedback/access/${ADMIN}`, { sub: DONO }),
+  );
+
+  const relatoNest = await chamar(NEST, 'POST', '/feedback', {
+    sub: FUNCIONARIA,
+    corpo: {
+      title: 'Relato do contrato',
+      description: 'O relato que o teste de contrato escreve',
+      type: 'bug_report',
+    },
+  });
+  const relatoRust = await chamar(RUST, 'POST', '/feedback', {
+    sub: FUNCIONARIA,
+    corpo: {
+      title: 'Relato do contrato',
+      description: 'O relato que o teste de contrato escreve',
+      type: 'bug_report',
+    },
+  });
+  comparar('POST /feedback (status)', relatoNest.status, relatoRust.status);
+  comparar(
+    'POST /feedback (campos e a prioridade padrão)',
+    semInstaveis(relatoNest.json?.data),
+    semInstaveis(relatoRust.json?.data),
+  );
+
+  compararResposta(
+    'POST /feedback sem acesso',
+    await chamar(NEST, 'POST', '/feedback', {
+      sub: ADMIN,
+      corpo: { title: 'Relato', description: 'Um relato do admin', type: 'suggestion' },
+    }),
+    await chamar(RUST, 'POST', '/feedback', {
+      sub: ADMIN,
+      corpo: { title: 'Relato', description: 'Um relato do admin', type: 'suggestion' },
+    }),
+  );
+
+  const statusNest = await chamar(NEST, 'PATCH', `/feedback/${RELATO}/status`, {
+    sub: DONO,
+    corpo: { status: 'resolved' },
+  });
+  const statusRust = await chamar(RUST, 'PATCH', `/feedback/${RELATO}/status`, {
+    sub: DONO,
+    corpo: { status: 'resolved' },
+  });
+  comparar('PATCH /feedback/:id/status (status)', statusNest.status, statusRust.status);
+  comparar(
+    'PATCH /feedback/:id/status (campos e o carimbo do resolvedAt)',
+    {
+      campos: Object.keys(statusNest.json?.data ?? {}).sort(),
+      status: statusNest.json?.data?.status,
+      resolvido: typeof statusNest.json?.data?.resolvedAt === 'string',
+    },
+    {
+      campos: Object.keys(statusRust.json?.data ?? {}).sort(),
+      status: statusRust.json?.data?.status,
+      resolvido: typeof statusRust.json?.data?.resolvedAt === 'string',
+    },
+  );
+
+  compararResposta(
+    'PATCH /feedback/:id/status inválido',
+    await chamar(NEST, 'PATCH', `/feedback/${RELATO}/status`, {
+      sub: DONO,
+      corpo: { status: 'arquivado' },
+    }),
+    await chamar(RUST, 'PATCH', `/feedback/${RELATO}/status`, {
+      sub: DONO,
+      corpo: { status: 'arquivado' },
+    }),
+  );
+  compararResposta(
+    'PATCH /feedback/:id/status como employee',
+    await chamar(NEST, 'PATCH', `/feedback/${RELATO}/status`, {
+      sub: FUNCIONARIA,
+      corpo: { status: 'open' },
+    }),
+    await chamar(RUST, 'PATCH', `/feedback/${RELATO}/status`, {
+      sub: FUNCIONARIA,
+      corpo: { status: 'open' },
+    }),
+  );
+  compararResposta(
+    'PATCH /feedback/:id/status de um feedback que não existe',
+    await chamar(NEST, 'PATCH', '/feedback/00000000-0000-4000-8000-0000000000aa/status', {
+      sub: DONO,
+      corpo: { status: 'open' },
+    }),
+    await chamar(RUST, 'PATCH', '/feedback/00000000-0000-4000-8000-0000000000aa/status', {
+      sub: DONO,
+      corpo: { status: 'open' },
+    }),
+  );
+
+  // Cada API apaga o relato que ela criou: os ids são diferentes.
+  compararResposta(
+    'DELETE /feedback/:id',
+    await chamar(NEST, 'DELETE', `/feedback/${relatoNest.json?.data?.id}`, { sub: FUNCIONARIA }),
+    await chamar(RUST, 'DELETE', `/feedback/${relatoRust.json?.data?.id}`, { sub: FUNCIONARIA }),
+  );
+  compararResposta(
+    'DELETE /feedback/:id que não existe',
+    await chamar(NEST, 'DELETE', '/feedback/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+    await chamar(RUST, 'DELETE', '/feedback/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /feedback depois das escritas',
+    await chamar(NEST, 'GET', '/feedback', { sub: FUNCIONARIA }),
+    await chamar(RUST, 'GET', '/feedback', { sub: FUNCIONARIA }),
+  );
+
   console.log('\nDivergências registradas (o doc diz que são de propósito)');
   // O Nest não checa existência antes do delete: o Prisma estoura e vira 500.
   const removeOkrAusenteNest = await chamar(NEST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO });
@@ -1241,6 +1454,19 @@ async function main() {
   const paginaInvalidaRust = await chamar(RUST, 'GET', '/tasks?page=abc');
   comparar('?page=abc no NestJS vira página 1', paginaInvalidaNest.status, 200);
   comparar('?page=abc no Rust é 400', paginaInvalidaRust.status, 400);
+
+  // O zod do feedback roda dentro do serviço: o `ZodError` não é `HttpException` e cai
+  // no filtro genérico do Nest, então o mesmo corpo inválido é 500 lá e 400 aqui.
+  const relatoInvalidoNest = await chamar(NEST, 'POST', '/feedback', {
+    sub: FUNCIONARIA,
+    corpo: { title: 'ab', description: 'curto', type: 'bug_report' },
+  });
+  const relatoInvalidoRust = await chamar(RUST, 'POST', '/feedback', {
+    sub: FUNCIONARIA,
+    corpo: { title: 'ab', description: 'curto', type: 'bug_report' },
+  });
+  comparar('POST /feedback fora do schema no NestJS vira 500', relatoInvalidoNest.status, 500);
+  comparar('POST /feedback fora do schema no Rust é 400', relatoInvalidoRust.status, 400);
 
   const corpoInvalidoNest = await chamar(NEST, 'POST', '/tasks', {
     corpo: { title: 'x', assigneeIds: [] },
