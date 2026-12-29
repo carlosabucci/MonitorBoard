@@ -185,11 +185,9 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                 },
               }))}
               gatilho={(props) => (
-                <span {...props} style={{ display: "inline-flex" }}>
-                  <PilulaFiltro>
-                    {pasta === "entrada" ? texto("inbox.todasAsCaixas") : texto(CHAVE_PASTA[pasta])}
-                  </PilulaFiltro>
-                </span>
+                <PilulaFiltro {...props}>
+                  {pasta === "entrada" ? texto("inbox.todasAsCaixas") : texto(CHAVE_PASTA[pasta])}
+                </PilulaFiltro>
               )}
             />
             <PilulaFiltro

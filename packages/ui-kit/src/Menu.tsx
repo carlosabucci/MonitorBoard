@@ -8,6 +8,8 @@ export type MenuItem = {
   /** Item destrutivo: fecha e apaga, não pede confirmação aqui. */
   perigo?: boolean;
   desabilitado?: boolean;
+  /** Marca o item como escolhido num grupo de escolha única (menuitemradio). */
+  selecionado?: boolean;
 };
 
 export type MenuProps = {
@@ -124,7 +126,8 @@ export function Menu({ gatilho, itens, rotulo, abertoInicial = false }: MenuProp
           {itens.map((item) => (
             <button
               key={item.rotulo}
-              role="menuitem"
+              role={item.selecionado === undefined ? "menuitem" : "menuitemradio"}
+              aria-checked={item.selecionado}
               className={["mb-menu__item", item.perigo ? "mb-menu__item--perigo" : ""].filter(Boolean).join(" ")}
               disabled={item.desabilitado}
               onClick={() => {
