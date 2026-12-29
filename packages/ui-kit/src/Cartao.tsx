@@ -319,7 +319,13 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
           <FaiscaSerie valores={serie} cor={corFaisca} />
         </span>
       ) : null}
-      {variacao === "padrao" && !serie && forma ? <FaiscaForma forma={forma} /> : null}
+      {variacao === "padrao" && !serie && forma ? (
+        // `.kpi .spark{position:absolute;right:20px;bottom:13px}` no mockup: fora do
+        // fluxo, para o rótulo de 18px usar a largura inteira do cartão.
+        <span style={{ position: "absolute", right: 20, bottom: 13, display: "inline-flex" }}>
+          <FaiscaForma forma={forma} />
+        </span>
+      ) : null}
       {variacao === "delta" && typeof delta === "number" ? (
         <span
           style={{
