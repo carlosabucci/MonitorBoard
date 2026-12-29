@@ -3372,7 +3372,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       <div className="app">
         {/* Primeiro foco do documento: pula a lateral inteira (#170). */}
         <a className="casca-pular" href="#conteudo">
-          Pular para o conteúdo
+          {texto("casca.pularConteudo")}
         </a>
         <div className="casca-faixa" data-tauri-drag-region>
           <button aria-label="Minimizar" tabIndex={-1} onClick={() => acaoJanela("minimize")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M2 6h8"/></svg></button>
@@ -3403,11 +3403,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               <Icon name="search" size={14} sw={1.6} />
               {/* O rótulo visível é o ícone: sem nome acessível o campo fica
                   mudo para leitor de tela, e o placeholder some ao digitar. */}
-              <input type="text" placeholder="Buscar" aria-label="Buscar" />
+              <input type="text" placeholder={texto("casca.buscar")} aria-label={texto("casca.buscar")} />
               <span className="casca-atalho" aria-hidden="true">⌘K</span>
             </label>
 
-            <GrupoNavegacao rotulo="Navegação principal">
+            <GrupoNavegacao rotulo={texto("casca.navPrincipal")}>
               {navLinks.map(l => (
                 <ItemNavegacao
                   key={l.page}

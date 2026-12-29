@@ -43,3 +43,16 @@ describe("texto", () => {
     }
   });
 });
+
+describe("textos da casca", () => {
+  it("atalho, busca e região existem nos três idiomas e mudam com o idioma", () => {
+    const chaves = ["casca.pularConteudo", "casca.buscar", "casca.navPrincipal"] as const;
+    for (const chave of chaves) {
+      for (const { valor } of IDIOMAS) {
+        expect(texto(chave, valor).length, `${chave}/${valor}`).toBeGreaterThan(0);
+      }
+    }
+    expect(texto("casca.pularConteudo", "en")).toBe("Skip to content");
+    expect(texto("casca.navPrincipal", "es")).toBe("Navegación principal");
+  });
+});

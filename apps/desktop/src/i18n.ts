@@ -1064,6 +1064,10 @@ const TEXTOS = {
   "painel.status.concluida": { pt: "Concluída", en: "Completed", es: "Completada" },
   "painel.status.aFazer": { pt: "A fazer", en: "To do", es: "Por hacer" },
   "nav.conta": { pt: "Conta", en: "Account", es: "Cuenta" },
+  // Casca: atalho de teclado, busca e nome da região de navegação
+  "casca.pularConteudo": { pt: "Pular para o conteúdo", en: "Skip to content", es: "Saltar al contenido" },
+  "casca.buscar": { pt: "Buscar", en: "Search", es: "Buscar" },
+  "casca.navPrincipal": { pt: "Navegação principal", en: "Main navigation", es: "Navegación principal" },
   "nav.configuracoes": { pt: "Configurações", en: "Settings", es: "Configuración" },
 } as const satisfies Record<string, Record<Idioma, string>>;
 
