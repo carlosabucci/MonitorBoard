@@ -37,7 +37,7 @@ export function CabecalhoFaixa({ icone, titulo, meta, acoes }: CabecalhoFaixaPro
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           {icone ? <span style={{ display: "flex", color: "var(--p-fraco, #8e8e93)", flex: "0 0 auto", marginRight: 2 }}>{icone}</span> : null}
-          <span style={{ fontSize: 16, fontWeight: 600, color: "var(--p-texto, #1d1d1f)", letterSpacing: "-0.01em" }}>{titulo}</span>
+          <h1 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "var(--p-texto, #1d1d1f)", letterSpacing: "-0.01em" }}>{titulo}</h1>
           {meta ? <span style={{ fontSize: 14, color: "var(--p-suave, #6e6e73)" }}>{meta}</span> : null}
         </div>
         {acoes ? <div style={{ display: "flex", alignItems: "center", gap: 8 }}>{acoes}</div> : null}
