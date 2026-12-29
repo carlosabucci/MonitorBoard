@@ -136,10 +136,10 @@ export function Recrutamento({
         }
         acoes={
           <>
-            <Button variante="secundaria" icone={<IconeDownload />}>
+            <Button tamanho="sm" variante="secundaria" icone={<IconeDownload />}>
               {texto("contratacao.exportar")}
             </Button>
-            <Button variante="primaria" icone={<IconeMais />}>
+            <Button tamanho="sm" variante="primaria" icone={<IconeMais />}>
               {texto("contratacao.novaVaga")}
             </Button>
           </>
