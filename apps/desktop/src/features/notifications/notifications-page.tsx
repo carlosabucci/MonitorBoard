@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -31,75 +31,7 @@ export type NotificacoesProps = {
   aoMarcarTodas?: () => void;
 };
 
-const NOTIFICACOES_DEMO: Notificacao[] = [
-  {
-    id: "n1",
-    tipo: "tarefa",
-    titulo: "Tarefa atribuída a você",
-    corpo: "Revisar proposta da Aurora — prazo hoje às 18h.",
-    quando: "há 12 min",
-    grupo: "Hoje",
-  },
-  {
-    id: "n2",
-    tipo: "equipe",
-    titulo: "Bia Ferraz comentou no onboarding",
-    corpo: "Anexou o cronograma das duas semanas de treinamento e pediu revisão.",
-    quando: "há 1 h",
-    grupo: "Hoje",
-  },
-  {
-    id: "n3",
-    tipo: "sistema",
-    titulo: "Relatório mensal disponível",
-    corpo: "O fechamento de dezembro já pode ser exportado em PDF.",
-    quando: "há 3 h",
-    grupo: "Hoje",
-    lida: true,
-  },
-  {
-    id: "n4",
-    tipo: "tarefa",
-    titulo: "Prazo do contrato do Cais Digital",
-    corpo: "A cláusula de suporte vence amanhã e ainda está em aberto.",
-    quando: "ontem, 17:20",
-    grupo: "Ontem",
-  },
-  {
-    id: "n5",
-    tipo: "equipe",
-    titulo: "Rafael Nunes concluiu uma tarefa",
-    corpo: "Fechamento do mês foi movido para concluída.",
-    quando: "ontem, 15:04",
-    grupo: "Ontem",
-    lida: true,
-  },
-  {
-    id: "n6",
-    tipo: "sistema",
-    titulo: "Novo acesso ao workspace",
-    corpo: "Um dispositivo desconhecido entrou na conta. Se não foi você, troque a senha.",
-    quando: "ontem, 08:11",
-    grupo: "Ontem",
-  },
-  {
-    id: "n7",
-    tipo: "equipe",
-    titulo: "Lucas Campos entrou no time",
-    corpo: "Engenheiro pleno, começou hoje no projeto do app de campo.",
-    quando: "23 dez",
-    grupo: "Esta semana",
-    lida: true,
-  },
-  {
-    id: "n8",
-    tipo: "tarefa",
-    titulo: "Três tarefas atrasadas",
-    corpo: "O relatório de outubro e mais duas passaram do prazo.",
-    quando: "22 dez",
-    grupo: "Esta semana",
-  },
-];
+
 
 const CHAVE_TIPO: Record<TipoNotificacao, ChaveSemVariaveis> = {
   sistema: "notificacoes.tipo.sistema",
@@ -134,7 +66,7 @@ const IconeTresPontos = () => (
   </svg>
 );
 
-export function NotificationsPage({ notificacoes = NOTIFICACOES_DEMO, aoMarcarTodas }: NotificacoesProps) {
+export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: NotificacoesProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [lidasLocal, setLidasLocal] = useState<Set<string>>(
     () => new Set(notificacoes.filter((n) => n.lida).map((n) => n.id)),
@@ -183,145 +115,155 @@ export function NotificationsPage({ notificacoes = NOTIFICACOES_DEMO, aoMarcarTo
     });
   };
 
+  const porTipo = (t: TipoNotificacao) => notificacoes.filter((n) => !removidas.has(n.id) && n.tipo === t).length;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>
-            {texto("notificacoes.titulo")}
-          </h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("notificacoes.resumo", "pt", { naoLidas })}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button
-            variante="primaria"
-            onClick={() => {
-              setLidasLocal(new Set(notificacoes.map((n) => n.id)));
-              aoMarcarTodas?.();
-            }}
-          >
-            {texto("notificacoes.marcarTodas")}
-          </Button>
-          <Menu
-            rotulo={texto("notificacoes.acoes")}
-            itens={[
-              { rotulo: texto("notificacoes.limparLidas"), onSelect: () => undefined },
-              { rotulo: texto("notificacoes.configurar"), onSelect: () => setConfigurando(true) },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("notificacoes.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {FILTROS.map((f) => (
+      <CabecalhoPagina
+        titulo={texto("notificacoes.titulo")}
+        subtitulo={texto("notificacoes.resumo", undefined, { naoLidas })}
+        acoes={
+          <>
             <Button
-              key={f}
-              tamanho="sm"
-              variante={!configurando && filtro === f ? "primaria" : "secundaria"}
+              variante="primaria"
               onClick={() => {
-                setFiltro(f);
-                setConfigurando(false);
+                setLidasLocal(new Set(notificacoes.map((n) => n.id)));
+                aoMarcarTodas?.();
               }}
             >
-              {texto(CHAVE_FILTRO[f])}
+              {texto("notificacoes.marcarTodas")}
             </Button>
-          ))}
-        </div>
-        <Button tamanho="sm" variante={configurando ? "primaria" : "secundaria"} onClick={() => setConfigurando(!configurando)}>
-          {texto("notificacoes.configurar")}
-        </Button>
-      </div>
+            <Menu
+              rotulo={texto("notificacoes.acoes")}
+              itens={[
+                { rotulo: texto("notificacoes.limparLidas"), onSelect: () => undefined },
+                { rotulo: texto("notificacoes.configurar"), onSelect: () => setConfigurando(true) },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("notificacoes.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
 
-      {configurando ? (
-        <Card titulo={texto("notificacoes.prefs.titulo")} subtitulo={texto("notificacoes.prefs.nota")}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {(Object.keys(prefs) as TipoNotificacao[]).map((t) => (
-              <label
-                key={t}
-                style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, cursor: "pointer" }}
-              >
-                <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5 }}>
-                  <span style={{ width: 6, height: 6, borderRadius: 999, background: COR_TIPO[t] }} aria-hidden="true" />
-                  {texto(CHAVE_TIPO[t])}
-                </span>
-                <input
-                  type="checkbox"
-                  checked={prefs[t]}
-                  onChange={() => setPrefs((p) => ({ ...p, [t]: !p[t] }))}
-                  style={{ width: 16, height: 16, accentColor: "#1f7a4d", cursor: "pointer" }}
-                />
-              </label>
-            ))}
-          </div>
-        </Card>
-      ) : visiveis.length === 0 ? (
-        <Card>
-          <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
-            {texto("notificacoes.vazio")}
-          </div>
-        </Card>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          {grupos.map(({ grupo, itens }) => (
-            <Card key={grupo} titulo={grupo} subtitulo={texto("notificacoes.grupoNota", "pt", { n: itens.length })}>
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                {itens.map((n) => {
-                  const lida = lidasLocal.has(n.id);
-                  return (
-                    <div
-                      key={n.id}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "8px minmax(0, 1fr) auto",
-                        alignItems: "start",
-                        gap: 10,
-                        padding: "11px 0",
-                        borderBottom: "1px solid var(--mb-border)",
-                        opacity: lida ? 0.6 : 1,
-                      }}
-                    >
-                      <span
+      <BarraFiltros
+        filtros={FILTROS.map((f) => (
+          <Button
+            key={f}
+            tamanho="sm"
+            variante={!configurando && filtro === f ? "primaria" : "secundaria"}
+            onClick={() => {
+              setFiltro(f);
+              setConfigurando(false);
+            }}
+          >
+            {texto(CHAVE_FILTRO[f])}
+          </Button>
+        ))}
+        acoes={
+          <Button tamanho="sm" variante={configurando ? "primaria" : "secundaria"} onClick={() => setConfigurando(!configurando)}>
+            {texto("notificacoes.configurar")}
+          </Button>
+        }
+      />
+
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 16, alignItems: "start" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {configurando ? (
+            <CartaoPainel titulo={texto("notificacoes.prefs.titulo")} subtitulo={texto("notificacoes.prefs.nota")}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 8 }}>
+                {(Object.keys(prefs) as TipoNotificacao[]).map((t) => (
+                  <label key={t} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, cursor: "pointer" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5 }}>
+                      <span style={{ width: 6, height: 6, borderRadius: 999, background: COR_TIPO[t] }} aria-hidden="true" />
+                      {texto(CHAVE_TIPO[t])}
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={prefs[t]}
+                      onChange={() => setPrefs((p) => ({ ...p, [t]: !p[t] }))}
+                      style={{ width: 16, height: 16, accentColor: "#1f7a4d", cursor: "pointer" }}
+                    />
+                  </label>
+                ))}
+              </div>
+            </CartaoPainel>
+          ) : visiveis.length === 0 ? (
+            <CartaoPainel>
+              <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
+                {texto("notificacoes.vazio")}
+              </div>
+            </CartaoPainel>
+          ) : (
+            grupos.map(({ grupo, itens }) => (
+              <CartaoPainel key={grupo} titulo={grupo.toUpperCase()}>
+                <div style={{ display: "flex", flexDirection: "column", marginTop: 4 }}>
+                  {itens.map((n) => {
+                    const lida = lidasLocal.has(n.id);
+                    return (
+                      <div
+                        key={n.id}
                         style={{
-                          width: 6,
-                          height: 6,
-                          borderRadius: 999,
-                          marginTop: 6,
-                          background: lida ? "transparent" : COR_TIPO[n.tipo],
-                          border: lida ? "1px solid var(--mb-border-strong, var(--mb-border))" : "none",
+                          display: "grid",
+                          gridTemplateColumns: "28px minmax(0, 1fr) auto auto",
+                          alignItems: "center",
+                          gap: 10,
+                          padding: "10px 0",
+                          borderBottom: "1px solid var(--mb-border)",
+                          opacity: lida ? 0.62 : 1,
                         }}
-                        aria-hidden="true"
-                      />
-                      <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
-                        <span style={{ fontSize: 13.5, fontWeight: lida ? 450 : 600 }}>{n.titulo}</span>
-                        <span style={{ fontSize: 12.5, color: "var(--mb-text-2)", lineHeight: 1.45 }}>{n.corpo}</span>
-                        <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>
-                          {texto(CHAVE_TIPO[n.tipo])} · {n.quando}
+                      >
+                        <span
+                          style={{
+                            width: 26,
+                            height: 26,
+                            borderRadius: 8,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            background: "var(--p-inset, var(--mb-surface-2))",
+                          }}
+                          aria-hidden="true"
+                        >
+                          <span style={{ width: 7, height: 7, borderRadius: 999, background: COR_TIPO[n.tipo] }} />
+                        </span>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                          <span style={{ fontSize: 13, fontWeight: lida ? 450 : 600 }}>{n.titulo}</span>
+                          <span style={{ fontSize: 12, color: "var(--mb-text-2)", lineHeight: 1.4 }}>{n.corpo}</span>
+                        </div>
+                        <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{n.quando}</span>
+                        <span style={{ display: "inline-flex", gap: 4 }}>
+                          <Button tamanho="sm" variante="secundaria" onClick={() => marcar(n.id)}>
+                            {lida ? texto("notificacoes.marcarNaoLida") : texto("notificacoes.marcarLida")}
+                          </Button>
+                          <Button tamanho="sm" variante="fantasma" onClick={() => setRemovidas((r) => new Set(r).add(n.id))}>
+                            {texto("notificacoes.remover")}
+                          </Button>
                         </span>
                       </div>
-                      <div style={{ display: "flex", gap: 4 }}>
-                        <Button tamanho="sm" variante="secundaria" onClick={() => marcar(n.id)}>
-                          {lida ? texto("notificacoes.marcarNaoLida") : texto("notificacoes.marcarLida")}
-                        </Button>
-                        <Button
-                          tamanho="sm"
-                          variante="secundaria"
-                          onClick={() => setRemovidas((r) => new Set(r).add(n.id))}
-                        >
-                          {texto("notificacoes.remover")}
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          ))}
+                    );
+                  })}
+                </div>
+              </CartaoPainel>
+            ))
+          )}
         </div>
-      )}
+
+        <CartaoPainel titulo={texto("notificacoes.resumoTitulo")}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10, fontSize: 12.5 }}>
+            {[
+              { rotulo: texto("notificacoes.filtro.novas"), valor: naoLidas },
+              { rotulo: texto("notificacoes.tipo.tarefa"), valor: porTipo("tarefa") },
+              { rotulo: texto("notificacoes.tipo.equipe"), valor: porTipo("equipe") },
+              { rotulo: texto("notificacoes.tipo.sistema"), valor: porTipo("sistema") },
+            ].map((linha) => (
+              <div key={linha.rotulo} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                <span style={{ color: "var(--mb-text-2)" }}>{linha.rotulo}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{linha.valor}</span>
+              </div>
+            ))}
+          </div>
+        </CartaoPainel>
+      </div>
     </div>
   );
 }
