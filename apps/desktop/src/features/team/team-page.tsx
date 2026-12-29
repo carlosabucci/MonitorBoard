@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
+import type { Task } from "../../api";
+import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
+import { PersonPage } from "./person-page";
 
 /**
  * Equipe — a tela de equipe refeita com os primitivos do kit.
@@ -33,6 +36,8 @@ export type MembroEquipe = {
 
 export type EquipeProps = {
   membros?: MembroEquipe[];
+  /** Tarefas do sistema, para a página da pessoa mostrar as dela. */
+  tarefas?: Task[];
   aoConvidar?: () => void;
 };
 
@@ -130,22 +135,7 @@ const MEMBROS_DEMO: MembroEquipe[] = [
   },
 ];
 
-const CHAVE_PAPEL: Record<PapelEquipe, ChaveSemVariaveis> = {
-  owner: "equipe.papel.owner",
-  admin: "equipe.papel.admin",
-  manager: "equipe.papel.manager",
-  techLead: "equipe.papel.techLead",
-  pessoas: "equipe.papel.pessoas",
-  recrutamento: "equipe.papel.recrutamento",
-  financeiro: "equipe.papel.financeiro",
-  membro: "equipe.papel.membro",
-};
 
-const CHAVE_SITUACAO: Record<SituacaoConta, ChaveSemVariaveis> = {
-  ativo: "equipe.situacao.ativo",
-  suspenso: "equipe.situacao.suspenso",
-  pendente: "equipe.situacao.pendente",
-};
 
 const COR_SITUACAO: Record<SituacaoConta, string> = {
   ativo: "var(--mb-accent)",
@@ -186,9 +176,11 @@ const IconeBusca = () => (
   </svg>
 );
 
-export function TeamPage({ membros = MEMBROS_DEMO, aoConvidar }: EquipeProps) {
+export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: EquipeProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [busca, setBusca] = useState("");
+  /** Pessoa aberta na página de perfil; `null` mostra a lista. */
+  const [pessoaAberta, setPessoaAberta] = useState<MembroEquipe | null>(null);
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -293,6 +285,26 @@ export function TeamPage({ membros = MEMBROS_DEMO, aoConvidar }: EquipeProps) {
     },
   ];
 
+  if (pessoaAberta) {
+    const indice = visiveis.findIndex((m) => m.id === pessoaAberta.id);
+    const doMembro = tarefas.filter(
+      (t) => t.assigneeId === pessoaAberta.id || t.assignees?.some((a) => a.id === pessoaAberta.id),
+    );
+    const vizinho = (passo: number) => {
+      const alvo = visiveis[indice + passo];
+      if (alvo) setPessoaAberta(alvo);
+    };
+    return (
+      <PersonPage
+        membro={pessoaAberta}
+        tarefas={doMembro}
+        aoVoltar={() => setPessoaAberta(null)}
+        aoAnterior={indice > 0 ? () => vizinho(-1) : undefined}
+        aoProximo={indice >= 0 && indice < visiveis.length - 1 ? () => vizinho(1) : undefined}
+      />
+    );
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <CabecalhoPagina
@@ -342,7 +354,13 @@ export function TeamPage({ membros = MEMBROS_DEMO, aoConvidar }: EquipeProps) {
             {texto("equipe.vazio")}
           </div>
         ) : (
-          <Table rotulo={texto("equipe.lista.titulo")} colunas={colunas} linhas={visiveis} chave={(m) => m.id} />
+          <Table
+            rotulo={texto("equipe.lista.titulo")}
+            colunas={colunas}
+            linhas={visiveis}
+            chave={(m) => m.id}
+            aoAbrirLinha={(m) => setPessoaAberta(m)}
+          />
         )}
       </CartaoPainel>
     </div>
