@@ -108,15 +108,25 @@ const IconeMais = () => (
   </svg>
 );
 
-/** Barras agrupadas: receita em cor cheia, despesa em meio tom, eixo só com o topo. */
+/**
+ * Receita e despesa ao longo dos meses, em linhas, como a referência: receita
+ * em linha cheia com ponto em cada mês, despesa em linha tracejada. O eixo
+ * mostra cinco marcas e o mês embaixo, para o card não virar tabela.
+ */
 function GraficoReceitaDespesa({ meses }: { meses: MesFinanceiro[] }) {
-  const altura = 150;
-  const larguraBarra = 26;
-  const vao = 6;
-  const passo = larguraBarra * 2 + vao + 28;
-  const largura = meses.length * passo - 28;
+  const altura = 170;
+  const largura = 720;
+  const margemEsq = 44;
+  const margemDir = 18;
+  const topoPlot = 8;
+  const larguraPlot = largura - margemEsq - margemDir;
   const maximo = Math.max(...meses.map((m) => Math.max(m.receita, m.despesa)), 1);
   const topo = Math.ceil(maximo / 20000) * 20000;
+  const x = (i: number) => margemEsq + (meses.length === 1 ? larguraPlot / 2 : (i / (meses.length - 1)) * larguraPlot);
+  const y = (valor: number) => altura - (valor / topo) * (altura - topoPlot);
+  const caminho = (campo: "receita" | "despesa") =>
+    meses.map((m, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(m[campo]).toFixed(1)}`).join(" ");
+  const marcas = [0, 0.25, 0.5, 0.75, 1].map((fracao) => Math.round(topo * (1 - fracao)));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -131,51 +141,37 @@ function GraficoReceitaDespesa({ meses }: { meses: MesFinanceiro[] }) {
         </span>
       </div>
 
-      <div style={{ display: "flex", gap: 10 }}>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            height: altura,
-            fontSize: 11,
-            color: "var(--mb-text-3)",
-            textAlign: "right",
-            minWidth: 34,
-          }}
-        >
-          <span>{Math.round(topo / 1000)}k</span>
-          <span>{Math.round(topo / 2000)}k</span>
-          <span>0</span>
-        </div>
+      <svg
+        width="100%"
+        viewBox={`0 0 ${largura} ${altura + 24}`}
+        role="img"
+        aria-label={texto("financeiro.grafico.titulo")}
+        style={{ maxWidth: "100%" }}
+      >
+        {marcas.map((valor, i) => {
+          const linhaY = topoPlot + ((altura - topoPlot) / 4) * i;
+          return (
+            <g key={valor}>
+              <line x1={margemEsq} x2={largura} y1={linhaY} y2={linhaY} stroke="var(--mb-border)" strokeWidth={1} />
+              <text x={margemEsq - 10} y={linhaY + 4} textAnchor="end" fontSize={11} fill="var(--mb-text-3)">
+                {Math.round(valor / 1000)}k
+              </text>
+            </g>
+          );
+        })}
 
-        <svg width={largura} height={altura + 20} role="img" aria-label={texto("financeiro.grafico.titulo")}>
-          {[0, 0.5, 1].map((fracao) => (
-            <line key={fracao} x1={0} x2={largura} y1={altura * fracao} y2={altura * fracao} stroke="var(--mb-border)" strokeWidth={1} />
-          ))}
-          {meses.map((m, i) => {
-            const x = i * passo;
-            const hReceita = Math.max(3, (m.receita / topo) * (altura - 4));
-            const hDespesa = Math.max(3, (m.despesa / topo) * (altura - 4));
-            return (
-              <g key={m.rotulo}>
-                <rect x={x} y={altura - hReceita} width={larguraBarra} height={hReceita} rx={3} fill="var(--mb-accent)" />
-                <rect
-                  x={x + larguraBarra + vao}
-                  y={altura - hDespesa}
-                  width={larguraBarra}
-                  height={hDespesa}
-                  rx={3}
-                  fill={CINZA}
-                />
-                <text x={x + larguraBarra + vao / 2} y={altura + 14} textAnchor="middle" fontSize={11} fill="var(--mb-text-3)">
-                  {m.rotulo}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
-      </div>
+        <path d={caminho("despesa")} fill="none" stroke={CINZA} strokeWidth={1.8} strokeDasharray="4 4" />
+        <path d={caminho("receita")} fill="none" stroke="var(--mb-accent)" strokeWidth={2} />
+
+        {meses.map((m, i) => (
+          <g key={m.rotulo}>
+            <circle cx={x(i)} cy={y(m.receita)} r={3.2} fill="var(--mb-surface)" stroke="var(--mb-accent)" strokeWidth={2} />
+            <text x={x(i)} y={altura + 16} textAnchor="middle" fontSize={11} fill="var(--mb-text-3)">
+              {m.rotulo}
+            </text>
+          </g>
+        ))}
+      </svg>
     </div>
   );
 }
