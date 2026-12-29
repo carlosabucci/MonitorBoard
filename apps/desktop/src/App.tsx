@@ -67,7 +67,7 @@ import type { Relato, AcessoFeedback } from "./Feedback";
 import { definirIdiomaAtivo, formatarComFormato } from "./format";
 import { mocksAtivos } from "./mocks";
 import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./preferencias-locais";
-import type { Idioma } from "./i18n";
+import { texto, type Idioma } from "./i18n";
 
 
 /**
@@ -2222,6 +2222,11 @@ export default function App() {
   // Idioma da interface: chega da preferência salva e vale para texto e formato
   // de data/número. Antes só o texto tinha idioma, e a data saía sempre em pt-BR.
   const [idioma, setIdioma]     = useState<Idioma>(idiomaSalvo);
+
+  // Antes de renderizar: o dicionário lê este valor nas 551 chamadas de texto()
+  // que não passam idioma. Num efeito seria tarde — o efeito roda depois do
+  // render, e sem um segundo render a tela ficaria no idioma anterior.
+  definirIdiomaAtivo(idioma);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   /**
    * Telas já abertas pelo menos uma vez (#39). A tela carrega na primeira
@@ -2337,7 +2342,6 @@ export default function App() {
   useEffect(() => { userRef.current = user; }, [user]);
 
   useEffect(() => {
-    definirIdiomaAtivo(idioma);
     document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
     // Cópia local: a próxima abertura já sai no idioma certo, antes da API.
     guardarIdioma(idioma);
@@ -3176,21 +3180,21 @@ function quandoDoComunicado(iso: string | null | undefined): string {
   const safeRoleName: RoleName = ROLE_META[roleName] ? roleName : "employee";
 
   const navLinksAll = [
-    { page: "overview" as Page,       icon: "layout-grid",  label: "Visão geral" },
-    { page: "inbox" as Page,          icon: "mail",         label: "Caixa de entrada", count: stats.inbox,       countClass: "" },
-    { page: "todo" as Page,          icon: "check-square", label: "Tarefas" },
-    { page: "projects" as Page,       icon: "folder",       label: "Projetos" },
-    { page: "calendar" as Page,       icon: "calendar",     label: "Calendário" },
-    { page: "team" as Page,           icon: "users",        label: "Equipe" },
-    { page: "hiring" as Page,         icon: "user-plus",    label: "Contratação" },
-    { page: "reports" as Page,        icon: "bar-chart-2",  label: "Relatórios" },
-    { page: "finances" as Page,       icon: "briefcase",    label: "Financeiro" },
-    { page: "okr" as Page,            icon: "target",       label: "OKR" },
-    { page: "pulse" as Page,          icon: "zap",          label: "Pulse" },
-    { page: "management" as Page,     icon: "ticket",       label: "Gestão" },
-    { page: "notifications" as Page,  icon: "bell",         label: "Notificações",  count: notifCount,        countClass: "red-badge" },
-    { page: "announcements" as Page,  icon: "megaphone",    label: "Comunicados" },
-    { page: "feedback" as Page,       icon: "message-square", label: "Feedback" },
+    { page: "overview" as Page,       icon: "layout-grid",  label: texto("nav.visaoGeral") },
+    { page: "inbox" as Page,          icon: "mail",         label: texto("nav.caixaDeEntrada"), count: stats.inbox,       countClass: "" },
+    { page: "todo" as Page,          icon: "check-square", label: texto("nav.tarefas") },
+    { page: "projects" as Page,       icon: "folder",       label: texto("nav.projetos") },
+    { page: "calendar" as Page,       icon: "calendar",     label: texto("nav.calendario") },
+    { page: "team" as Page,           icon: "users",        label: texto("nav.equipe") },
+    { page: "hiring" as Page,         icon: "user-plus",    label: texto("nav.contratacao") },
+    { page: "reports" as Page,        icon: "bar-chart-2",  label: texto("nav.relatorios") },
+    { page: "finances" as Page,       icon: "briefcase",    label: texto("nav.financeiro") },
+    { page: "okr" as Page,            icon: "target",       label: texto("nav.okr") },
+    { page: "pulse" as Page,          icon: "zap",          label: texto("nav.pulse") },
+    { page: "management" as Page,     icon: "ticket",       label: texto("nav.gestao") },
+    { page: "notifications" as Page,  icon: "bell",         label: texto("nav.notificacoes"),  count: notifCount,        countClass: "red-badge" },
+    { page: "announcements" as Page,  icon: "megaphone",    label: texto("nav.comunicados") },
+    { page: "feedback" as Page,       icon: "message-square", label: texto("nav.feedback") },
   ];
   const navLinks   = filterNavLinks(navLinksAll, safeRoleName);
 
@@ -3374,7 +3378,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       <div className="app">
         {/* Primeiro foco do documento: pula a lateral inteira (#170). */}
         <a className="casca-pular" href="#conteudo">
-          Pular para o conteúdo
+          {texto("casca.pularConteudo")}
         </a>
         <div className="casca-faixa" data-tauri-drag-region>
           <button aria-label="Minimizar" tabIndex={-1} onClick={() => acaoJanela("minimize")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M2 6h8"/></svg></button>
@@ -3405,11 +3409,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               <Icon name="search" size={14} sw={1.6} />
               {/* O rótulo visível é o ícone: sem nome acessível o campo fica
                   mudo para leitor de tela, e o placeholder some ao digitar. */}
-              <input type="text" placeholder="Buscar" aria-label="Buscar" />
+              <input type="text" placeholder={texto("casca.buscar")} aria-label={texto("casca.buscar")} />
               <span className="casca-atalho" aria-hidden="true">⌘K</span>
             </label>
 
-            <GrupoNavegacao rotulo="Navegação principal">
+            <GrupoNavegacao rotulo={texto("casca.navPrincipal")}>
               {navLinks.map(l => (
                 <ItemNavegacao
                   key={l.page}
@@ -3426,9 +3430,9 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           </div>
 
           <div className="sidebar-bottom">
-            <GrupoNavegacao rotulo="Conta">
+            <GrupoNavegacao rotulo={texto("nav.conta")}>
               <ItemNavegacao
-                rotulo="Configurações"
+                rotulo={texto("nav.configuracoes")}
                 icone={<Icon name="settings" size={15} sw={1.6} filled />}
                 ativo={page === "settings"}
                 aoAbrir={() => nav("settings")}

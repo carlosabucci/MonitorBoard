@@ -1003,6 +1003,72 @@ const TEXTOS = {
   "erro.permissao": { pt: "Seu cargo não permite esta ação", en: "Your role does not allow this action", es: "Tu cargo no permite esta acción" },
   "erro.cargo.pendente": { pt: "Seu cargo ainda não foi definido. Aguarde um administrador.", en: "Your role is not set yet. Wait for an administrator.", es: "Tu cargo aún no está definido. Espera a un administrador." },
   "erro.naoAutorizado": { pt: "Você precisa entrar para fazer isso", en: "You need to sign in to do this", es: "Necesitas iniciar sesión para hacer esto" },
+  // Navegação
+  "nav.visaoGeral": { pt: "Visão geral", en: "Overview", es: "Visión general" },
+  "nav.caixaDeEntrada": { pt: "Caixa de entrada", en: "Inbox", es: "Bandeja de entrada" },
+  "nav.tarefas": { pt: "Tarefas", en: "Tasks", es: "Tareas" },
+  "nav.projetos": { pt: "Projetos", en: "Projects", es: "Proyectos" },
+  "nav.calendario": { pt: "Calendário", en: "Calendar", es: "Calendario" },
+  "nav.equipe": { pt: "Equipe", en: "Team", es: "Equipo" },
+  "nav.contratacao": { pt: "Contratação", en: "Hiring", es: "Contratación" },
+  "nav.relatorios": { pt: "Relatórios", en: "Reports", es: "Informes" },
+  "nav.financeiro": { pt: "Financeiro", en: "Finances", es: "Finanzas" },
+  "nav.okr": { pt: "OKR", en: "OKR", es: "OKR" },
+  "nav.pulse": { pt: "Pulse", en: "Pulse", es: "Pulse" },
+  "nav.gestao": { pt: "Gestão", en: "Management", es: "Gestión" },
+  "nav.notificacoes": { pt: "Notificações", en: "Notifications", es: "Notificaciones" },
+  "nav.comunicados": { pt: "Comunicados", en: "Announcements", es: "Comunicados" },
+  "nav.feedback": { pt: "Feedback", en: "Feedback", es: "Feedback" },
+  // Painel (Visão geral)
+  "painel.atualizado": { pt: "Atualizado hoje às {hora} · dados de demonstração", en: "Updated today at {hora} · sample data", es: "Actualizado hoy a las {hora} · datos de demostración" },
+  "painel.maisOpcoes": { pt: "Mais opções", en: "More options", es: "Más opciones" },
+  "painel.todaEmpresa": { pt: "Toda a empresa", en: "Whole company", es: "Toda la empresa" },
+  "painel.filtros": { pt: "Filtros", en: "Filters", es: "Filtros" },
+  "painel.atualizar": { pt: "Atualizar", en: "Refresh", es: "Actualizar" },
+  "painel.novaTarefa": { pt: "Nova tarefa", en: "New task", es: "Nueva tarea" },
+  "painel.kpi.abertas": { pt: "Tarefas abertas", en: "Open tasks", es: "Tareas abiertas" },
+  "painel.kpi.concluidasSemana": { pt: "Concluídas na semana", en: "Completed this week", es: "Completadas esta semana" },
+  "painel.kpi.projetos": { pt: "Projetos ativos", en: "Active projects", es: "Proyectos activos" },
+  "painel.kpi.horas": { pt: "Horas registradas", en: "Hours logged", es: "Horas registradas" },
+  "painel.grafico.titulo": { pt: "Tarefas concluídas ao longo do tempo", en: "Tasks completed over time", es: "Tareas completadas a lo largo del tiempo" },
+  "painel.grafico.nota": { pt: "esta semana · média de {media} por dia", en: "this week · {media} a day on average", es: "esta semana · media de {media} por día" },
+  "painel.verRelatorio": { pt: "Ver relatório", en: "View report", es: "Ver informe" },
+  "painel.legenda.esta": { pt: "Esta semana", en: "This week", es: "Esta semana" },
+  "painel.legenda.passada": { pt: "Semana passada", en: "Last week", es: "Semana pasada" },
+  "painel.resumo.titulo": { pt: "Resumo da semana", en: "Week summary", es: "Resumen de la semana" },
+  "painel.resumo.criadas": { pt: "Tarefas criadas", en: "Tasks created", es: "Tareas creadas" },
+  "painel.resumo.concluidas": { pt: "Concluídas", en: "Completed", es: "Completadas" },
+  "painel.resumo.reabertas": { pt: "Reabertas", en: "Reopened", es: "Reabiertas" },
+  "painel.resumo.atrasadas": { pt: "Atrasadas", en: "Overdue", es: "Atrasadas" },
+  "painel.resumo.horas": { pt: "Horas registradas", en: "Hours logged", es: "Horas registradas" },
+  "painel.resumo.reunioes": { pt: "Reuniões", en: "Meetings", es: "Reuniones" },
+  "painel.resumo.emAberto": { pt: "Em aberto", en: "Open", es: "Abiertas" },
+  "painel.verTodos": { pt: "Ver todos", en: "View all", es: "Ver todos" },
+  "painel.verTodas": { pt: "Ver todas", en: "View all", es: "Ver todas" },
+  "painel.porProjeto": { pt: "Tarefas por projeto", en: "Tasks by project", es: "Tareas por proyecto" },
+  "painel.projeto.legenda": { pt: "{feitas} de {total} tarefas", en: "{feitas} of {total} tasks", es: "{feitas} de {total} tareas" },
+  "painel.prazos.titulo": { pt: "Próximos prazos", en: "Upcoming deadlines", es: "Próximos plazos" },
+  "painel.equipe.titulo": { pt: "Equipe", en: "Team", es: "Equipo" },
+  "painel.equipe.online": { pt: "{n} de {total} online", en: "{n} of {total} online", es: "{n} de {total} en línea" },
+  "painel.recentes.titulo": { pt: "Tarefas recentes", en: "Recent tasks", es: "Tareas recientes" },
+  "painel.coluna.tarefa": { pt: "Tarefa", en: "Task", es: "Tarea" },
+  "painel.coluna.projeto": { pt: "Projeto", en: "Project", es: "Proyecto" },
+  "painel.coluna.responsavel": { pt: "Responsável", en: "Assignee", es: "Responsable" },
+  "painel.coluna.prazo": { pt: "Prazo", en: "Due", es: "Plazo" },
+  "painel.coluna.status": { pt: "Status", en: "Status", es: "Estado" },
+  "painel.carga.titulo": { pt: "Carga da equipe", en: "Team workload", es: "Carga del equipo" },
+  "painel.carga.nota": { pt: "esta semana", en: "this week", es: "esta semana" },
+  "painel.carga.legenda": { pt: "{n} tarefas", en: "{n} tasks", es: "{n} tareas" },
+  "painel.status.emAndamento": { pt: "Em andamento", en: "In progress", es: "En curso" },
+  "painel.status.atrasada": { pt: "Atrasada", en: "Overdue", es: "Atrasada" },
+  "painel.status.concluida": { pt: "Concluída", en: "Completed", es: "Completada" },
+  "painel.status.aFazer": { pt: "A fazer", en: "To do", es: "Por hacer" },
+  "nav.conta": { pt: "Conta", en: "Account", es: "Cuenta" },
+  // Casca: atalho de teclado, busca e nome da região de navegação
+  "casca.pularConteudo": { pt: "Pular para o conteúdo", en: "Skip to content", es: "Saltar al contenido" },
+  "casca.buscar": { pt: "Buscar", en: "Search", es: "Buscar" },
+  "casca.navPrincipal": { pt: "Navegação principal", en: "Main navigation", es: "Navegación principal" },
+  "nav.configuracoes": { pt: "Configurações", en: "Settings", es: "Configuración" },
 } as const satisfies Record<string, Record<Idioma, string>>;
 
 /**
@@ -1016,6 +1082,26 @@ export const DICIONARIO: Record<keyof typeof TEXTOS, Record<Idioma, string>> = T
 export type ChaveTexto = keyof typeof TEXTOS;
 
 const PADRAO: Idioma = "pt";
+
+/**
+ * O idioma que está valendo na interface.
+ *
+ * Sem isto, texto("tarefas.titulo") — que é como as 551 chamadas do app chamam —
+ * caía sempre no padrão: a pessoa escolhia inglês em Configurações, a preferência
+ * era gravada, data e número mudavam de formato, e a tela continuava em
+ * português. O idioma do dicionário é este.
+ */
+let idiomaAtivo: Idioma = PADRAO;
+
+/** Diz qual idioma o dicionário usa daqui para frente. */
+export function definirIdiomaAtivo(idioma: Idioma): void {
+  idiomaAtivo = idioma;
+}
+
+/** O idioma ativo hoje. */
+export function idiomaEmUso(): Idioma {
+  return idiomaAtivo;
+}
 
 /**
  * Placeholders de um texto, lidos do próprio literal: `"{n} de {total}"` vira
@@ -1049,7 +1135,7 @@ export type ChaveSemVariaveis = Exclude<ChaveTexto, ChaveComVariaveis>;
  */
 export function texto<K extends ChaveSemVariaveis>(chave: K, idioma?: Idioma): string;
 export function texto<K extends ChaveComVariaveis>(chave: K, idioma: Idioma | undefined, variaveis: VariaveisDe<K>): string;
-export function texto(chave: ChaveTexto, idioma: Idioma = PADRAO, variaveis?: Record<string, string | number>): string {
+export function texto(chave: ChaveTexto, idioma: Idioma = idiomaAtivo, variaveis?: Record<string, string | number>): string {
   const entrada = TEXTOS[chave];
   let saida: string = entrada[idioma];
 
