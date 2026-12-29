@@ -82,10 +82,10 @@ impl SessionService {
     /// `None` quando está cifrado e não abre com a chave atual: quem chama responde
     /// como segredo indisponível, sem dizer se a chave está errada ou o valor quebrou.
     fn abrir_segredo(&self, guardado: &str) -> Option<String> {
-        match self.totp_key.as_ref() {
-            Some(chave) => chave.decrypt(guardado),
-            None => Some(guardado.to_owned()),
-        }
+        // Sem chave não se abre nada: conferir o código contra um segredo em texto
+        // claro deixaria o segundo fator valendo a partir do banco, que é o que a
+        // gravação fechada evita. Quem chama responde como segredo indisponível.
+        self.totp_key.as_ref()?.decrypt(guardado)
     }
 
     /// Devolve o segredo como ele vai para o banco: sempre cifrado.
@@ -95,6 +95,8 @@ impl SessionService {
     /// `TOTP_ENC_KEY` fecha o 2FA em vez de abrir.
     fn guardar_segredo(&self, claro: &str) -> Result<String, TwoFactorError> {
         let Some(chave) = self.totp_key.as_ref() else {
+            tracing::error!("TOTP_ENC_KEY ausente: gravação do segredo TOTP recusada");
+
             return Err(TwoFactorError::MissingKey);
         };
 
