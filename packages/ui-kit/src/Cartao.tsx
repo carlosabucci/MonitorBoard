@@ -105,17 +105,32 @@ export function FaiscaSerie({ valores, cor = T.verde }: { valores: number[]; cor
  * real usa `serie`, não a forma.
  */
 export const FAISCAS = {
-  abertas: "M2 22 C6 20 7 13 11 13 C15 13 15 18 19 18 C23 18 24 11 28 11 C32 11 32 17 36 17 C40 17 41 9 45 9 C49 9 49 15 53 15 C57 15 58 7 62 7 C66 7 67 11 71 10 C76 9 81 4 90 3",
-  concluidas: "M2 18 C8 16 10 11 16 12 C22 13 24 18 30 17 C36 16 38 10 44 11 C50 12 52 17 58 16 C64 15 68 9 74 10 C80 11 84 8 90 7",
-  projetos: "M2 21 L26 21 L26 15 L50 15 L50 9 L74 9 L74 4 L90 4",
-  horas: "M2 15 C5 15 6 5 10 5 C14 5 14 21 18 21 C22 21 23 6 27 6 C31 6 31 20 35 20 C39 20 40 7 44 7 C48 7 48 19 52 19 C56 19 57 5 61 5 C65 5 66 13 71 13 C76 13 79 8 88 8",
+  // Os quatro traços são os do mockup, copiados do path de cada `.spark`
+  // (viewBox 0 0 64 24, traço de 1,8). Não são curvas geradas: são desenhos.
+  abertas:
+    "M1.0 21.6 C5.4 21.6 5.4 15.2 9.9 15.2 C14.3 15.2 14.3 18.4 18.7 18.4 C23.1 18.4 23.1 12.0 27.6 12.0 C32.0 12.0 32.0 15.2 36.4 15.2 C40.9 15.2 40.9 5.6 45.3 5.6 C49.7 5.6 49.7 8.8 54.1 8.8 C58.6 8.8 58.6 2.4 63.0 2.4",
+  concluidas:
+    "M1.0 21.6 C5.4 21.6 5.4 16.1 9.9 16.1 C14.3 16.1 14.3 18.9 18.7 18.9 C23.1 18.9 23.1 10.6 27.6 10.6 C32.0 10.6 32.0 13.4 36.4 13.4 C40.9 13.4 40.9 5.1 45.3 5.1 C49.7 5.1 49.7 7.9 54.1 7.9 C58.6 7.9 58.6 2.4 63.0 2.4",
+  projetos:
+    "M1.0 21.6 C5.4 21.6 5.4 21.6 9.9 21.6 C14.3 21.6 14.3 12.0 18.7 12.0 C23.1 12.0 23.1 12.0 27.6 12.0 C32.0 12.0 32.0 12.0 36.4 12.0 C40.9 12.0 40.9 2.4 45.3 2.4 C49.7 2.4 49.7 2.4 54.1 2.4 C58.6 2.4 58.6 2.4 63.0 2.4",
+  horas:
+    "M1.0 17.8 C5.4 17.8 5.4 21.6 9.9 21.6 C14.3 21.6 14.3 13.9 18.7 13.9 C23.1 13.9 23.1 17.8 27.6 17.8 C32.0 17.8 32.0 10.1 36.4 10.1 C40.9 10.1 40.9 13.9 45.3 13.9 C49.7 13.9 49.7 6.2 54.1 6.2 C58.6 6.2 58.6 2.4 63.0 2.4",
 } as const;
 
-/** Faísca decorativa (sem dado): a curva do mockup. */
+/** Faísca decorativa (sem dado): o traço do mockup, no mesmo viewBox. */
+const FAISCAS_APAGADAS: Array<keyof typeof FAISCAS> = ["projetos", "horas"];
+
 export function FaiscaForma({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
-    <svg width="64" height="27" viewBox="0 0 92 26" preserveAspectRatio="none" fill="none" aria-hidden="true" style={{ flex: "0 0 auto", position: "relative", top: 13 }}>
-      <path d={FAISCAS[forma]} stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      width={62}
+      height={26}
+      viewBox="0 0 64 24"
+      fill="none"
+      aria-hidden="true"
+      style={{ flex: "0 0 auto", position: "relative", top: 13, opacity: FAISCAS_APAGADAS.includes(forma) ? 0.55 : 0.85 }}
+    >
+      <path d={FAISCAS[forma]} stroke={cor} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
