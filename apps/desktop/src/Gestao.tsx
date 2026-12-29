@@ -15,6 +15,7 @@ import {
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
+import { mocksAtivos } from "./mocks";
 
 /**
  * Gestão — refeita fiel a `docs/design/mockups/gestao.html`.
@@ -143,7 +144,7 @@ export function Gestao({
   const admins = membros.filter((m) => ehAdmin(m.papel)).length;
   const pendentes = convites.filter((c) => c.estado === "ativo");
   // Sem convite no sistema, o modo de demonstração mostra os dois do mockup, rotulados.
-  const demoConvites = Boolean(import.meta.env.VITE_MOCKS) && pendentes.length === 0;
+  const demoConvites = mocksAtivos() && pendentes.length === 0;
   const ultimoAcesso = membros.find((m) => m.ultimoAcesso && m.ultimoAcesso !== "—")?.ultimoAcesso ?? "—";
 
   const colunas: Coluna<MembroEquipe>[] = [
