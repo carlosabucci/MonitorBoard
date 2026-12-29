@@ -23,9 +23,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       ? (exceptionResponse as any).message || JSON.stringify(exceptionResponse)
       : exceptionResponse;
 
-    // Retorno ultra enxuto
+    // Retorno ultra enxuto, com o id da requisição: sem ele o erro que o app mostra
+    // não tem como ser encontrado no log.
     response.status(status).json({
-      message: message // Retorna APENAS a mensagem
+      message: message, // Retorna APENAS a mensagem
+      requestId: (request as any).requestId,
     });
   }
 }

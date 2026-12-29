@@ -209,7 +209,15 @@ export function AuthScreen({
   const [otp, setOtp]                 = useState(["", "", "", "", "", ""]);
   const [otpErr, setOtpErr]           = useState("");
   const [regErr, setRegErr]           = useState("");
+  /** Mesma ideia da etapa 1: senha ou confirmação. */
+  const [reg2ErroCampo, setReg2ErroCampo] = useState<"senha" | "confirmar" | null>(null);
   const [reg1Err, setReg1Err]         = useState("");
+  /**
+   * Qual campo da etapa 1 falhou. O erro é uma mensagem só, mas marcar os três
+   * campos como inválidos quando só um falhou é mentira para quem usa leitor de
+   * tela: a mensagem diz qual é, e o atributo também precisa dizer.
+   */
+  const [reg1ErroCampo, setReg1ErroCampo] = useState<"nome" | "email" | "codigo" | null>(null);
 
   const doShake = () => { setShake(true); setTimeout(() => setShake(false), 400); };
 
@@ -305,16 +313,17 @@ export function AuthScreen({
    */
   const handleReg1 = () => {
     setReg1Err("");
-    if (!regName.trim()) { setReg1Err("Informe seu nome completo."); doShake(); return; }
-    if (!regEmail.includes("@")) { setReg1Err("Email corporativo inválido."); doShake(); return; }
+    setReg1ErroCampo(null);
+    if (!regName.trim()) { setReg1Err("Informe seu nome completo."); setReg1ErroCampo("nome"); doShake(); return; }
+    if (!regEmail.includes("@")) { setReg1Err("Email corporativo inválido."); setReg1ErroCampo("email"); doShake(); return; }
     if (regCode.some(c => !c) || regCodeDash.some(c => !c)) {
-      setReg1Err("Informe o código completo da empresa."); doShake(); return;
+      setReg1Err("Informe o código completo da empresa."); setReg1ErroCampo("codigo"); doShake(); return;
     }
     if (regCode.some(c => !/^[A-Za-z]$/.test(c))) {
-      setReg1Err("A primeira parte do código deve conter apenas letras."); doShake(); return;
+      setReg1Err("A primeira parte do código deve conter apenas letras."); setReg1ErroCampo("codigo"); doShake(); return;
     }
     if (regCodeDash.some(c => !/^\d$/.test(c))) {
-      setReg1Err("A segunda parte do código deve conter apenas números."); doShake(); return;
+      setReg1Err("A segunda parte do código deve conter apenas números."); setReg1ErroCampo("codigo"); doShake(); return;
     }
     setStep("register2");
   };
@@ -326,8 +335,9 @@ export function AuthScreen({
    */
   const handleReg2 = async () => {
     setRegErr("");
-    if (regPass.length < 8) { setRegErr("Senha mínima: 8 caracteres."); doShake(); return; }
-    if (regPass !== regPass2) { setRegErr("As senhas não coincidem."); doShake(); return; }
+    setReg2ErroCampo(null);
+    if (regPass.length < 8) { setRegErr("Senha mínima: 8 caracteres."); setReg2ErroCampo("senha"); doShake(); return; }
+    if (regPass !== regPass2) { setRegErr("As senhas não coincidem."); setReg2ErroCampo("confirmar"); doShake(); return; }
 
     const inviteCode = `${regCode.join("")}-${regCodeDash.join("")}`;
 
@@ -569,6 +579,8 @@ export function AuthScreen({
                     <span className="auth-input-icon"><Icon name="user" size={15} sw={1.5} /></span>
                     <input id="reg-nome" className="auth-f-input" type="text" placeholder="Rafael Alves"
                       autoComplete="name"
+                      aria-invalid={reg1ErroCampo === "nome" ? true : undefined}
+                      aria-describedby={reg1ErroCampo === "nome" ? "reg1-erro" : undefined}
                       value={regName} onChange={e => setRegName(e.target.value)} />
                   </div>
                 </div>
@@ -578,6 +590,8 @@ export function AuthScreen({
                     <span className="auth-input-icon"><Icon name="mail" size={15} sw={1.5} /></span>
                     <input id="reg-email" className="auth-f-input" type="email" placeholder="voce@empresa.com"
                       autoComplete="email"
+                      aria-invalid={reg1ErroCampo === "email" ? true : undefined}
+                      aria-describedby={reg1ErroCampo === "email" ? "reg1-erro" : undefined}
                       value={regEmail} onChange={e => setRegEmail(e.target.value)} />
                   </div>
                 </div>
@@ -585,11 +599,20 @@ export function AuthScreen({
 
               <div className="auth-form-field">
                 <span className="auth-form-label" id="codigo-empresa">Código da empresa</span>
-                <div className="auth-code-wrap" role="group" aria-labelledby="codigo-empresa">
+                <div
+                  className="auth-code-wrap"
+                  role="group"
+                  aria-labelledby="codigo-empresa"
+                  /* `aria-invalid` num grupo o leitor de tela ignora; o erro
+                     chega por `aria-describedby`, e o estado inválido fica nas
+                     caixas, que são os campos de verdade. */
+                  aria-describedby={reg1ErroCampo === "codigo" ? "reg1-erro" : undefined}
+                >
                   <div className="auth-code-seg">
                     {[0, 1, 2, 3].map(i => (
                       <input key={i} id={`rc${i}`} className="auth-code-char" maxLength={1} inputMode="text" autoCapitalize="characters" value={regCode[i]}
                         aria-label={`Letra ${i + 1} de 4 do código`}
+                        aria-invalid={reg1ErroCampo === "codigo" ? true : undefined}
                         onChange={e => handleCodeLetters(i, e.target.value)}
                         onKeyDown={e => { if (e.key === "Backspace" && !regCode[i] && i > 0) document.getElementById(`rc${i - 1}`)?.focus(); }} />
                     ))}
@@ -599,6 +622,7 @@ export function AuthScreen({
                     {[0, 1, 2, 3].map(i => (
                       <input key={i} id={`rd${i}`} className="auth-code-char" maxLength={1} inputMode="numeric" value={regCodeDash[i]}
                         aria-label={`Número ${i + 1} de 4 do código`}
+                        aria-invalid={reg1ErroCampo === "codigo" ? true : undefined}
                         onChange={e => handleCodeDigits(i, e.target.value)}
                         onKeyDown={e => { if (e.key === "Backspace" && !regCodeDash[i] && i > 0) document.getElementById(`rd${i - 1}`)?.focus(); }} />
                     ))}
@@ -608,7 +632,7 @@ export function AuthScreen({
               </div>
 
               {reg1Err && (
-                <div className="auth-err-row" role="alert">
+                <div className="auth-err-row" role="alert" id="reg1-erro">
                   <Icon name="alert-circle" size={14} sw={1.5} /><span>{reg1Err}</span>
                 </div>
               )}
@@ -640,6 +664,8 @@ export function AuthScreen({
                   <span className="auth-input-icon"><Icon name="lock" size={15} sw={1.5} /></span>
                   <input id="reg-senha" className="auth-f-input" type={showPass ? "text" : "password"}
                     placeholder="Mínimo 8 caracteres" autoComplete="new-password" value={regPass}
+                    aria-invalid={reg2ErroCampo === "senha" ? true : undefined}
+                    aria-describedby={reg2ErroCampo === "senha" ? "reg-erro" : undefined}
                     onChange={e => setRegPass(e.target.value)} />
                   <button type="button" className="auth-pass-eye" aria-label={showPass ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass} onClick={() => setShowPass(v => !v)}>
                     <Icon name={showPass ? "eye-off" : "eye"} size={15} sw={1.5} />
@@ -664,6 +690,8 @@ export function AuthScreen({
                   <span className="auth-input-icon"><Icon name="lock" size={15} sw={1.5} /></span>
                   <input id="reg-confirmar" className="auth-f-input" type={showPass2 ? "text" : "password"}
                     placeholder="Repita a senha" autoComplete="new-password" value={regPass2}
+                    aria-invalid={reg2ErroCampo === "confirmar" ? true : undefined}
+                    aria-describedby={reg2ErroCampo === "confirmar" ? "reg-erro" : undefined}
                     onChange={e => setRegPass2(e.target.value)} />
                   <button type="button" className="auth-pass-eye" aria-label={showPass2 ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass2} onClick={() => setShowPass2(v => !v)}>
                     <Icon name={showPass2 ? "eye-off" : "eye"} size={15} sw={1.5} />
@@ -672,7 +700,7 @@ export function AuthScreen({
               </div>
 
               {regErr && (
-                <div className="auth-err-row" role="alert">
+                <div className="auth-err-row" role="alert" id="reg-erro">
                   <Icon name="alert-circle" size={14} sw={1.5} /><span>{regErr}</span>
                 </div>
               )}

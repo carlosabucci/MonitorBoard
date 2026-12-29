@@ -57,7 +57,12 @@ export function CartaoPainel({ titulo, subtitulo, acoes, children, style }: Cart
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
           <div>
             {titulo ? (
-              <div style={{ fontSize: 15, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>{titulo}</div>
+              /* Título de seção é `h2` de verdade: a tela tem um `h1` no
+                 cabeçalho e cada cartão abre uma seção abaixo dele, então o
+                 leitor de tela navega por título em vez de ouvir tudo como
+                 texto solto (#171). O desenho é o mesmo: as medidas são as do
+                 mockup, inline. */
+              <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>{titulo}</h2>
             ) : null}
             {subtitulo ? <div style={{ fontSize: 12, color: T.suave, marginTop: 3 }}>{subtitulo}</div> : null}
           </div>

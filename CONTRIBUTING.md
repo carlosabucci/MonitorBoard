@@ -49,8 +49,15 @@ cd apps/desktop && npm ci && npm run lint && npm run build && npm run test:cov
 **API NestJS — job `API (NestJS + Prisma)`**
 
 ```bash
-cd server/nest-api && npm ci && npx prisma generate && npm run build && npm test
+cd server/nest-api && npm ci && npx prisma generate && npm run lint:ci && npm run build && npm test
 ```
+
+`lint:ci` é ESLint 9 (flat config) sem `--fix`. O `lint` com `--fix` continua para uso local.
+
+Duas coisas que o lint da API **não** faz, de propósito:
+
+- **não formata**: formatação é do Biome (`biome.json` na raiz). Prettier no ESLint da API e Biome na raiz são dois formatadores disputando o mesmo arquivo. As regras do ESLint aqui são de tipo.
+- **não reprova**: o preset `recommendedTypeChecked` acusa **514 problemas (472 erros, 42 avisos)** num código que nunca passou por lint de tipo. O passo roda no CI, publica o número no resumo e não derruba o PR. `--max-warnings=0` e o gate entram quando a lista zerar, regra por regra, como na rampa do Biome (#219).
 
 **Rust da API — job `API (Rust + axum)`**
 
@@ -155,7 +162,8 @@ node --test scripts/auditoria.test.mjs
 ```
 
 O workflow `Auditoria de dependências` roda no PR, toda segunda e sob demanda, e publica a tabela no
-resumo do job. É **relatório**: quem bloqueia dependência nova é o `Vulnerabilidade em dependência nova`
+resumo do job. O job `Rust (Cargo.lock)` faz o mesmo para `apps/desktop/src-tauri/Cargo.lock` e
+`server/backend/Cargo.lock` com `cargo audit` — dependência de Rust não aparece em `npm audit`. É **relatório**: quem bloqueia dependência nova é o `Vulnerabilidade em dependência nova`
 (dependency-review).
 
 Estado de 29/12/2026:
