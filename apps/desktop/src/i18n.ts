@@ -1069,6 +1069,13 @@ const TEXTOS = {
   "casca.buscar": { pt: "Buscar", en: "Search", es: "Buscar" },
   "casca.navPrincipal": { pt: "Navegação principal", en: "Main navigation", es: "Navegación principal" },
   "nav.configuracoes": { pt: "Configurações", en: "Settings", es: "Configuración" },
+  // Preferências: foto de perfil
+  "preferencias.conta.foto": { pt: "Foto do perfil", en: "Profile photo", es: "Foto de perfil" },
+  "preferencias.conta.fotoNota": { pt: "aparece no seu perfil", en: "shows on your profile", es: "aparece en tu perfil" },
+  "preferencias.conta.escolherFoto": { pt: "Escolher foto do perfil", en: "Choose profile photo", es: "Elegir foto de perfil" },
+  "preferencias.conta.trocarFoto": { pt: "Trocar foto", en: "Change photo", es: "Cambiar foto" },
+  "preferencias.conta.adicionarFoto": { pt: "Adicionar foto", en: "Add photo", es: "Añadir foto" },
+  "preferencias.conta.removerFoto": { pt: "Remover foto", en: "Remove photo", es: "Quitar foto" },
 } as const satisfies Record<string, Record<Idioma, string>>;
 
 /**
