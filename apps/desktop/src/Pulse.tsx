@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoFaixa, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 
@@ -262,10 +262,18 @@ export function Pulse({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("pulse.titulo")}
-        subtitulo={
+        meta={
           <>
             {saude === null
               ? texto("pulse.resumo.semSaude", "pt", { n: totalMes, p: pessoasReconhecidas })
@@ -291,12 +299,12 @@ export function Pulse({
       />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
-        <Card variante="kpi" titulo={texto("pulse.kpi.mes")} subtitulo={texto("pulse.kpi.mesNota")}>
+        <Card variante="kpi" titulo={texto("pulse.kpi.mes")} meta={texto("pulse.kpi.mesNota")}>
           <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
             {totalMes}
           </span>
         </Card>
-        <Card variante="kpi" titulo={texto("pulse.kpi.pessoas")} subtitulo={texto("pulse.kpi.pessoasNota")}>
+        <Card variante="kpi" titulo={texto("pulse.kpi.pessoas")} meta={texto("pulse.kpi.pessoasNota")}>
           <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
             {pessoasReconhecidas}
             <span style={{ fontSize: 15, fontWeight: 400, color: "var(--mb-text-3)" }}> / {pessoasTotal}</span>
@@ -305,7 +313,7 @@ export function Pulse({
         <Card
           variante="kpi"
           titulo={texto("pulse.kpi.saude")}
-          subtitulo={saude === null ? texto("pulse.indisponivel") : texto("pulse.kpi.saudeNota")}
+          meta={saude === null ? texto("pulse.indisponivel") : texto("pulse.kpi.saudeNota")}
         >
           <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
             {saude ?? "—"}
@@ -315,7 +323,7 @@ export function Pulse({
         <Card
           variante="kpi"
           titulo={texto("pulse.kpi.reacoes")}
-          subtitulo={reacoesEnviadas === null ? texto("pulse.indisponivel") : texto("pulse.kpi.reacoesNota")}
+          meta={reacoesEnviadas === null ? texto("pulse.indisponivel") : texto("pulse.kpi.reacoesNota")}
         >
           <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
             {reacoesEnviadas ?? "—"}
@@ -342,7 +350,7 @@ export function Pulse({
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-        <Card titulo={texto("pulse.reconhecimentos.titulo")} subtitulo={texto("pulse.reconhecimentos.nota", "pt", { n: visiveis.length })}>
+        <Card titulo={texto("pulse.reconhecimentos.titulo")} meta={texto("pulse.reconhecimentos.nota", "pt", { n: visiveis.length })}>
           {visiveis.length === 0 ? (
             <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
               {texto("pulse.vazio")}
@@ -401,12 +409,12 @@ export function Pulse({
         </Card>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <Card titulo={texto("pulse.top.titulo")} subtitulo={texto("pulse.top.nota")}>
+          <Card titulo={texto("pulse.top.titulo")} meta={texto("pulse.top.nota")}>
             <Table rotulo={texto("pulse.top.titulo")} colunas={colunasTop} linhas={topReconhecidos} chave={(t) => t.id} />
           </Card>
           <Card
             titulo={texto("pulse.categoria.titulo")}
-            subtitulo={categoriasMes === null ? texto("pulse.indisponivel") : texto("pulse.categoria.nota")}
+            meta={categoriasMes === null ? texto("pulse.indisponivel") : texto("pulse.categoria.nota")}
           >
             {categoriasMes === null ? (
               <div style={{ padding: "18px 0", fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("pulse.indisponivel")}</div>
