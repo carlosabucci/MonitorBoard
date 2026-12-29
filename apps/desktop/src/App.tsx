@@ -2103,6 +2103,35 @@ export default function App() {
   const [roleName, setRoleName] = useState<RoleName>("admin");
   const [dark, setDark]         = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  /**
+   * Lateral recolhida no desktop (#54). É preferência do usuário e persiste:
+   * quem trabalha com a janela estreita não quer recolher de novo a cada
+   * abertura. No celular quem manda é `sidebarOpen`, que é a gaveta.
+   */
+  const [lateralRecolhida, setLateralRecolhida] = useState(() => {
+    try {
+      return window.localStorage.getItem("inserth:lateral-recolhida") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const alternarLateral = () => {
+    // No celular o mesmo botão fecha a gaveta; no desktop ele recolhe a coluna.
+    if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 980px)").matches) {
+      setSidebarOpen(false);
+      return;
+    }
+    setLateralRecolhida((recolhida) => {
+      const proxima = !recolhida;
+      try {
+        window.localStorage.setItem("inserth:lateral-recolhida", proxima ? "1" : "0");
+      } catch {
+        // Sem localStorage (modo restrito) a preferência vale só nesta sessão.
+      }
+      return proxima;
+    });
+  };
   const [_isSimulating, _setIsSimulating] = useState(false);
 
   // PRINT: usuário de exemplo (clone de render, nunca commitado)
@@ -3077,7 +3106,7 @@ export default function App() {
           <button aria-label="Fechar" className="casca-fechar" tabIndex={-1} onClick={() => acaoJanela("close")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
         </div>
 
-        <aside className={`sidebar${sidebarOpen ? " sidebar-open" : ""}`}>
+        <aside className={`sidebar${sidebarOpen ? " sidebar-open" : ""}${lateralRecolhida ? " sidebar-recolhida" : ""}`}>
           <div className="sidebar-top">
             <div className="logo-area">
               <div className="logo-mark">
@@ -3085,8 +3114,13 @@ export default function App() {
                 <img src="/logo-branco.png" className="splash-logo-dark"  alt="Inserth" />
               </div>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                <button className="casca-icone-topo" aria-label="Recolher menu" onClick={() => setSidebarOpen(v => !v)}>
-                  <IconeAlternarSidebar aberto={!sidebarOpen} size={17} />
+                <button
+                  className="casca-icone-topo"
+                  aria-label={lateralRecolhida ? "Expandir menu" : "Recolher menu"}
+                  aria-expanded={!lateralRecolhida}
+                  onClick={alternarLateral}
+                >
+                  <IconeAlternarSidebar aberto={!lateralRecolhida} size={17} />
                 </button>
               </span>
             </div>
