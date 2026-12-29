@@ -18,15 +18,12 @@ const variacoes = window.location.hash.startsWith("#/variacoes-cartao");
 
 /**
  * Com `VITE_MOCKS=1` (script `npm run dev:mock`) o app sobe com os dados de
- * demonstração de `packages/mocks` no lugar da API. O worker tem que estar
- * ativo antes do primeiro fetch, então o render espera ele subir.
+ * demonstração de `packages/mocks` no lugar da API. Quem responde `/api` é o
+ * próprio dev server (plugin `apiDeDemonstracao` no vite.config), não o worker
+ * do MSW no navegador: assim o app abre em qualquer navegador, inclusive nos
+ * que travam no `worker.start()`, e não há espera antes do primeiro render.
  */
 async function iniciar() {
-  if (import.meta.env.DEV && import.meta.env.VITE_MOCKS === "1") {
-    const { worker } = await import("@monitorboard/mocks/browser");
-    await worker.start({ onUnhandledRequest: "bypass", quiet: true });
-  }
-
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
       <Suspense fallback={null}>

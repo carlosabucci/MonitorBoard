@@ -1,12 +1,69 @@
 import path from "node:path";
-import { defineConfig } from "vitest/config";
+import type { IncomingMessage } from "node:http";
+import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
+
+/**
+ * Modo de demonstração sem service worker.
+ *
+ * O `dev:mock` usava o worker do MSW no navegador, e o `worker.start()` não
+ * resolve em todo ambiente (no Chrome headless daqui ele trava e a janela fica
+ * em branco). Aqui quem responde `/api` é o próprio dev server: os mesmos
+ * handlers do `@monitorboard/mocks`, executados no processo do Vite. Sem
+ * worker, sem registro, e o app abre em qualquer navegador.
+ */
+function apiDeDemonstracao(): Plugin {
+  return {
+    name: "monitorboard-api-demonstracao",
+    apply: "serve",
+    async configureServer(servidor) {
+      // O servidor do pacote de mocks é quem conhece os handlers: usar o
+      // `setupServer` daqui evita carregar duas cópias do msw (a do pacote e a
+      // do app), que faz os handlers deixarem de casar.
+      const { server } = await import("../../packages/mocks/src/server");
+      server.listen({ onUnhandledRequest: "bypass" });
+
+      const corpo = (req: IncomingMessage) =>
+        new Promise<Buffer>((ok) => {
+          const partes: Buffer[] = [];
+          req.on("data", (pedaco: Buffer) => partes.push(pedaco));
+          req.on("end", () => ok(Buffer.concat(partes)));
+        });
+
+      servidor.middlewares.use(async (req, res, proximo) => {
+        if (!req.url?.startsWith("/api")) return proximo();
+
+        const semCorpo = req.method === "GET" || req.method === "HEAD" || req.readableEnded;
+        const bruto = semCorpo ? Buffer.alloc(0) : await corpo(req);
+
+        // O app pede `/api/...`; os handlers do pacote respondem em `/api/v1/...`.
+        // A chamada sai por `fetch` para o próprio processo: quem responde é o
+        // `setupServer` do pacote, então handler e msw são a mesma cópia.
+        const caminho = req.url.replace(/^\/api/, "/api/v1");
+        let response: Response;
+        try {
+          response = await fetch(new URL(caminho, "http://localhost:3000"), {
+            method: req.method,
+            headers: req.headers as Record<string, string>,
+            body: bruto.length > 0 ? bruto : undefined,
+          });
+        } catch {
+          return proximo();
+        }
+
+        res.statusCode = response.status;
+        response.headers.forEach((valor, chave) => res.setHeader(chave, valor));
+        res.end(Buffer.from(await response.arrayBuffer()));
+      });
+    },
+  };
+}
 
 export default defineConfig(async () => {
   const isDev = process.env.NODE_ENV !== "production";
 
   return {
-    plugins: [react()],
+    plugins: [react(), ...(process.env.VITE_MOCKS === "1" ? [apiDeDemonstracao()] : [])],
 
     resolve: {
       alias: {
