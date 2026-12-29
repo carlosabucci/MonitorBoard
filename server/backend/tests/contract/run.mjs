@@ -31,6 +31,7 @@ const PAPEIS = {
   '55555555-5555-4555-8555-555555555555': 'pending',
 };
 const DONO = '11111111-1111-4111-8111-111111111111';
+const ADMIN = '22222222-2222-4222-8222-222222222222';
 const FUNCIONARIA = '44444444-4444-4444-8444-444444444444';
 const PENDENTE = '55555555-5555-4555-8555-555555555555';
 const PROJETO = '66666666-6666-4666-8666-666666666666';
@@ -292,6 +293,101 @@ async function main() {
     'GET /tasks depois da remoção',
     await chamar(NEST, 'GET', '/tasks?limit=100'),
     await chamar(RUST, 'GET', '/tasks?limit=100'),
+  );
+
+
+  console.log('\nConvites');
+  const conviteNest = await chamar(NEST, 'POST', '/invites', {
+    sub: ADMIN,
+    corpo: { expiresInHours: 24, note: 'contrato' },
+  });
+  const conviteRust = await chamar(RUST, 'POST', '/invites', {
+    sub: ADMIN,
+    corpo: { expiresInHours: 24, note: 'contrato' },
+  });
+  comparar('POST /invites (status)', conviteNest.status, conviteRust.status);
+  comparar(
+    'POST /invites (campos)',
+    Object.keys(conviteNest.json?.data ?? {}).sort(),
+    Object.keys(conviteRust.json?.data ?? {}).sort(),
+  );
+  comparar('POST /invites (nota)', conviteNest.json?.data?.note, conviteRust.json?.data?.note);
+  comparar(
+    'POST /invites (formato do código)',
+    /^[A-Z]{4}-\d{4}$/.test(conviteRust.json?.data?.code ?? ''),
+    true,
+  );
+
+  const listaNest = await chamar(NEST, 'GET', '/invites', { sub: ADMIN });
+  const listaRust = await chamar(RUST, 'GET', '/invites', { sub: ADMIN });
+  comparar('GET /invites (status)', listaNest.status, listaRust.status);
+  comparar(
+    'GET /invites (campos de uma linha)',
+    Object.keys(listaNest.json?.data?.[0] ?? {}).sort(),
+    Object.keys(listaRust.json?.data?.[0] ?? {}).sort(),
+  );
+  comparar(
+    'GET /invites (estado da primeira linha)',
+    listaNest.json?.data?.[0]?.status,
+    listaRust.json?.data?.[0]?.status,
+  );
+
+  compararResposta(
+    'GET /invites/stats',
+    await chamar(NEST, 'GET', '/invites/stats', { sub: ADMIN }),
+    await chamar(RUST, 'GET', '/invites/stats', { sub: ADMIN }),
+  );
+
+  const ausenteConviteNest = await chamar(NEST, 'GET', '/invites/ZZZZ-9999', { sub: ADMIN });
+  const ausenteConviteRust = await chamar(RUST, 'GET', '/invites/ZZZZ-9999', { sub: ADMIN });
+  comparar('GET /invites/:code ausente (status)', ausenteConviteNest.status, ausenteConviteRust.status);
+  comparar(
+    'GET /invites/:code ausente (corpo)',
+    ausenteConviteNest.json,
+    ausenteConviteRust.json,
+  );
+
+  const codigoDoNest = conviteNest.json?.data?.code;
+  const revogadoNoNest = await chamar(NEST, 'DELETE', '/invites/revoke', {
+    sub: ADMIN,
+    corpo: { code: codigoDoNest },
+  });
+  const revogadoNoRust = await chamar(RUST, 'DELETE', '/invites/revoke', {
+    sub: ADMIN,
+    corpo: { code: codigoDoNest },
+  });
+  comparar('DELETE /invites/revoke (status)', revogadoNoNest.status, revogadoNoRust.status);
+  comparar(
+    'DELETE /invites/revoke (mensagem do código já revogado)',
+    revogadoNoNest.json,
+    revogadoNoRust.json,
+  );
+
+  const limpezaNest = await chamar(NEST, 'DELETE', '/invites/cleanup', { sub: ADMIN });
+  const limpezaRust = await chamar(RUST, 'DELETE', '/invites/cleanup', { sub: ADMIN });
+  comparar('DELETE /invites/cleanup (status)', limpezaNest.status, limpezaRust.status);
+  comparar(
+    'DELETE /invites/cleanup (formato da mensagem)',
+    /^\d+ código\(s\) expirado\(s\) removido\(s\)$/.test(limpezaRust.json?.data?.message ?? ''),
+    true,
+  );
+
+  const revogaTudoNest = await chamar(NEST, 'DELETE', '/invites/revoke-all', { sub: ADMIN });
+  const revogaTudoRust = await chamar(RUST, 'DELETE', '/invites/revoke-all', { sub: ADMIN });
+  comparar('DELETE /invites/revoke-all (status)', revogaTudoNest.status, revogaTudoRust.status);
+  comparar(
+    'DELETE /invites/revoke-all (formato da mensagem)',
+    /^\d+ código\(s\) ativo\(s\) revogado\(s\)$/.test(revogaTudoRust.json?.data?.message ?? ''),
+    true,
+  );
+
+  const semPermissaoNest = await chamar(NEST, 'GET', '/invites', { sub: FUNCIONARIA });
+  const semPermissaoRust = await chamar(RUST, 'GET', '/invites', { sub: FUNCIONARIA });
+  comparar('GET /invites como employee (status)', semPermissaoNest.status, semPermissaoRust.status);
+  comparar(
+    'GET /invites como employee (corpo)',
+    semPermissaoNest.json,
+    semPermissaoRust.json,
   );
 
   console.log('\nDivergências registradas (o doc diz que são de propósito)');

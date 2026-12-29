@@ -38,10 +38,32 @@ check(rs('lambdas'), /\baxum\b/, 'lambda nao pode depender de axum');
 const services = existsSync('services')
   ? readdirSync('services').filter((e) => statSync(join('services', e)).isDirectory())
   : [];
+
+/** Nome de pacote do Cargo.toml de um diretório, com `-` virando `_`. */
+const pacote = (dir) => {
+  const manifesto = join(dir, 'Cargo.toml');
+  if (!existsSync(manifesto)) return null;
+  const achado = /^name\s*=\s*"([^"]+)"/m.exec(readFileSync(manifesto, 'utf8'));
+  return achado ? achado[1].replace(/-/g, '_') : null;
+};
+
+// Os crates de `libs/` não são serviços: um serviço pode depender deles. A regra
+// vale entre serviços, que é o que o ADR proíbe.
+const cratesDeLib = new Set(
+  existsSync('libs')
+    ? readdirSync('libs')
+        .filter((e) => statSync(join('libs', e)).isDirectory())
+        .map((e) => pacote(join('libs', e)))
+        .filter(Boolean)
+    : [],
+);
+
 for (const entry of services) {
+  const proprio = pacote(join('services', entry));
   const others = services
     .filter((name) => name !== entry)
-    .map((name) => `monitorboard_${name.replace(/-/g, '_')}`);
+    .map((name) => pacote(join('services', name)))
+    .filter((name) => name && name !== proprio && !cratesDeLib.has(name));
   for (const { file, number, line } of lines(rs(join('services', entry)))) {
     if (line.startsWith('//')) continue;
     for (const other of others) {

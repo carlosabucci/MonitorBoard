@@ -3,10 +3,12 @@
 //! The domain states the ports; this crate provides the adapter, the pool and the
 //! migration runner the process calls once on boot.
 
+pub mod invites;
 pub mod postgres;
 pub mod tasks;
 pub mod users;
 
+pub use invites::InviteStore;
 pub use postgres::{Database, MigrateError};
 pub use tasks::TaskStore;
 pub use users::UserStore;

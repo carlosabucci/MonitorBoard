@@ -6,6 +6,7 @@
 pub mod actor;
 pub mod build;
 pub mod health;
+pub mod invite;
 pub mod ports;
 pub mod role;
 pub mod task;
@@ -15,6 +16,9 @@ pub mod user;
 pub use actor::{Actor, TaskScope};
 pub use build::BuildInfo;
 pub use health::{DatabaseProbe, Health, HealthStatus, NoDatabase, ProbeState};
+pub use invite::{
+    InviteRecord, InviteRepository, InviteStats, InviteStatus, InviteStoreError, InviteUser,
+};
 pub use ports::{MailError, MailTransport, TaskRepository, TaskStoreError};
 pub use role::{AccountStatus, Permission, RoleName};
 pub use task::{
