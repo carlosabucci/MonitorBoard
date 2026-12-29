@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro } from "@monitorboard/ui-kit";
+import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, Rosca } from "@monitorboard/ui-kit";
 
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
@@ -152,6 +152,7 @@ export function Relatorios({
   const totalTrimestre = semanas.reduce((soma, s) => soma + s.valor, 0);
   const melhor = semanas.reduce((melhor, s) => (s.valor > melhor.valor ? s : melhor), semanas[0] ?? { rotulo: "—", valor: 0, anterior: 0 });
   const totalArea = porArea.reduce((soma, a) => soma + a.valor, 0);
+  const totalSituacao = situacao.concluidas + situacao.emAndamento + situacao.aFazer + situacao.atrasadas;
 
   const colunasProjetos: Coluna<ProjetoRelatorio>[] = [
     {
@@ -317,6 +318,46 @@ export function Relatorios({
                 </div>
               ))
             )}
+            {/* A referência fecha o card com a rosca do total e a legenda das
+                quatro situações; os números são os mesmos da lista abaixo. */}
+            {totalSituacao > 0 ? (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 16,
+                  marginTop: 6,
+                  paddingTop: 12,
+                  borderTop: "1px solid var(--mb-border)",
+                }}
+              >
+                <Rosca
+                  rotulo={texto("relatorios.situacao.titulo")}
+                  centro={String(totalSituacao)}
+                  centroNota={texto("relatorios.situacao.tarefas")}
+                  fatias={[
+                    { rotulo: texto("relatorios.situacao.concluidas"), valor: situacao.concluidas, cor: "var(--mb-accent)" },
+                    { rotulo: texto("relatorios.situacao.emAndamento"), valor: situacao.emAndamento, cor: "var(--mb-text-3)" },
+                    { rotulo: texto("relatorios.situacao.aFazer"), valor: situacao.aFazer, cor: "var(--mb-surface-3)" },
+                    { rotulo: texto("relatorios.situacao.atrasadas"), valor: situacao.atrasadas, cor: "var(--p-aviso, #b45309)" },
+                  ]}
+                />
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5 }}>
+                  {[
+                    { rotulo: texto("relatorios.situacao.concluidas"), valor: situacao.concluidas, cor: "var(--mb-accent)" },
+                    { rotulo: texto("relatorios.situacao.emAndamento"), valor: situacao.emAndamento, cor: "var(--mb-text-3)" },
+                    { rotulo: texto("relatorios.situacao.aFazer"), valor: situacao.aFazer, cor: "var(--mb-surface-3)" },
+                    { rotulo: texto("relatorios.situacao.atrasadas"), valor: situacao.atrasadas, cor: "var(--p-aviso, #b45309)" },
+                  ].map((linha) => (
+                    <span key={linha.rotulo} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: 2, background: linha.cor }} aria-hidden="true" />
+                      <span style={{ color: "var(--mb-text-2)" }}>{linha.rotulo}</span>
+                      <span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums" }}>{linha.valor}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             <div
               style={{
                 display: "grid",

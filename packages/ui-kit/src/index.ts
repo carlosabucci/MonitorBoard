@@ -51,6 +51,9 @@ export { Card } from "./Card";
 export { CabecalhoPagina, BarraFiltros, PilulaFiltro } from "./Pagina";
 export type { CabecalhoPaginaProps, BarraFiltrosProps, PilulaFiltroProps } from "./Pagina";
 
+export { Rosca } from "./Rosca";
+export type { RoscaProps, FatiaRosca } from "./Rosca";
+
 export { ColunaKanban, CartaoKanban } from "./Kanban";
 export type { ColunaKanbanProps, CartaoKanbanProps } from "./Kanban";
 
