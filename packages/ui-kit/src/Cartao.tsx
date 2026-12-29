@@ -120,7 +120,7 @@ export const FAISCAS = {
 /** Faísca decorativa (sem dado): o traço do mockup, no mesmo viewBox. */
 const FAISCAS_APAGADAS: Array<keyof typeof FAISCAS> = ["projetos", "horas"];
 
-export function FaiscaForma({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
+export function FaiscaForma({ forma, cor = "var(--p-faisca, #8a8a8a)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
     <svg
       width={62}
@@ -254,7 +254,6 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
               fontWeight: 600,
               lineHeight: 1.2,
               color: T.texto,
-              letterSpacing: "-0.005em",
               paddingBottom: 1,
               backgroundImage: `repeating-linear-gradient(to right, ${T.pontilhado} 0 2px, transparent 2px 5.5px)`,
               backgroundRepeat: "repeat-x",
