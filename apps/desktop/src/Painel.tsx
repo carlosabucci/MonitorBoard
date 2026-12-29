@@ -244,7 +244,7 @@ export function Painel(_props: Record<string, unknown>) {
         </div>
 
         <div style={cartaoPainel}>
-          <div style={rotulo}>Próximos prazos</div>
+          <CardTitulo>Próximos prazos</CardTitulo>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 11 }}>
             {prazos.map(p => (
               <div key={p.titulo} style={{ display: "flex", gap: 10 }}>
@@ -257,8 +257,8 @@ export function Painel(_props: Record<string, unknown>) {
                   <div style={{ fontSize: 13.5, fontWeight: 600, color: T.texto, marginTop: 1 }}>{p.dia}</div>
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 500, color: T.texto }}>{p.titulo}</div>
-                  <div style={{ fontSize: 12.5, color: T.fraco }}>{p.dono}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.45, color: T.texto }}>{p.titulo}</div>
+                  <div style={{ fontSize: 12.5, lineHeight: 1.45, color: T.fraco }}>{p.dono}</div>
                 </div>
               </div>
             ))}
@@ -267,10 +267,10 @@ export function Painel(_props: Record<string, unknown>) {
 
         <div style={cartaoPainel}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-            <span style={rotulo}>Equipe</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: T.texto, letterSpacing: "-0.005em" }}>Equipe</span>
             <span style={{ fontSize: 12, color: T.fraco }}>5 de 8 online</span>
           </div>
-          <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 21 }}>
+          <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 10 }}>
             {equipe.map(p => (
               <div key={p.nome} style={{ display: "flex", alignItems: "center", gap: 9 }}>
                 <div style={{
@@ -278,11 +278,11 @@ export function Painel(_props: Record<string, unknown>) {
                   display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 600, flex: "0 0 auto",
                 }}>{p.ini}</div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 500, color: T.texto }}>{p.nome}</div>
-                  <div style={{ fontSize: 12, color: T.fraco }}>{p.papel}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.45, color: T.texto }}>{p.nome}</div>
+                  <div style={{ fontSize: 12, lineHeight: 1.45, color: T.fraco }}>{p.papel}</div>
                 </div>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10.5, color: T.suave }}>
-                  <i style={{ width: 5, height: 5, borderRadius: 999, background: p.estado === "online" ? T.verde : "var(--p-passada, #c4c4c9)" }} />
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, lineHeight: 1.45, color: T.suave }}>
+                  <i style={{ width: 6, height: 6, borderRadius: 999, background: p.estado === "online" ? T.verde : "var(--p-passada, #d4d4d8)" }} />
                   {p.estado}
                 </span>
               </div>
