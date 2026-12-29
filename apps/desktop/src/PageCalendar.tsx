@@ -1,4 +1,5 @@
 import { useState, useEffect, type JSX } from "react";
+import { CabecalhoFaixa } from "@monitorboard/ui-kit";
 import type { Task, Project, CalendarEvent as ApiCalendarEvent, CreateCalendarEventPayload } from "./api";
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
@@ -751,18 +752,23 @@ export function PageCalendar({
       `}</style>
 
       {/* ══ PAGE HEADER ══════════════════════════════════════════════════ */}
-      <div className="sec-head" style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <span className="sec-title">Calendário</span>
-          <span style={{ fontSize: 12.5, color: "var(--text4)", fontWeight: 500 }}>
-            {totalThisMonth} evento{totalThisMonth !== 1 ? "s" : ""} em {MONTHS_PT[month]}
-          </span>
-        </div>
-        <button className="btn btn-primary btn-sm" style={{ marginLeft: "auto" }}
-          onClick={() => handleNewEvent()}>
-          <Icon name="plus" size={13} /> Novo Evento
-        </button>
-      </div>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
+        titulo="Calendário"
+        meta={`${totalThisMonth} evento${totalThisMonth !== 1 ? "s" : ""} em ${MONTHS_PT[month]}`}
+        acoes={
+          <button className="btn btn-primary btn-sm" onClick={() => handleNewEvent()}>
+            <Icon name="plus" size={13} /> Novo Evento
+          </button>
+        }
+      />
 
       {/* ══ STAT CARDS ═══════════════════════════════════════════════════ */}
       <div className="stat-grid" style={{ marginBottom: 16 }}>

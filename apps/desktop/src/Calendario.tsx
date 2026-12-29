@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, Card, CabecalhoPagina, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { textoPlural } from "./i18n-plural";
 
@@ -246,10 +246,18 @@ export function Calendario({
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("calendario.titulo")}
-        subtitulo={texto("calendario.resumo", undefined, { mes: rotuloMesAno, n: eventosDoMes.length })}
+        meta={texto("calendario.resumo", undefined, { mes: rotuloMesAno, n: eventosDoMes.length })}
         acoes={
           <Menu
             rotulo={texto("calendario.acoes")}
