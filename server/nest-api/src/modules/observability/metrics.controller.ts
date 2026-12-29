@@ -1,0 +1,22 @@
+import { Controller, Get, Res, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { Response } from 'express';
+import { MetricsRegistry } from './metrics.registry';
+import { ObservabilityTokenGuard } from './observability-token.guard';
+
+@ApiTags('Observability')
+@Controller('metrics')
+@UseGuards(ObservabilityTokenGuard)
+export class MetricsController {
+  constructor(private readonly registry: MetricsRegistry) {}
+
+  /**
+   * GET /metrics — texto do Prometheus. Responde cru, fora do envelope `{ success, data }`:
+   * o coletor não lê JSON. Fechado atrás de `OBSERVABILITY_TOKEN`: sem a variável, 404.
+   */
+  @Get()
+  @ApiOperation({ summary: 'Métricas da API no formato do Prometheus' })
+  metrics(@Res() res: Response) {
+    res.type('text/plain; version=0.0.4; charset=utf-8').send(this.registry.render());
+  }
+}
