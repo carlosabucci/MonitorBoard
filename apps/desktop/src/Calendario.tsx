@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { BarraFiltros, Button, Card, CabecalhoPagina, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
+import { textoPlural } from "./i18n-plural";
 
 /**
  * Calendário — a tela de calendário refeita com os primitivos do kit.
@@ -366,14 +367,14 @@ export function Calendario({
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
           <CartaoPainel
             titulo={tituloDoDia()}
-            subtitulo={texto("calendario.diaNota", "pt", { n: doDia.length })}
+            subtitulo={textoPlural("contagem.eventosNoDia", "pt", doDia.length)}
           >
             {doDia.length === 0 ? (
               <div style={{ padding: "18px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
                 {texto("calendario.diaVazio")}
               </div>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
                 {doDia.map((e) => (
                   // Hora no quadrado de 34px, como na referencia: hora em cima,
                   // minutos embaixo. Sem hora, o quadrado mostra a cor do tipo.
@@ -385,8 +386,11 @@ export function Calendario({
                         flex: "0 0 34px",
                         border: "1px solid var(--mb-border)",
                         borderRadius: 8,
-                        display: "grid",
-                        placeItems: "center",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 1,
                         lineHeight: 1,
                         textAlign: "center",
                         fontVariantNumeric: "tabular-nums",
@@ -396,7 +400,7 @@ export function Calendario({
                       {e.hora ? (
                         <>
                           <span style={{ fontSize: 11, color: "var(--mb-text-3)" }}>{e.hora.slice(0, 2)}</span>
-                          <b style={{ fontSize: 13.5, fontWeight: 600, marginTop: 1 }}>{e.hora.slice(3, 5)}</b>
+                          <b style={{ fontSize: 13, fontWeight: 600 }}>{e.hora.slice(3, 5)}</b>
                         </>
                       ) : (
                         <span
