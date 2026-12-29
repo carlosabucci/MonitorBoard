@@ -47,6 +47,19 @@ pub enum TwoFactorError {
     /// O banco não respondeu.
     #[error("banco indisponivel: {0}")]
     Store(String),
+    /// Falta a chave de criptografia do segredo TOTP.
+    ///
+    /// Sem chave o serviço não grava o segredo: guardar em texto claro daria o
+    /// segundo fator inteiro a quem lesse o banco. É falha fechada de propósito.
+    #[error("2FA indisponível: chave de criptografia ausente")]
+    MissingKey,
+    /// A chave existe, mas o segredo guardado não abre com ela.
+    ///
+    /// Acontece com chave rotacionada sem migração e com valor legado em texto
+    /// claro. É configuração do servidor, não erro de quem está entrando: a
+    /// resposta é a mesma de [`Self::MissingKey`], e o motivo fica no log.
+    #[error("2FA indisponível: segredo guardado não abre com a chave atual")]
+    UnreadableSecret,
 }
 
 impl From<monitorboard_domain::UserStoreError> for TwoFactorError {
@@ -71,25 +84,36 @@ pub struct TwoFactorSetup {
 }
 
 impl SessionService {
-    /// Abre o segredo guardado, cifrado ou no formato antigo em texto claro.
+    /// Abre o segredo guardado, sempre cifrado.
     ///
-    /// `None` quando está cifrado e não abre com a chave atual: quem chama responde
-    /// como segredo indisponível, sem dizer se a chave está errada ou o valor quebrou.
-    fn abrir_segredo(&self, guardado: &str) -> Option<String> {
-        match self.totp_key.as_ref() {
-            Some(chave) => chave.decrypt(guardado),
-            None => Some(guardado.to_owned()),
-        }
+    /// Distingue os dois motivos de não abrir, porque os dois são configuração do
+    /// servidor e não estado da conta: `MissingKey` quando a variável não existe e
+    /// `UnreadableSecret` quando a chave existe mas o valor não abre com ela (chave
+    /// rotacionada sem migração, ou linha antiga em texto claro). Quem chama
+    /// responde indisponível nos dois, em vez de dizer à pessoa que ela não tem 2FA.
+    fn abrir_segredo(&self, guardado: &str) -> Result<String, TwoFactorError> {
+        let Some(chave) = self.totp_key.as_ref() else {
+            return Err(TwoFactorError::MissingKey);
+        };
+
+        chave
+            .decrypt(guardado)
+            .ok_or(TwoFactorError::UnreadableSecret)
     }
 
-    /// Devolve o segredo como ele vai para o banco: cifrado quando há chave.
+    /// Devolve o segredo como ele vai para o banco: sempre cifrado.
+    ///
+    /// Sem chave o serviço **recusa** gravar: um segredo TOTP em texto claro no
+    /// banco vale tanto quanto o segundo fator inteiro, então a falta da
+    /// `TOTP_ENC_KEY` fecha o 2FA em vez de abrir.
     fn guardar_segredo(&self, claro: &str) -> Result<String, TwoFactorError> {
-        match self.totp_key.as_ref() {
-            Some(chave) => chave
-                .encrypt(claro)
-                .map_err(|_error| TwoFactorError::Store("TOTP_ENC_KEY".to_owned())),
-            None => Ok(claro.to_owned()),
-        }
+        let Some(chave) = self.totp_key.as_ref() else {
+            return Err(TwoFactorError::MissingKey);
+        };
+
+        chave
+            .encrypt(claro)
+            .map_err(|_error| TwoFactorError::Store("TOTP_ENC_KEY".to_owned()))
     }
 
     /// Gera um segredo novo e devolve o QR, sem ligar o 2FA ainda.
@@ -149,13 +173,10 @@ impl SessionService {
             .await?
             .ok_or(TwoFactorError::NotFound)?;
 
-        let Some(secret) = account
-            .two_factor_secret
-            .as_deref()
-            .and_then(|guardado| self.abrir_segredo(guardado))
-        else {
+        let Some(guardado) = account.two_factor_secret.as_deref() else {
             return Err(TwoFactorError::NotStarted);
         };
+        let secret = self.abrir_segredo(guardado)?;
 
         if account.two_factor_enabled {
             return Err(TwoFactorError::AlreadyEnabled);
@@ -208,13 +229,10 @@ impl SessionService {
             return Err(TwoFactorError::NotEnabled);
         }
 
-        let Some(secret) = account
-            .two_factor_secret
-            .as_deref()
-            .and_then(|guardado| self.abrir_segredo(guardado))
-        else {
+        let Some(guardado) = account.two_factor_secret.as_deref() else {
             return Err(TwoFactorError::NotConfigured);
         };
+        let secret = self.abrir_segredo(guardado)?;
 
         let totp = Totp::from_secret(&secret, DEFAULT_ISSUER, &account.user.email)?;
         if !totp.verify(code, unix(now)) {
@@ -264,13 +282,10 @@ impl SessionService {
             .await?
             .ok_or(TwoFactorError::NotFound)?;
 
-        let Some(secret) = account
-            .two_factor_secret
-            .as_deref()
-            .and_then(|guardado| self.abrir_segredo(guardado))
-        else {
+        let Some(guardado) = account.two_factor_secret.as_deref() else {
             return Err(TwoFactorError::NotConfigured);
         };
+        let secret = self.abrir_segredo(guardado)?;
 
         let totp = Totp::from_secret(&secret, DEFAULT_ISSUER, &account.user.email)?;
         if !totp.verify(code, unix(now)) {
