@@ -15,6 +15,7 @@ use monitorboard_auth_service::AuthService;
 use monitorboard_calendar::{CalendarService, CalendarState};
 use monitorboard_config::{Config, Environment};
 use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
+use monitorboard_feedback::{FeedbackService, FeedbackState};
 use monitorboard_finance::{FinanceService, FinanceState};
 use monitorboard_hr::{HrService, HrState};
 use monitorboard_http::error::ApiError;
@@ -25,8 +26,8 @@ use monitorboard_okr::{OkrService, OkrState};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_storage::{
-    CalendarStore, Database, FinanceStore, HrStore, InviteStore, OkrStore, PeopleStore,
-    ProjectStore, ReportStore, TaskStore, UserStore,
+    CalendarStore, Database, FeedbackStore, FinanceStore, HrStore, InviteStore, OkrStore,
+    PeopleStore, ProjectStore, ReportStore, TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -90,6 +91,8 @@ struct Storage {
     hr: Option<HrState>,
     /// The OKR module, mounted with the session service: ele exige sessão.
     okr: Option<OkrState>,
+    /// The feedback module, mounted with the session service: ele exige sessão.
+    feedback: Option<FeedbackState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -114,6 +117,7 @@ async fn storage(migrate: bool) -> Storage {
             reports: None,
             hr: None,
             okr: None,
+            feedback: None,
         };
     };
 
@@ -175,6 +179,13 @@ async fn storage(migrate: bool) -> Storage {
                     )
                 });
 
+                let feedback = auth.as_ref().map(|servico| {
+                    FeedbackState::new(
+                        FeedbackService::new(Arc::new(FeedbackStore::new(database.pool().clone()))),
+                        servico.authenticator.clone(),
+                    )
+                });
+
                 Storage {
                     probe: Arc::new(database),
                     tasks: Some(tasks),
@@ -187,6 +198,7 @@ async fn storage(migrate: bool) -> Storage {
                     reports,
                     hr,
                     okr,
+                    feedback,
                 }
             }
             Err(error) => {
@@ -292,6 +304,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         reports,
         hr,
         okr,
+        feedback,
         ..
     } = storage;
 
@@ -327,6 +340,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(okr) = okr {
         api = api.merge(monitorboard_okr::router(okr));
+    }
+    if let Some(feedback) = feedback {
+        api = api.merge(monitorboard_feedback::router(feedback));
     }
 
     Router::new()
@@ -471,6 +487,7 @@ mod tests {
             reports: None,
             hr: None,
             okr: None,
+            feedback: None,
         }
     }
 
