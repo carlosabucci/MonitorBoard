@@ -188,7 +188,7 @@ novo.
 ## Regras de código
 
 - **Nomenclatura em inglês** em pastas, arquivos, variáveis, tipos e funções. Texto de interface em pt-BR, en, es via `i18n.ts` — nunca literal no JSX.
-- **i18n é requisito de PR, não sugestão**: `texto("chave")` com chave tipada. Chave inexistente, placeholder faltando ou idioma faltando quebram o build (é o que `apps/desktop/src/i18n.tipos.test-d.ts` garante). Texto novo entra nos três idiomas no mesmo PR.
+- **i18n é requisito de PR, não sugestão**: `texto("chave")` com chave tipada. Chave inexistente, placeholder faltando ou idioma faltando quebram o build (é o que `apps/desktop/src/i18n.tipos.test-d.ts` garante). Texto novo entra nos três idiomas no mesmo PR. **Idioma não se passa por prop**: texto(chave) já usa o idioma ativo do app (o que Configurações troca); o segundo argumento só serve para renderizar um idioma específico de propósito, em teste ou prévia. Eram 551 chamadas sem argumento e nenhuma passando idioma, e a interface ficava em português mesmo com inglês escolhido.
 - **Acessibilidade é requisito de PR**: animação consulta `useReducedMotion` de `packages/a11y`; lista que navega com seta usa `useRovingTabIndex`; o que acontece fora da tela é falado por `anunciar`. Foco visível, contraste mínimo 4.5:1 e teclado em todo elemento interativo.
 - **Design**: só tokens e primitivos do ui-kit (ver `docs/design/design-system.md`). Claro e escuro conferidos. Nada de valor solto por tela.
 - **Segredo não entra no repositório**: nem chave, nem senha padrão, nem `.env`. `.env.example` com a chave vazia. Variável obrigatória falha na subida em vez de ter default no código (`server/nest-api/src/config/env.ts` é o exemplo).
