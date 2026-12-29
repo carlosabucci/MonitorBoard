@@ -462,23 +462,29 @@ export function AuthScreen({
               <div className="auth-panel-sub">Entre na sua conta Inserth</div>
 
               <div className="auth-form-field">
-                <label className="auth-form-label">Email</label>
+                <label className="auth-form-label" htmlFor="login-email">Email</label>
                 <div className="auth-input-wrap">
                   <span className="auth-input-icon"><Icon name="mail" size={15} sw={1.5} /></span>
-                  <input className="auth-f-input" type="email" placeholder="voce@empresa.com"
+                  <input id="login-email" className="auth-f-input" type="email" placeholder="voce@empresa.com"
+                    autoComplete="email"
+                    aria-invalid={loginErr ? true : undefined}
+                    aria-describedby={loginErr ? "login-erro" : undefined}
                     value={loginEmail} onChange={e => setLoginEmail(e.target.value)}
                     onKeyDown={e => e.key === "Enter" && handleLogin()} />
                 </div>
               </div>
 
               <div className="auth-form-field">
-                <label className="auth-form-label">Senha</label>
+                <label className="auth-form-label" htmlFor="login-senha">Senha</label>
                 <div className="auth-input-wrap">
                   <span className="auth-input-icon"><Icon name="lock" size={15} sw={1.5} /></span>
-                  <input className="auth-f-input" type={showPass ? "text" : "password"} placeholder="Sua senha"
+                  <input id="login-senha" className="auth-f-input" type={showPass ? "text" : "password"} placeholder="Sua senha"
+                    autoComplete="current-password"
+                    aria-invalid={loginErr ? true : undefined}
+                    aria-describedby={loginErr ? "login-erro" : undefined}
                     value={loginPass} onChange={e => setLoginPass(e.target.value)}
                     onKeyDown={e => e.key === "Enter" && handleLogin()} />
-                  <button className="auth-pass-eye" onClick={() => setShowPass(v => !v)}>
+                  <button type="button" className="auth-pass-eye" aria-label={showPass ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass} onClick={() => setShowPass(v => !v)}>
                     <Icon name={showPass ? "eye-off" : "eye"} size={15} sw={1.5} />
                   </button>
                 </div>
@@ -496,12 +502,13 @@ export function AuthScreen({
               </div>
 
               {loginErr && (
-                <div className="auth-err-row">
+                <div className="auth-err-row" id="login-erro" role="alert">
                   <Icon name="alert-circle" size={14} sw={1.5} /><span>{loginErr}</span>
                 </div>
               )}
 
               <button className={`auth-btn auth-btn-primary${loading ? " loading" : ""}`}
+                aria-busy={loading || undefined}
                 onClick={handleLogin} disabled={loading}>
                 {loading ? <span className="auth-spinner" /> : "Entrar"}
               </button>
@@ -557,29 +564,32 @@ export function AuthScreen({
 
               <div className="auth-form-row2">
                 <div className="auth-form-field">
-                  <label className="auth-form-label">Nome completo</label>
+                  <label className="auth-form-label" htmlFor="reg-nome">Nome completo</label>
                   <div className="auth-input-wrap">
                     <span className="auth-input-icon"><Icon name="user" size={15} sw={1.5} /></span>
-                    <input className="auth-f-input" type="text" placeholder="Rafael Alves"
+                    <input id="reg-nome" className="auth-f-input" type="text" placeholder="Rafael Alves"
+                      autoComplete="name"
                       value={regName} onChange={e => setRegName(e.target.value)} />
                   </div>
                 </div>
                 <div className="auth-form-field">
-                  <label className="auth-form-label">Email corporativo</label>
+                  <label className="auth-form-label" htmlFor="reg-email">Email corporativo</label>
                   <div className="auth-input-wrap">
                     <span className="auth-input-icon"><Icon name="mail" size={15} sw={1.5} /></span>
-                    <input className="auth-f-input" type="email" placeholder="voce@empresa.com"
+                    <input id="reg-email" className="auth-f-input" type="email" placeholder="voce@empresa.com"
+                      autoComplete="email"
                       value={regEmail} onChange={e => setRegEmail(e.target.value)} />
                   </div>
                 </div>
               </div>
 
               <div className="auth-form-field">
-                <label className="auth-form-label">Código da empresa</label>
-                <div className="auth-code-wrap">
+                <span className="auth-form-label" id="codigo-empresa">Código da empresa</span>
+                <div className="auth-code-wrap" role="group" aria-labelledby="codigo-empresa">
                   <div className="auth-code-seg">
                     {[0, 1, 2, 3].map(i => (
                       <input key={i} id={`rc${i}`} className="auth-code-char" maxLength={1} inputMode="text" autoCapitalize="characters" value={regCode[i]}
+                        aria-label={`Letra ${i + 1} de 4 do código`}
                         onChange={e => handleCodeLetters(i, e.target.value)}
                         onKeyDown={e => { if (e.key === "Backspace" && !regCode[i] && i > 0) document.getElementById(`rc${i - 1}`)?.focus(); }} />
                     ))}
@@ -588,6 +598,7 @@ export function AuthScreen({
                   <div className="auth-code-seg">
                     {[0, 1, 2, 3].map(i => (
                       <input key={i} id={`rd${i}`} className="auth-code-char" maxLength={1} inputMode="numeric" value={regCodeDash[i]}
+                        aria-label={`Número ${i + 1} de 4 do código`}
                         onChange={e => handleCodeDigits(i, e.target.value)}
                         onKeyDown={e => { if (e.key === "Backspace" && !regCodeDash[i] && i > 0) document.getElementById(`rd${i - 1}`)?.focus(); }} />
                     ))}
@@ -597,7 +608,7 @@ export function AuthScreen({
               </div>
 
               {reg1Err && (
-                <div className="auth-err-row">
+                <div className="auth-err-row" role="alert">
                   <Icon name="alert-circle" size={14} sw={1.5} /><span>{reg1Err}</span>
                 </div>
               )}
@@ -624,13 +635,13 @@ export function AuthScreen({
               </div>
 
               <div className="auth-form-field">
-                <label className="auth-form-label">Senha</label>
+                <label className="auth-form-label" htmlFor="reg-senha">Senha</label>
                 <div className="auth-input-wrap">
                   <span className="auth-input-icon"><Icon name="lock" size={15} sw={1.5} /></span>
-                  <input className="auth-f-input" type={showPass ? "text" : "password"}
-                    placeholder="Mínimo 8 caracteres" value={regPass}
+                  <input id="reg-senha" className="auth-f-input" type={showPass ? "text" : "password"}
+                    placeholder="Mínimo 8 caracteres" autoComplete="new-password" value={regPass}
                     onChange={e => setRegPass(e.target.value)} />
-                  <button className="auth-pass-eye" onClick={() => setShowPass(v => !v)}>
+                  <button type="button" className="auth-pass-eye" aria-label={showPass ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass} onClick={() => setShowPass(v => !v)}>
                     <Icon name={showPass ? "eye-off" : "eye"} size={15} sw={1.5} />
                   </button>
                 </div>
@@ -648,20 +659,20 @@ export function AuthScreen({
               </div>
 
               <div className="auth-form-field">
-                <label className="auth-form-label">Confirmar senha</label>
+                <label className="auth-form-label" htmlFor="reg-confirmar">Confirmar senha</label>
                 <div className="auth-input-wrap">
                   <span className="auth-input-icon"><Icon name="lock" size={15} sw={1.5} /></span>
-                  <input className="auth-f-input" type={showPass2 ? "text" : "password"}
-                    placeholder="Repita a senha" value={regPass2}
+                  <input id="reg-confirmar" className="auth-f-input" type={showPass2 ? "text" : "password"}
+                    placeholder="Repita a senha" autoComplete="new-password" value={regPass2}
                     onChange={e => setRegPass2(e.target.value)} />
-                  <button className="auth-pass-eye" onClick={() => setShowPass2(v => !v)}>
+                  <button type="button" className="auth-pass-eye" aria-label={showPass2 ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass2} onClick={() => setShowPass2(v => !v)}>
                     <Icon name={showPass2 ? "eye-off" : "eye"} size={15} sw={1.5} />
                   </button>
                 </div>
               </div>
 
               {regErr && (
-                <div className="auth-err-row">
+                <div className="auth-err-row" role="alert">
                   <Icon name="alert-circle" size={14} sw={1.5} /><span>{regErr}</span>
                 </div>
               )}

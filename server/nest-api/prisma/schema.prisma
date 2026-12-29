@@ -340,9 +340,9 @@ model Message {
   updatedAt DateTime @updatedAt
 
   @@index([senderId])
-  @@index([recipientId])
   @@index([isBroadcast])
   // Caixa de entrada: nao lidas e ordenacao por data, sempre por destinatario.
+  // Nao existe indice so de recipientId: o composto ja cobre o prefixo.
   @@index([recipientId, readAt])
   @@index([recipientId, createdAt])
   @@index([createdAt])
@@ -368,9 +368,8 @@ model Notification {
 
   createdAt DateTime @default(now())
 
-  @@index([userId])
-  @@index([isNew])
   // O sino pede "do usuario, nao lidas"; o historico pede so a data.
+  // O composto cobre o filtro por userId sozinho, entao nao ha indice separado para ele.
   @@index([userId, isNew])
   @@index([createdAt])
 }
@@ -439,10 +438,10 @@ model AuditLog {
   metadata   Json?
   createdAt  DateTime    @default(now())
 
-  @@index([userId])
   @@index([action])
   @@index([createdAt])
   // Trilha por registro ("o que aconteceu com esta tarefa") e por pessoa no tempo.
+  // O composto (userId, createdAt) cobre o filtro por userId sozinho.
   @@index([resource, resourceId])
   @@index([userId, createdAt])
 }
@@ -567,8 +566,7 @@ model CalendarEvent {
 
   @@index([creatorId])
   @@index([date])
-  @@index([deletedAt])
-  // A agenda filtra "nao apagado" e ordena por data: um composto serve os dois.
+  // A agenda filtra "nao apagado" e ordena por data: o composto cobre o filtro sozinho.
   @@index([deletedAt, date])
 }
 
