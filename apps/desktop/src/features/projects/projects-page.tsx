@@ -13,6 +13,7 @@ import {
   IconButton,
   Menu,
   Modal,
+  PilulaFiltro,
   Table,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
@@ -85,6 +86,21 @@ const IconeTresPontos = () => (
     <circle cx="5" cy="12" r="1.7" />
     <circle cx="12" cy="12" r="1.7" />
     <circle cx="19" cy="12" r="1.7" />
+  </svg>
+);
+
+const IconeEmpresa = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="9.7" cy="8.5" r="3.5" />
+    <path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7" />
+    <path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5" />
+    <path d="M17.6 15.1c1.7.6 2.8 1.9 2.8 3.9" />
+  </svg>
+);
+
+const IconeFunil = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M22 3H2l8 9.5V19l4 2v-8.5L22 3Z" />
   </svg>
 );
 
@@ -259,16 +275,30 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       />
 
       <BarraFiltros
-        filtros={pilulas.map((p) => (
-          <Button
-            key={p.valor}
-            tamanho="sm"
-            variante={filtro === p.valor ? "primaria" : "secundaria"}
-            onClick={() => setFiltro(p.valor)}
-          >
-            {texto(p.chave)}
-          </Button>
-        ))}
+        filtros={
+          <>
+            {/* O mockup tem dois menus aqui. A empresa é a única esfera que a
+                API entrega hoje, então ela é uma pílula sem menu (não há o que
+                escolher); o status é menu de verdade, com os quatro estados. */}
+            <PilulaFiltro seta={false} icone={<IconeEmpresa />}>
+              {texto("projetos.escopo.empresa")}
+            </PilulaFiltro>
+            <Menu
+              rotulo={texto("projetos.filtro.status")}
+              itens={pilulas.map((p) => ({
+                rotulo: texto(p.chave),
+                onSelect: () => setFiltro(p.valor),
+              }))}
+              gatilho={(props) => (
+                <span {...props} style={{ display: "inline-flex" }}>
+                  <PilulaFiltro icone={<IconeFunil />}>
+                    {filtro === "todos" ? texto("projetos.filtro.status") : texto(pilulas.find((p) => p.valor === filtro)!.chave)}
+                  </PilulaFiltro>
+                </span>
+              )}
+            />
+          </>
+        }
       />
 
       {visiveis.length === 0 ? (
