@@ -180,19 +180,20 @@ impl UserRepository for Contas {
         refresh_hash: &str,
         refresh_expires_at: OffsetDateTime,
         ip: Option<&str>,
-    ) -> Resposta<()> {
+    ) -> Resposta<Option<String>> {
         let user_id = user_id.to_owned();
         let refresh_hash = refresh_hash.to_owned();
         let ip = ip.map(str::to_owned);
         let mut contas = self.guardadas.lock().unwrap();
 
+        let mut anterior = None;
         if let Some(conta) = contas.iter_mut().find(|c| c.user.id == user_id) {
             conta.refresh_token = Some(refresh_hash);
             conta.refresh_token_exp = Some(refresh_expires_at);
-            conta.last_login_ip = ip;
+            anterior = std::mem::replace(&mut conta.last_login_ip, ip);
         }
 
-        Box::pin(async { Ok(()) })
+        Box::pin(async move { Ok(anterior) })
     }
 
     fn record_failed_login(

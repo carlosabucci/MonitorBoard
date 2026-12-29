@@ -263,11 +263,10 @@ impl SessionService {
         .await
         .map_err(|error| LoginError::Store(error.to_string()))?;
 
-        // Comparado antes de gravar: o `record_login` já sobrescreve o IP da conta.
-        let new_ip = ip.is_some_and(|atual| account.last_login_ip.as_deref() != Some(atual));
-
         // A coluna única continua sendo escrita: o Nest ainda lê `User.refreshToken`.
-        self.users
+        // O retorno é o IP anterior: só quem troca o IP avisa de acesso novo.
+        let ip_anterior = self
+            .users
             .record_login(
                 &account.user.id,
                 &refresh_hash,
@@ -275,6 +274,8 @@ impl SessionService {
                 ip,
             )
             .await?;
+
+        let new_ip = ip.is_some_and(|atual| ip_anterior.as_deref() != Some(atual));
 
         self.abrir_sessao_do_dispositivo(&account.user.id, session_id, &refresh_hash, ip, now)
             .await?;
