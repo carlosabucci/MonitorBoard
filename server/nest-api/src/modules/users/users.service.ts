@@ -1,11 +1,14 @@
 import {
-  Injectable, NotFoundException, ForbiddenException, ConflictException,
+  Injectable, NotFoundException, ForbiddenException, ConflictException, BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/paginate';
 import { RoleName } from '../../shared/types/role.types';
 import { z } from 'zod';
 import { EventsBusService } from '../events/events.service';
+
+/** Teto do JSON de preferências: 16 KB, o mesmo do Rust (`MAX_PREFERENCES`). */
+const MAX_PREFERENCES_BYTES = 16 * 1024;
 
 export const UpdateUserSchema = z.object({
   name:           z.string().min(2).max(100).optional(),
@@ -245,12 +248,40 @@ export class UsersService {
     return { preferences: user.preferences ?? {} };
   }
 
+  /**
+   * `PATCH` faz merge raso: a chave que não veio no corpo continua gravada, que é a
+   * semântica da #151 e o que o app espera ao trocar só o tema. Ler e gravar na mesma
+   * transação, como o Rust faz na mesma leva.
+   */
   async updatePreferences(userId: string, data: Record<string, unknown>) {
-    const user = await this.prisma.user.update({
-      where: { id: userId },
-      data: { preferences: data as any },
-      select: { preferences: true },
+    if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+      throw new BadRequestException('Preferências precisam ser um objeto');
+    }
+
+    if (Buffer.byteLength(JSON.stringify(data), 'utf8') > MAX_PREFERENCES_BYTES) {
+      throw new BadRequestException('Preferências acima do tamanho máximo');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const atual = await tx.user.findUnique({
+        where: { id: userId },
+        select: { preferences: true },
+      });
+      if (!atual) throw new NotFoundException('Usuário não encontrado');
+
+      const guardadas = (atual.preferences ?? {}) as Record<string, unknown>;
+      const mescladas = { ...guardadas, ...data };
+
+      if (Buffer.byteLength(JSON.stringify(mescladas), 'utf8') > MAX_PREFERENCES_BYTES) {
+        throw new BadRequestException('Preferências acima do tamanho máximo');
+      }
+
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: { preferences: mescladas as any },
+        select: { preferences: true },
+      });
+      return { preferences: user.preferences };
     });
-    return { preferences: user.preferences };
   }
 }
