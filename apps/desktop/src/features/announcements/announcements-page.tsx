@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
-import type { Coluna } from "@monitorboard/ui-kit";
+import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -50,101 +49,11 @@ export type ComunicadosProps = {
   aoCriar?: () => void;
 };
 
-const COMUNICADOS_DEMO: Comunicado[] = [
-  {
-    id: "c1",
-    titulo: "Novo ciclo de avaliação",
-    autor: "M. Duarte",
-    area: "Pessoas",
-    etiqueta: "Processo",
-    estado: "publicado",
-    quando: "há 2 dias",
-    leitura: 92,
-    fixado: true,
-  },
-  {
-    id: "c2",
-    titulo: "Horário de fechamento do mês",
-    autor: "L. Prado",
-    area: "Financeiro",
-    etiqueta: "Financeiro",
-    estado: "publicado",
-    quando: "há 4 dias",
-    leitura: 78,
-    fixado: false,
-  },
-  {
-    id: "c3",
-    titulo: "Férias coletivas e o plantão",
-    autor: "M. Duarte",
-    area: "Pessoas",
-    etiqueta: "Férias",
-    estado: "publicado",
-    quando: "há 1 semana",
-    leitura: 100,
-    fixado: false,
-  },
-  {
-    id: "c4",
-    titulo: "Resultado do trimestre",
-    autor: "C. Nogueira",
-    area: "Produto",
-    etiqueta: "Resultados",
-    estado: "publicado",
-    quando: "há 2 semanas",
-    leitura: 64,
-    fixado: false,
-  },
-  {
-    id: "c5",
-    titulo: "Novo plano de saúde",
-    autor: "M. Duarte",
-    area: "Pessoas",
-    etiqueta: "Benefícios",
-    estado: "agendado",
-    quando: "em 3 dias",
-    leitura: 0,
-    fixado: false,
-  },
-  {
-    id: "c6",
-    titulo: "Retrospectiva do ano",
-    autor: "A. Ribeiro",
-    area: "Engenharia",
-    etiqueta: "Cultura",
-    estado: "rascunho",
-    quando: "editado ontem",
-    leitura: 0,
-    fixado: false,
-  },
-];
-
-const ETIQUETAS_DEMO: EtiquetaUso[] = [
-  { id: "e1", etiqueta: "Processo", comunicados: 4 },
-  { id: "e2", etiqueta: "Benefícios", comunicados: 3 },
-  { id: "e3", etiqueta: "Resultados", comunicados: 2 },
-  { id: "e4", etiqueta: "Cultura", comunicados: 2 },
-];
-
-const LEITURA_DEMO: LeituraArea[] = [
-  { id: "l1", area: "Engenharia", pessoas: 6, lidos: 5 },
-  { id: "l2", area: "Produto", pessoas: 3, lidos: 3 },
-  { id: "l3", area: "Design", pessoas: 2, lidos: 1 },
-  { id: "l4", area: "Pessoas", pessoas: 1, lidos: 1 },
-  { id: "l5", area: "Financeiro", pessoas: 2, lidos: 2 },
-];
-
 const CHAVE_ESTADO: Record<EstadoComunicado, ChaveSemVariaveis> = {
   publicado: "comunicados.estado.publicado",
   agendado: "comunicados.estado.agendado",
   rascunho: "comunicados.estado.rascunho",
 };
-
-function corEstado(estado: EstadoComunicado): string {
-  if (estado === "publicado") return "var(--mb-accent)";
-  if (estado === "agendado") return "var(--mb-danger)";
-  return "var(--mb-text-3)";
-}
 
 function IconeMais() {
   return (
@@ -165,10 +74,8 @@ function IconeTresPontos() {
 }
 
 export function AnnouncementsPage({
-  comunicados = COMUNICADOS_DEMO,
-  leituraPorArea = LEITURA_DEMO,
-  etiquetas = ETIQUETAS_DEMO,
-  leituraMedia = 78,
+  comunicados = [],
+  leituraMedia = 0,
   aoCriar,
 }: ComunicadosProps) {
   const [estado, setEstado] = useState<EstadoComunicado | "todos">("todos");
@@ -180,194 +87,135 @@ export function AnnouncementsPage({
 
   const publicados = comunicados.filter((c) => c.estado === "publicado").length;
   const rascunhos = comunicados.filter((c) => c.estado === "rascunho").length;
-  const fixados = comunicados.filter((c) => c.fixado).length;
+  const agendados = comunicados.filter((c) => c.estado === "agendado").length;
+  const pendentes = comunicados.filter((c) => c.estado !== "publicado");
+  // Leitura média só existe quando algum comunicado tem o dado; sem isso, o
+  // cartão mostra "—" em vez de um 0 que parece leitura nenhuma.
+  const comLeitura = comunicados.filter((c) => c.estado === "publicado" && c.leitura >= 0);
+  const media = leituraMedia > 0
+    ? leituraMedia
+    : comLeitura.length > 0
+      ? Math.round(comLeitura.reduce((soma, c) => soma + c.leitura, 0) / comLeitura.length)
+      : null;
 
-  const colunas: Coluna<Comunicado>[] = [
-    {
-      chave: "titulo",
-      titulo: texto("comunicados.coluna.comunicado"),
-      largura: "46%",
-      render: (c) => (
-        <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            {c.fixado ? (
-              <span
-                style={{ width: 5, height: 5, borderRadius: 999, background: "var(--mb-accent)", flex: "0 0 auto" }}
-                aria-label={texto("comunicados.fixado")}
-              />
-            ) : null}
-            <span style={{ fontWeight: 500 }}>{c.titulo}</span>
-          </span>
-          <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>
-            {c.autor} · {c.area} · {c.etiqueta}
-          </span>
-        </span>
-      ),
-    },
-    {
-      chave: "estado",
-      titulo: texto("comunicados.coluna.estado"),
-      largura: "18%",
-      render: (c) => (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
-          <span style={{ width: 6, height: 6, borderRadius: 999, background: corEstado(c.estado), flex: "0 0 auto" }} aria-hidden="true" />
-          {texto(CHAVE_ESTADO[c.estado])}
-        </span>
-      ),
-    },
-    {
-      chave: "quando",
-      titulo: texto("comunicados.coluna.quando"),
-      largura: "22%",
-      render: (c) => <span style={{ color: "var(--mb-text-2)" }}>{c.quando}</span>,
-    },
-    {
-      chave: "leitura",
-      titulo: texto("comunicados.coluna.leitura"),
-      largura: 90,
-      alinhar: "direita",
-      comparar: (a, b) => a.leitura - b.leitura,
-      render: (c) => (
-        <span
-          style={{
-            fontVariantNumeric: "tabular-nums",
-            color: c.leitura === 100 ? "var(--mb-text-2)" : "var(--mb-text)",
-          }}
-        >
-          {c.estado === "publicado" && c.leitura >= 0 ? `${c.leitura}%` : "—"}
-        </span>
-      ),
-    },
-  ];
-
-  const colunasLeitura: Coluna<LeituraArea>[] = [
-    {
-      chave: "area",
-      titulo: texto("comunicados.coluna.area"),
-      render: (l) => <span>{l.area}</span>,
-    },
-    {
-      chave: "lidos",
-      titulo: texto("comunicados.coluna.lidos"),
-      largura: 110,
-      alinhar: "direita",
-      comparar: (a, b) => a.lidos / a.pessoas - b.lidos / b.pessoas,
-      render: (l) => (
-        <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-2)" }}>
-          {l.lidos} / {l.pessoas}
-        </span>
-      ),
-    },
-  ];
-
-  const colunasEtiquetas: Coluna<EtiquetaUso>[] = [
-    {
-      chave: "etiqueta",
-      titulo: texto("comunicados.coluna.etiqueta"),
-      render: (e) => <span>{e.etiqueta}</span>,
-    },
-    {
-      chave: "comunicados",
-      titulo: texto("comunicados.coluna.qtd"),
-      largura: 110,
-      alinhar: "direita",
-      comparar: (a, b) => a.comunicados - b.comunicados,
-      render: (e) => <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-2)" }}>{e.comunicados}</span>,
-    },
+  const pilulas: { valor: EstadoComunicado | "todos"; chave: ChaveSemVariaveis }[] = [
+    { valor: "todos", chave: "comunicados.filtro.todos" },
+    { valor: "publicado", chave: "comunicados.estado.publicado" },
+    { valor: "agendado", chave: "comunicados.estado.agendado" },
+    { valor: "rascunho", chave: "comunicados.estado.rascunho" },
   ];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>
-            {texto("comunicados.titulo")}
-          </h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("comunicados.resumo", "pt", { p: publicados, r: rascunhos, f: fixados })}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-            {texto("comunicados.novo")}
-          </Button>
-          <Menu
-            rotulo={texto("comunicados.acoes")}
-            itens={[
-              { rotulo: texto("comunicados.exportar"), onSelect: () => undefined },
-              { rotulo: texto("comunicados.modelos"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("comunicados.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo={texto("comunicados.titulo")}
+        subtitulo={texto("comunicados.resumoPublicados", undefined, { p: publicados, a: agendados })}
+        acoes={
+          <>
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("comunicados.novo")}
+            </Button>
+            <Menu
+              rotulo={texto("comunicados.acoes")}
+              itens={[
+                { rotulo: texto("comunicados.exportar"), onSelect: () => undefined },
+                { rotulo: texto("comunicados.modelos"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("comunicados.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
-        <Card variante="kpi" titulo={texto("comunicados.kpi.publicados")} subtitulo={texto("comunicados.kpi.publicadosNota")}>
-          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-            {publicados}
-          </span>
-        </Card>
-        <Card variante="kpi" titulo={texto("comunicados.kpi.rascunhos")} subtitulo={texto("comunicados.kpi.rascunhosNota")}>
-          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-            {rascunhos}
-          </span>
-        </Card>
-        <Card variante="kpi" titulo={texto("comunicados.kpi.leitura")} subtitulo={texto("comunicados.kpi.leituraNota")}>
-          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-            {leituraMedia}
-            <span style={{ fontSize: 15, fontWeight: 400, color: "var(--mb-text-3)" }}> %</span>
-          </span>
-        </Card>
-        <Card variante="kpi" titulo={texto("comunicados.kpi.fixados")} subtitulo={texto("comunicados.kpi.fixadosNota")}>
-          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-            {fixados}
-          </span>
-        </Card>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, flexWrap: "wrap" }}>
-        <Button tamanho="sm" variante={estado === "todos" ? "primaria" : "secundaria"} onClick={() => setEstado("todos")}>
-          {texto("comunicados.filtro.todos")}
-        </Button>
-        {(["publicado", "agendado", "rascunho"] as EstadoComunicado[]).map((e) => (
-          <Button key={e} tamanho="sm" variante={estado === e ? "primaria" : "secundaria"} onClick={() => setEstado(e)}>
-            {texto(CHAVE_ESTADO[e])}
+      <BarraFiltros
+        filtros={pilulas.map((p) => (
+          <Button key={p.valor} tamanho="sm" variante={estado === p.valor ? "primaria" : "secundaria"} onClick={() => setEstado(p.valor)}>
+            {texto(p.chave)}
           </Button>
         ))}
-      </div>
+      />
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.5fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-        <Card
-          titulo={texto("comunicados.lista.titulo")}
-          subtitulo={texto("comunicados.lista.nota", "pt", { n: visiveis.length })}
-        >
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 16, alignItems: "start" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {visiveis.length === 0 ? (
-            <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
-              {texto("comunicados.vazio")}
-            </div>
+            <CartaoPainel>
+              <div style={{ padding: "20px 0", fontSize: 13, color: "var(--mb-text-3)" }}>{texto("comunicados.vazio")}</div>
+            </CartaoPainel>
           ) : (
-            <Table rotulo={texto("comunicados.lista.titulo")} colunas={colunas} linhas={visiveis} chave={(c) => c.id} />
+            visiveis.map((c) => (
+              <CartaoPainel key={c.id}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <Avatar name={c.autor} size="sm" />
+                  <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600 }}>{c.titulo}</span>
+                    <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>
+                      {c.autor} · {c.quando}
+                    </span>
+                  </div>
+                  <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    {c.fixado ? (
+                      <span style={{ width: 5, height: 5, borderRadius: 999, background: "var(--mb-accent)" }} aria-label={texto("comunicados.fixado")} />
+                    ) : null}
+                    <Badge
+                      tom={c.estado === "publicado" ? "success" : c.estado === "agendado" ? "warn" : "neutral"}
+                      bolinha
+                      tamanho="sm"
+                    >
+                      {texto(CHAVE_ESTADO[c.estado])}
+                    </Badge>
+                  </span>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, fontSize: 11.5, color: "var(--mb-text-3)" }}>
+                  {c.area && c.area !== "—" ? <span>{c.area}</span> : null}
+                  {c.etiqueta ? <span>{c.etiqueta}</span> : null}
+                  {c.estado === "publicado" && c.leitura >= 0 ? (
+                    <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      {texto("comunicados.leituraPct", undefined, { n: c.leitura })}
+                    </span>
+                  ) : null}
+                </div>
+              </CartaoPainel>
+            ))
           )}
-        </Card>
+        </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <Card titulo={texto("comunicados.leitura.titulo")} subtitulo={texto("comunicados.leitura.nota")}>
-            <Table
-              rotulo={texto("comunicados.leitura.titulo")}
-              colunas={colunasLeitura}
-              linhas={leituraPorArea}
-              chave={(l) => l.id}
-            />
-          </Card>
-          <Card titulo={texto("comunicados.etiquetas.titulo")} subtitulo={texto("comunicados.etiquetas.nota")}>
-            <Table
-              rotulo={texto("comunicados.etiquetas.titulo")}
-              colunas={colunasEtiquetas}
-              linhas={etiquetas}
-              chave={(e) => e.id}
-            />
-          </Card>
+          <CartaoPainel titulo={texto("comunicados.pendentes.titulo")} subtitulo={texto("comunicados.pendentes.nota", undefined, { n: pendentes.length })}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
+              {pendentes.length === 0 ? (
+                <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("comunicados.vazio")}</span>
+              ) : (
+                pendentes.map((c) => (
+                  <div key={c.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
+                    <span style={{ color: "var(--mb-text-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {c.titulo}
+                    </span>
+                    <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>
+                      {c.estado === "agendado" ? `${texto("comunicados.estado.agendado")} ${c.quando}` : texto("comunicados.estado.rascunho")}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </CartaoPainel>
+
+          <CartaoPainel titulo={texto("comunicados.leitura.resumo")}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10, fontSize: 12.5 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.publicados")}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{publicados}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.leitura")}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{media === null ? "—" : `${media}%`}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.rascunhos")}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{rascunhos}</span>
+              </div>
+            </div>
+          </CartaoPainel>
         </div>
       </div>
     </div>
