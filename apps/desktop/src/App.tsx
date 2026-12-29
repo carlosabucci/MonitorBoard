@@ -2723,6 +2723,11 @@ export default function App() {
         if (!vivo) return;
         const salvo = preferences?.lang;
         if (salvo === "pt" || salvo === "en" || salvo === "es") setIdioma(salvo);
+
+        // O tema só entra quando existe: o JSON de preferências nasce vazio e a
+        // tela de Configurações é quem grava `dark`. Ausente quer dizer "nunca
+        // escolheu", e aí vale o padrão do app (escuro), não um padrão do servidor.
+        if (typeof preferences?.dark === "boolean") setDark(preferences.dark);
       })
       .catch(() => undefined);
     return () => {
