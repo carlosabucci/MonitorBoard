@@ -1,4 +1,4 @@
-import { Badge, Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
+import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
 
 
@@ -62,10 +62,11 @@ const ETAPAS: { chave: Etapa; tom: string }[] = [
 /** Faísca cinza do mockup (`.spark.mute`): as três primeiras não são destaque. */
 const CINZA = "var(--p-faisca, #8a8a8a)";
 // Séries de demonstração, como o resto do conteúdo desta tela enquanto não há API.
-const SERIE_CANDIDATOS = [14, 16, 15, 19, 18, 22, 21, 24, 26];
-const SERIE_ENTREVISTA = [0, 0, 1, 1, 1, 1, 1, 2, 2];
-const SERIE_PROPOSTA = [0, 0, 0, 1, 1, 1, 1, 1, 1];
-const SERIE_TEMPO = [26, 25, 23, 22, 21, 20, 19, 18, 18];
+// Valores que desenham o mesmo traço do mockup em cada cartão.
+const SERIE_CANDIDATOS = [1, 1, 1.6, 1.4, 2.2, 2.0, 2.8, 2.6, 3];
+const SERIE_ENTREVISTA = [0, 0, 1, 1, 1, 1, 1, 1, 1];
+const SERIE_PROPOSTA = [0, 0, 1, 1, 1, 1, 1, 1, 1];
+const SERIE_TEMPO = [3, 2.7, 2.4, 2.1, 1.7, 1.3, 0.9, 0.5, 0.1];
 
 const IconeVaga = () => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="14" height="14">
@@ -81,6 +82,31 @@ const IconePessoas = () => (
     <path d="M11 3.8a2.2 2.2 0 0 1 0 4.3M11.6 9.8c1.2.4 1.9 1.3 1.9 2.7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
   </svg>
 );
+
+/** Selo da etapa no desenho do `.pill` do mockup: 20px, 13px/500, bolinha de 6px. */
+function SeloEtapa({ texto: rotulo, etapa }: { texto: string; etapa: Etapa }) {
+  const cor = etapa === "contratado" ? "var(--mb-accent)" : etapa === "proposta" ? "var(--mb-warn, #d97706)" : etapa === "entrevista" ? "#a1a1aa" : "#8a8a8a";
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        height: 20,
+        padding: "0 8px",
+        borderRadius: 8,
+        background: "var(--p-inset, #f1f1f1)",
+        color: "var(--mb-text)",
+        fontSize: 13,
+        fontWeight: 500,
+        whiteSpace: "nowrap",
+      }}
+    >
+      <span style={{ width: 6, height: 6, borderRadius: 999, background: cor }} aria-hidden="true" />
+      {rotulo}
+    </span>
+  );
+}
 
 const IconeTresPontos = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -122,7 +148,9 @@ export function Recrutamento({
   const vagas = vagasAbertas ?? (demonstracao ? 3 : 0);
   const tempo = tempoFechamentoDias === undefined ? (demonstracao ? 18 : null) : tempoFechamentoDias;
 
-  const emProcesso = demonstracao ? 26 : lista.length;
+  // O mockup mostra "6 em processo" no cabeçalho e "26" no cartão de candidatos
+  // ativos: são números diferentes (em processo exclui contratado).
+  const emProcesso = demonstracao ? lista.filter((c) => c.etapa !== "contratado").length : lista.length;
   const emEntrevista = demonstracao ? 2 : lista.filter((c) => c.etapa === "entrevista").length;
   const propostas = demonstracao ? 1 : lista.filter((c) => c.etapa === "proposta").length;
 
@@ -171,7 +199,7 @@ export function Recrutamento({
           titulo={texto("contratacao.tempoFechamento")}
           valor={tempo === null ? "—" : `${tempo} dias`}
           nota={tempo === null ? texto("relatorios.indisponivel") : undefined}
-          variacao="serie" serie={SERIE_TEMPO}
+          variacao="serie" serie={SERIE_TEMPO} corFaisca={CINZA}
         />
       </div>
 
@@ -193,11 +221,7 @@ export function Recrutamento({
                   meta={candidato.meta}
                   tags={candidato.tags}
                   dono={{ nome: candidato.donoNome, iniciais: candidato.donoIniciais }}
-                  selo={
-                    <Badge bolinha tom={candidato.etapa === "contratado" ? "success" : candidato.etapa === "proposta" ? "warn" : "neutral"}>
-                      {candidato.status}
-                    </Badge>
-                  }
+                  selo={<SeloEtapa texto={candidato.status} etapa={candidato.etapa} />}
                 />
               ))}
             </ColunaKanban>
