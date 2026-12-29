@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo, useRef } from "react";
+import type { ReactNode } from "react";
 import {
   LayoutGrid, Inbox as IcoInbox, SquareCheck, Folder, CalendarDays, Users, UserPlus,
   ChartColumn, Briefcase, Wallet, Target, Activity as IcoActivity, Bell, Megaphone,
@@ -40,28 +41,28 @@ import { PageReports } from "./PageReports";
 import { PageOKR } from "./PageOkr";
 import { PageHiring } from "./PageHiring";
 import { PagePulse }  from "./Pagepulse";
-import { Painel, type PainelTarefa } from "./Painel";
-import { TodoPage, type TarefaItem } from "./features/todo/todo-page";
-import { ProjectsPage, type ProjetoItem } from "./features/projects/projects-page";
-import { Relatorios } from "./Relatorios";
-import { Financeiro } from "./Financeiro";
+import type { PainelTarefa } from "./Painel";
+import type { TarefaItem } from "./features/todo/todo-page";
+import type { ProjetoItem } from "./features/projects/projects-page";
+
+
 import { montarFinanceiro, type DadosFinanceiro } from "./financeiro-dados";
 import { montarPulse, type DadosPulse } from "./pulse-dados";
 import { montarRelatorios } from "./relatorios-dados";
-import { Calendario, type EventoCalendario } from "./Calendario";
-import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
+import type { EventoCalendario } from "./Calendario";
+import type { MensagemInbox } from "./features/inbox/inbox-page";
 import { ComposeModal } from "./features/inbox/compose-modal";
 import { ForwardModal } from "./features/inbox/forward-modal";
-import { NotificationsPage, type Notificacao, type TipoNotificacao } from "./features/notifications/notifications-page";
-import { TeamPage, type MembroEquipe, type PapelEquipe } from "./features/team/team-page";
+import type { Notificacao, TipoNotificacao } from "./features/notifications/notifications-page";
+import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import { InviteModal } from "./features/team/invite-modal";
-import { Okrs, type ObjetivoOkr } from "./Okrs";
-import { Pulse } from "./Pulse";
-import { AnnouncementsPage, type Comunicado } from "./features/announcements/announcements-page";
-import { SettingsPage, type PreferenciasSalvas } from "./features/settings/settings-page";
-import { Gestao, type Convite } from "./Gestao";
-import { Feedback as TelaFeedback, type Relato, type AcessoFeedback } from "./Feedback";
-import { Recrutamento } from "./Recrutamento";
+import type { ObjetivoOkr } from "./Okrs";
+
+import type { Comunicado } from "./features/announcements/announcements-page";
+import type { PreferenciasSalvas } from "./features/settings/settings-page";
+import type { Convite } from "./Gestao";
+import type { Relato, AcessoFeedback } from "./Feedback";
+
 
 /**
  * Interruptor da troca de telas.
@@ -106,6 +107,107 @@ const telaNova = (pagina: string): boolean => TELAS_NOVAS && TELAS_COM_DADOS_REA
  * próprios tokens, então a lista mora aqui, num lugar só: quem pintar o app
  * de escuro também pinta o kit.
  */
+
+/**
+ * Uma tela do casco. Só a ativa é montada (#39): com as 16 montadas juntas,
+ * escondidas por CSS, nenhuma rota preguiçosa economizaria nada — todas as
+ * telas carregariam de uma vez, do mesmo jeito de antes.
+ */
+function Pagina({ ativa, children }: { ativa: boolean; children: ReactNode }) {
+  return (
+    <div className={`page${ativa ? " active" : ""}`}>
+      {ativa ? <Suspense fallback={<EsqueletoTela />}>{children}</Suspense> : null}
+    </div>
+  );
+}
+
+/**
+ * Esqueleto do carregamento com as medidas do conteúdo final (#86): cabeçalho,
+ * quatro cartões e um bloco grande. Sem isso a tela pula quando o chunk chega e
+ * o ganho de carregar depois vira prejuízo visual.
+ */
+function EsqueletoTela() {
+  const barra = (largura: string | number, altura: number, extra?: React.CSSProperties): React.CSSProperties => ({
+    width: largura,
+    height: altura,
+    borderRadius: 6,
+    background: "var(--p-inset, var(--mb-surface-2))",
+    ...extra,
+  });
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }} aria-hidden="true">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+        <div style={barra(240, 26)} />
+        <div style={barra(120, 32, { borderRadius: 8 })} />
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} style={{ ...barra("100%", 79), borderRadius: 12 }} />
+        ))}
+      </div>
+      <div style={{ ...barra("100%", 320), borderRadius: 12 }} />
+    </div>
+  );
+}
+
+/**
+ * Cada tela num chunk próprio (#39). O `import()` fica numa função nomeada
+ * porque o mesmo carregador serve para o `lazy` e para o prefetch do item da
+ * sidebar: uma lista só, sem caminho de import duplicado para sair de sincronia.
+ */
+const carregarPainel = () => import("./Painel");
+const carregarTarefas = () => import("./features/todo/todo-page");
+const carregarProjetos = () => import("./features/projects/projects-page");
+const carregarRelatorios = () => import("./Relatorios");
+const carregarFinanceiro = () => import("./Financeiro");
+const carregarCalendario = () => import("./Calendario");
+const carregarInbox = () => import("./features/inbox/inbox-page");
+const carregarNotificacoes = () => import("./features/notifications/notifications-page");
+const carregarEquipe = () => import("./features/team/team-page");
+const carregarOkrs = () => import("./Okrs");
+const carregarPulse = () => import("./Pulse");
+const carregarComunicados = () => import("./features/announcements/announcements-page");
+const carregarPreferencias = () => import("./features/settings/settings-page");
+const carregarGestao = () => import("./Gestao");
+const carregarFeedback = () => import("./Feedback");
+const carregarContratacao = () => import("./Recrutamento");
+
+const Painel = lazy(() => carregarPainel().then((m) => ({ default: m.Painel })));
+const TodoPage = lazy(() => carregarTarefas().then((m) => ({ default: m.TodoPage })));
+const ProjectsPage = lazy(() => carregarProjetos().then((m) => ({ default: m.ProjectsPage })));
+const Relatorios = lazy(() => carregarRelatorios().then((m) => ({ default: m.Relatorios })));
+const Financeiro = lazy(() => carregarFinanceiro().then((m) => ({ default: m.Financeiro })));
+const Calendario = lazy(() => carregarCalendario().then((m) => ({ default: m.Calendario })));
+const InboxPage = lazy(() => carregarInbox().then((m) => ({ default: m.InboxPage })));
+const NotificationsPage = lazy(() => carregarNotificacoes().then((m) => ({ default: m.NotificationsPage })));
+const TeamPage = lazy(() => carregarEquipe().then((m) => ({ default: m.TeamPage })));
+const Okrs = lazy(() => carregarOkrs().then((m) => ({ default: m.Okrs })));
+const Pulse = lazy(() => carregarPulse().then((m) => ({ default: m.Pulse })));
+const AnnouncementsPage = lazy(() => carregarComunicados().then((m) => ({ default: m.AnnouncementsPage })));
+const SettingsPage = lazy(() => carregarPreferencias().then((m) => ({ default: m.SettingsPage })));
+const Gestao = lazy(() => carregarGestao().then((m) => ({ default: m.Gestao })));
+const TelaFeedback = lazy(() => carregarFeedback().then((m) => ({ default: m.Feedback })));
+const Recrutamento = lazy(() => carregarContratacao().then((m) => ({ default: m.Recrutamento })));
+
+/** Prefetch por intenção: passar o mouse ou focar o item já busca o chunk. */
+const PREFETCH: Partial<Record<Page, () => Promise<unknown>>> = {
+  overview: carregarPainel,
+  inbox: carregarInbox,
+  todo: carregarTarefas,
+  notifications: carregarNotificacoes,
+  calendar: carregarCalendario,
+  team: carregarEquipe,
+  projects: carregarProjetos,
+  okr: carregarOkrs,
+  reports: carregarRelatorios,
+  announcements: carregarComunicados,
+  finances: carregarFinanceiro,
+  hiring: carregarContratacao,
+  pulse: carregarPulse,
+  management: carregarGestao,
+  feedback: carregarFeedback,
+  settings: carregarPreferencias,
+};
 
 type Page = "overview" | "inbox" | "todo" | "notifications" | "calendar" | "team" | "projects" | "okr" | "reports" | "announcements" | "settings" | "finances" | "hiring" | "pulse" | "management" | "feedback";
 type Role = "admin" | "employee";
@@ -3133,7 +3235,14 @@ export default function App() {
 
             <div className="nav-group">
               {navLinks.map(l => (
-                <div key={l.page} className={`nav-link${page === l.page ? " active" : ""}`} onClick={() => nav(l.page)}>
+                <div
+                  key={l.page}
+                  className={`nav-link${page === l.page ? " active" : ""}`}
+                  onClick={() => nav(l.page)}
+                  onMouseEnter={() => void PREFETCH[l.page]?.()}
+                  onFocus={() => void PREFETCH[l.page]?.()}
+                  onPointerDown={() => void PREFETCH[l.page]?.()}
+                >
                   <div className="nav-icon"><Icon name={l.icon} size={23} sw={1.75} filled /></div>
                   <span className="nav-link-label">{l.label}</span>
                   {l.count != null && l.count > 0 && <span className={`nav-count${l.countClass ? " " + l.countClass : ""}`}>{l.count}</span>}
@@ -3143,7 +3252,13 @@ export default function App() {
           </div>
 
           <div className="sidebar-bottom">
-            <div className={`nav-link${page === "settings" ? " active" : ""}`} onClick={() => nav("settings")}>
+            <div
+              className={`nav-link${page === "settings" ? " active" : ""}`}
+              onClick={() => nav("settings")}
+              onMouseEnter={() => void PREFETCH.settings?.()}
+              onFocus={() => void PREFETCH.settings?.()}
+              onPointerDown={() => void PREFETCH.settings?.()}
+            >
               <div className="nav-icon"><Icon name="settings" size={15} sw={1.6} filled /></div>
               <span className="nav-link-label">Configurações</span>
             </div>
@@ -3167,7 +3282,7 @@ export default function App() {
 
         <div className="main">
           <div className="content">
-            <div className={`page${page === "overview"      ? " active" : ""}`}>
+            <Pagina ativa={page === "overview"}>
               {telaNova("overview") ? (
                 <Painel
                   nome={dadosReaisDoPainel.nome}
@@ -3181,16 +3296,16 @@ export default function App() {
               ) : (
                 <PageOverview user={user} stats={stats} messages={messages} tasks={tasks} activity={activity} taskChart={taskChart} messageChart={messageChart} onNav={nav} onNewTask={() => setNewTaskOpen(true)} avatarPhoto={avatarPhoto} />
               )}
-            </div>
-            <div className={`page${page === "inbox"         ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "inbox"}>
               <InboxPage
                 mensagens={dadosReaisDoInbox}
                 aoEscrever={() => setComporAberto(true)}
                 aoResponder={(m) => setRespondendo(m)}
                 aoEncaminhar={(m) => setEncaminhando(m)}
               />
-            </div>
-            <div className={`page${page === "todo"          ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "todo"}>
               <TodoPage
                 tarefas={dadosReaisDoPainel.tarefasTela}
                 aoCriar={() => setNewTaskOpen(true)}
@@ -3198,14 +3313,14 @@ export default function App() {
                 aoReabrir={handleReabrirTarefa}
                 aoExcluir={handleExcluirTarefa}
               />
-            </div>
-            <div className={`page${page === "notifications" ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "notifications"}>
               <NotificationsPage
                 notificacoes={dadosReaisDeListas.notificacoes}
                 aoMarcarTodas={handleMarcarTodasNotificacoes}
               />
-            </div>
-            <div className={`page${page === "calendar"      ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "calendar"}>
               {telaNova("calendar") ? <Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} /> : <PageCalendar
               tasks={tasks}
               projects={projects}
@@ -3232,23 +3347,23 @@ export default function App() {
                 } catch { return false; }
               }}
             />}
-            </div>
-            <div className={`page${page === "team"          ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "team"}>
               <TeamPage membros={dadosReaisDeListas.membros} aoConvidar={() => setConviteAberto(true)} />
-            </div>
-            <div className={`page${page === "projects"      ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "projects"}>
               <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
-            </div>
-            <div className={`page${page === "okr"           ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "okr"}>
               {telaNova("okr") ? <Okrs objetivos={dadosReaisDeAgenda.objetivos} trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre} /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
-            </div>
-            <div className={`page${page === "reports"       ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "reports"}>
               {telaNova("reports") ? <Relatorios {...dadosRelatorios} /> : <PageReports />}
-            </div>
-            <div className={`page${page === "announcements" ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "announcements"}>
               <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />
-            </div>
-            <div className={`page${page === "finances"      ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "finances"}>
               {telaNova("finances") ? (
                 financeiro ? (
                   <Financeiro {...financeiro} />
@@ -3290,8 +3405,8 @@ export default function App() {
               ) : (
                 <PageFinances />
               )}
-            </div>
-            <div className={`page${page === "hiring" ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "hiring"}>
               {telaNova("hiring") ? (
                 /*
                  * Não existe módulo de contratação no backend (#419), então a
@@ -3303,8 +3418,8 @@ export default function App() {
               ) : (
                 <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />
               )}
-            </div>
-            <div className={`page${page === "pulse" ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "pulse"}>
               {telaNova("pulse") ? (
                 pulse ? (
                   <Pulse {...pulse} />
@@ -3341,14 +3456,14 @@ export default function App() {
               ) : (
                 <PagePulse team={team} activity={activity} tasks={tasks} />
               )}
-            </div>
-            <div className={`page${page === "management"    ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "management"}>
               {telaNova("management") ? <Gestao membros={dadosReaisDeListas.membros} convites={dadosReaisDeConvites} /> : <PageManagement currentUserRoleName={safeRoleName} />}
-            </div>
-            <div className={`page${page === "feedback"      ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "feedback"}>
               {telaNova("feedback") ? <TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
-            </div>
-            <div className={`page${page === "settings"      ? " active" : ""}`}>
+            </Pagina>
+            <Pagina ativa={page === "settings"}>
               <SettingsPage
                   aoSair={handleLogout}
                   foto={avatarPhoto}
@@ -3386,7 +3501,7 @@ export default function App() {
                   area={user.dept}
                   tema={dark ? "escuro" : "claro"}
                 />
-            </div>
+            </Pagina>
           </div>
         </div>
       </div>
