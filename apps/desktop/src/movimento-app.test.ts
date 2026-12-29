@@ -46,4 +46,10 @@ describe("movimento reduzido nas folhas do app", () => {
     expect(bloco).toMatch(/\.bg-blob\s*\{[^}]*animation:\s*none\s*!important/);
     expect(bloco).toMatch(/\.role-chip-dot\s*\{[^}]*animation:\s*none\s*!important/);
   });
+  it("a troca de tela usa a entrada do kit, não a curva antiga (#47)", () => {
+    const css = conteudo("App.css");
+    const bloco = css.slice(css.indexOf(".page.active {")).slice(0, 400);
+    expect(bloco).toMatch(/animation:\s*mb-rise-in var\(--mb-t-quick\) var\(--mb-ease-standard\)/);
+    expect(bloco).not.toMatch(/pageEnter/);
+  });
 });
