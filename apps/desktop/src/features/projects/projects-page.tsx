@@ -168,16 +168,10 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       titulo: texto("projetos.coluna.progresso"),
       largura: "20%",
       comparar: (a, b) => a.progresso - b.progresso,
+      // Na tabela a referência mostra só o número; a barra fica no cartão.
       render: (p) => (
-        // A barra precisa de um involucro que cresca: como filha direta de um
-        // flex sem largura propria, ela encolhia para zero e sobrava so o "62%".
-        <span style={{ display: "flex", alignItems: "center", gap: 9, width: "100%" }}>
-          <span style={{ flex: "1 1 auto", minWidth: 0 }}>
-            <BarraProgresso pct={p.progresso} altura={6} mt={0} cor={COR_BARRA[p.status]} />
-          </span>
-          <span style={{ fontSize: 11.5, color: "var(--mb-text-2)", fontVariantNumeric: "tabular-nums", minWidth: 30 }}>
-            {p.progresso}%
-          </span>
+        <span style={{ fontSize: 12.5, color: "var(--mb-text-2)", fontVariantNumeric: "tabular-nums" }}>
+          {p.progresso}%
         </span>
       ),
     },
@@ -197,8 +191,14 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     {
       chave: "prazo",
       titulo: texto("projetos.coluna.prazo"),
-      largura: 92,
-      render: (p) => <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{p.prazo}</span>,
+      largura: 96,
+      // A tabela mostra "28 dez", sem o ano: é o que a referência escreve, e o
+      // ano cortado pela largura virava "28 dez 20…".
+      render: (p) => (
+        <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>
+          {p.prazo.replace(/\s+\d{4}$/, "")}
+        </span>
+      ),
     },
     {
       chave: "status",
