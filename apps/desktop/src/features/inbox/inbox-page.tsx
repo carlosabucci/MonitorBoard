@@ -25,6 +25,8 @@ export type MensagemInbox = {
   previa: string;
   corpo: string;
   quando: string;
+  /** Linha de contexto do cabeçalho da conversa (o mockup mostra "API em Rust · conversa com 2 pessoas"). */
+  contexto?: string;
   pasta: PastaInbox;
   naoLida?: boolean;
   favorita?: boolean;
@@ -64,15 +66,18 @@ const IconeTresPontos = () => (
   </svg>
 );
 
+/** "+" do Nova mensagem, como no mockup (traço, não lápis). */
 const IconeEscrever = () => (
-  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-    <path
-      d="M2.5 13.5h11M11 2.8l2.2 2.2-7 7L3.8 13l1-2.4 6.2-7.8Z"
-      stroke="currentColor"
-      strokeWidth="1.3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** Marcar todas como lidas: o check do mockup. */
+const IconeMarcarLidas = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <rect x="3.7" y="3.7" width="16.6" height="16.6" rx="5.2" stroke="currentColor" strokeWidth="1.9" />
+    <path d="m8.5 12.1 2.4 2.4 4.6-5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
@@ -188,6 +193,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
           <>
             <Button
               variante="secundaria"
+              icone={<IconeMarcarLidas />}
               disabled={!aoMarcarTodasLidas}
               onClick={aoMarcarTodasLidas}
               title={aoMarcarTodasLidas ? undefined : "Ainda sem rota ligada para marcar todas como lidas."}
@@ -265,8 +271,8 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid var(--mb-border)" }}>
                   <Avatar name={selecionada.remetente} initials={selecionada.iniciais} size="md" />
                   <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600 }}>{selecionada.remetente}</span>
-                    <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>{selecionada.assunto}</span>
+                    <span style={{ fontSize: 13.5, fontWeight: 500 }}>{selecionada.remetente}</span>
+                    <span style={{ fontSize: 12.5, color: "var(--p-fraco, var(--mb-text-3))" }}>{selecionada.contexto ?? selecionada.assunto}</span>
                   </div>
                   <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6 }}>
                     <Button
@@ -309,7 +315,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                         <span
                           style={{
                             background: b.eu ? "var(--p-verde-claro, var(--mb-accent-tint))" : "var(--p-inset, var(--mb-surface-2))",
-                            color: b.eu ? "var(--p-verde, var(--mb-accent))" : "var(--p-texto, var(--mb-text))",
+                            color: b.eu ? "var(--p-verde-tinta, var(--mb-accent))" : "var(--p-texto, var(--mb-text))",
                             borderRadius: 10,
                             padding: "9px 12px",
                             fontSize: 13.5,
