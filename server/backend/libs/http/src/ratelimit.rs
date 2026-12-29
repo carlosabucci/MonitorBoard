@@ -1,24 +1,32 @@
-//! Limite de tentativas por rota e por IP, em memória.
+//! Limite de tentativas por rota e por IP, com o `governor` como conta-giros.
 //!
 //! O `NestJS` declara `@Throttle` em cada rota de autenticação, mas não registra o
 //! `ThrottlerGuard`: em produção hoje não há limite nenhum. O Rust aplica os limites
-//! declarados (ver `docs/contract-divergences.md`, item 10), com janela fixa contada
-//! a partir da primeira tentativa, como o `ThrottlerGuard` faz.
+//! declarados (ver `docs/contract-divergences.md`, item 10).
 //!
-//! O contador vive no processo. Com mais de uma instância, cada uma conta a sua
-//! parte; o lugar definitivo é um contador compartilhado, quando houver mais de uma.
+//! O contador do `governor` é um balde de fichas por rota e por IP: a rota aceita a
+//! rajada declarada e repõe uma tentativa a cada `janela / tentativas`. Antes o contador
+//! era uma janela fixa, que libera todas as tentativas de uma vez quando vence; a troca
+//! está no item 19 do doc de divergências.
+//!
+//! O estado vive no processo. Com mais de uma instância, cada uma conta a sua parte; o
+//! lugar definitivo é um contador compartilhado, quando houver mais de uma.
 
 use std::collections::HashMap;
+use std::num::NonZeroU32;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use axum::http::StatusCode;
+use governor::clock::DefaultClock;
+use governor::state::keyed::DefaultKeyedStateStore;
+use governor::{Quota, RateLimiter as Governor};
 use serde_json::Value;
 
 use crate::error::ApiError;
 
-/// Quantas chaves o mapa guarda antes de varrer as janelas vencidas.
-const LIMPEZA_A_CADA: usize = 10_000;
+/// O contador de uma rota: um balde por chave, guardado pelo `governor`.
+type Contador = Governor<String, DefaultKeyedStateStore<String>, DefaultClock>;
 
 /// Um limite: quantas tentativas cabem numa janela.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,19 +51,24 @@ impl Limite {
             format!("Muitas tentativas. Aguarde {minutos} minutos.")
         }
     }
+
+    /// A cota do `governor`: a rajada declarada, reposta ao ritmo da janela.
+    #[must_use]
+    fn quota(&self) -> Quota {
+        let tentativas = NonZeroU32::new(self.tentativas.max(1)).unwrap_or(NonZeroU32::MIN);
+        let periodo = self.janela / tentativas.get();
+
+        Quota::with_period(periodo).map_or_else(
+            || Quota::per_second(tentativas),
+            |quota| quota.allow_burst(tentativas),
+        )
+    }
 }
 
-/// Uma janela aberta: quando começou e quantas tentativas já contou.
-#[derive(Debug, Clone, Copy)]
-struct Janela {
-    inicio: Instant,
-    contagem: u32,
-}
-
-/// Os contadores, um por rota e chave.
+/// Os contadores, um por rota.
 #[derive(Debug, Default)]
 pub struct RateLimiter {
-    janelas: Mutex<HashMap<String, Janela>>,
+    por_rota: Mutex<HashMap<&'static str, Contador>>,
 }
 
 impl RateLimiter {
@@ -66,55 +79,17 @@ impl RateLimiter {
     }
 
     /// Conta uma tentativa e diz se ela passa.
-    ///
-    /// A janela abre na primeira tentativa e fecha sozinha: passado o tempo, a
-    /// contagem recomeça.
-    pub fn permitir(&self, limite: &Limite, chave: &str, agora: Instant) -> bool {
-        let id = format!("{}:{chave}", limite.rota);
-        let mut janelas = self
-            .janelas
+    pub fn permitir(&self, limite: &Limite, chave: &str) -> bool {
+        let mut por_rota = self
+            .por_rota
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
-        if janelas.len() > LIMPEZA_A_CADA {
-            janelas.retain(|_chave, janela| agora.duration_since(janela.inicio) < limite.janela);
-        }
+        let contador = por_rota
+            .entry(limite.rota)
+            .or_insert_with(|| Governor::keyed(limite.quota()));
 
-        let janela = janelas.entry(id).or_insert(Janela {
-            inicio: agora,
-            contagem: 0,
-        });
-
-        if agora.duration_since(janela.inicio) >= limite.janela {
-            janela.inicio = agora;
-            janela.contagem = 0;
-        }
-
-        if janela.contagem >= limite.tentativas {
-            return false;
-        }
-
-        janela.contagem += 1;
-
-        true
-    }
-
-    /// Quantas tentativas a chave já gastou na janela aberta.
-    #[must_use]
-    pub fn contagem(&self, limite: &Limite, chave: &str, agora: Instant) -> u32 {
-        let id = format!("{}:{chave}", limite.rota);
-        let janelas = self
-            .janelas
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-
-        janelas.get(&id).map_or(0, |janela| {
-            if agora.duration_since(janela.inicio) >= limite.janela {
-                0
-            } else {
-                janela.contagem
-            }
-        })
+        contador.check_key(&chave.to_owned()).is_ok()
     }
 }
 
@@ -133,7 +108,7 @@ pub fn checar(
 ) -> Result<(), ApiError> {
     let chave = chave.unwrap_or("sem-ip");
 
-    if limitador.permitir(limite, chave, Instant::now()) {
+    if limitador.permitir(limite, chave) {
         return Ok(());
     }
 
@@ -147,7 +122,7 @@ pub fn checar(
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     use super::{Limite, RateLimiter};
 
@@ -161,33 +136,30 @@ mod tests {
     };
 
     #[test]
-    fn the_attempt_after_the_limit_is_refused_and_the_window_reopens_later() {
+    fn the_attempt_after_the_burst_is_refused() {
         let limitador = RateLimiter::new();
-        let agora = Instant::now();
 
         for _ in 0..3 {
-            assert!(limitador.permitir(&LOGIN, "203.0.113.9", agora));
+            assert!(limitador.permitir(&LOGIN, "203.0.113.9"));
         }
-        assert!(!limitador.permitir(&LOGIN, "203.0.113.9", agora));
 
         assert!(
-            limitador.permitir(&LOGIN, "203.0.113.9", agora + QUINZE_MINUTOS),
-            "janela nova depois do tempo"
+            !limitador.permitir(&LOGIN, "203.0.113.9"),
+            "a quarta tentativa passa da rajada"
         );
     }
 
     #[test]
     fn each_ip_and_each_route_count_alone() {
         let limitador = RateLimiter::new();
-        let agora = Instant::now();
 
         for _ in 0..3 {
-            assert!(limitador.permitir(&LOGIN, "203.0.113.9", agora));
+            assert!(limitador.permitir(&LOGIN, "203.0.113.9"));
         }
 
-        assert!(!limitador.permitir(&LOGIN, "203.0.113.9", agora));
+        assert!(!limitador.permitir(&LOGIN, "203.0.113.9"));
         assert!(
-            limitador.permitir(&LOGIN, "198.51.100.7", agora),
+            limitador.permitir(&LOGIN, "198.51.100.7"),
             "outro IP tem a própria conta"
         );
         assert!(
@@ -196,10 +168,20 @@ mod tests {
                     rota: "refresh",
                     ..LOGIN
                 },
-                "203.0.113.9",
-                agora
+                "203.0.113.9"
             ),
             "outra rota tem a própria conta"
+        );
+    }
+
+    #[test]
+    fn the_quota_repõe_uma_tentativa_por_fracao_da_janela() {
+        let quota = LOGIN.quota();
+
+        assert_eq!(
+            quota.replenish_interval(),
+            QUINZE_MINUTOS / 3,
+            "uma tentativa a cada cinco minutos"
         );
     }
 
@@ -214,21 +196,6 @@ mod tests {
             }
             .mensagem(),
             "Muitas tentativas. Aguarde 1 minuto."
-        );
-    }
-
-    #[test]
-    fn the_count_reports_what_the_window_used() {
-        let limitador = RateLimiter::new();
-        let agora = Instant::now();
-
-        assert_eq!(limitador.contagem(&LOGIN, "203.0.113.9", agora), 0);
-        assert!(limitador.permitir(&LOGIN, "203.0.113.9", agora));
-        assert_eq!(limitador.contagem(&LOGIN, "203.0.113.9", agora), 1);
-        assert_eq!(
-            limitador.contagem(&LOGIN, "203.0.113.9", agora + QUINZE_MINUTOS + UM_MINUTO),
-            0,
-            "janela vencida nao conta"
         );
     }
 }
