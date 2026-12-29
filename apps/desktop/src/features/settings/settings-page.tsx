@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent, ReactNode } from "react";
-import { Button, CabecalhoPagina, Card, IconButton, Menu } from "@monitorboard/ui-kit";
+import type { ReactNode } from "react";
+import { Button, CabecalhoPagina, Card, IconButton, Menu, Segmentado } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { EditProfileModal, type PerfilEditado } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
@@ -176,13 +176,55 @@ function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar: ()
   );
 }
 
-function Linha({ titulo, descricao, direita }: { titulo: string; descricao?: string; direita?: ReactNode }) {
+/** Caixa de texto do formulário da conta: largura fixa, como no mockup. */
+const IconeSalvar = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5.4 4.6h10.4l3.6 3.6v11.2a1.6 1.6 0 0 1-1.6 1.6H5.4a1.6 1.6 0 0 1-1.6-1.6V6.2a1.6 1.6 0 0 1 1.6-1.6Z" />
+    <path d="M8.4 4.6v4.8h6.4V4.6M8.4 20.4v-5.2h7.2v5.2" />
+  </svg>
+);
+
+function Campo({ valor, aoMudar, tipo = "text" }: { valor: string; aoMudar: (v: string) => void; tipo?: string }) {
+  return (
+    <input
+      type={tipo}
+      value={valor}
+      onChange={(e) => aoMudar(e.target.value)}
+      style={{
+        width: 260,
+        height: 32,
+        padding: "0 10px",
+        borderRadius: 8,
+        border: "1px solid var(--p-linha, var(--mb-border))",
+        background: "var(--p-painel, var(--mb-surface))",
+        color: "var(--mb-text)",
+        fontSize: 13,
+        fontFamily: "inherit",
+      }}
+    />
+  );
+}
+
+function Linha({
+  titulo,
+  descricao,
+  direita,
+  colunaFixa = false,
+}: {
+  titulo: string;
+  descricao?: string;
+  direita?: ReactNode;
+  /** Formulário da conta: o controle fica numa coluna fixa, como no mockup. */
+  colunaFixa?: boolean;
+}) {
   return (
     <div
       style={{
-        display: "flex",
+        display: colunaFixa ? "grid" : "flex",
+        gridTemplateColumns: colunaFixa ? "260px 260px" : undefined,
+        justifyItems: colunaFixa ? "start" : undefined,
         alignItems: "center",
-        justifyContent: "space-between",
+        justifyContent: colunaFixa ? "start" : "space-between",
         gap: 16,
         padding: "12px 0",
         borderTop: "1px solid var(--mb-border)",
@@ -216,17 +258,6 @@ function Etiqueta({ children }: { children: ReactNode }) {
   );
 }
 
-/** Iniciais de quem ainda não tem foto: duas letras, no máximo. */
-function iniciais(nome: string) {
-  return nome
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
-}
-
 export function SettingsPage({
   nome = "Ana Ribeiro",
   email = "ana.ribeiro@example.com",
@@ -244,8 +275,6 @@ export function SettingsPage({
   aoSalvar,
   aoExportar,
   aoSair,
-  foto = null,
-  aoTrocarFoto,
   versao = null,
   atualizacao,
   aoVerificarAtualizacao,
@@ -265,6 +294,9 @@ export function SettingsPage({
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
   const [idioma, setIdioma] = useState<Idioma>(idiomaInicial);
+  // Formulário da conta: edita em memória e salva no botão da barra, como o mockup.
+  const [formConta, setFormConta] = useState({ nome, email, cargo });
+  const [inicioSemana, setInicioSemana] = useState("segunda");
   const [notificacoes, setNotificacoes] = useState(notificacoesIniciais);
   const [compartilhar, setCompartilhar] = useState(compartilharInicial);
   const [salvando, setSalvando] = useState(false);
@@ -300,7 +332,6 @@ export function SettingsPage({
   const [erroSalvar, setErroSalvar] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState(analyticsInicial);
 
-  const arquivoRef = useRef<HTMLInputElement>(null);
   const [editandoPerfil, setEditandoPerfil] = useState(false);
   const [trocandoSenha, setTrocandoSenha] = useState(false);
   const [mexendo2FA, setMexendo2FA] = useState(false);
@@ -309,15 +340,6 @@ export function SettingsPage({
   const [doisFatoresAtivo, setDoisFatoresAtivo] = useState(doisFatores);
 
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
-
-  function escolherFoto(e: ChangeEvent<HTMLInputElement>) {
-    const arquivo = e.target.files?.[0];
-    if (!arquivo || !aoTrocarFoto) return;
-    const leitor = new FileReader();
-    leitor.onload = (ev) => aoTrocarFoto(typeof ev.target?.result === "string" ? ev.target.result : null);
-    leitor.readAsDataURL(arquivo);
-    e.target.value = "";
-  }
 
   async function salvar() {
     if (!aoSalvar) return;
@@ -417,9 +439,18 @@ export function SettingsPage({
         }}
       >
         <span style={{ fontSize: 13, fontWeight: 500 }}>{texto("preferencias.barra")}</span>
-        <Button variante="primaria" onClick={() => void salvar()} carregando={salvando}>
-          {salvo ? texto("preferencias.salvo") : texto("preferencias.salvarAlteracoes")}
-        </Button>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 14 }}>
+          <button
+            type="button"
+            onClick={() => setFormConta({ nome, email, cargo })}
+            style={{ border: 0, background: "transparent", padding: 0, fontSize: 13, color: "var(--mb-text-2)", cursor: "pointer" }}
+          >
+            {texto("preferencias.descartar")}
+          </button>
+          <Button variante="primaria" icone={<IconeSalvar />} onClick={() => void salvar()} carregando={salvando}>
+            {salvo ? texto("preferencias.salvo") : texto("preferencias.salvarAlteracoes")}
+          </Button>
+        </span>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "196px minmax(0, 1fr)", gap: 20, alignItems: "start" }}>
@@ -461,84 +492,81 @@ export function SettingsPage({
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
         {secao === "conta" && (
           <Card titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 12 }}>
-              <span
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 999,
-                  background: "rgba(128,128,128,0.16)",
-                  color: "var(--mb-text-2)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 14,
-                  fontWeight: 600,
-                  flex: "0 0 auto",
-                  overflow: "hidden",
-                }}
-                aria-hidden="true"
-              >
-                {foto ? (
-                  <img src={foto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                ) : (
-                  iniciais(nome)
-                )}
-              </span>
-              <div>
-                <div style={{ fontSize: 14, fontWeight: 600 }}>{nome}</div>
-                <div style={{ fontSize: 12, color: "var(--mb-text-3)" }}>
-                  {cargo} · {area}
-                </div>
-              </div>
-              <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
-                {aoTrocarFoto ? (
-                  <>
-                    <input
-                      ref={arquivoRef}
-                      type="file"
-                      accept="image/*"
-                      aria-label="Escolher foto do perfil"
-                      style={{ display: "none" }}
-                      onChange={escolherFoto}
-                    />
-                    <Button tamanho="sm" variante="secundaria" onClick={() => arquivoRef.current?.click()}>
-                      {foto ? "Trocar foto" : "Adicionar foto"}
-                    </Button>
-                    {foto ? (
-                      <Button tamanho="sm" variante="fantasma" onClick={() => aoTrocarFoto(null)}>
-                        Remover foto
-                      </Button>
-                    ) : null}
-                  </>
-                ) : null}
-                <Button
-                  tamanho="sm"
-                  variante="secundaria"
-                  onClick={aoSalvarPerfil ? () => setEditandoPerfil(true) : undefined}
-                  disabled={!aoSalvarPerfil}
-                >
-                  {texto("preferencias.conta.editar")}
-                </Button>
-              </div>
-            </div>
-            <Linha titulo={texto("preferencias.conta.nome")} direita={<span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{nome}</span>} />
-            <Linha titulo={texto("preferencias.conta.email")} direita={<span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{email}</span>} />
             <Linha
-              titulo={texto("preferencias.conta.senha")}
-              descricao={texto("preferencias.conta.senhaNota")}
+              colunaFixa
+              titulo={texto("preferencias.conta.nome")}
+              descricao={texto("preferencias.conta.nomeNota")}
+              direita={<Campo valor={formConta.nome} aoMudar={(v) => setFormConta((f) => ({ ...f, nome: v }))} />}
+            />
+            <Linha
+              colunaFixa
+              titulo={texto("preferencias.conta.email")}
+              descricao={texto("preferencias.conta.emailNota")}
+              direita={<Campo valor={formConta.email} aoMudar={(v) => setFormConta((f) => ({ ...f, email: v }))} tipo="email" />}
+            />
+            <Linha
+              colunaFixa
+              titulo={texto("preferencias.conta.cargo")}
+              descricao={texto("preferencias.conta.cargoNota")}
+              direita={<Campo valor={formConta.cargo} aoMudar={(v) => setFormConta((f) => ({ ...f, cargo: v }))} />}
+            />
+            <Linha
+              colunaFixa
+              titulo={texto("preferencias.conta.idioma")}
+              descricao={texto("preferencias.conta.idiomaNota")}
               direita={
-                <Button
-                  tamanho="sm"
-                  variante="secundaria"
-                  onClick={aoAlterarSenha ? () => setTrocandoSenha(true) : undefined}
-                  disabled={!aoAlterarSenha}
-                >
-                  {texto("preferencias.conta.alterar")}
+                <Segmentado
+                  rotulo={texto("preferencias.conta.idioma")}
+                  valor={idioma}
+                  aoMudar={(v) => setIdioma(v as Idioma)}
+                  opcoes={[
+                    { valor: "pt", rotulo: "PT" },
+                    { valor: "en", rotulo: "EN" },
+                    { valor: "es", rotulo: "ES" },
+                  ]}
+                />
+              }
+            />
+            <Linha
+              colunaFixa
+              titulo={texto("preferencias.conta.fuso")}
+              descricao={texto("preferencias.conta.fusoNota")}
+              direita={<Campo valor="America/Sao_Paulo (GMT-3)" aoMudar={() => undefined} />}
+            />
+            <Linha
+              colunaFixa
+              titulo={texto("preferencias.conta.semana")}
+              descricao={texto("preferencias.conta.semanaNota")}
+              direita={
+                <Segmentado
+                  rotulo={texto("preferencias.conta.semana")}
+                  valor={inicioSemana}
+                  aoMudar={setInicioSemana}
+                  opcoes={[
+                    { valor: "segunda", rotulo: texto("preferencias.conta.segunda") },
+                    { valor: "domingo", rotulo: texto("preferencias.conta.domingo") },
+                  ]}
+                />
+              }
+            />
+            <Linha
+              colunaFixa
+              titulo={texto("preferencias.conta.formatoData")}
+              descricao={texto("preferencias.conta.formatoDataNota")}
+              direita={<Campo valor="28 dez 2026" aoMudar={() => undefined} />}
+            />
+            <Linha
+              colunaFixa
+              titulo={texto("preferencias.conta.zonaPerigo")}
+              descricao={texto("preferencias.conta.zonaPerigoNota")}
+              direita={
+                <Button tamanho="sm" variante="secundaria" onClick={aoSair ?? (() => undefined)}>
+                  {texto("preferencias.conta.sairTodos")}
                 </Button>
               }
             />
             <Linha
+              colunaFixa
               titulo={texto("preferencias.conta.excluir")}
               descricao={texto("preferencias.conta.excluirNota")}
               direita={
