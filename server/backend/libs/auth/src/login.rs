@@ -36,6 +36,8 @@ pub struct Session {
     pub refresh_token: String,
     /// Conta autenticada.
     pub user: User,
+    /// O login veio de um IP diferente do último: a rota avisa por e-mail.
+    pub new_ip: bool,
 }
 
 /// Resultado do login.
@@ -219,6 +221,9 @@ impl SessionService {
             .await
             .map_err(|error| LoginError::Store(error.to_string()))?;
 
+        // Comparado antes de gravar: o `record_login` já sobrescreve o IP da conta.
+        let new_ip = ip.is_some_and(|atual| account.last_login_ip.as_deref() != Some(atual));
+
         self.users
             .record_login(
                 &account.user.id,
@@ -243,6 +248,7 @@ impl SessionService {
             access_token,
             refresh_token,
             user: account.user,
+            new_ip,
         })))
     }
 

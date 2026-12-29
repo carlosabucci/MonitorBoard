@@ -63,6 +63,8 @@ pub struct Account {
     pub two_factor_enabled: bool,
     /// Segredo TOTP, em base32, enquanto o 2FA está configurado.
     pub two_factor_secret: Option<String>,
+    /// IP do último login, para o aviso de acesso de um lugar novo.
+    pub last_login_ip: Option<String>,
 }
 
 /// O perfil que o app mostra em `GET /auth/me`.

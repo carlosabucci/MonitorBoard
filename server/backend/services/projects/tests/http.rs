@@ -299,6 +299,7 @@ fn conta(id: &str, role: RoleName) -> Account {
         failed_login_reset_at: None,
         two_factor_enabled: false,
         two_factor_secret: None,
+        last_login_ip: None,
     }
 }
 
