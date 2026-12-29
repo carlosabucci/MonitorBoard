@@ -48,7 +48,7 @@ impl Financas {
 impl FinanceRepository for Financas {
     fn list(&self) -> Resposta<Vec<FinanceTransaction>> {
         let mut linhas = self.linhas.lock().unwrap().clone();
-        linhas.sort_by(|esquerda, direita| direita.date.cmp(&esquerda.date));
+        linhas.sort_by_key(|linha| std::cmp::Reverse(linha.date));
 
         Box::pin(async move { Ok(linhas) })
     }
