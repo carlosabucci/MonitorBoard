@@ -569,6 +569,8 @@ export function AuthScreen({
                     <span className="auth-input-icon"><Icon name="user" size={15} sw={1.5} /></span>
                     <input id="reg-nome" className="auth-f-input" type="text" placeholder="Rafael Alves"
                       autoComplete="name"
+                      aria-invalid={reg1Err ? true : undefined}
+                      aria-describedby={reg1Err ? "reg1-erro" : undefined}
                       value={regName} onChange={e => setRegName(e.target.value)} />
                   </div>
                 </div>
@@ -578,6 +580,8 @@ export function AuthScreen({
                     <span className="auth-input-icon"><Icon name="mail" size={15} sw={1.5} /></span>
                     <input id="reg-email" className="auth-f-input" type="email" placeholder="voce@empresa.com"
                       autoComplete="email"
+                      aria-invalid={reg1Err ? true : undefined}
+                      aria-describedby={reg1Err ? "reg1-erro" : undefined}
                       value={regEmail} onChange={e => setRegEmail(e.target.value)} />
                   </div>
                 </div>
@@ -585,7 +589,13 @@ export function AuthScreen({
 
               <div className="auth-form-field">
                 <span className="auth-form-label" id="codigo-empresa">Código da empresa</span>
-                <div className="auth-code-wrap" role="group" aria-labelledby="codigo-empresa">
+                <div
+                  className="auth-code-wrap"
+                  role="group"
+                  aria-labelledby="codigo-empresa"
+                  aria-invalid={reg1Err ? true : undefined}
+                  aria-describedby={reg1Err ? "reg1-erro" : undefined}
+                >
                   <div className="auth-code-seg">
                     {[0, 1, 2, 3].map(i => (
                       <input key={i} id={`rc${i}`} className="auth-code-char" maxLength={1} inputMode="text" autoCapitalize="characters" value={regCode[i]}
@@ -608,7 +618,7 @@ export function AuthScreen({
               </div>
 
               {reg1Err && (
-                <div className="auth-err-row" role="alert">
+                <div className="auth-err-row" role="alert" id="reg1-erro">
                   <Icon name="alert-circle" size={14} sw={1.5} /><span>{reg1Err}</span>
                 </div>
               )}
@@ -640,6 +650,8 @@ export function AuthScreen({
                   <span className="auth-input-icon"><Icon name="lock" size={15} sw={1.5} /></span>
                   <input id="reg-senha" className="auth-f-input" type={showPass ? "text" : "password"}
                     placeholder="Mínimo 8 caracteres" autoComplete="new-password" value={regPass}
+                    aria-invalid={regErr ? true : undefined}
+                    aria-describedby={regErr ? "reg-erro" : undefined}
                     onChange={e => setRegPass(e.target.value)} />
                   <button type="button" className="auth-pass-eye" aria-label={showPass ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass} onClick={() => setShowPass(v => !v)}>
                     <Icon name={showPass ? "eye-off" : "eye"} size={15} sw={1.5} />
@@ -664,6 +676,8 @@ export function AuthScreen({
                   <span className="auth-input-icon"><Icon name="lock" size={15} sw={1.5} /></span>
                   <input id="reg-confirmar" className="auth-f-input" type={showPass2 ? "text" : "password"}
                     placeholder="Repita a senha" autoComplete="new-password" value={regPass2}
+                    aria-invalid={regErr ? true : undefined}
+                    aria-describedby={regErr ? "reg-erro" : undefined}
                     onChange={e => setRegPass2(e.target.value)} />
                   <button type="button" className="auth-pass-eye" aria-label={showPass2 ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPass2} onClick={() => setShowPass2(v => !v)}>
                     <Icon name={showPass2 ? "eye-off" : "eye"} size={15} sw={1.5} />
@@ -672,7 +686,7 @@ export function AuthScreen({
               </div>
 
               {regErr && (
-                <div className="auth-err-row" role="alert">
+                <div className="auth-err-row" role="alert" id="reg-erro">
                   <Icon name="alert-circle" size={14} sw={1.5} /><span>{regErr}</span>
                 </div>
               )}
