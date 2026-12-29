@@ -186,7 +186,7 @@ export function Table<T>({
             </tr>
           </thead>
 
-          <tbody>
+          <tbody className="mb-stagger">
             {carregando ? (
               Array.from({ length: 6 }, (_, i) => (
                 <tr key={`skeleton-${i}`} className="mb-table__tr">

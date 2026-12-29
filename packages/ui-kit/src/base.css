@@ -33,6 +33,11 @@
   --mb-t-base: 240ms;
   --mb-t-slow: 320ms;
 
+  /* Curva do design-system para movimento comum (entra e assenta sem
+     ultrapassar) e a duração da entrada escalonada de lista. */
+  --mb-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --mb-t-stagger: 160ms;
+
 }
 
 /* Escopo visual do kit. Os tokens ficam no :root para valerem também dentro de
@@ -119,19 +124,27 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Entrada escalonada de lista (#49): 4px, não 8 — item de lista é menor que
+   tela, e o deslocamento acompanha o tamanho do que entra. */
+@keyframes mb-stagger-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
 @keyframes mb-pop-in {
   0% { opacity: 0; transform: scale(0.96); }
   100% { opacity: 1; transform: scale(1); }
 }
 
-.mb-anim-rise { animation: mb-rise-in var(--mb-t-base) var(--mb-ease-out) both; }
+/* Troca de tela (#47): 180ms, 8px, curva padrão. Sem animação de saída. */
+.mb-anim-rise { animation: mb-rise-in var(--mb-t-quick) var(--mb-ease-standard) both; }
 .mb-anim-fade { animation: mb-fade-in var(--mb-t-quick) var(--mb-ease-out) both; }
 .mb-anim-pop { animation: mb-pop-in var(--mb-t-quick) var(--mb-ease-spring) both; }
 
 /* Escalonamento de lista: cada filho entra 20ms depois do anterior, no máximo
    oito itens. Depois disso o resto entra junto, senão a lista de 500 linhas
    leva 10 segundos para aparecer. */
-.mb-stagger > * { animation: mb-rise-in var(--mb-t-base) var(--mb-ease-out) both; }
+.mb-stagger > * { animation: mb-stagger-in var(--mb-t-stagger) var(--mb-ease-standard) both; }
 .mb-stagger > *:nth-child(1) { animation-delay: 0ms; }
 .mb-stagger > *:nth-child(2) { animation-delay: 20ms; }
 .mb-stagger > *:nth-child(3) { animation-delay: 40ms; }
