@@ -51,7 +51,12 @@ function CartaoKpi({
       titulo={titulo}
       valor={indisponivel ? "—" : valor}
       nota={indisponivel ? texto("relatorios.indisponivel") : undefined}
+      // `CartaoNumero` só desenha faísca com `variacao="serie"`: passar `serie`
+      // sozinho não faz nada. Sem série, o cartão fica só com título e valor.
+      variacao={serie && serie.length > 1 ? "serie" : "padrao"}
       serie={serie}
+      // `.kpi .spark{color:var(--text-3);opacity:.85}` no mockup: faísca cinza.
+      corFaisca="var(--p-faisca, #8a8a8a)"
     />
   );
 }
@@ -225,7 +230,9 @@ export function Relatorios(propriedades: DadosRelatorios) {
       // O mockup escreve "28 dez", não a data ISO: a coluna é curta de propósito.
       render: (l) => (
         <span style={{ color: "var(--mb-text-2)" }}>
-          {formatarComFormato(new Date(`${l.prazo}T12:00:00`), { day: "numeric", month: "short" })}
+          {formatarComFormato(new Date(`${l.prazo}T12:00:00`), { day: "numeric", month: "short" })
+            .replace(".", "")
+            .replace(" de ", " ")}
         </span>
       ),
     },
@@ -248,19 +255,17 @@ export function Relatorios(propriedades: DadosRelatorios) {
         titulo={texto("relatorios.titulo")}
         subtitulo={`${texto("relatorios.subtitulo")} · ${texto("relatorios.trimestre")}${demonstracao ? ` · ${texto("relatorios.demo")}` : ""}`}
         acoes={
-          <>
-            <Button variante="primaria" icone={<IconeDownload />}>
-              {texto("relatorios.exportarCsv")}
-            </Button>
-            <Menu
+          // O mockup não tem botão na faixa: as ações moram no ⋯, inclusive a
+          // exportação, que continua existindo aqui.
+          <Menu
               rotulo={texto("relatorios.acoes")}
               itens={[
+                { rotulo: texto("relatorios.exportarCsv"), icone: <IconeDownload />, onSelect: () => undefined },
                 { rotulo: texto("relatorios.historico"), onSelect: () => undefined },
                 { rotulo: texto("relatorios.auto"), onSelect: () => undefined },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("relatorios.acoes")} icone={<IconeTresPontos />} />}
             />
-          </>
         }
       />
 
