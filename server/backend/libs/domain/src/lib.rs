@@ -10,6 +10,7 @@ pub mod finance;
 pub mod health;
 pub mod hr;
 pub mod invite;
+pub mod okr;
 pub mod people;
 pub mod ports;
 pub mod project;
@@ -37,6 +38,7 @@ pub use hr::{
 pub use invite::{
     InviteRecord, InviteRepository, InviteStats, InviteStatus, InviteStoreError, InviteUser,
 };
+pub use okr::{NewOkr, Okr, OkrChange, OkrRepository, OkrStoreError};
 pub use people::{
     PeopleAudit, PeoplePage, PeopleQuery, PeopleRepository, PeopleStoreError, Person, PersonChange,
 };
