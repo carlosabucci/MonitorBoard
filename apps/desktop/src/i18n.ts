@@ -198,6 +198,7 @@ const TEXTOS = {
   "relatorios.situacao.atrasadas": { pt: "Atrasadas", en: "Overdue", es: "Atrasadas" },
   "relatorios.projetos.titulo": { pt: "Projetos", en: "Projects", es: "Proyectos" },
   "relatorios.projetos.nota": { pt: "progresso e prazo", en: "progress and deadline", es: "progreso y plazo" },
+  "relatorios.projetos.abrir": { pt: "Abrir quadro", en: "Open board", es: "Abrir tablero" },
   "relatorios.coluna.projeto": { pt: "Projeto", en: "Project", es: "Proyecto" },
   "relatorios.coluna.dono": { pt: "Dono", en: "Owner", es: "Responsable" },
   "relatorios.coluna.progresso": { pt: "Progresso", en: "Progress", es: "Progreso" },
