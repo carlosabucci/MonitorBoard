@@ -104,4 +104,10 @@ describe("Menu", () => {
     const serias = resultado.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(serias, serias.map((v) => v.id).join(", ")).toHaveLength(0);
   });
+
+  it("abre para cima quando o gatilho está no rodapé", async () => {
+    abrir({ lado: "cima" });
+    await userEvent.click(screen.getByRole("button", { name: "⋯" }));
+    expect(screen.getByRole("menu", { name: "Ações da tarefa" })).toHaveClass("mb-menu--cima");
+  });
 });
