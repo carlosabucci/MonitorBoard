@@ -47,13 +47,20 @@
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--mb-t-instant) var(--mb-ease-out);
+  transition:
+    background-color var(--mb-t-instant) var(--mb-ease-out),
+    transform var(--mb-t-instant) var(--mb-ease-spring);
 }
 
 .mb-menu__item:hover,
 .mb-menu__item:focus-visible {
   background: var(--mb-surface-3);
   outline: none;
+}
+
+/* Deformação no toque (#46): o item afunda um pouco ao clicar e volta com mola. */
+.mb-menu__item:active {
+  transform: scale(0.98);
 }
 
 .mb-menu__item:focus-visible {
