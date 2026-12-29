@@ -119,6 +119,13 @@ export type CartaoNumeroProps = {
   serie?: number[];
   /** Faísca decorativa do mockup (a Visão geral usa esta). */
   forma?: keyof typeof FAISCAS;
+  /**
+   * Variações do mesmo cartão. `padrao` é o da Visão geral; as outras trocam o
+   * que acompanha o número, sem mexer na caixa do título nem na altura.
+   */
+  variacao?: "padrao" | "sem-faisca" | "serie" | "delta" | "nota" | "barra";
+  /** Variação percentual para `variacao="delta"`. */
+  delta?: number;
 };
 
 /**
@@ -128,11 +135,11 @@ export type CartaoNumeroProps = {
  * A caixa do título tem altura fixa de duas linhas: cartão com título de uma
  * linha e cartão com título de duas linhas ficam com o valor na mesma altura.
  */
-export function CartaoNumero({ titulo, valor, nota, serie, forma }: CartaoNumeroProps) {
+export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "padrao", delta }: CartaoNumeroProps) {
   // A Visão geral aprovada usa a faísca decorativa (`forma`) e mantém o arranjo
   // original, pixel a pixel. Cartão com série de dado real usa a caixa de altura
   // fixa, que mantém o valor na mesma altura mesmo com título de duas linhas.
-  const arranjoAprovado = forma !== undefined;
+  const arranjoAprovado = forma !== undefined && variacao === "padrao";
 
   return (
     <div
@@ -174,11 +181,14 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma }: CartaoNumero
               style={{
                 display: "inline-block",
                 maxWidth: "100%",
-                // Título que não cabe na largura do cartão desce um degrau de
-                // corpo; assim cabe em uma ou duas linhas sem mexer no valor.
-                fontSize: titulo.length > 15 ? 15.5 : 18.6,
+                // Mesmo corpo do cartão da Visão geral em todos os cartões da
+                // tela, sempre em uma linha.
+                fontSize: 18.6,
                 fontWeight: 500,
-                lineHeight: "17px",
+                lineHeight: "19px",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
                 color: T.texto,
                 letterSpacing: "-0.005em",
                 borderBottom: `1px dotted ${T.pontilhado}`,
@@ -193,8 +203,37 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma }: CartaoNumero
           {valor}
         </div>
       </div>
-      {serie && serie.length > 1 ? <FaiscaSerie valores={serie} /> : null}
-      {!serie && forma ? <FaiscaForma forma={forma} /> : null}
+      {variacao === "serie" && serie && serie.length > 1 ? <FaiscaSerie valores={serie} /> : null}
+      {variacao === "padrao" && !serie && forma ? <FaiscaForma forma={forma} /> : null}
+      {variacao === "delta" && typeof delta === "number" ? (
+        <span
+          style={{
+            alignSelf: "flex-end",
+            marginBottom: 18,
+            fontSize: 12.5,
+            fontWeight: 600,
+            color: delta >= 0 ? "var(--p-verde, var(--mb-accent))" : "var(--mb-danger)",
+          }}
+        >
+          {delta >= 0 ? "+" : ""}
+          {delta}%
+        </span>
+      ) : null}
+      {variacao === "barra" && typeof delta === "number" ? (
+        <span style={{ alignSelf: "flex-end", marginBottom: 16, width: 90 }}>
+          <span style={{ display: "block", height: 6, borderRadius: 999, background: "var(--p-trilho, var(--mb-surface-3))" }}>
+            <span
+              style={{
+                display: "block",
+                height: 6,
+                borderRadius: 999,
+                width: `${Math.max(2, Math.min(100, delta))}%`,
+                background: "var(--p-verde, var(--mb-accent))",
+              }}
+            />
+          </span>
+        </span>
+      ) : null}
       {nota ? <span style={{ position: "absolute", right: 18, bottom: 5, fontSize: 10.5, color: T.fraco }}>{nota}</span> : null}
     </div>
   );
