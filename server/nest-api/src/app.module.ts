@@ -28,6 +28,7 @@ import { EventsModule } from './modules/events/events.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { UpdatesModule } from './modules/updates/updates.module';
 import { HealthModule } from './modules/health/health.module';
+import { ObservabilityModule } from './modules/observability/observability.module';
 
 
 @Module({
@@ -68,6 +69,7 @@ import { HealthModule } from './modules/health/health.module';
     FeedbackModule,
     UpdatesModule,
     HealthModule,
+    ObservabilityModule,
   ],
   controllers: [AppController],
   providers: [AppService],

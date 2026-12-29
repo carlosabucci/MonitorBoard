@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import "./modal.css";
 
@@ -11,6 +11,13 @@ export type ModalProps = {
   /** Ações do rodapé, alinhadas à direita. */
   acoes?: ReactNode;
   tamanho?: "sm" | "md" | "lg";
+  /**
+   * Clique no véu fecha. `false` para o modal que exige uma decisão explícita
+   * (confirmação de exclusão, por exemplo), onde fechar por fora é acidente.
+   * O Esc continua fechando de qualquer jeito: é a saída do teclado, e um
+   * diálogo modal sem saída pelo teclado é armadilha de foco.
+   */
+  fecharNoVeu?: boolean;
 };
 
 /**
@@ -20,9 +27,14 @@ export type ModalProps = {
  * dentro enquanto está aberto e volta para onde estava ao fechar. Esc e clique
  * no fundo fecham; clique dentro do cartão não.
  */
-export function Modal({ aberto, onFechar, titulo, descricao, children, acoes, tamanho = "md" }: ModalProps) {
+export function Modal({ aberto, onFechar, titulo, descricao, children, acoes, tamanho = "md", fecharNoVeu = true }: ModalProps) {
   const cartaoRef = useRef<HTMLDivElement>(null);
   const focoAnterior = useRef<HTMLElement | null>(null);
+  // O nome do diálogo vem do título por `aria-labelledby`: é o texto que está
+  // na tela, e o leitor de tela anuncia o mesmo que quem vê.
+  const idBase = useId();
+  const idTitulo = `${idBase}-titulo`;
+  const idDescricao = `${idBase}-descricao`;
 
   const aoTeclar = useCallback(
     (e: KeyboardEvent) => {
@@ -90,7 +102,7 @@ export function Modal({ aberto, onFechar, titulo, descricao, children, acoes, ta
     <div
       className="mb-modal__fundo"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onFechar();
+        if (fecharNoVeu && e.target === e.currentTarget) onFechar();
       }}
     >
       <div
@@ -98,11 +110,12 @@ export function Modal({ aberto, onFechar, titulo, descricao, children, acoes, ta
         className={`mb-modal mb-modal--${tamanho}`}
         role="dialog"
         aria-modal="true"
-        aria-label={titulo}
+        aria-labelledby={idTitulo}
+        aria-describedby={descricao ? idDescricao : undefined}
       >
         <header className="mb-modal__cabecalho">
-          <h2 className="mb-modal__titulo">{titulo}</h2>
-          {descricao ? <p className="mb-modal__descricao">{descricao}</p> : null}
+          <h2 className="mb-modal__titulo" id={idTitulo}>{titulo}</h2>
+          {descricao ? <p className="mb-modal__descricao" id={idDescricao}>{descricao}</p> : null}
         </header>
         <div className="mb-modal__corpo">{children}</div>
         {acoes ? <footer className="mb-modal__acoes">{acoes}</footer> : null}

@@ -20,7 +20,8 @@
     "db:restore": "node scripts/db-restore.mjs",
     "qualidade": "node scripts/qualidade.mjs",
     "formatar": "biome format --write .",
-    "check:biome": "biome check ."
+    "check:biome": "biome check .",
+    "auditoria": "node scripts/auditoria.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -60,6 +60,17 @@ cd server/backend && cargo fmt --check && cargo clippy -- -D warnings && cargo t
 
 Enquanto o job de Rust não existe no CI, o resultado do comando acima vai no corpo do PR. Não é gate automático ainda — e por isso não está na lista de "só entra verde".
 
+**Migrações — job `Migrações (schema x banco)`**
+
+```bash
+cd server/nest-api && npx prisma migrate deploy   # num Postgres vazio
+npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+```
+
+O job sobe um Postgres vazio, aplica as migrations e falha se o schema tiver mudança que não está numa
+migration (`--exit-code` sai 2 quando há diferença). Mudou o schema sem gerar migration, o PR fica
+vermelho aqui.
+
 **Licença — job `Licença`**
 
 ```bash
@@ -126,6 +137,33 @@ Ordem da rampa: **Biome** (formatação e correções seguras) → regras de tip
 Exceção tem prazo: `eslint-disable` (e `biome-ignore`) exige comentário com a issue e a data, senão a
 rampa vira uma coleção de exceções silenciosas.
 
+## Auditoria de dependências (#214)
+
+`npm audit` mistura o que roda em produção com o que só roda no CI. A diferença importa: dependência de
+produção é risco de quem usa o app; dependência de desenvolvimento é risco de supply chain no job, que
+tem o código e as secrets ao alcance.
+
+```bash
+npm run auditoria           # tabela por pacote: produção e desenvolvimento, com os avisos graves
+node --test scripts/auditoria.test.mjs
+```
+
+O workflow `Auditoria de dependências` roda no PR, toda segunda e sob demanda, e publica a tabela no
+resumo do job. É **relatório**: quem bloqueia dependência nova é o `Vulnerabilidade em dependência nova`
+(dependency-review).
+
+Estado de 29/12/2026:
+
+| pacote | produção | desenvolvimento |
+| --- | --- | --- |
+| app (`apps/desktop`) | 0 | 7 (2 críticos: `tinypool` e `vitest`) |
+| API (`server/nest-api`) | 10 moderados | 19 (10 altos: cadeia do `@typescript-eslint` 6, `glob`, `minimatch`, `tmp`) |
+
+Regra: **aviso alto ou crítico em dependência de produção é PR de correção antes de qualquer feature**.
+Aviso em ferramenta de build entra na atualização da ferramenta (#34 para a API) ou vira exceção com
+prazo — escrita aqui, com a issue e a data de revisão. Exceção sem data é aviso que ninguém vai olhar de
+novo.
+
 ## Testes
 
 - Teste ao lado do código (`Button.test.tsx` em `packages/ui-kit/src`), comportamento por papel ARIA, sem snapshot de árvore.
@@ -167,7 +205,10 @@ Convivência: [`CODE_OF_CONDUCT.md`](.github/CODE_OF_CONDUCT.md).
 
 ## Banco
 
-- **NestJS**: o schema é `server/nest-api/prisma/schema.prisma`; não existe pasta de migrations — o banco vem do schema por `prisma db push`. Mudança de modelo entra no schema e no seed, com o aviso no PR.
+- **NestJS**: o schema é `server/nest-api/prisma/schema.prisma` e as migrations ficam em
+  `server/nest-api/prisma/migrations`. Mudança de modelo entra no schema **e numa migration**
+  (`npx prisma migrate dev --name o-que-muda`), com o aviso no PR. Em produção é `migrate deploy`,
+  nunca `migrate dev`. O `0_init` é a linha de base e não se edita.
 - **Rust**: `server/backend/migrations`, versionada por arquivo. Ordem de enum e tipo de coluna são parte do contrato (a ordenação de prioridade depende da ordem do enum).
 - Mudança destrutiva (coluna removida, tipo alterado) precisa de plano de migração com dados preservados e rollback escrito no PR.
 

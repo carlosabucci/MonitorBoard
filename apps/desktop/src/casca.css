@@ -54,6 +54,45 @@ body { background: var(--casca-fundo); }
   background: var(--casca-fundo);
 }
 
+/* ── Pular para o conteúdo (#170) ────────────────────────────────────────────
+   Primeiro foco do documento: quem usa teclado ou leitor de tela pula a lateral
+   inteira (15 telas mais a busca) com um Tab. Fora da tela até receber foco;
+   as cores são fixas, não por tema: o atalho precisa se destacar do frame
+   escuro nos dois temas, e o par medido é 19:1 (texto) e 17:1 sobre o painel
+   claro do escuro. */
+.casca-pular {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 60;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0a0a0a;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transform: translateY(-200%);
+  transition: transform 120ms ease-out;
+}
+
+.casca-pular:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .casca-pular {
+    /* O atalho não tem keyframes, mas o contrato das folhas do app pede a
+       duração de animação zerada em todo bloco de movimento reduzido. */
+    animation-duration: 0.01ms !important;
+    transition: none;
+  }
+}
+
 /* ── Faixa da janela: os controles ficam aqui, no canto direito ───────────── */
 
 .casca-faixa {

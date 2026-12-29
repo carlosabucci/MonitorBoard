@@ -55,3 +55,20 @@ describe("DeleteAccountModal", () => {
     expect(fechar).not.toHaveBeenCalled();
   });
 });
+
+describe("DeleteAccountModal — saída do diálogo", () => {
+  it("clique fora não fecha: apagar conta não sai de um clique distraído", async () => {
+    const aoFechar = vi.fn();
+    await abrir(<DeleteAccountModal aberto aoFechar={aoFechar} aoExcluirConta={vi.fn()} />);
+    const veu = document.querySelector(".mb-modal__fundo") as HTMLElement;
+    await userEvent.click(veu);
+    expect(aoFechar).not.toHaveBeenCalled();
+  });
+
+  it("Esc continua fechando: o teclado tem saída", async () => {
+    const aoFechar = vi.fn();
+    await abrir(<DeleteAccountModal aberto aoFechar={aoFechar} aoExcluirConta={vi.fn()} />);
+    await userEvent.keyboard("{Escape}");
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+  });
+});

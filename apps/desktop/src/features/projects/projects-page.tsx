@@ -196,7 +196,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       // ano cortado pela largura virava "28 dez 20…".
       render: (p) => (
         <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>
-          {p.prazo.replace(/\s+\d{4}$/, "")}
+          {p.prazo}
         </span>
       ),
     },
