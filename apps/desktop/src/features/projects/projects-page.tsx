@@ -42,6 +42,8 @@ export type ProjetoItem = {
   progresso: number;
   status: StatusProjeto;
   prazo: string;
+  /** Mesmo prazo sem o ano: a tabela mostra "28 dez", o cartão "28 dez 2026". */
+  prazoCurto?: string;
   /** Iniciais do time, como a API devolve hoje. */
   equipe: string[];
   /** Dono do projeto, como o mockup mostra no cartão e na tabela. */
@@ -196,7 +198,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       // ano cortado pela largura virava "28 dez 20…".
       render: (p) => (
         <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>
-          {p.prazo}
+          {p.prazoCurto ?? p.prazo}
         </span>
       ),
     },
