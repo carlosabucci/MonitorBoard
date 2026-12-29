@@ -495,6 +495,10 @@ async fn the_notes_list_carries_the_two_people() {
     assert_eq!(linha["private"], serde_json::json!(true));
     assert_eq!(linha["subject"]["name"], serde_json::json!("Pessoa"));
     assert_eq!(linha["author"]["name"], serde_json::json!("Autora"));
+    assert!(
+        linha["author"].get("initials").is_none(),
+        "o autor vem sem iniciais, como no select do Nest"
+    );
     assert_eq!(
         linha["createdAt"],
         serde_json::json!("2026-12-20T12:00:00.000Z")

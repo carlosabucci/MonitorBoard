@@ -47,14 +47,30 @@ impl From<&HrNote> for HrNoteResponse {
 }
 
 /// Uma pessoa na resposta.
+///
+/// `initials` só aparece onde o `select` do Nest traz: o sujeito da nota. Autor e as
+/// duas pontas do kudo vêm só com `id` e `name`.
 #[derive(Debug, Clone, Serialize)]
 pub struct PersonResponse {
     /// Id.
     pub id: String,
     /// Nome.
     pub name: String,
-    /// Iniciais.
-    pub initials: String,
+    /// Iniciais, quando a consulta traz.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub initials: Option<String>,
+}
+
+impl PersonResponse {
+    /// A pessoa só com id e nome, como o `select` do Nest.
+    #[must_use]
+    pub fn name_only(pessoa: &HrPerson) -> Self {
+        Self {
+            id: pessoa.id.clone(),
+            name: pessoa.name.clone(),
+            initials: None,
+        }
+    }
 }
 
 impl From<&HrPerson> for PersonResponse {
@@ -62,7 +78,7 @@ impl From<&HrPerson> for PersonResponse {
         Self {
             id: pessoa.id.clone(),
             name: pessoa.name.clone(),
-            initials: pessoa.initials.clone(),
+            initials: Some(pessoa.initials.clone()),
         }
     }
 }
@@ -108,7 +124,7 @@ impl From<&HrNoteView> for HrNoteViewResponse {
             created_at: iso8601(view.note.created_at),
             updated_at: iso8601(view.note.updated_at),
             subject: view.subject.as_ref().map(PersonResponse::from),
-            author: view.author.as_ref().map(PersonResponse::from),
+            author: view.author.as_ref().map(PersonResponse::name_only),
         }
     }
 }
@@ -221,8 +237,8 @@ impl From<&KudosView> for KudosViewResponse {
             to_id: view.kudos.to_id.clone(),
             message: view.kudos.message.clone(),
             created_at: iso8601(view.kudos.created_at),
-            giver: view.giver.as_ref().map(PersonResponse::from),
-            receiver: view.receiver.as_ref().map(PersonResponse::from),
+            giver: view.giver.as_ref().map(PersonResponse::name_only),
+            receiver: view.receiver.as_ref().map(PersonResponse::name_only),
         }
     }
 }
