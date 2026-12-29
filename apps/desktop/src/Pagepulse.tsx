@@ -202,15 +202,22 @@ function KudosModal({ open, onClose, onSave, members, meId }: {
 
         <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {error && (
-            <div style={{ display: "flex", alignItems: "center", gap: 7, background: "var(--red-tint)", color: "var(--red)", borderRadius: 8, padding: "10px 12px", fontSize: 12.5 }}>
+            <div role="alert" id="kudos-erro" style={{ display: "flex", alignItems: "center", gap: 7, background: "var(--red-tint)", color: "var(--red)", borderRadius: 8, padding: "10px 12px", fontSize: 12.5 }}>
               <Icon n="alert-circle" s={13} /> {error}
             </div>
           )}
 
           {/* Recipient */}
           <div className="mf">
-            <label className="mf-label">Para quem?</label>
-            <select className="mf-input" value={toId} onChange={e => setToId(e.target.value)}>
+            <label className="mf-label" htmlFor="kudos-para">Para quem?</label>
+            <select
+              id="kudos-para"
+              className="mf-input"
+              required
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "kudos-erro" : undefined}
+              value={toId} onChange={e => setToId(e.target.value)}
+            >
               <option value="">Selecione um membro…</option>
               {members.filter(m => m.id !== meId).sort((a, b) => a.name.localeCompare(b.name)).map(m => (
                 <option key={m.id} value={m.id}>{m.name}{m.dept ? ` — ${m.dept}` : ""}</option>
@@ -231,10 +238,16 @@ function KudosModal({ open, onClose, onSave, members, meId }: {
 
           {/* Category */}
           <div className="mf">
-            <label className="mf-label">Categoria</label>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <span className="mf-label" id="kudos-categoria">Categoria</span>
+            <div role="radiogroup" aria-labelledby="kudos-categoria" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {KUDOS_CATEGORIES.map(cat => (
-                <button key={cat.value} onClick={() => setCategory(cat.value)} style={{
+                <button
+                  key={cat.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={category === cat.value}
+                  onClick={() => setCategory(cat.value)}
+                  style={{
                   display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px",
                   borderRadius: 8, border: `1.5px solid ${category === cat.value ? "var(--blue)" : "var(--input-border)"}`,
                   background: category === cat.value ? "var(--blue-tint)" : "var(--input-bg)",
@@ -250,9 +263,18 @@ function KudosModal({ open, onClose, onSave, members, meId }: {
 
           {/* Message */}
           <div className="mf">
-            <label className="mf-label">Mensagem</label>
-            <textarea ref={taRef} className="mf-input" value={message} onChange={e => setMessage(e.target.value)} placeholder="Reconheça o trabalho incrível desta pessoa…" rows={3} maxLength={280} />
-            <div style={{ fontSize: 10.5, color: "var(--text4)", textAlign: "right", marginTop: 3 }}>{message.length}/280</div>
+            <label className="mf-label" htmlFor="kudos-mensagem">Mensagem</label>
+            <textarea
+              id="kudos-mensagem"
+              ref={taRef}
+              className="mf-input"
+              required
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "kudos-erro kudos-contador" : "kudos-contador"}
+              value={message} onChange={e => setMessage(e.target.value)}
+              placeholder="Reconheça o trabalho incrível desta pessoa…" rows={3} maxLength={280}
+            />
+            <div id="kudos-contador" style={{ fontSize: 10.5, color: "var(--text4)", textAlign: "right", marginTop: 3 }}>{message.length}/280</div>
           </div>
         </div>
 
