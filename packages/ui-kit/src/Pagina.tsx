@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import "./pagina.css";
 import type { ReactNode } from "react";
@@ -104,13 +105,13 @@ export type PilulaFiltroProps = {
   children: ReactNode;
   /** Mostra a seta de "abre opções". */
   seta?: boolean;
+  /** Com ação, a pílula vira um botão (gatilho de menu, por exemplo). */
+  onClick?: () => void;
 };
 
 /** Pílula de filtro: fundo `--p-inset`, 34px de altura, seta opcional. */
-export function PilulaFiltro({ children, seta = true }: PilulaFiltroProps) {
-  return (
-    <span
-      style={{
+export function PilulaFiltro({ children, seta = true, onClick }: PilulaFiltroProps) {
+  const estilo: CSSProperties = {
         display: "inline-flex",
         alignItems: "center",
         gap: 6,
@@ -120,16 +121,22 @@ export function PilulaFiltro({ children, seta = true }: PilulaFiltroProps) {
         fontSize: 12.5,
         color: "var(--p-texto, var(--mb-text))",
         background: "var(--p-inset, var(--mb-surface-2))",
-      }}
-    >
+        ...(onClick ? { border: 0, cursor: "pointer", fontFamily: "inherit" } : null),
+      };
+  const conteudo = (
+    <>
       {children}
       {seta ? (
         <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
           <path d="M2.2 4l2.8 2.8L7.8 4" stroke="var(--p-seta, var(--mb-text-3))" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       ) : null}
-    </span>
+    </>
   );
+  if (onClick) {
+    return <button type="button" onClick={onClick} style={estilo}>{conteudo}</button>;
+  }
+  return <span style={estilo}>{conteudo}</span>;
 }
 
 export type BarraFiltrosProps = {
