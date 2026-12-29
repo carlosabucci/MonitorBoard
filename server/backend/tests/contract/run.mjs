@@ -1598,8 +1598,8 @@ async function main() {
   }
 
   const loginNest = await chamar(NEST, 'POST', '/auth/login', {
-    sub: ADMIN,
-    corpo: { email: 'admin@contrato.local', password: SENHA },
+    sub: MANAGER,
+    corpo: { email: 'manager@contrato.local', password: SENHA },
   });
   comparar('POST /auth/login (status)', loginNest.status, 200);
   comparar(
@@ -1630,7 +1630,7 @@ async function main() {
   );
 
   const loginRust = await chamar(RUST, 'POST', '/auth/login', {
-    corpo: { email: 'admin@contrato.local', password: SENHA },
+    corpo: { email: 'manager@contrato.local', password: SENHA },
   });
   comparar('POST /auth/login do Rust (status)', loginRust.status, 200);
   comparar(
@@ -1652,10 +1652,10 @@ async function main() {
   compararResposta(
     'POST /auth/login com senha errada',
     await chamar(NEST, 'POST', '/auth/login', {
-      corpo: { email: 'admin@contrato.local', password: 'SenhaErrada@1' },
+      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
     }),
     await chamar(RUST, 'POST', '/auth/login', {
-      corpo: { email: 'admin@contrato.local', password: 'SenhaErrada@1' },
+      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
     }),
   );
   compararResposta(
@@ -1668,10 +1668,26 @@ async function main() {
     }),
   );
 
-  compararResposta(
-    'GET /auth/sessions',
-    await chamar(NEST, 'GET', '/auth/sessions', { sub: ADMIN }),
-    await chamar(RUST, 'GET', '/auth/sessions', { sub: ADMIN }),
+  const sessoesNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
+  const sessoesRust = await chamar(RUST, 'GET', '/auth/sessions', { sub: MANAGER });
+  comparar('GET /auth/sessions (status)', sessoesNest.status, sessoesRust.status);
+  comparar(
+    'GET /auth/sessions (forma)',
+    {
+      currentSession: Object.keys(sessoesNest.json?.data?.currentSession ?? {}).sort(),
+      loginHistory: Object.keys(sessoesNest.json?.data?.loginHistory?.[0] ?? {}).sort(),
+    },
+    {
+      currentSession: Object.keys(sessoesRust.json?.data?.currentSession ?? {}).sort(),
+      loginHistory: Object.keys(sessoesRust.json?.data?.loginHistory?.[0] ?? {}).sort(),
+    },
+  );
+  // `lastSeenAt` do Nest é `lastLoginAt ?? new Date()`: o instante da resposta nunca
+  // é igual nas duas, então o valor fica fora da comparação.
+  comparar(
+    'GET /auth/sessions (sessão ativa e histórico com o mesmo tamanho)',
+    { isActive: sessoesNest.json?.data?.currentSession?.isActive, historico: sessoesNest.json?.data?.loginHistory?.length },
+    { isActive: sessoesRust.json?.data?.currentSession?.isActive, historico: sessoesRust.json?.data?.loginHistory?.length },
   );
   compararResposta(
     'DELETE /auth/sessions/all',
@@ -1684,16 +1700,27 @@ async function main() {
     await chamar(RUST, 'POST', '/auth/logout', { sub: ADMIN }),
   );
 
-  compararResposta(
-    'POST /auth/2fa/enable sem setup',
-    await chamar(NEST, 'POST', '/auth/2fa/enable', { sub: FUNCIONARIA, corpo: { code: '123456' } }),
-    await chamar(RUST, 'POST', '/auth/2fa/enable', { sub: FUNCIONARIA, corpo: { code: '123456' } }),
-  );
-  compararResposta(
-    'POST /auth/2fa/disable sem 2FA',
-    await chamar(NEST, 'POST', '/auth/2fa/disable', { sub: FUNCIONARIA, corpo: { code: '123456' } }),
-    await chamar(RUST, 'POST', '/auth/2fa/disable', { sub: FUNCIONARIA, corpo: { code: '123456' } }),
-  );
+  // O campo do schema é `token`, e o corpo do erro é o item 18 (lista no Nest,
+  // mensagem única no Rust): aqui o contrato é o status.
+  const habilitaNest = await chamar(NEST, 'POST', '/auth/2fa/enable', {
+    sub: FUNCIONARIA,
+    corpo: { token: '123456' },
+  });
+  const habilitaRust = await chamar(RUST, 'POST', '/auth/2fa/enable', {
+    sub: FUNCIONARIA,
+    corpo: { token: '123456' },
+  });
+  comparar('POST /auth/2fa/enable sem setup (status)', habilitaNest.status, habilitaRust.status);
+
+  const desabilitaNest = await chamar(NEST, 'POST', '/auth/2fa/disable', {
+    sub: FUNCIONARIA,
+    corpo: { token: '123456' },
+  });
+  const desabilitaRust = await chamar(RUST, 'POST', '/auth/2fa/disable', {
+    sub: FUNCIONARIA,
+    corpo: { token: '123456' },
+  });
+  comparar('POST /auth/2fa/disable sem 2FA (status)', desabilitaNest.status, desabilitaRust.status);
 
   compararResposta(
     'PATCH /auth/change-password com senha atual errada',

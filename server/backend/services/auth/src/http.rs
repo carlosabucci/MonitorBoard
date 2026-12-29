@@ -260,8 +260,8 @@ async fn me(
         "avatarUrl": perfil.avatar_url,
         "twoFactorEnabled": perfil.two_factor_enabled,
         "emailVerified": perfil.email_verified,
-        "lastLoginAt": perfil.last_login_at.map(time::OffsetDateTime::unix_timestamp),
-        "createdAt": perfil.created_at.map(time::OffsetDateTime::unix_timestamp),
+        "lastLoginAt": perfil.last_login_at.map(monitorboard_http::time::iso8601),
+        "createdAt": perfil.created_at.map(monitorboard_http::time::iso8601),
     })))
 }
 
@@ -305,7 +305,7 @@ async fn sessions(
                 "id": linha.id,
                 "ipAddress": linha.ip_address.unwrap_or_else(|| "Desconhecido".to_owned()),
                 "userAgent": linha.user_agent.unwrap_or_else(|| "Desconhecido".to_owned()),
-                "createdAt": linha.created_at.map(time::OffsetDateTime::unix_timestamp),
+                "createdAt": linha.created_at.map(monitorboard_http::time::iso8601),
                 "failed": linha.failed,
             })
         })
@@ -314,8 +314,11 @@ async fn sessions(
     Ok(ApiResponse::new(json!({
         "currentSession": {
             "ipAddress": atual.ip_address.unwrap_or_else(|| "Desconhecido".to_owned()),
-            "lastSeenAt": atual.last_seen_at.map(time::OffsetDateTime::unix_timestamp),
-            "expiresAt": atual.expires_at.map(time::OffsetDateTime::unix_timestamp),
+            // O Nest usa `lastLoginAt ?? new Date()`: sem login, o instante da resposta.
+            "lastSeenAt": monitorboard_http::time::iso8601(
+                atual.last_seen_at.unwrap_or_else(time::OffsetDateTime::now_utc),
+            ),
+            "expiresAt": atual.expires_at.map(monitorboard_http::time::iso8601),
             "isActive": atual.is_active,
         },
         "loginHistory": logins,
