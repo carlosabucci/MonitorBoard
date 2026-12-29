@@ -63,6 +63,12 @@ export class HrService {
 
   async updateHiringRole(id: string, dto: any) {
     const data = HiringRoleSchema.partial().parse(dto);
+
+    // Id que não existe é 404, não erro do servidor (divergência 16 do
+    // `docs/contract-divergences.md`): o `update` do Prisma estourava e virava 500.
+    const existe = await this.prisma.hiringRole.findUnique({ where: { id }, select: { id: true } });
+    if (!existe) throw new NotFoundException('Vaga não encontrada');
+
     return this.prisma.hiringRole.update({ where: { id }, data: data as any });
   }
 

@@ -35,6 +35,11 @@ export class OkrService {
   }
 
   async remove(id: string) {
+    // Id que não existe é 404, não erro do servidor (divergência 15 do
+    // `docs/contract-divergences.md`): o `delete` do Prisma estoura P2025 e virava 500.
+    const existe = await this.prisma.oKR.findUnique({ where: { id }, select: { id: true } });
+    if (!existe) throw new NotFoundException('OKR não encontrado');
+
     await this.prisma.oKR.delete({ where: { id } });
     return { message: 'OKR removido' };
   }

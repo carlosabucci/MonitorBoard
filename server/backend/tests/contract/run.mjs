@@ -741,6 +741,13 @@ async function main() {
     await chamar(RUST, 'GET', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
   );
 
+  // Divergência 15 do `docs/contract-divergences.md`: id que não existe é 404 nos dois.
+  compararResposta(
+    'DELETE /okr/:id que nao existe',
+    await chamar(NEST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+    await chamar(RUST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+  );
+
   const okrNest = await chamar(NEST, 'POST', '/okr', {
     sub: DONO,
     corpo: { title: 'OKR do contrato', quarter: 'Q4', year: 2026, progress: 20 },
@@ -1266,6 +1273,19 @@ async function main() {
     'GET /hr/hiring',
     await chamar(NEST, 'GET', '/hr/hiring', { sub: DONO }),
     await chamar(RUST, 'GET', '/hr/hiring', { sub: DONO }),
+  );
+
+  // Divergência 16 do `docs/contract-divergences.md`: vaga que não existe é 404 nos dois.
+  compararResposta(
+    'PATCH /hr/hiring/:id que nao existe',
+    await chamar(NEST, 'PATCH', '/hr/hiring/00000000-0000-4000-8000-0000000000cc', {
+      sub: DONO,
+      corpo: { title: 'Vaga fantasma' },
+    }),
+    await chamar(RUST, 'PATCH', '/hr/hiring/00000000-0000-4000-8000-0000000000cc', {
+      sub: DONO,
+      corpo: { title: 'Vaga fantasma' },
+    }),
   );
   compararResposta(
     'GET /hr/pulse',
