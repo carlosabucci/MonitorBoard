@@ -239,7 +239,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                         textAlign: "left",
                       }}
                     >
-                      <Avatar name={m.remetente} initials={m.iniciais} size="xs" />
+                      <Avatar name={m.remetente} initials={m.iniciais} size="md" />
                       <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                         <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: m.naoLida ? 600 : 500 }}>
                           {m.assunto}
@@ -263,7 +263,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
             {selecionada ? (
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid var(--mb-border)" }}>
-                  <Avatar name={selecionada.remetente} initials={selecionada.iniciais} size="sm" />
+                  <Avatar name={selecionada.remetente} initials={selecionada.iniciais} size="md" />
                   <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
                     <span style={{ fontSize: 13, fontWeight: 600 }}>{selecionada.remetente}</span>
                     <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>{selecionada.assunto}</span>
@@ -304,7 +304,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                 <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "16px 18px", overflowY: "auto", flex: 1 }}>
                   {conversa.map((b, i) => (
                     <div key={i} style={{ display: "flex", gap: 9, alignItems: "flex-end", flexDirection: b.eu ? "row-reverse" : "row" }}>
-                      {!b.eu && <Avatar name={selecionada.remetente} initials={selecionada.iniciais} size="xs" />}
+                      {!b.eu && <Avatar name={selecionada.remetente} initials={selecionada.iniciais} size="md" />}
                       <div style={{ display: "flex", flexDirection: "column", maxWidth: "72%" }}>
                         <span
                           style={{
