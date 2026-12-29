@@ -16,6 +16,7 @@ use monitorboard_calendar::{CalendarService, CalendarState};
 use monitorboard_config::{Config, Environment};
 use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
 use monitorboard_finance::{FinanceService, FinanceState};
+use monitorboard_hr::{HrService, HrState};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_invites::InvitesService;
@@ -23,8 +24,8 @@ use monitorboard_observability::{init as init_tracing, trace_layer};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_storage::{
-    CalendarStore, Database, FinanceStore, InviteStore, PeopleStore, ProjectStore, ReportStore,
-    TaskStore, UserStore,
+    CalendarStore, Database, FinanceStore, HrStore, InviteStore, PeopleStore, ProjectStore,
+    ReportStore, TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -84,6 +85,8 @@ struct Storage {
     finance: Option<FinanceState>,
     /// The report module, mounted with the session service: ele exige sessão.
     reports: Option<ReportState>,
+    /// The HR module, mounted with the session service: ele exige sessão.
+    hr: Option<HrState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -106,6 +109,7 @@ async fn storage(migrate: bool) -> Storage {
             calendar: None,
             finance: None,
             reports: None,
+            hr: None,
         };
     };
 
@@ -153,6 +157,13 @@ async fn storage(migrate: bool) -> Storage {
                     )
                 });
 
+                let hr = auth.as_ref().map(|servico| {
+                    HrState::new(
+                        HrService::new(Arc::new(HrStore::new(database.pool().clone()))),
+                        servico.authenticator.clone(),
+                    )
+                });
+
                 Storage {
                     probe: Arc::new(database),
                     tasks: Some(tasks),
@@ -163,6 +174,7 @@ async fn storage(migrate: bool) -> Storage {
                     calendar,
                     finance,
                     reports,
+                    hr,
                 }
             }
             Err(error) => {
@@ -266,6 +278,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         calendar,
         finance,
         reports,
+        hr,
         ..
     } = storage;
 
@@ -295,6 +308,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(reports) = reports {
         api = api.merge(monitorboard_reports::router(reports));
+    }
+    if let Some(hr) = hr {
+        api = api.merge(monitorboard_hr::router(hr));
     }
 
     Router::new()
@@ -437,6 +453,7 @@ mod tests {
             calendar: None,
             finance: None,
             reports: None,
+            hr: None,
         }
     }
 

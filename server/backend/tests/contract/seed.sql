@@ -5,6 +5,9 @@
 --   psql "$DATABASE_URL" -f tests/contract/seed.sql
 
 DELETE FROM "Activity";
+DELETE FROM "HrNote";
+DELETE FROM "HiringRole";
+DELETE FROM "Kudos";
 DELETE FROM "Message";
 DELETE FROM "PulseSurvey";
 DELETE FROM "Feedback";
@@ -84,3 +87,20 @@ VALUES
 
 INSERT INTO "PulseSurvey" ("id", "week", "year", "satisfaction", "responseCount", "totalExpected", "createdAt")
 VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 51, 2026, 74, 12, 20, CURRENT_TIMESTAMP);
+
+-- RH: uma nota (owner escreveu sobre a employee), uma vaga e dois kudos no mês.
+INSERT INTO "HrNote" ("id", "subjectId", "authorId", "title", "body", "private", "createdAt", "updatedAt")
+VALUES ('aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', '44444444-4444-4444-8444-444444444444',
+        '11111111-1111-4111-8111-111111111111', 'Nota Contrato', 'Combinado no contrato', true,
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+INSERT INTO "HiringRole" ("id", "title", "dept", "stage", "candidates", "urgency", "urgencyColor", "open", "createdAt", "updatedAt")
+VALUES ('bbbbbbbb-1111-4111-8111-bbbbbbbbbbbb', 'Vaga Contrato', 'Engenharia', 'screening', 2,
+        'Normal', 'var(--blue)', true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+INSERT INTO "Kudos" ("id", "giverId", "toId", "message", "createdAt")
+VALUES
+    ('dddddddd-1111-4111-8111-dddddddddddd', '11111111-1111-4111-8111-111111111111',
+     '44444444-4444-4444-8444-444444444444', 'Mandou bem', CURRENT_TIMESTAMP),
+    ('dddddddd-2222-4222-8222-dddddddddddd', '44444444-4444-4444-8444-444444444444',
+     '11111111-1111-4111-8111-111111111111', 'Valeu', CURRENT_TIMESTAMP);

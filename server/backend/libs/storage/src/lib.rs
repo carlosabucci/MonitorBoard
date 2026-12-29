@@ -5,6 +5,7 @@
 
 pub mod calendar;
 pub mod finance;
+pub mod hr;
 pub mod invites;
 pub mod people;
 pub mod postgres;
@@ -15,6 +16,7 @@ pub mod users;
 
 pub use calendar::CalendarStore;
 pub use finance::FinanceStore;
+pub use hr::HrStore;
 pub use invites::InviteStore;
 pub use people::PeopleStore;
 pub use postgres::{Database, MigrateError};
