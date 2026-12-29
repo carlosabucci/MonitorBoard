@@ -220,7 +220,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
       />
 
       <CartaoPainel>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 340px) minmax(0, 1fr)", gap: 0, margin: "-18px", minHeight: 560 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 331px) minmax(0, 1fr)", gap: 0, margin: "-18px", minHeight: 560 }}>
           <div style={{ borderRight: "1px solid var(--mb-border)", display: "flex", flexDirection: "column" }}>
             <div style={{ padding: "11px 12px", borderBottom: "1px solid var(--mb-border)" }}>
               <Segmentado
@@ -245,12 +245,13 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                       onClick={() => setSelecionadaId(m.id)}
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "28px minmax(0, 1fr) auto",
+                        gridTemplateColumns: "26px minmax(0, 1fr) auto",
                         alignItems: "start",
-                        gap: 10,
+                        gap: 9,
                         padding: "10px 13px",
                         border: "none",
                         borderBottom: "1px solid var(--mb-border)",
+                        minHeight: 60,
                         background: ativa ? "var(--p-inset, var(--mb-surface-2))" : "transparent",
                         cursor: "pointer",
                         fontFamily: "inherit",
