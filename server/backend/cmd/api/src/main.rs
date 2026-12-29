@@ -123,84 +123,7 @@ async fn storage(migrate: bool) -> Storage {
 
     match Database::connect(&url).await {
         Ok(database) => match apply_migrations(&database, migrate).await {
-            Ok(()) => {
-                let tasks = TasksService::new(Arc::new(TaskStore::new(database.pool().clone())));
-                let users = Arc::new(UserStore::new(database.pool().clone()));
-                let auth = auth_service(&users);
-                let invites = auth.as_ref().map(|servico| {
-                    InvitesService::new(Arc::new(InviteStore::new(database.pool().clone())))
-                        .with_authenticator(servico.authenticator.clone())
-                });
-                let people = auth.as_ref().map(|servico| {
-                    PeopleState::new(
-                        PeopleService::new(Arc::new(PeopleStore::new(database.pool().clone()))),
-                        servico.authenticator.clone(),
-                    )
-                });
-                let projects = auth.as_ref().map(|servico| {
-                    ProjectState::new(
-                        ProjectService::new(Arc::new(ProjectStore::new(database.pool().clone()))),
-                        servico.authenticator.clone(),
-                    )
-                });
-
-                let calendar = auth.as_ref().map(|servico| {
-                    CalendarState::new(
-                        CalendarService::new(Arc::new(CalendarStore::new(database.pool().clone()))),
-                        servico.authenticator.clone(),
-                    )
-                });
-
-                let finance = auth.as_ref().map(|servico| {
-                    FinanceState::new(
-                        FinanceService::new(Arc::new(FinanceStore::new(database.pool().clone()))),
-                        servico.authenticator.clone(),
-                    )
-                });
-
-                let reports = auth.as_ref().map(|servico| {
-                    ReportState::new(
-                        ReportService::new(Arc::new(ReportStore::new(database.pool().clone()))),
-                        servico.authenticator.clone(),
-                    )
-                });
-
-                let hr = auth.as_ref().map(|servico| {
-                    HrState::new(
-                        HrService::new(Arc::new(HrStore::new(database.pool().clone()))),
-                        servico.authenticator.clone(),
-                    )
-                });
-
-                let okr = auth.as_ref().map(|servico| {
-                    OkrState::new(
-                        OkrService::new(Arc::new(OkrStore::new(database.pool().clone()))),
-                        servico.authenticator.clone(),
-                    )
-                });
-
-                let feedback = auth.as_ref().map(|servico| {
-                    FeedbackState::new(
-                        FeedbackService::new(Arc::new(FeedbackStore::new(database.pool().clone()))),
-                        servico.authenticator.clone(),
-                    )
-                });
-
-                Storage {
-                    probe: Arc::new(database),
-                    tasks: Some(tasks),
-                    auth,
-                    invites,
-                    people,
-                    projects,
-                    calendar,
-                    finance,
-                    reports,
-                    hr,
-                    okr,
-                    feedback,
-                }
-            }
+            Ok(()) => montar_sobre_o_banco(database),
             Err(error) => {
                 tracing::error!(%error, "migration falhou na subida");
                 std::process::exit(1);
@@ -210,6 +133,89 @@ async fn storage(migrate: bool) -> Storage {
             tracing::error!(%error, "banco inacessivel na subida");
             std::process::exit(1);
         }
+    }
+}
+
+/// Monta o que lê o banco: as rotas de dados e o serviço de sessão que elas exigem.
+///
+/// Separado de [`storage`] porque a montagem é uma linha por módulo, e a leitura do
+/// ambiente e das migrations não precisa caber no mesmo corpo.
+fn montar_sobre_o_banco(database: Database) -> Storage {
+    let tasks = TasksService::new(Arc::new(TaskStore::new(database.pool().clone())));
+    let users = Arc::new(UserStore::new(database.pool().clone()));
+    let auth = auth_service(&users);
+    let invites = auth.as_ref().map(|servico| {
+        InvitesService::new(Arc::new(InviteStore::new(database.pool().clone())))
+            .with_authenticator(servico.authenticator.clone())
+    });
+    let people = auth.as_ref().map(|servico| {
+        PeopleState::new(
+            PeopleService::new(Arc::new(PeopleStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+    let projects = auth.as_ref().map(|servico| {
+        ProjectState::new(
+            ProjectService::new(Arc::new(ProjectStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
+    let calendar = auth.as_ref().map(|servico| {
+        CalendarState::new(
+            CalendarService::new(Arc::new(CalendarStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
+    let finance = auth.as_ref().map(|servico| {
+        FinanceState::new(
+            FinanceService::new(Arc::new(FinanceStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
+    let reports = auth.as_ref().map(|servico| {
+        ReportState::new(
+            ReportService::new(Arc::new(ReportStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
+    let hr = auth.as_ref().map(|servico| {
+        HrState::new(
+            HrService::new(Arc::new(HrStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
+    let okr = auth.as_ref().map(|servico| {
+        OkrState::new(
+            OkrService::new(Arc::new(OkrStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
+    let feedback = auth.as_ref().map(|servico| {
+        FeedbackState::new(
+            FeedbackService::new(Arc::new(FeedbackStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
+    Storage {
+        probe: Arc::new(database),
+        tasks: Some(tasks),
+        auth,
+        invites,
+        people,
+        projects,
+        calendar,
+        finance,
+        reports,
+        hr,
+        okr,
+        feedback,
     }
 }
 
