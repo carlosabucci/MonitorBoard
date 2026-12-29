@@ -9,6 +9,7 @@ pub mod invites;
 pub mod people;
 pub mod postgres;
 pub mod projects;
+pub mod reports;
 pub mod tasks;
 pub mod users;
 
@@ -18,5 +19,6 @@ pub use invites::InviteStore;
 pub use people::PeopleStore;
 pub use postgres::{Database, MigrateError};
 pub use projects::ProjectStore;
+pub use reports::ReportStore;
 pub use tasks::TaskStore;
 pub use users::UserStore;
