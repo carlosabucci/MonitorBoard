@@ -167,7 +167,10 @@ Convivência: [`CODE_OF_CONDUCT.md`](.github/CODE_OF_CONDUCT.md).
 
 ## Banco
 
-- **NestJS**: o schema é `server/nest-api/prisma/schema.prisma`; não existe pasta de migrations — o banco vem do schema por `prisma db push`. Mudança de modelo entra no schema e no seed, com o aviso no PR.
+- **NestJS**: o schema é `server/nest-api/prisma/schema.prisma` e as migrations ficam em
+  `server/nest-api/prisma/migrations`. Mudança de modelo entra no schema **e numa migration**
+  (`npx prisma migrate dev --name o-que-muda`), com o aviso no PR. Em produção é `migrate deploy`,
+  nunca `migrate dev`. O `0_init` é a linha de base e não se edita.
 - **Rust**: `server/backend/migrations`, versionada por arquivo. Ordem de enum e tipo de coluna são parte do contrato (a ordenação de prioridade depende da ordem do enum).
 - Mudança destrutiva (coluna removida, tipo alterado) precisa de plano de migração com dados preservados e rollback escrito no PR.
 
