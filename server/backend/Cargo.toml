@@ -18,6 +18,7 @@ monitorboard-http = { path = "libs/http" }
 monitorboard-invites = { path = "services/invites" }
 monitorboard-mail = { path = "libs/mail" }
 monitorboard-observability = { path = "libs/observability" }
+monitorboard-projects = { path = "services/projects" }
 monitorboard-storage = { path = "libs/storage" }
 monitorboard-system = { path = "services/system" }
 monitorboard-tasks = { path = "services/tasks" }
