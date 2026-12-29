@@ -16,16 +16,19 @@ export type CabecalhoPaginaProps = {
 
 export function CabecalhoPagina({ titulo, subtitulo, acoes }: CabecalhoPaginaProps) {
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-      <div>
+    // Título e resumo na mesma linha, na linha de base: é o desenho da referência
+    // ("Contratação  6 em processo · 3 vagas abertas"). Antes o resumo caía numa
+    // segunda linha e empurrava a barra de filtros e os cartões para baixo.
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 12, minWidth: 0, flexWrap: "wrap" }}>
         <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0, color: "var(--p-texto, var(--mb-text))" }}>
           {titulo}
         </h1>
         {subtitulo ? (
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--p-suave, var(--mb-text-2))" }}>{subtitulo}</div>
+          <div style={{ fontSize: 13, color: "var(--p-suave, var(--mb-text-2))" }}>{subtitulo}</div>
         ) : null}
       </div>
-      {acoes ? <div style={{ display: "flex", alignItems: "center", gap: 8 }}>{acoes}</div> : null}
+      {acoes ? <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "0 0 auto" }}>{acoes}</div> : null}
     </div>
   );
 }
