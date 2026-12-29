@@ -1369,12 +1369,21 @@ async fn an_unknown_email_takes_as_long_as_a_wrong_password() {
     let entrada =
         |email: &str, senha: &str| serde_json::json!({ "email": email, "password": senha });
 
-    // A primeira conferência paga a inicialização do bcrypt: fica fora da medição.
+    // A primeira conferência paga a inicialização do Argon2 e a geração do hash falso
+    // do e-mail sem conta: as duas ficam fora da medição.
     let (aquecimento, _) = app(contas());
+    let (status, _) = chamar(
+        aquecimento.clone(),
+        "/auth/login",
+        entrada("u1@teste.local", "SenhaErrada@123"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
     let (status, _) = chamar(
         aquecimento,
         "/auth/login",
-        entrada("u1@teste.local", "SenhaErrada@123"),
+        entrada("ninguem@teste.local", SENHA),
         None,
     )
     .await;
@@ -1410,12 +1419,11 @@ async fn an_unknown_email_takes_as_long_as_a_wrong_password() {
         senha_errada.push(inicio.elapsed());
     }
 
-    let mediana = |mut tempos: Vec<std::time::Duration>| {
-        tempos.sort();
-        tempos[tempos.len() / 2]
-    };
-    let com_conta = mediana(senha_errada);
-    let sem_conta = mediana(sem_conta);
+    // O menor tempo de cada lado é o que menos sofre com a fila da máquina: comparar
+    // os mínimos mede o custo do algoritmo, não o barulho do runner.
+    let minimo = |tempos: Vec<std::time::Duration>| tempos.into_iter().min().unwrap();
+    let com_conta = minimo(senha_errada);
+    let sem_conta = minimo(sem_conta);
     let razao = sem_conta.as_secs_f64() / com_conta.as_secs_f64();
 
     assert!(
