@@ -2218,6 +2218,11 @@ export default function App() {
   // Idioma da interface: chega da preferência salva e vale para texto e formato
   // de data/número. Antes só o texto tinha idioma, e a data saía sempre em pt-BR.
   const [idioma, setIdioma]     = useState<Idioma>(idiomaSalvo);
+
+  // Antes de renderizar: o dicionário lê este valor nas 551 chamadas de texto()
+  // que não passam idioma. Num efeito seria tarde — o efeito roda depois do
+  // render, e sem um segundo render a tela ficaria no idioma anterior.
+  definirIdiomaAtivo(idioma);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   /**
    * Telas já abertas pelo menos uma vez (#39). A tela carrega na primeira
@@ -2333,7 +2338,6 @@ export default function App() {
   useEffect(() => { userRef.current = user; }, [user]);
 
   useEffect(() => {
-    definirIdiomaAtivo(idioma);
     document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
     // Cópia local: a próxima abertura já sai no idioma certo, antes da API.
     guardarIdioma(idioma);

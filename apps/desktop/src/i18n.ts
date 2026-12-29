@@ -1018,6 +1018,26 @@ export type ChaveTexto = keyof typeof TEXTOS;
 const PADRAO: Idioma = "pt";
 
 /**
+ * O idioma que está valendo na interface.
+ *
+ * Sem isto, texto("tarefas.titulo") — que é como as 551 chamadas do app chamam —
+ * caía sempre no padrão: a pessoa escolhia inglês em Configurações, a preferência
+ * era gravada, data e número mudavam de formato, e a tela continuava em
+ * português. O idioma do dicionário é este.
+ */
+let idiomaAtivo: Idioma = PADRAO;
+
+/** Diz qual idioma o dicionário usa daqui para frente. */
+export function definirIdiomaAtivo(idioma: Idioma): void {
+  idiomaAtivo = idioma;
+}
+
+/** O idioma ativo hoje. */
+export function idiomaEmUso(): Idioma {
+  return idiomaAtivo;
+}
+
+/**
  * Placeholders de um texto, lidos do próprio literal: `"{n} de {total}"` vira
  * `"n" | "total"`. É o que faz a variável faltando virar erro de tipo em vez de
  * `{n}` aparecendo na tela.
@@ -1049,7 +1069,7 @@ export type ChaveSemVariaveis = Exclude<ChaveTexto, ChaveComVariaveis>;
  */
 export function texto<K extends ChaveSemVariaveis>(chave: K, idioma?: Idioma): string;
 export function texto<K extends ChaveComVariaveis>(chave: K, idioma: Idioma | undefined, variaveis: VariaveisDe<K>): string;
-export function texto(chave: ChaveTexto, idioma: Idioma = PADRAO, variaveis?: Record<string, string | number>): string {
+export function texto(chave: ChaveTexto, idioma: Idioma = idiomaAtivo, variaveis?: Record<string, string | number>): string {
   const entrada = TEXTOS[chave];
   let saida: string = entrada[idioma];
 
