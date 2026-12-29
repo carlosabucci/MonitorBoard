@@ -238,10 +238,11 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
 }
 
 /// As variáveis que a subida exige, com o mínimo que o `env.ts` do Nest também exige.
-const OBRIGATORIAS: [(&str, usize); 3] = [
+const OBRIGATORIAS: [(&str, usize); 4] = [
     ("JWT_SECRET", 32),
     ("JWT_REFRESH_SECRET", 32),
     ("COMPANY_INVITE_CODE", 12),
+    ("TOTP_ENC_KEY", 32),
 ];
 
 /// Diz o que falta ou está curto entre os segredos obrigatórios.
@@ -327,6 +328,22 @@ fn auth_service(users: &Arc<UserStore>) -> Option<AuthService> {
     let servico = match std::env::var("FRONTEND_URL") {
         Ok(url) => servico.with_frontend_url(url),
         Err(_error) => servico,
+    };
+
+    let chave = std::env::var("TOTP_ENC_KEY").ok().and_then(|valor| {
+        match monitorboard_auth::secrets::TotpKey::from_env_value(&valor) {
+            Ok(chave) => Some(Arc::new(chave)),
+            Err(erro) => {
+                tracing::error!(%erro, "TOTP_ENC_KEY invalida: o segredo TOTP nao abre");
+
+                None
+            }
+        }
+    });
+
+    let servico = match chave {
+        Some(chave) => servico.with_totp_key(chave),
+        None => servico,
     };
 
     let emissor = std::env::var("TOTP_ISSUER")
@@ -540,6 +557,7 @@ mod tests {
             "JWT_SECRET" => Some("x".repeat(32)),
             "JWT_REFRESH_SECRET" => Some("y".repeat(32)),
             "COMPANY_INVITE_CODE" => Some("convite-2026".to_owned()),
+            "TOTP_ENC_KEY" => Some("z".repeat(32)),
             _ => None,
         }
     }
@@ -548,7 +566,12 @@ mod tests {
     fn the_startup_refuses_without_each_required_secret() {
         assert_eq!(exigir_segredos(&ambiente_completo), Ok(()));
 
-        for nome in ["JWT_SECRET", "JWT_REFRESH_SECRET", "COMPANY_INVITE_CODE"] {
+        for nome in [
+            "JWT_SECRET",
+            "JWT_REFRESH_SECRET",
+            "COMPANY_INVITE_CODE",
+            "TOTP_ENC_KEY",
+        ] {
             let erro = exigir_segredos(&|procurado| {
                 if procurado == nome {
                     None
