@@ -6,6 +6,7 @@
 use axum::extract::Json;
 use axum::extract::rejection::JsonRejection;
 use monitorboard_auth::password::strong_password;
+use secrecy::ExposeSecret;
 
 use crate::dto::{RegisterRequest, VerifyRegisterRequest};
 use crate::modules::session::CorpoInvalido;
@@ -51,7 +52,7 @@ pub fn register_request(
         ));
     }
 
-    strong_password(&pedido.password).map_err(CorpoInvalido::novo)?;
+    strong_password(pedido.password.expose_secret()).map_err(CorpoInvalido::novo)?;
 
     if pedido.invite_code.is_empty() {
         return Err(CorpoInvalido::novo("Codigo de convite obrigatorio"));
