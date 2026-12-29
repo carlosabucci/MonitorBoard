@@ -15,7 +15,7 @@ import {
   Modal,
   Table,
 } from "@monitorboard/ui-kit";
-import type { Coluna } from "@monitorboard/ui-kit";
+import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -276,9 +276,31 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       titulo: texto("tarefas.coluna.prioridade"),
       largura: 99,
       comparar: (a, b) => a.prioridade.localeCompare(b.prioridade),
-      render: (l) => (
-        <span style={{ color: "var(--mb-text-2)", whiteSpace: "nowrap" }}>{texto(CHAVE_PRIORIDADE[l.prioridade])}</span>
-      ),
+      // O mockup não tem coluna de ações. As ações da linha vivem aqui, num ⋯
+      // que só aparece no hover ou no foco: o desenho parado é o do mockup e o
+      // "Excluir" continua alcançável.
+      render: (l) => {
+        const itens: MenuItem[] = [];
+        if (l.status === "concluida" && aoReabrir) itens.push({ rotulo: "Reabrir", onSelect: () => void executar(l, aoReabrir) });
+        if (l.status !== "concluida" && aoConcluir) itens.push({ rotulo: "Concluir", onSelect: () => void executar(l, aoConcluir) });
+        if (aoExcluir) itens.push({ rotulo: "Excluir", onSelect: () => setConfirmando(l) });
+        return (
+          <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+            <span style={{ color: "var(--mb-text-2)", whiteSpace: "nowrap" }}>{texto(CHAVE_PRIORIDADE[l.prioridade])}</span>
+            {itens.length > 0 ? (
+              <span className="mb-tabela-acoes" style={{ marginLeft: "auto" }}>
+                <Menu
+                  rotulo={`Ações da tarefa ${l.titulo}`}
+                  itens={itens}
+                  gatilho={(props) => (
+                    <IconButton {...props} rotulo={`Ações da tarefa ${l.titulo}`} icone={<IconeTresPontos />} disabled={ocupada === l.id} />
+                  )}
+                />
+              </span>
+            ) : null}
+          </span>
+        );
+      },
     },
   ];
 
