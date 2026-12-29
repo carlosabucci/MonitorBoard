@@ -378,3 +378,31 @@ async fn without_the_key_the_secret_is_not_stored_in_plain_text() {
         "nada de segredo em claro no banco"
     );
 }
+
+/// Sem a chave o serviço também não **lê**: conferir código contra um segredo em
+/// texto claro deixaria o segundo fator valendo a partir do banco.
+#[tokio::test]
+async fn without_the_key_the_stored_secret_is_not_read() {
+    let (contas, com_chave) = com_conta().await;
+    let setup = com_chave.setup_two_factor("u1", "Inserth").await.unwrap();
+    com_chave
+        .enable_two_factor("u1", &codigo(&setup.secret), None, agora())
+        .await
+        .unwrap();
+
+    let sem_chave = servico_sem_chave(&contas);
+
+    let erro = sem_chave
+        .disable_two_factor("u1", &codigo(&setup.secret), None, agora())
+        .await
+        .unwrap_err();
+
+    assert!(
+        matches!(erro, TwoFactorError::MissingKey),
+        "esperava MissingKey na leitura, veio {erro:?}"
+    );
+    assert!(
+        contas.conta("u1").two_factor_enabled,
+        "sem chave nada muda no banco"
+    );
+}
