@@ -2794,7 +2794,8 @@ export default function App() {
       iniciais: m.sender?.initials ?? "",
       assunto: m.subject,
       contexto: m.sender ? `${m.subject.includes("API") ? "API em Rust" : "Conversa"} · conversa com 2 pessoas` : undefined,
-      previa: m.body.slice(0, 120),
+      // A prévia é texto puro: a marcação de negrito da conversa não aparece aqui.
+      previa: m.body.replace(/\*\*/g, "").slice(0, 120),
       corpo: m.body,
       quando: m.time,
       pasta: pasta(m),
