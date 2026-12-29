@@ -59,6 +59,29 @@ const ETAPAS: { chave: Etapa; tom: string }[] = [
   { chave: "contratado", tom: "var(--p-verde, #0f7a4f)" },
 ];
 
+/** Faísca cinza do mockup (`.spark.mute`): as três primeiras não são destaque. */
+const CINZA = "var(--p-faisca, #8a8a8a)";
+// Séries de demonstração, como o resto do conteúdo desta tela enquanto não há API.
+const SERIE_CANDIDATOS = [14, 16, 15, 19, 18, 22, 21, 24, 26];
+const SERIE_ENTREVISTA = [0, 0, 1, 1, 1, 1, 1, 2, 2];
+const SERIE_PROPOSTA = [0, 0, 0, 1, 1, 1, 1, 1, 1];
+const SERIE_TEMPO = [26, 25, 23, 22, 21, 20, 19, 18, 18];
+
+const IconeVaga = () => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="14" height="14">
+    <rect x="2" y="5" width="12" height="8.5" rx="2.6" stroke="currentColor" strokeWidth="1.3" />
+    <path d="M6 5V4.2c0-.9.7-1.6 1.6-1.6h.8c.9 0 1.6.7 1.6 1.6V5M2 9.1h12" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+  </svg>
+);
+
+const IconePessoas = () => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="14" height="14">
+    <circle cx="6.4" cy="5.6" r="2.4" stroke="currentColor" strokeWidth="1.3" />
+    <path d="M2 13c0-1.9 1.7-3.2 4.4-3.2s4.4 1.3 4.4 3.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    <path d="M11 3.8a2.2 2.2 0 0 1 0 4.3M11.6 9.8c1.2.4 1.9 1.3 1.9 2.7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+  </svg>
+);
+
 const IconeTresPontos = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <circle cx="5" cy="12" r="1.7" />
@@ -114,47 +137,41 @@ export function Recrutamento({
           </>
         }
         acoes={
-          <>
-            <Button variante="secundaria" icone={<IconePessoaMais />}>
-              {texto("contratacao.convidar")}
-            </Button>
-            <Menu
-              rotulo={texto("contratacao.titulo")}
-              itens={[{ rotulo: texto("contratacao.recrutadores"), onSelect: () => undefined }]}
-              gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
-            />
-          </>
+          // O mockup não tem botão visível na faixa: as duas ações moram no ⋯.
+          <Menu
+            rotulo={texto("contratacao.titulo")}
+            itens={[
+              { rotulo: texto("contratacao.convidar"), icone: <IconePessoaMais />, onSelect: () => undefined },
+              { rotulo: texto("contratacao.exportarCandidatos"), icone: <IconeDownload />, onSelect: () => undefined },
+            ]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
+          />
         }
       />
 
       <BarraFiltros
         filtros={
           <>
-            <PilulaFiltro>{texto("contratacao.vagas", undefined, { n: vagas })}</PilulaFiltro>
-            <PilulaFiltro>{texto("contratacao.recrutadores")}</PilulaFiltro>
+            <PilulaFiltro icone={<IconeVaga />}>{texto("contratacao.vagas", undefined, { n: vagas })}</PilulaFiltro>
+            <PilulaFiltro icone={<IconePessoas />}>{texto("contratacao.recrutadores")}</PilulaFiltro>
           </>
         }
         acoes={
-          <>
-            <Button tamanho="sm" variante="secundaria" icone={<IconeDownload />}>
-              {texto("contratacao.exportar")}
-            </Button>
-            <Button tamanho="sm" variante="primaria" icone={<IconeMais />}>
-              {texto("contratacao.novaVaga")}
-            </Button>
-          </>
+          <Button tamanho="sm" variante="primaria" icone={<IconeMais />}>
+            {texto("contratacao.novaVaga")}
+          </Button>
         }
       />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
-        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(emProcesso)} />
-        <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} />
-        <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} />
+        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(emProcesso)} variacao="serie" serie={SERIE_CANDIDATOS} corFaisca={CINZA} />
+        <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} variacao="serie" serie={SERIE_ENTREVISTA} corFaisca={CINZA} />
+        <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} variacao="serie" serie={SERIE_PROPOSTA} corFaisca={CINZA} />
         <CartaoNumero
           titulo={texto("contratacao.tempoFechamento")}
           valor={tempo === null ? "—" : `${tempo} dias`}
           nota={tempo === null ? texto("relatorios.indisponivel") : undefined}
-         
+          variacao="serie" serie={SERIE_TEMPO}
         />
       </div>
 
