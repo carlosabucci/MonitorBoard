@@ -124,6 +124,26 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Gráfico que se desenha ao aparecer (#53). A linha anda no próprio traço:
+   `stroke-dashoffset` é composto na GPU, sem repaint de layout. O `pathLength=1`
+   que o componente põe no path faz a unidade do traço ser o caminho inteiro. */
+@keyframes mb-desenho-traco {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+.mb-traco-desenho {
+  stroke-dasharray: 1;
+  animation: mb-desenho-traco 700ms var(--mb-ease-standard) both;
+}
+
+/* Série tracejada não se desenha: o tracejado é o desenho dela. Entra por fade,
+   depois da linha cheia. */
+.mb-traco-fade { animation: mb-fade-in var(--mb-t-slow) var(--mb-ease-standard) both; }
+
+/* Fatia de rosca entra uma depois da outra, na ordem em que foi declarada. */
+.mb-fatia-entra { animation: mb-fade-in var(--mb-t-base) var(--mb-ease-standard) both; }
+
 /* Entrada escalonada de lista (#49): 4px, não 8 — item de lista é menor que
    tela, e o deslocamento acompanha o tamanho do que entra. */
 @keyframes mb-stagger-in {
