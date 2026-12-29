@@ -675,8 +675,8 @@ export function SettingsPage({
           <Bloco titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
             <Linha
               colunaFixa
-              titulo="Foto do perfil"
-              descricao="aparece no seu perfil"
+              titulo={texto("preferencias.conta.foto")}
+              descricao={texto("preferencias.conta.fotoNota")}
               direita={
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span
@@ -704,16 +704,16 @@ export function SettingsPage({
                         ref={arquivoRef}
                         type="file"
                         accept="image/*"
-                        aria-label="Escolher foto do perfil"
+                        aria-label={texto("preferencias.conta.escolherFoto")}
                         style={{ display: "none" }}
                         onChange={escolherFoto}
                       />
                       <Button tamanho="sm" variante="secundaria" onClick={() => arquivoRef.current?.click()}>
-                        {foto ? "Trocar foto" : "Adicionar foto"}
+                        {foto ? texto("preferencias.conta.trocarFoto") : texto("preferencias.conta.adicionarFoto")}
                       </Button>
                       {foto ? (
                         <Button tamanho="sm" variante="fantasma" onClick={() => aoTrocarFoto(null)}>
-                          Remover foto
+                          {texto("preferencias.conta.removerFoto")}
                         </Button>
                       ) : null}
                     </>
