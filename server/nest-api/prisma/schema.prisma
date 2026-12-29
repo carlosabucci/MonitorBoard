@@ -238,6 +238,10 @@ model InviteCode {
   @@index([usedAt])
   @@index([revokedAt])
   @@index([expiresAt])
+  // FK no Postgres nao cria indice sozinha; estas tres sao lidas pela lista de convites.
+  @@index([createdById])
+  @@index([usedById])
+  @@index([revokedById])
 }
 
 model Task {
@@ -266,6 +270,10 @@ model Task {
   @@index([assigneeId])
   @@index([status])
   @@index([priority])
+  // Lista e contagem filtram por criador, por projeto e por soft delete + status.
+  @@index([creatorId])
+  @@index([projectId])
+  @@index([deletedAt, status])
 }
 
 model Project {
@@ -299,6 +307,8 @@ model ProjectMember {
   joinedAt DateTime @default(now())
 
   @@unique([projectId, userId])
+  // O unique cobre (projectId, userId); "projetos da pessoa" busca userId sozinho.
+  @@index([userId])
 }
 
 model Message {
@@ -332,6 +342,10 @@ model Message {
   @@index([senderId])
   @@index([recipientId])
   @@index([isBroadcast])
+  // Caixa de entrada: nao lidas e ordenacao por data, sempre por destinatario.
+  @@index([recipientId, readAt])
+  @@index([recipientId, createdAt])
+  @@index([createdAt])
 }
 
 model Notification {
@@ -356,6 +370,9 @@ model Notification {
 
   @@index([userId])
   @@index([isNew])
+  // O sino pede "do usuario, nao lidas"; o historico pede so a data.
+  @@index([userId, isNew])
+  @@index([createdAt])
 }
 
 model Activity {
@@ -371,6 +388,8 @@ model Activity {
   createdAt DateTime @default(now())
 
   @@index([userId])
+  // Feed de atividade e sempre "mais recente primeiro".
+  @@index([createdAt])
 }
 
 model OKR {
@@ -386,6 +405,8 @@ model OKR {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([projectId])
 }
 
 model Announcement {
@@ -421,6 +442,9 @@ model AuditLog {
   @@index([userId])
   @@index([action])
   @@index([createdAt])
+  // Trilha por registro ("o que aconteceu com esta tarefa") e por pessoa no tempo.
+  @@index([resource, resourceId])
+  @@index([userId, createdAt])
 }
 
 model FinanceTransaction {
@@ -454,6 +478,8 @@ model HrNote {
   updatedAt DateTime @updatedAt
 
   @@index([subjectId])
+  @@index([authorId])
+  @@index([createdAt])
 }
 
 model HiringRole {
@@ -468,6 +494,9 @@ model HiringRole {
   open         Boolean     @default(true)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
+
+  // Recrutamento lista as vagas abertas, mais recentes primeiro.
+  @@index([open, createdAt])
 }
 
 model PulseSurvey {
@@ -495,6 +524,8 @@ model Kudos {
   createdAt DateTime @default(now())
 
   @@index([toId])
+  @@index([giverId])
+  @@index([createdAt])
 }
 
 enum FeedbackType {
@@ -537,6 +568,8 @@ model CalendarEvent {
   @@index([creatorId])
   @@index([date])
   @@index([deletedAt])
+  // A agenda filtra "nao apagado" e ordena por data: um composto serve os dois.
+  @@index([deletedAt, date])
 }
 
 model CalendarEventAttendee {
@@ -569,6 +602,7 @@ model Feedback {
   @@index([authorId])
   @@index([status])
   @@index([type])
+  @@index([createdAt])
 }
 
 model FeedbackAccess {
