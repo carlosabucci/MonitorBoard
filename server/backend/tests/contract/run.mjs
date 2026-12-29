@@ -540,6 +540,109 @@ async function main() {
     relatorioProibidoRust.json,
   );
 
+  console.log('\nOKR');
+  compararResposta(
+    'GET /okr',
+    await chamar(NEST, 'GET', '/okr', { sub: DONO }),
+    await chamar(RUST, 'GET', '/okr', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /okr/:id',
+    await chamar(NEST, 'GET', '/okr/77777777-7777-4777-8777-777777777701', { sub: DONO }),
+    await chamar(RUST, 'GET', '/okr/77777777-7777-4777-8777-777777777701', { sub: DONO }),
+  );
+  // O Nest devolve `data: null` quando não acha, e não 404.
+  compararResposta(
+    'GET /okr/:id que nao existe',
+    await chamar(NEST, 'GET', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+    await chamar(RUST, 'GET', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+  );
+
+  const okrNest = await chamar(NEST, 'POST', '/okr', {
+    sub: DONO,
+    corpo: { title: 'OKR do contrato', quarter: 'Q4', year: 2026, progress: 20 },
+  });
+  const okrRust = await chamar(RUST, 'POST', '/okr', {
+    sub: DONO,
+    corpo: { title: 'OKR do contrato', quarter: 'Q4', year: 2026, progress: 20 },
+  });
+  comparar('POST /okr (status)', okrNest.status, okrRust.status);
+  comparar(
+    'POST /okr (campos)',
+    Object.keys(okrNest.json?.data ?? {}).sort(),
+    Object.keys(okrRust.json?.data ?? {}).sort(),
+  );
+  comparar(
+    'POST /okr (progresso e trimestre)',
+    { progress: okrNest.json?.data?.progress, quarter: okrNest.json?.data?.quarter },
+    { progress: okrRust.json?.data?.progress, quarter: okrRust.json?.data?.quarter },
+  );
+
+  const idOkrNest = okrNest.json?.data?.id;
+  const idOkrRust = okrRust.json?.data?.id;
+
+  const edicaoOkrNest = await chamar(NEST, 'PATCH', `/okr/${idOkrNest}`, {
+    sub: DONO,
+    corpo: { progress: 80, colorClass: 'okr-green' },
+  });
+  const edicaoOkrRust = await chamar(RUST, 'PATCH', `/okr/${idOkrRust}`, {
+    sub: DONO,
+    corpo: { progress: 80, colorClass: 'okr-green' },
+  });
+  comparar('PATCH /okr/:id (status)', edicaoOkrNest.status, edicaoOkrRust.status);
+  comparar(
+    'PATCH /okr/:id (campos que mudaram)',
+    {
+      progress: edicaoOkrNest.json?.data?.progress,
+      colorClass: edicaoOkrNest.json?.data?.colorClass,
+    },
+    {
+      progress: edicaoOkrRust.json?.data?.progress,
+      colorClass: edicaoOkrRust.json?.data?.colorClass,
+    },
+  );
+
+  const semPermissaoOkrNest = await chamar(NEST, 'POST', '/okr', {
+    sub: FUNCIONARIA,
+    corpo: { title: 'nao pode' },
+  });
+  const semPermissaoOkrRust = await chamar(RUST, 'POST', '/okr', {
+    sub: FUNCIONARIA,
+    corpo: { title: 'nao pode' },
+  });
+  comparar(
+    'POST /okr sem permissao (status)',
+    semPermissaoOkrNest.status,
+    semPermissaoOkrRust.status,
+  );
+  comparar(
+    'POST /okr sem permissao (corpo)',
+    semPermissaoOkrNest.json,
+    semPermissaoOkrRust.json,
+  );
+
+  compararResposta(
+    'PATCH /okr/:id que nao existe',
+    await chamar(NEST, 'PATCH', '/okr/00000000-0000-4000-8000-0000000000aa', {
+      sub: DONO,
+      corpo: { progress: 10 },
+    }),
+    await chamar(RUST, 'PATCH', '/okr/00000000-0000-4000-8000-0000000000aa', {
+      sub: DONO,
+      corpo: { progress: 10 },
+    }),
+  );
+
+  // Cada API remove o OKR que ela mesma criou.
+  const removeOkrNest = await chamar(NEST, 'DELETE', `/okr/${idOkrNest}`, { sub: DONO });
+  const removeOkrRust = await chamar(RUST, 'DELETE', `/okr/${idOkrRust}`, { sub: DONO });
+  comparar('DELETE /okr/:id (status)', removeOkrNest.status, removeOkrRust.status);
+  comparar(
+    'DELETE /okr/:id (corpo)',
+    semTimestamp(removeOkrNest.json),
+    semTimestamp(removeOkrRust.json),
+  );
+
   console.log('\nFinanças');
   compararResposta(
     'GET /finances/overview',
@@ -1128,6 +1231,11 @@ async function main() {
   );
 
   console.log('\nDivergências registradas (o doc diz que são de propósito)');
+  // O Nest não checa existência antes do delete: o Prisma estoura e vira 500.
+  const removeOkrAusenteNest = await chamar(NEST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO });
+  const removeOkrAusenteRust = await chamar(RUST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO });
+  comparar('DELETE /okr/:id que nao existe no NestJS vira 500', removeOkrAusenteNest.status, 500);
+  comparar('DELETE /okr/:id que nao existe no Rust é 404', removeOkrAusenteRust.status, 404);
   // No Nest, `+page` com texto vira NaN, e NaN é falsy: o `|| 1` devolve a página 1.
   const paginaInvalidaNest = await chamar(NEST, 'GET', '/tasks?page=abc');
   const paginaInvalidaRust = await chamar(RUST, 'GET', '/tasks?page=abc');

@@ -21,11 +21,12 @@ use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_invites::InvitesService;
 use monitorboard_observability::{init as init_tracing, trace_layer};
+use monitorboard_okr::{OkrService, OkrState};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_storage::{
-    CalendarStore, Database, FinanceStore, HrStore, InviteStore, PeopleStore, ProjectStore,
-    ReportStore, TaskStore, UserStore,
+    CalendarStore, Database, FinanceStore, HrStore, InviteStore, OkrStore, PeopleStore,
+    ProjectStore, ReportStore, TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -87,6 +88,8 @@ struct Storage {
     reports: Option<ReportState>,
     /// The HR module, mounted with the session service: ele exige sessão.
     hr: Option<HrState>,
+    /// The OKR module, mounted with the session service: ele exige sessão.
+    okr: Option<OkrState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -110,6 +113,7 @@ async fn storage(migrate: bool) -> Storage {
             finance: None,
             reports: None,
             hr: None,
+            okr: None,
         };
     };
 
@@ -164,6 +168,13 @@ async fn storage(migrate: bool) -> Storage {
                     )
                 });
 
+                let okr = auth.as_ref().map(|servico| {
+                    OkrState::new(
+                        OkrService::new(Arc::new(OkrStore::new(database.pool().clone()))),
+                        servico.authenticator.clone(),
+                    )
+                });
+
                 Storage {
                     probe: Arc::new(database),
                     tasks: Some(tasks),
@@ -175,6 +186,7 @@ async fn storage(migrate: bool) -> Storage {
                     finance,
                     reports,
                     hr,
+                    okr,
                 }
             }
             Err(error) => {
@@ -279,6 +291,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         finance,
         reports,
         hr,
+        okr,
         ..
     } = storage;
 
@@ -311,6 +324,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(hr) = hr {
         api = api.merge(monitorboard_hr::router(hr));
+    }
+    if let Some(okr) = okr {
+        api = api.merge(monitorboard_okr::router(okr));
     }
 
     Router::new()
@@ -454,6 +470,7 @@ mod tests {
             finance: None,
             reports: None,
             hr: None,
+            okr: None,
         }
     }
 
