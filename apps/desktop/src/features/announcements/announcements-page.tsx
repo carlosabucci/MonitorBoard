@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { mocksAtivos } from "../../mocks";
@@ -95,6 +95,26 @@ const IconePessoas = () => (
   </svg>
 );
 
+/** Linha de resumo do painel lateral: o `.rl` do mockup (7px/8px, 13.5px, total com fundo). */
+function LinhaResumo({ rotulo, valor, total = false }: { rotulo: string; valor: ReactNode; total?: boolean }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        padding: "7px 8px",
+        borderRadius: 6,
+        fontSize: 13.5,
+        background: total ? "var(--p-inset, var(--mb-surface-2))" : undefined,
+      }}
+    >
+      <span style={{ color: "var(--mb-text-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rotulo}</span>
+      <span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums", fontWeight: total ? 600 : 400 }}>{valor}</span>
+    </div>
+  );
+}
+
 export function AnnouncementsPage({
   comunicados = [],
   leituraMedia = 0,
@@ -171,7 +191,7 @@ export function AnnouncementsPage({
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 320px", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.05fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {visiveis.length === 0 ? (
             <CartaoPainel>
@@ -237,42 +257,27 @@ export function AnnouncementsPage({
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <CartaoPainel titulo={texto("comunicados.pendentes.titulo")}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 10 }}>
               {pendentes.length === 0 ? (
                 <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("comunicados.vazio")}</span>
               ) : (
                 pendentes.map((c) => (
-                  <div key={c.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
-                    <span style={{ color: "var(--mb-text-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {c.titulo}
-                    </span>
-                    <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>
-                      {c.estado === "agendado" ? `${texto("comunicados.agendadoEm")} ${c.quando.split(" · ")[0]}` : texto("comunicados.rascunho")}
-                    </span>
-                  </div>
+                  <LinhaResumo
+                    key={c.id}
+                    rotulo={c.titulo}
+                    valor={c.estado === "agendado" ? `${texto("comunicados.agendadoEm")} ${c.quando.split(" · ")[0]}` : texto("comunicados.rascunho")}
+                  />
                 ))
               )}
             </div>
           </CartaoPainel>
 
           <CartaoPainel titulo={texto("comunicados.leitura.resumo")}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10, fontSize: 12.5 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.publicados")}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{publicados}</span>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.leituras")}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{totalLeituras}</span>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.comentarios")}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{totalComentarios}</span>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                <span style={{ color: "var(--mb-text-2)" }}>{texto("comunicados.kpi.taxa")}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{media === null ? "—" : `${media}%`}</span>
-              </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 10 }}>
+              <LinhaResumo rotulo={texto("comunicados.kpi.publicados")} valor={publicados} />
+              <LinhaResumo rotulo={texto("comunicados.kpi.leituras")} valor={totalLeituras} />
+              <LinhaResumo rotulo={texto("comunicados.kpi.comentarios")} valor={totalComentarios} />
+              <LinhaResumo rotulo={texto("comunicados.kpi.taxa")} valor={media === null ? "—" : `${media}%`} total />
             </div>
           </CartaoPainel>
         </div>
