@@ -222,7 +222,9 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
   // A Visão geral aprovada usa a faísca decorativa (`forma`) e mantém o arranjo
   // original, pixel a pixel. Cartão com série de dado real usa a caixa de altura
   // fixa, que mantém o valor na mesma altura mesmo com título de duas linhas.
-  const arranjoAprovado = forma !== undefined && variacao === "padrao";
+  // O mockup usa o mesmo cartão em toda tela: rótulo 18px/600 em cima, valor
+  // 18px/400 embaixo. Vale para a faísca decorativa e para a de série.
+  const arranjoAprovado = (forma !== undefined || serie !== undefined) && variacao !== "delta";
   const caixaDoValor = useRef<HTMLDivElement | null>(null);
   const valorExibido = useContagemAoEntrar(valor, caixaDoValor);
 
@@ -230,8 +232,8 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
     <div
       style={{
         ...cartaoPainel,
-        padding: "0 18px 0 23px",
-        height: 79,
+        padding: "15px 22px",
+        height: 102,
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
