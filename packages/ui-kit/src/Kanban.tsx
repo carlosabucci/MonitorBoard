@@ -52,7 +52,14 @@ export function ColunaKanban({ titulo, cor, contagem, vazio, children, style }: 
           {contagem}
         </span>
       </div>
-      {temFilhos ? children : <div style={{ fontSize: 12.5, color: "var(--p-suave, var(--mb-text-2))", padding: "10px 2px" }}>{vazio}</div>}
+      {temFilhos ? (
+        // Linhas de altura igual: todos os cartões da coluna ficam com a altura
+        // do mais alto, sem reservar espaço dentro do cartão. A sobra aparece
+        // acima do rodapé, que é empurrado para baixo pelo `marginTop: auto`.
+        <div style={{ display: "grid", gridAutoRows: "1fr", gap: 10 }}>{children}</div>
+      ) : (
+        <div style={{ fontSize: 12.5, color: "var(--p-suave, var(--mb-text-2))", padding: "10px 2px" }}>{vazio}</div>
+      )}
     </div>
   );
 }
@@ -108,7 +115,7 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo }: CartaoKanb
         // Sempre em duas linhas: dono em cima, selo de etapa embaixo à direita.
         // Assim todo cartão do quadro tem o mesmo desenho e nenhum nome é cortado,
         // em qualquer largura.
-        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 2 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: "auto", paddingTop: 2 }}>
           {dono ? (
             <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, whiteSpace: "nowrap", minWidth: 0, color: "var(--p-dono-texto, var(--mb-text))" }}>
               <span
