@@ -3330,7 +3330,7 @@ export default function App() {
         </aside>
 
         <div className="main">
-          <div className={`content${page === "overview" ? " content--faixa-cheia" : ""}`}>
+          <div className={`content${page === "overview" || page === "inbox" ? " content--faixa-cheia" : ""}`}>
             <Pagina ativa={page === "overview"} visitada={visitadas.has("overview")}>
               {telaNova("overview") ? (
                 <Painel
@@ -3353,6 +3353,7 @@ export default function App() {
                 aoResponder={(m) => setRespondendo(m)}
                 aoEncaminhar={(m) => setEncaminhando(m)}
                 aoMarcarTodasLidas={handleMarcarTodasMensagens}
+                nomeDoUsuario={user?.name}
               />
             </Pagina>
             <Pagina ativa={page === "todo"} visitada={visitadas.has("todo")}>

@@ -49,6 +49,8 @@ export type { TableProps, Coluna, Ordenacao } from "./Table";
 export { Card } from "./Card";
 
 export { CabecalhoPagina, BarraFiltros, PilulaFiltro } from "./Pagina";
+export { CabecalhoFaixa } from "./CabecalhoFaixa";
+export type { CabecalhoFaixaProps } from "./CabecalhoFaixa";
 export { Segmentado } from "./Segmentado";
 export type { OpcaoSegmentado, SegmentadoProps } from "./Segmentado";
 export type { CabecalhoPaginaProps, BarraFiltrosProps, PilulaFiltroProps } from "./Pagina";
