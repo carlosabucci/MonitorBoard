@@ -513,6 +513,7 @@ html, body { box-shadow: none; }
      do avatar ficava escuro sobre avatar escuro. */
   --p-chip-fundo: rgba(255, 255, 255, 0.10);
   --p-chip-texto: #e5e5ea;
+  --p-btn: #151517;   /* --surface do mockup: faixa do cabeçalho, ⋯ e botão secundário */
   --p-tag-borda: #26262a;
   --p-tag-fundo: #1a1a1d;
   --p-tag-texto: #a1a1aa;
