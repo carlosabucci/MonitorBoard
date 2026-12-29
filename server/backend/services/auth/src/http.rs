@@ -9,7 +9,7 @@ use axum::http::HeaderMap;
 use axum::routing::{delete, get, patch, post};
 use monitorboard_auth::{
     Authenticator, LoginError, LoginOutcome, ProfileError, RefreshError, RegistrationError,
-    SessionService, TwoFactorError,
+    ResetError, SessionService, TwoFactorError,
 };
 use monitorboard_domain::MailTransport;
 use monitorboard_http::auth::CurrentUser;
@@ -20,8 +20,9 @@ use serde_json::{Value, json};
 use time::OffsetDateTime;
 
 use crate::dto::{
-    AccessTokenResponse, ChangePasswordRequest, LoginRequest, MessageResponse, RefreshRequest,
-    RegisterRequest, RegisterResponse, VerifyCodeRequest, VerifyRegisterRequest,
+    AccessTokenResponse, ChangePasswordRequest, ForgotPasswordRequest, LoginRequest,
+    MessageResponse, RefreshRequest, RegisterRequest, RegisterResponse, ResetPasswordRequest,
+    VerifyCodeRequest, VerifyRegisterRequest,
 };
 use crate::modules::registration;
 
@@ -51,6 +52,19 @@ const LIMITE_2FA: Limite = Limite {
     tentativas: 5,
     janela: std::time::Duration::from_mins(5),
 };
+const LIMITE_ESQUECI: Limite = Limite {
+    rota: "forgot-password",
+    tentativas: 3,
+    janela: std::time::Duration::from_mins(15),
+};
+const LIMITE_REDEFINIR: Limite = Limite {
+    rota: "reset-password",
+    tentativas: 5,
+    janela: std::time::Duration::from_mins(15),
+};
+
+/// Para onde o link do e-mail aponta quando o ambiente não diz outra coisa.
+const FRONTEND_PADRAO: &str = "http://localhost:5173";
 use crate::modules::session::{self, CorpoInvalido};
 
 /// Estado das rotas de sessão: as regras e quem sabe ler o token.
@@ -60,6 +74,7 @@ pub struct AuthState {
     authenticator: Authenticator,
     totp_issuer: String,
     mail: Option<Arc<dyn MailTransport>>,
+    frontend_url: String,
     master_invite: Option<String>,
     limites: Arc<RateLimiter>,
 }
@@ -77,6 +92,7 @@ impl AuthState {
             authenticator,
             totp_issuer,
             mail: None,
+            frontend_url: FRONTEND_PADRAO.to_owned(),
             master_invite: None,
             limites: Arc::new(RateLimiter::new()),
         }
@@ -86,6 +102,13 @@ impl AuthState {
     #[must_use]
     pub fn with_mail(mut self, mail: Arc<dyn MailTransport>) -> Self {
         self.mail = Some(mail);
+        self
+    }
+
+    /// Define a base do link que vai no e-mail de redefinição.
+    #[must_use]
+    pub fn with_frontend_url(mut self, url: String) -> Self {
+        self.frontend_url = url;
         self
     }
 
@@ -125,6 +148,8 @@ pub fn router(state: AuthState) -> Router {
         .route("/auth/logout", post(logout))
         .route("/auth/me", get(me))
         .route("/auth/change-password", patch(change_password))
+        .route("/auth/forgot-password", post(forgot_password))
+        .route("/auth/reset-password", post(reset_password))
         .route("/auth/sessions", get(sessions))
         .route("/auth/sessions/all", delete(revoke_all_sessions))
         .route("/auth/2fa/setup", post(setup_two_factor))
@@ -539,6 +564,89 @@ async fn verify_register(
         message: "Conta criada com sucesso! Aguarde atribuição de cargo pelo administrador."
             .to_owned(),
     }))
+}
+
+async fn forgot_password(
+    State(state): State<AuthState>,
+    headers: HeaderMap,
+    corpo: Result<Json<ForgotPasswordRequest>, JsonRejection>,
+) -> Result<ApiResponse<MessageResponse>, ApiError> {
+    let pedido = session::forgot_request(corpo).map_err(CorpoInvalido::into_api)?;
+    let ip = ip(&headers);
+
+    ratelimit::checar(state.limites.as_ref(), &LIMITE_ESQUECI, ip.as_deref())?;
+
+    let agora = OffsetDateTime::now_utc();
+    let pedido = state
+        .sessions
+        .request_password_reset(&pedido.email, agora, ip.as_deref())
+        .await
+        .map_err(|erro| reset_error(&erro))?;
+
+    // Conta que não existe responde a mesma mensagem, e nada sai por e-mail.
+    if let (Some(pedido), Some(mail)) = (pedido, state.mail.as_ref()) {
+        let url = format!(
+            "{}/reset-password?token={}",
+            state.frontend_url, pedido.token
+        );
+        let (assunto, corpo) = monitorboard_mail::templates::password_reset(&pedido.name, &url);
+
+        if let Err(erro) = mail.send(&pedido.email, &assunto, &corpo).await {
+            tracing::warn!(%erro, "falha ao enviar o email de redefinicao");
+        }
+    }
+
+    Ok(ApiResponse::new(MessageResponse {
+        message: "Se o email existir, você receberá as instruções.".to_owned(),
+    }))
+}
+
+async fn reset_password(
+    State(state): State<AuthState>,
+    headers: HeaderMap,
+    corpo: Result<Json<ResetPasswordRequest>, JsonRejection>,
+) -> Result<ApiResponse<MessageResponse>, ApiError> {
+    let pedido = session::reset_request(corpo).map_err(CorpoInvalido::into_api)?;
+    let ip = ip(&headers);
+
+    ratelimit::checar(state.limites.as_ref(), &LIMITE_REDEFINIR, ip.as_deref())?;
+
+    let agora = OffsetDateTime::now_utc();
+    let feito = state
+        .sessions
+        .reset_password(
+            pedido.token.trim(),
+            &pedido.new_password,
+            agora,
+            ip.as_deref(),
+        )
+        .await
+        .map_err(|erro| reset_error(&erro))?;
+
+    if let Some(mail) = state.mail.as_ref() {
+        let (assunto, corpo) =
+            monitorboard_mail::templates::password_changed(&feito.name, "redefinição por e-mail");
+
+        if let Err(erro) = mail.send(&feito.email, &assunto, &corpo).await {
+            tracing::warn!(%erro, "falha ao enviar o aviso de senha alterada");
+        }
+    }
+
+    Ok(ApiResponse::new(MessageResponse {
+        message: "Senha redefinida com sucesso. Faça login.".to_owned(),
+    }))
+}
+
+/// Falha da redefinição virando resposta: 400 para token e senha, 503 para banco.
+fn reset_error(error: &ResetError) -> ApiError {
+    match error {
+        ResetError::InvalidToken | ResetError::WeakPassword(_) => {
+            ApiError::new(axum::http::StatusCode::BAD_REQUEST, error.to_string())
+        }
+        ResetError::NotConfigured | ResetError::Store(_) => {
+            ApiError::unavailable("Banco de dados indisponível")
+        }
+    }
 }
 
 fn ip(headers: &HeaderMap) -> Option<String> {

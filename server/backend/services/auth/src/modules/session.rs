@@ -6,7 +6,10 @@
 use axum::extract::Json;
 use axum::extract::rejection::JsonRejection;
 
-use crate::dto::{ChangePasswordRequest, LoginRequest, RefreshRequest, VerifyCodeRequest};
+use crate::dto::{
+    ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, RefreshRequest,
+    ResetPasswordRequest, VerifyCodeRequest,
+};
 
 /// Corpo que não passou na validação.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,6 +29,53 @@ impl CorpoInvalido {
     pub fn message(&self) -> &'static str {
         self.motivo
     }
+}
+
+/// Valida o corpo do pedido de link de redefinição.
+///
+/// # Errors
+///
+/// Returns [`CorpoInvalido`] when the body is not JSON or the email is not one.
+pub fn forgot_request(
+    corpo: Result<Json<ForgotPasswordRequest>, JsonRejection>,
+) -> Result<ForgotPasswordRequest, CorpoInvalido> {
+    let Json(pedido) = corpo.map_err(|_rejection| CorpoInvalido {
+        motivo: "Corpo invalido",
+    })?;
+
+    if !email_valido(&pedido.email) {
+        return Err(CorpoInvalido {
+            motivo: "Email invalido",
+        });
+    }
+
+    Ok(pedido)
+}
+
+/// Valida o corpo da troca de senha por token.
+///
+/// # Errors
+///
+/// Returns [`CorpoInvalido`] when the body is not JSON, the token is not a uuid or
+/// the password fails the rule of the `strongPassword`.
+pub fn reset_request(
+    corpo: Result<Json<ResetPasswordRequest>, JsonRejection>,
+) -> Result<ResetPasswordRequest, CorpoInvalido> {
+    let Json(pedido) = corpo.map_err(|_rejection| CorpoInvalido {
+        motivo: "Corpo invalido",
+    })?;
+
+    if uuid::Uuid::parse_str(pedido.token.trim()).is_err() {
+        return Err(CorpoInvalido {
+            motivo: "Token invalido",
+        });
+    }
+
+    if let Err(motivo) = monitorboard_auth::password::strong_password(&pedido.new_password) {
+        return Err(CorpoInvalido { motivo });
+    }
+
+    Ok(pedido)
 }
 
 /// Valida o corpo do login.

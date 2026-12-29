@@ -30,11 +30,38 @@ pub fn welcome(name: &str) -> (String, String) {
     (assunto, corpo)
 }
 
+/// Link para criar uma senha nova.
+#[must_use]
+pub fn password_reset(name: &str, url: &str) -> (String, String) {
+    let assunto = "Redefinição de senha".to_owned();
+    let corpo = format!(
+        "Olá, {name}.\n\n\
+         Recebemos um pedido para redefinir a senha da sua conta.\n\
+         Abra o link para criar uma nova senha: {url}\n\n\
+         O link vale por 1 hora. Se você não pediu, ignore esta mensagem: a senha atual continua valendo.\n"
+    );
+
+    (assunto, corpo)
+}
+
+/// Aviso de que a senha mudou.
+#[must_use]
+pub fn password_changed(name: &str, reason: &str) -> (String, String) {
+    let assunto = "Sua senha foi alterada".to_owned();
+    let corpo = format!(
+        "Olá, {name}.\n\n\
+         A senha da sua conta foi alterada ({reason}). As sessões abertas foram encerradas.\n\n\
+         Se não foi você, peça a redefinição agora e avise um administrador.\n"
+    );
+
+    (assunto, corpo)
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-    use super::{verification_code, welcome};
+    use super::{password_changed, password_reset, verification_code, welcome};
 
     #[test]
     fn the_verification_code_carries_the_code_and_the_name() {
@@ -44,6 +71,26 @@ mod tests {
         assert!(corpo.contains("123456"));
         assert!(corpo.contains("Ana"));
         assert!(corpo.contains("10 minutos"));
+    }
+
+    #[test]
+    fn the_reset_carries_the_link_and_the_one_hour() {
+        let (assunto, corpo) =
+            password_reset("Ana", "http://localhost:5173/reset-password?token=abc");
+
+        assert_eq!(assunto, "Redefinição de senha");
+        assert!(corpo.contains("Ana"));
+        assert!(corpo.contains("token=abc"));
+        assert!(corpo.contains("1 hora"));
+    }
+
+    #[test]
+    fn the_changed_notice_says_why_and_that_the_sessions_ended() {
+        let (assunto, corpo) = password_changed("Ana", "redefinição por e-mail");
+
+        assert_eq!(assunto, "Sua senha foi alterada");
+        assert!(corpo.contains("redefinição por e-mail"));
+        assert!(corpo.contains("sessões"));
     }
 
     #[test]
