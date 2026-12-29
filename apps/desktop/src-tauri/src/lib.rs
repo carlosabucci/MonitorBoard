@@ -75,7 +75,7 @@ pub fn run() {
                         ..
                     } = event
                     {
-                        show_main_window(&tray.app_handle());
+                        show_main_window(tray.app_handle());
                     }
                 })
                 .build(app)?;
