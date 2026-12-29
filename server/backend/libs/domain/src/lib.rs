@@ -9,6 +9,7 @@ pub mod health;
 pub mod invite;
 pub mod people;
 pub mod ports;
+pub mod project;
 pub mod role;
 pub mod task;
 pub mod task_input;
@@ -24,6 +25,10 @@ pub use people::{
     PeopleAudit, PeoplePage, PeopleQuery, PeopleRepository, PeopleStoreError, Person, PersonChange,
 };
 pub use ports::{MailError, MailTransport, TaskRepository, TaskStoreError};
+pub use project::{
+    NewProject, Project, ProjectChange, ProjectMember, ProjectRepository, ProjectStatus,
+    ProjectStoreError, ProjectUser,
+};
 pub use role::{AccountStatus, Permission, RoleName};
 pub use task::{
     Task, TaskActivity, TaskFilter, TaskPage, TaskPriority, TaskProject, TaskQuery, TaskStats,

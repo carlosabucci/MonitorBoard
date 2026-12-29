@@ -375,6 +375,91 @@ async function main() {
     canonico(lidoRust.json?.data?.preferences),
   );
 
+
+  console.log('\nProjetos');
+  compararResposta(
+    'GET /projects',
+    await chamar(NEST, 'GET', '/projects', { sub: DONO }),
+    await chamar(RUST, 'GET', '/projects', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /projects/:id',
+    await chamar(NEST, 'GET', `/projects/${PROJETO}`, { sub: DONO }),
+    await chamar(RUST, 'GET', `/projects/${PROJETO}`, { sub: DONO }),
+  );
+  compararResposta(
+    'GET /projects/:id que nao existe',
+    await chamar(NEST, 'GET', '/projects/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+    await chamar(RUST, 'GET', '/projects/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+  );
+
+  const projetoNest = await chamar(NEST, 'POST', '/projects', {
+    sub: DONO,
+    corpo: { name: 'Projeto do contrato', color: 'var(--purple)', memberIds: [FUNCIONARIA] },
+  });
+  const projetoRust = await chamar(RUST, 'POST', '/projects', {
+    sub: DONO,
+    corpo: { name: 'Projeto do contrato', color: 'var(--purple)', memberIds: [FUNCIONARIA] },
+  });
+  comparar('POST /projects (status)', projetoNest.status, projetoRust.status);
+  comparar(
+    'POST /projects (campos)',
+    Object.keys(projetoNest.json?.data ?? {}).sort(),
+    Object.keys(projetoRust.json?.data ?? {}).sort(),
+  );
+  comparar(
+    'POST /projects (membros: criador como owner)',
+    projetoNest.json?.data?.members?.map((m) => m.role),
+    projetoRust.json?.data?.members?.map((m) => m.role),
+  );
+
+  const idProjetoNest = projetoNest.json?.data?.id;
+  const idProjetoRust = projetoRust.json?.data?.id;
+
+  const edicaoNest = await chamar(NEST, 'PATCH', `/projects/${idProjetoNest}`, {
+    sub: DONO,
+    corpo: { progress: 70, status: 'completed', statusLabel: 'Concluído' },
+  });
+  const edicaoRust = await chamar(RUST, 'PATCH', `/projects/${idProjetoRust}`, {
+    sub: DONO,
+    corpo: { progress: 70, status: 'completed', statusLabel: 'Concluído' },
+  });
+  comparar('PATCH /projects/:id (status)', edicaoNest.status, edicaoRust.status);
+  comparar(
+    'PATCH /projects/:id (campos que mudaram)',
+    { progress: edicaoNest.json?.data?.progress, status: edicaoNest.json?.data?.status },
+    { progress: edicaoRust.json?.data?.progress, status: edicaoRust.json?.data?.status },
+  );
+
+  const semPermissaoProjetoNest = await chamar(NEST, 'POST', '/projects', {
+    sub: FUNCIONARIA,
+    corpo: { name: 'nao pode' },
+  });
+  const semPermissaoProjetoRust = await chamar(RUST, 'POST', '/projects', {
+    sub: FUNCIONARIA,
+    corpo: { name: 'nao pode' },
+  });
+  comparar(
+    'POST /projects sem permissao (status)',
+    semPermissaoProjetoNest.status,
+    semPermissaoProjetoRust.status,
+  );
+  comparar(
+    'POST /projects sem permissao (corpo)',
+    semPermissaoProjetoNest.json,
+    semPermissaoProjetoRust.json,
+  );
+
+  // Remocao: cada API remove o projeto que criou.
+  const removidoNest = await chamar(NEST, 'DELETE', `/projects/${idProjetoNest}`, { sub: DONO });
+  const removidoRust = await chamar(RUST, 'DELETE', `/projects/${idProjetoRust}`, { sub: DONO });
+  comparar('DELETE /projects/:id (status)', removidoNest.status, removidoRust.status);
+  comparar(
+    'DELETE /projects/:id (corpo)',
+    semTimestamp(removidoNest.json),
+    semTimestamp(removidoRust.json),
+  );
+
   console.log('\nConvites');
   const conviteNest = await chamar(NEST, 'POST', '/invites', {
     sub: ADMIN,
