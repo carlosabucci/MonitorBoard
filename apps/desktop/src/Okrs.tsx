@@ -42,6 +42,8 @@ export type ResultadoChave = {
    * `atual / alvo` — 2,4 contra meta 2,0 daria 120% em vez de 64%.
    */
   progresso?: number;
+  /** Linha de apoio: "meta 2,0 dias · hoje 2,4". */
+  nota?: string;
 };
 
 export type ObjetivoOkr = {
@@ -149,10 +151,10 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar }: OkrsProps) {
       />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
-        <CartaoNumero titulo={texto("okrs.kpi.objetivos")} valor={String(visiveis.length)} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("okrs.kpi.resultados")} valor={String(totalResultados)} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("okrs.kpi.media")} valor={`${media}%`} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("okrs.kpi.risco")} valor={String(emRisco)} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("okrs.kpi.objetivos")} valor={String(visiveis.length)} forma="abertas" />
+        <CartaoNumero titulo={texto("okrs.kpi.resultados")} valor={String(totalResultados)} forma="concluidas" />
+        <CartaoNumero titulo={texto("okrs.kpi.media")} valor={`${media}%`} forma="projetos" />
+        <CartaoNumero titulo={texto("okrs.kpi.risco")} valor={String(emRisco)} forma="horas" />
       </div>
 
       {visiveis.length === 0 ? (
@@ -203,7 +205,7 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar }: OkrsProps) {
                           </div>
                           <BarraProgresso pct={pct} altura={4} mt={0} cor="var(--p-verde, var(--mb-accent))" />
                           <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>
-                            {texto("okrs.meta", undefined, { alvo: r.alvo, atual: r.atual })}
+                            {r.nota ?? texto("okrs.meta", undefined, { alvo: r.alvo, atual: r.atual })}
                           </span>
                         </div>
                       );
