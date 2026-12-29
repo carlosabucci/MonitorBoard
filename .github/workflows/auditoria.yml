@@ -73,10 +73,12 @@ jobs:
           # `cargo audit` sai 1 quando acha vulnerabilidade e também quando não
           # consegue rodar. Só o primeiro caso é relatório; o segundo é job
           # quebrado. O discriminador é o JSON: sem JSON, a auditoria não rodou.
-          cargo audit --json > /tmp/audit-app.json 2> /tmp/audit-app.err
-          codigo=$?
-          if [ ! -s /tmp/audit-app.json ]; then
-            echo "::error::cargo audit não rodou no app (código $codigo):"
+          # `|| true` só para o `-e` do runner não abortar aqui: o status do
+          # cargo audit não distingue "achou vulnerabilidade" de "não rodou".
+          # Quem distingue é o JSON abaixo.
+          cargo audit --json > /tmp/audit-app.json 2> /tmp/audit-app.err || true
+          if [ ! -s /tmp/audit-app.json ] || ! jq -e . /tmp/audit-app.json > /dev/null 2>&1; then
+            echo "::error::cargo audit não rodou no app — sem JSON válido:"
             cat /tmp/audit-app.err
             exit 1
           fi
@@ -96,10 +98,9 @@ jobs:
         working-directory: server/backend
         run: |
           set -uo pipefail
-          cargo audit --json > /tmp/audit-api.json 2> /tmp/audit-api.err
-          codigo=$?
-          if [ ! -s /tmp/audit-api.json ]; then
-            echo "::error::cargo audit não rodou na API (código $codigo):"
+          cargo audit --json > /tmp/audit-api.json 2> /tmp/audit-api.err || true
+          if [ ! -s /tmp/audit-api.json ] || ! jq -e . /tmp/audit-api.json > /dev/null 2>&1; then
+            echo "::error::cargo audit não rodou na API — sem JSON válido:"
             cat /tmp/audit-api.err
             exit 1
           fi
