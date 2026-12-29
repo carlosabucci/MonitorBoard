@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 import { Button, CabecalhoPagina, Card, IconButton, Menu, Segmentado } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
+import { EditProfileModal } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
 import { TwoFactorModal } from "./two-factor-modal";
 import { SessionsModal, type SessaoAtiva } from "./sessions-modal";
@@ -80,13 +81,11 @@ export type PreferenciasProps = {
   /** Sem os dois handlers, o cartão "Sobre o app" não aparece. */
   aoVerificarAtualizacao?: () => void;
   aoInstalarAtualizacao?: () => void;
-  /**
-   * Foto e edição de perfil. O mockup da Conta não tem bloco de perfil, então a
-   * tela não os desenha mais; os props seguem aceitos para o app não quebrar e
-   * para o dia em que houver um lugar para eles.
-   */
+  /** Foto do perfil já salva (data URL). Sem `aoTrocarFoto`, os botões de foto não aparecem. */
   foto?: string | null;
+  /** Recebe a nova foto como data URL, ou `null` ao remover. */
   aoTrocarFoto?: (url: string | null) => void;
+  /** Salvar o perfil de verdade. Sem isso, o botão "Editar" não abre nada. */
   aoSalvarPerfil?: (perfil: { nome: string; departamento: string }) => void | Promise<void>;
   /** Trocar a senha. Sem isso, o botão "Alterar" fica desligado. */
   aoAlterarSenha?: (dados: TrocaDeSenha) => void | Promise<void>;
@@ -177,6 +176,16 @@ function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar: ()
   );
 }
 
+/** Iniciais de quem ainda não tem foto: duas letras, no máximo. */
+function iniciais(nome: string) {
+  return nome
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 /** Caixa de texto do formulário da conta: largura fixa, como no mockup. */
 const IconeSalvar = () => (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -263,6 +272,7 @@ export function SettingsPage({
   nome = "Ana Ribeiro",
   email = "ana.ribeiro@example.com",
   cargo = "Fundadora",
+  area = "Produto",
   tema: temaInicial = "claro",
   densidade: densidadeInicial = "confortavel",
   idioma: idiomaInicial = "pt",
@@ -275,10 +285,13 @@ export function SettingsPage({
   aoSalvar,
   aoExportar,
   aoSair,
+  foto = null,
+  aoTrocarFoto,
   versao = null,
   atualizacao,
   aoVerificarAtualizacao,
   aoInstalarAtualizacao,
+  aoSalvarPerfil,
   aoAlterarSenha,
   aoIniciar2FA,
   aoAtivar2FA,
@@ -293,6 +306,7 @@ export function SettingsPage({
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
   const [idioma, setIdioma] = useState<Idioma>(idiomaInicial);
+  const arquivoRef = useRef<HTMLInputElement>(null);
   // Formulário da conta: edita em memória e salva no botão da barra, como o mockup.
   const [formConta, setFormConta] = useState({ nome, email, cargo });
   const [inicioSemana, setInicioSemana] = useState("segunda");
@@ -331,6 +345,7 @@ export function SettingsPage({
   const [erroSalvar, setErroSalvar] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState(analyticsInicial);
 
+  const [editandoPerfil, setEditandoPerfil] = useState(false);
   const [trocandoSenha, setTrocandoSenha] = useState(false);
   const [mexendo2FA, setMexendo2FA] = useState(false);
   const [vendoSessoes, setVendoSessoes] = useState(false);
@@ -338,6 +353,15 @@ export function SettingsPage({
   const [doisFatoresAtivo, setDoisFatoresAtivo] = useState(doisFatores);
 
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
+
+  function escolherFoto(e: ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    if (!arquivo || !aoTrocarFoto) return;
+    const leitor = new FileReader();
+    leitor.onload = (ev) => aoTrocarFoto(typeof ev.target?.result === "string" ? ev.target.result : null);
+    leitor.readAsDataURL(arquivo);
+    e.target.value = "";
+  }
 
   async function salvar() {
     if (!aoSalvar) return;
@@ -382,6 +406,16 @@ export function SettingsPage({
           aoAtivar={aoAtivar2FA}
           aoDesativar={aoDesativar2FA}
           aoMudar={setDoisFatoresAtivo}
+        />
+      ) : null}
+      {aoSalvarPerfil ? (
+        <EditProfileModal
+          aberto={editandoPerfil}
+          aoFechar={() => setEditandoPerfil(false)}
+          nome={nome}
+          departamento={area}
+          email={email}
+          aoSalvar={aoSalvarPerfil}
         />
       ) : null}
       {aoAlterarSenha ? (
@@ -480,6 +514,62 @@ export function SettingsPage({
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
         {secao === "conta" && (
           <Card titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
+            <Linha
+              colunaFixa
+              titulo="Foto do perfil"
+              descricao="aparece no seu perfil"
+              direita={
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 999,
+                      background: "rgba(128,128,128,0.16)",
+                      color: "var(--mb-text-2)",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      flex: "0 0 auto",
+                      overflow: "hidden",
+                    }}
+                    aria-hidden="true"
+                  >
+                    {foto ? <img src={foto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : iniciais(nome)}
+                  </span>
+                  {aoTrocarFoto ? (
+                    <>
+                      <input
+                        ref={arquivoRef}
+                        type="file"
+                        accept="image/*"
+                        aria-label="Escolher foto do perfil"
+                        style={{ display: "none" }}
+                        onChange={escolherFoto}
+                      />
+                      <Button tamanho="sm" variante="secundaria" onClick={() => arquivoRef.current?.click()}>
+                        {foto ? "Trocar foto" : "Adicionar foto"}
+                      </Button>
+                      {foto ? (
+                        <Button tamanho="sm" variante="fantasma" onClick={() => aoTrocarFoto(null)}>
+                          Remover foto
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : null}
+                  <Button
+                    tamanho="sm"
+                    variante="secundaria"
+                    onClick={aoSalvarPerfil ? () => setEditandoPerfil(true) : undefined}
+                    disabled={!aoSalvarPerfil}
+                  >
+                    {texto("preferencias.conta.editar")}
+                  </Button>
+                </div>
+              }
+            />
             <Linha
               colunaFixa
               titulo={texto("preferencias.conta.nome")}
