@@ -545,13 +545,13 @@ fn two_factor_error(error: &TwoFactorError) -> ApiError {
         // configuração do servidor, então a resposta é a mesma de chave ausente e
         // o motivo fica no log.
         TwoFactorError::UnreadableSecret => {
-            // Existe migração (`cargo run -p monitorboard-api --bin encrypt-totp`,
-            // runbook §1.4.1) para as linhas gravadas em texto claro antes da
-            // chave. Se o operador não rodar, o caminho é a pessoa recadastrar o
-            // segundo fator: sem a chave original o segredo não abre.
+            // Três causas possíveis, todas de configuração/dado: linha antiga em
+            // texto claro (não abre de propósito), chave trocada sem migração e
+            // valor corrompido. A saída está no runbook §1.4.1: rodar `encrypt-totp`
+            // ou pedir recadastro do segundo fator.
             tracing::error!(
-                "segredo de 2FA não abre com a TOTP_ENC_KEY atual: rode encrypt-totp (runbook 1.4.1) \
-                 ou o usuário precisa recadastrar o segundo fator"
+                "segredo de 2FA não abre: linha antiga em texto claro, chave trocada sem \
+                 encrypt-totp (runbook 1.4.1) ou valor corrompido"
             );
 
             ApiError::unavailable("2FA indisponível")

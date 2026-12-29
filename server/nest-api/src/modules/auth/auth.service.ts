@@ -1,7 +1,7 @@
 import {
   Injectable, UnauthorizedException, ConflictException,
   BadRequestException, NotFoundException, ForbiddenException,
-  Logger,
+  Logger, ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -16,6 +16,16 @@ import {
   LoginDto, RegisterDto, VerifyRegisterDto, ChangePasswordDto,
   ForgotPasswordDto, ResetPasswordDto, Verify2FADto,
 } from './auth.schema';
+import { abrirSegredo, chaveDoAmbiente, cifrarSegredo, SegredoTotpError } from '../../shared/totp-secret';
+
+/**
+ * Campos de bloqueio por tentativa. Não estão no model do Prisma hoje (por isso o
+ * cast), mas ficam tipados: `any` aqui escondia erro de escrita e barrava o lint.
+ */
+type CamposDeBloqueio = {
+  failedLoginCount?: number | null;
+  failedLoginResetAt?: Date | string | null;
+};
 
 const REFRESH_TOKEN_DAYS  = 7;
 const RESET_TOKEN_TTL_MS  = 60 * 60 * 1000;       // 1h
@@ -80,7 +90,8 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { email } });
 
     if (user) {
-      const count   = (user as any).failedLoginCount ?? 0;
+      const bloqueio = user as unknown as CamposDeBloqueio;
+      const count    = bloqueio.failedLoginCount ?? 0;
       const resetAt = new Date(Date.now() + LOCKOUT_MINUTES * 60_000);
 
       await this.prisma.user.update({
@@ -116,10 +127,13 @@ export class AuthService {
     throw new UnauthorizedException('Email ou senha incorretos');
   }
 
-  private isLocked(user: any): boolean {
-    if (!user.failedLoginCount || user.failedLoginCount < MAX_FAILED_ATTEMPTS) return false;
-    if (!user.failedLoginResetAt) return false;
-    return new Date() < new Date(user.failedLoginResetAt);
+  private isLocked(user: unknown): boolean {
+    const bloqueio = user as CamposDeBloqueio;
+
+    if (!bloqueio.failedLoginCount || bloqueio.failedLoginCount < MAX_FAILED_ATTEMPTS) return false;
+    if (!bloqueio.failedLoginResetAt) return false;
+
+    return new Date() < new Date(bloqueio.failedLoginResetAt);
   }
 
   private async resetFailedAttempts(userId: string): Promise<void> {
@@ -362,7 +376,7 @@ export class AuthService {
     if (!user?.twoFactorSecret) throw new BadRequestException('2FA não configurado');
 
     const valid = speakeasy.totp.verify({
-      secret:   user.twoFactorSecret,
+      secret:   this.abrirSegredoGuardado(user.twoFactorSecret),
       encoding: 'base32',
       token:    dto.token,
       window:   Number(this.config.get('TOTP_WINDOW', 1)),
@@ -559,6 +573,39 @@ export class AuthService {
     return { message: 'Senha redefinida com sucesso. Faça login.' };
   }
 
+  /**
+   * Chave que cifra o segredo de 2FA, derivada da `TOTP_ENC_KEY`.
+   *
+   * Sem chave a resposta é 503: gravar em claro daria o segundo fator inteiro a
+   * quem lesse o banco, e é o mesmo comportamento da API em Rust.
+   */
+  private chaveTotp(): Buffer {
+    const chave = chaveDoAmbiente(this.config.get<string>('TOTP_ENC_KEY'));
+
+    if (!chave) {
+      this.logger.error('TOTP_ENC_KEY ausente ou curta: 2FA indisponível nesta instância');
+
+      throw new ServiceUnavailableException('2FA indisponível');
+    }
+
+    return chave;
+  }
+
+  /** Abre o segredo guardado, cifrado ou no formato antigo em texto claro. */
+  private abrirSegredoGuardado(guardado: string): string {
+    try {
+      return abrirSegredo(guardado, this.chaveTotp());
+    } catch (erro) {
+      if (erro instanceof SegredoTotpError) {
+        this.logger.error(`segredo de 2FA não abre: ${erro.message}`);
+
+        throw new ServiceUnavailableException('2FA indisponível');
+      }
+
+      throw erro;
+    }
+  }
+
   // ─── 2FA Setup ────────────────────────────────────────────────────────────────
 
   async setup2FA(userId: string) {
@@ -573,9 +620,13 @@ export class AuthService {
       length: 32,
     });
 
+    // Cifra antes de gravar: sem chave, `chaveTotp` já respondeu 503 e nada vai
+    // para o banco. O QR e o segredo devolvidos abaixo são os do app da pessoa.
+    const guardado = cifrarSegredo(secret.base32, this.chaveTotp());
+
     await this.prisma.user.update({
       where: { id: userId },
-      data:  { twoFactorSecret: secret.base32, twoFactorEnabled: false },
+      data:  { twoFactorSecret: guardado, twoFactorEnabled: false },
     });
 
     const qrCode = await QRCode.toDataURL(secret.otpauth_url!);
@@ -590,7 +641,7 @@ export class AuthService {
     if (user.twoFactorEnabled)  throw new BadRequestException('2FA já está ativo');
 
     const valid = speakeasy.totp.verify({
-      secret: user.twoFactorSecret, encoding: 'base32', token: dto.token, window: 1,
+      secret: this.abrirSegredoGuardado(user.twoFactorSecret), encoding: 'base32', token: dto.token, window: 1,
     });
     if (!valid) throw new BadRequestException('Código inválido');
 
@@ -616,7 +667,7 @@ export class AuthService {
     if (!user?.twoFactorEnabled) throw new BadRequestException('2FA não está ativo');
 
     const valid = speakeasy.totp.verify({
-      secret: user.twoFactorSecret!, encoding: 'base32', token: dto.token, window: 1,
+      secret: this.abrirSegredoGuardado(user.twoFactorSecret!), encoding: 'base32', token: dto.token, window: 1,
     });
     if (!valid) throw new UnauthorizedException('Código 2FA inválido');
 
