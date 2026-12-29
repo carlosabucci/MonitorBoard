@@ -617,6 +617,7 @@ const TEXTOS = {
   // Notificações
   "notificacoes.titulo": { pt: "Notificações", en: "Notifications", es: "Notificaciones" },
   "notificacoes.resumo": { pt: "{naoLidas} não lidas", en: "{naoLidas} unread", es: "{naoLidas} sin leer" },
+  "notificacoes.resumoTitulo": { pt: "Resumo", en: "Summary", es: "Resumen" },
   "notificacoes.marcarTodas": { pt: "Marcar todas como lidas", en: "Mark all as read", es: "Marcar todo como leído" },
   "notificacoes.acoes": { pt: "Ações das notificações", en: "Notification actions", es: "Acciones de notificaciones" },
   "notificacoes.limparLidas": { pt: "Limpar as lidas", en: "Clear read ones", es: "Borrar las leídas" },
