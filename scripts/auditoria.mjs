@@ -13,8 +13,9 @@
  *   node scripts/auditoria.mjs --saida auditoria.md
  *   node scripts/auditoria.mjs --json pasta.json   # reaproveita um dump {pkg: {todos, producao}}
  *
- * Sai com 0 sempre: o número é relatório. A exceção com prazo é registrada no
- * CONTRIBUTING, não aqui.
+ * Sai com 0 quando o relatório sai; com 1 quando o `npm audit` não roda (aí não
+ * há número, e um relatório vazio mentiria). A exceção com prazo é registrada
+ * no CONTRIBUTING, não aqui.
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -39,12 +40,24 @@ export function contar(auditoria) {
   return contagem;
 }
 
-/** O que sobra quando se tira a dependência de produção: a ferramenta do CI. */
+/**
+ * O que sobra quando se tira a dependência de produção: a ferramenta do CI.
+ * Não trava em zero de propósito: número negativo significa que os dois
+ * relatórios do npm não conversam (produção maior que o total), e esconder
+ * isso atrás de um `Math.max(0)` esconde a inconsistência em vez de mostrá-la.
+ */
 export function somenteDesenvolvimento(todos, producao) {
   const contagem = zero();
-  for (const g of GRAVIDADES) contagem[g] = Math.max(0, todos[g] - producao[g]);
+  for (const g of GRAVIDADES) contagem[g] = todos[g] - producao[g];
   contagem.total = GRAVIDADES.reduce((soma, g) => soma + contagem[g], 0);
   return contagem;
+}
+
+/** Pacotes cujo relatório não fecha: produção maior que o total. */
+export function inconsistencias(relatorio) {
+  return relatorio
+    .filter(({ todos, producao }) => GRAVIDADES.some((g) => producao[g] > todos[g]))
+    .map(({ nome }) => nome);
 }
 
 /** Avisos altos ou críticos, com o título e se existe correção. */
@@ -60,7 +73,8 @@ export function avisosGraves(auditoria) {
       pacote: nome,
       gravidade: v.severity,
       titulo: titulo ?? "sem título no relatório",
-      correcao: v.fixAvailable === true ? "sim" : v.fixAvailable === false ? "não" : "fora da faixa",
+      correcao:
+        v.fixAvailable === true ? "sim" : v.fixAvailable === false ? "não" : "fora da faixa",
     });
   }
   return graves.sort((a, b) => a.pacote.localeCompare(b.pacote));
@@ -94,9 +108,21 @@ export function tabelaMarkdown(relatorio) {
     linhas.push(linha("desenvolvimento", dev));
   }
 
+  const naoFecham = inconsistencias(relatorio);
+  if (naoFecham.length) {
+    linhas.push(
+      "",
+      `**Relatório inconsistente**: produção maior que o total em ${naoFecham.join(", ")}. Os números negativos acima são a diferença, não zero.`,
+    );
+  }
+
   const graves = relatorio.flatMap(({ nome, graves: g }) => g.map((x) => ({ ...x, nome })));
   if (graves.length) {
-    linhas.push("", "| pacote | dependência | gravidade | correção | aviso |", "| --- | --- | --- | --- | --- |");
+    linhas.push(
+      "",
+      "| pacote | dependência | gravidade | correção | aviso |",
+      "| --- | --- | --- | --- | --- |",
+    );
     for (const g of graves) {
       linhas.push(`| ${g.nome} | \`${g.pacote}\` | ${g.gravidade} | ${g.correcao} | ${g.titulo} |`);
     }

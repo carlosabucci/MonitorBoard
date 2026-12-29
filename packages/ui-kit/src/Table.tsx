@@ -150,10 +150,14 @@ export function Table<T>({
       >
         <table
           className="mb-table__tabela"
-          aria-label={rotulo}
           aria-busy={carregando || undefined}
           style={larguraMinima ? { minWidth: larguraMinima } : undefined}
         >
+          {/* `caption` em vez de `aria-label`: é o nome da tabela no padrão do
+              HTML, o leitor de tela anuncia ao entrar nela e a marcação diz de
+              que tabela se trata sem depender de atributo ARIA. Fica oculto na
+              tela para não mudar o desenho do mockup. */}
+          {rotulo ? <caption className="mb-oculto">{rotulo}</caption> : null}
           <thead>
             <tr>
               {selecionavel ? (

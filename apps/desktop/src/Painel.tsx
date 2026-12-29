@@ -3,6 +3,8 @@ import { useState } from "react";
 import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
 import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
 import { Button, IconeMais, IconeAtualizar } from "./ui/Button";
+import { texto } from "./i18n";
+import { formatarComFormato } from "./format";
 
 // glifos miúdos do cabeçalho
 function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" }) {
@@ -76,7 +78,10 @@ function Etiqueta({ children, icone, contorno, seta }: {
   );
 }
 
-const dias = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+// 2024-01-01 foi segunda: a semana do gráfico sai do Intl, no idioma ativo.
+const dias = Array.from({ length: 7 }, (_, i) =>
+  formatarComFormato(new Date(2024, 0, 1 + i), { weekday: "short" }),
+);
 const estaSemana = [5, 8, 7, 11, 9, 6, 16];
 const semanaPassada = [4, 6, 6, 8, 7, 5, 11];
 
@@ -135,6 +140,14 @@ const equipe = [
   { ini: "MA", nome: "Marina Alves", papel: "Produto", estado: "online" },
 ];
 
+// Os quatro status que os dados de demonstração usam, pelo dicionário.
+const rotuloStatus = (status: string): string => {
+  if (status === "Concluída") return texto("painel.status.concluida");
+  if (status === "Atrasada") return texto("painel.status.atrasada");
+  if (status === "A fazer") return texto("painel.status.aFazer");
+  return texto("painel.status.emAndamento");
+};
+
 const recentes = [
   { feito: false, titulo: "Revisar tokens do ui-kit", projeto: "Redesign do app", ini: "AR", dono: "Ana Ribeiro", prazo: "28 dez", status: "Em andamento" },
   { feito: false, titulo: "Migrar auth para Rust", projeto: "API em Rust", ini: "DP", dono: "Diego Prado", prazo: "30 dez", status: "Em andamento" },
@@ -150,13 +163,16 @@ const carga = [
   { nome: "Bruno Salles", pct: 31, tarefas: 3, cor: "#a1a0a8" },
 ];
 
-const resumo = [
-  ["Tarefas criadas", "74"], ["Concluídas", "62"], ["Reabertas", "3"],
-  ["Atrasadas", "9"], ["Horas registradas", "1.284 h"], ["Reuniões", "6"], ["Em aberto", "148"],
-];
+
 
 export function Painel(_props: Record<string, unknown>) {
   const [periodo] = useState("Dez 21 – 27, 2026");
+  const resumo = [
+    [texto("painel.resumo.criadas"), "74"], [texto("painel.resumo.concluidas"), "62"],
+    [texto("painel.resumo.reabertas"), "3"], [texto("painel.resumo.atrasadas"), "9"],
+    [texto("painel.resumo.horas"), "1.284 h"], [texto("painel.resumo.reunioes"), "6"],
+    [texto("painel.resumo.emAberto"), "148"],
+  ];
   return (
     <div style={{ margin: "0", padding: "0 22px 12px 21px", display: "flex", flexDirection: "column", gap: 13 }}>
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
@@ -174,13 +190,13 @@ export function Painel(_props: Record<string, unknown>) {
             <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
             <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
           </svg>
-          <span style={{ fontSize: 16, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>Visão geral</span>
-          <span style={{ fontSize: 14, color: T.suave }}>Atualizado hoje às 07:55 · dados de demonstração</span>
+          <span style={{ fontSize: 16, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>{texto("nav.visaoGeral")}</span>
+          <span style={{ fontSize: 14, color: T.suave }}>{texto("painel.atualizado", undefined, { hora: "07:55" })}</span>
         </div>
         {/* No mockup o ⋯ é um botão redondo de 32px com borda, não texto solto. */}
         <button
           type="button"
-          aria-label="Mais opções"
+          aria-label={texto("painel.maisOpcoes")}
           aria-haspopup="menu"
           style={{
             width: 32, height: 32, borderRadius: 999, border: `1px solid ${T.linha}`,
@@ -199,19 +215,19 @@ export function Painel(_props: Record<string, unknown>) {
 
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <Etiqueta icone={<Icon nome="calendario" />} seta>{periodo}</Etiqueta>
-        <Etiqueta icone={<Icon nome="pessoas" />} seta>Toda a empresa</Etiqueta>
-        <Etiqueta icone={<Icon nome="filtro" />}>Filtros</Etiqueta>
+        <Etiqueta icone={<Icon nome="pessoas" />} seta>{texto("painel.todaEmpresa")}</Etiqueta>
+        <Etiqueta icone={<Icon nome="filtro" />}>{texto("painel.filtros")}</Etiqueta>
         <div style={{ flex: 1 }} />
-        <Button variante="secundario" icone={<IconeAtualizar cor="var(--p-suave, #6e6e73)" />}>Atualizar</Button>
-        <Button variante="primario" icone={<IconeMais />}>Nova tarefa</Button>
+        <Button variante="secundario" icone={<IconeAtualizar cor="var(--p-suave, #6e6e73)" />}>{texto("painel.atualizar")}</Button>
+        <Button variante="primario" icone={<IconeMais />}>{texto("painel.novaTarefa")}</Button>
       </div>
 
       {/* quatro números */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
-        <CartaoNumero titulo="Tarefas abertas" valor="148" forma="abertas" />
-        <CartaoNumero titulo="Concluídas na semana" valor="62" forma="concluidas" />
-        <CartaoNumero titulo="Projetos ativos" valor="12" forma="projetos" />
-        <CartaoNumero titulo="Horas registradas" valor="1.284 h" forma="horas" />
+        <CartaoNumero titulo={texto("painel.kpi.abertas")} valor="148" forma="abertas" />
+        <CartaoNumero titulo={texto("painel.kpi.concluidasSemana")} valor="62" forma="concluidas" />
+        <CartaoNumero titulo={texto("painel.kpi.projetos")} valor="12" forma="projetos" />
+        <CartaoNumero titulo={texto("painel.kpi.horas")} valor="1.284 h" forma="horas" />
       </div>
 
       {/* gráfico + resumo */}
@@ -219,25 +235,25 @@ export function Painel(_props: Record<string, unknown>) {
         <div style={cartaoPainel}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
-              <div style={{ ...rotulo, fontSize: 14 }}>Tarefas concluídas ao longo do tempo</div>
+              <div style={{ ...rotulo, fontSize: 14 }}>{texto("painel.grafico.titulo")}</div>
               <div style={{ fontSize: 30, fontWeight: 600, color: T.texto, marginTop: 8, letterSpacing: "-0.02em" }}>62</div>
-              <div style={{ fontSize: 12.5, color: T.fraco }}>esta semana · média de 8,9 por dia</div>
+              <div style={{ fontSize: 12.5, color: T.fraco }}>{texto("painel.grafico.nota", undefined, { media: "8,9" })}</div>
             </div>
-            <span style={{ fontSize: 13, color: T.verde }}>Ver relatório</span>
+            <span style={{ fontSize: 13, color: T.verde }}>{texto("painel.verRelatorio")}</span>
           </div>
           <Grafico />
           <div style={{ display: "flex", gap: 16, marginTop: 0, fontSize: 12.5, color: T.suave, justifyContent: "center" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <i style={{ width: 8, height: 8, borderRadius: 999, background: T.verde }} /> Esta semana
+              <i style={{ width: 8, height: 8, borderRadius: 999, background: T.verde }} /> {texto("painel.legenda.esta")}
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <i style={{ width: 8, height: 8, borderRadius: 999, background: "var(--p-passada, #c4c4c9)" }} /> Semana passada
+              <i style={{ width: 8, height: 8, borderRadius: 999, background: "var(--p-passada, #c4c4c9)" }} /> {texto("painel.legenda.passada")}
             </span>
           </div>
         </div>
 
         <div style={{ ...cartaoPainel, paddingTop: 15 }}>
-          <CardTitulo tamanho={14}>Resumo da semana</CardTitulo>
+          <CardTitulo tamanho={14}>{texto("painel.resumo.titulo")}</CardTitulo>
           <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
             {resumo.map(([k, v], i) => (
               <div key={k} style={{
@@ -256,15 +272,15 @@ export function Painel(_props: Record<string, unknown>) {
       {/* projetos + prazos + equipe */}
       <div style={{ display: "grid", gridTemplateColumns: "1.02fr 1fr 1fr", gap: 13, minHeight: 326 }}>
         <div style={cartaoPainel}>
-          <CardTitulo acao={<span style={{ fontSize: 13, fontWeight: 500, color: T.verde }}>Ver todos</span>}>Tarefas por projeto</CardTitulo>
+          <CardTitulo acao={<span style={{ fontSize: 13, fontWeight: 500, color: T.verde }}>{texto("painel.verTodos")}</span>}>{texto("painel.porProjeto")}</CardTitulo>
           <ListaComBarra
             variante="projetos"
-            itens={projetos.map(p => ({ nome: p.nome, pct: p.pct, legenda: `${p.feitas} de ${p.total} tarefas` }))}
+            itens={projetos.map(p => ({ nome: p.nome, pct: p.pct, legenda: texto("painel.projeto.legenda", undefined, { feitas: p.feitas, total: p.total }) }))}
           />
         </div>
 
         <div style={cartaoPainel}>
-          <CardTitulo>Próximos prazos</CardTitulo>
+          <CardTitulo>{texto("painel.prazos.titulo")}</CardTitulo>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 11 }}>
             {prazos.map(p => (
               <div key={p.titulo} style={{ display: "flex", gap: 10 }}>
@@ -287,8 +303,8 @@ export function Painel(_props: Record<string, unknown>) {
 
         <div style={cartaoPainel}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-            <span style={{ fontSize: 14, fontWeight: 600, color: T.texto, letterSpacing: "-0.005em" }}>Equipe</span>
-            <span style={{ fontSize: 12, color: T.fraco }}>5 de 8 online</span>
+            <span style={{ fontSize: 14, fontWeight: 600, color: T.texto, letterSpacing: "-0.005em" }}>{texto("painel.equipe.titulo")}</span>
+            <span style={{ fontSize: 12, color: T.fraco }}>{texto("painel.equipe.online", undefined, { n: 5, total: 8 })}</span>
           </div>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 10 }}>
             {equipe.map(p => (
@@ -314,11 +330,11 @@ export function Painel(_props: Record<string, unknown>) {
       {/* recentes + carga */}
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13, alignItems: "start" }}>
         <div style={{ ...cartaoPainel, paddingTop: 10, paddingBottom: 27 }}>
-          <CardTitulo tamanho={14} acao={<span style={{ fontSize: 13, fontWeight: 500, color: T.verde }}>Ver todas</span>}>Tarefas recentes</CardTitulo>
+          <CardTitulo tamanho={14} acao={<span style={{ fontSize: 13, fontWeight: 500, color: T.verde }}>{texto("painel.verTodas")}</span>}>{texto("painel.recentes.titulo")}</CardTitulo>
           <div style={{ marginTop: 16 }}>
             <TabelaGrade
               larguras="1.95fr 1.14fr 1.18fr 0.52fr 1.18fr 18px"
-              colunas={["Tarefa", "Projeto", "Responsável", "Prazo", "Status", ""]}
+              colunas={[texto("painel.coluna.tarefa"), texto("painel.coluna.projeto"), texto("painel.coluna.responsavel"), texto("painel.coluna.prazo"), texto("painel.coluna.status"), ""]}
               corLinha={(i) => (recentes[i].feito ? T.fraco : T.texto)}
               linhas={recentes.map((t) => (<>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
@@ -351,7 +367,7 @@ export function Painel(_props: Record<string, unknown>) {
                     width: 6, height: 6, borderRadius: 999,
                     background: t.status === "Concluída" ? T.verde : t.status === "Atrasada" ? "var(--p-bolinha-atrasada, #a8524a)" : "var(--p-bolinha-neutra, #9a9aa0)",
                   }} />
-                  {t.status}
+                  {rotuloStatus(t.status)}
                 </span>
                 <span style={{ color: "var(--p-fraco, #8e8e93)", textAlign: "right", display: "flex", justifyContent: "flex-end" }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -366,10 +382,10 @@ export function Painel(_props: Record<string, unknown>) {
         </div>
 
         <div style={{ ...cartaoPainel, paddingTop: 16, paddingBottom: 16 }}>
-          <CardTitulo acao={<span style={{ fontSize: 12.5, color: T.fraco }}>esta semana</span>} style={{ alignItems: "baseline", gap: 8, justifyContent: "flex-start" }}>Carga da equipe</CardTitulo>
+          <CardTitulo acao={<span style={{ fontSize: 12.5, color: T.fraco }}>{texto("painel.carga.nota")}</span>} style={{ alignItems: "baseline", gap: 8, justifyContent: "flex-start" }}>{texto("painel.carga.titulo")}</CardTitulo>
           <ListaComBarra
             variante="carga"
-            itens={carga.map(c => ({ nome: c.nome, pct: c.pct, cor: c.cor, legenda: `${c.tarefas} tarefas` }))}
+            itens={carga.map(c => ({ nome: c.nome, pct: c.pct, cor: c.cor, legenda: texto("painel.carga.legenda", undefined, { n: c.tarefas }) }))}
           />
         </div>
       </div>

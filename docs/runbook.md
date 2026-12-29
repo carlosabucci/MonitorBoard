@@ -30,27 +30,29 @@ deploy da API é o da Nest.
 - Acesso ao banco de produção (para as migrations).
 - `main` verde: os sete checks do PR já rodaram; nada entra quebrado.
 
-### 1.2 Antes de subir: o schema do banco
+### 1.2 Antes de subir: migrations
 
-**Estado real hoje: a API Nest não tem migrations versionadas.** O `server/nest-api/prisma/` tem só
-`schema.prisma` e `seed.ts` (não existe `prisma/migrations`), e a imagem de produção roda
-`node dist/main` sem aplicar schema. Então `npx prisma migrate deploy` roda, responde
-"No migration found" e **não faz nada** — o passo antigo deste runbook dava a impressão de que a
-migration tinha aplicado. O acompanhamento está na #197 (migrations versionadas).
+Migration roda **antes** do código novo, e cada uma precisa ser compatível com a versão anterior: o
+rollback é re-deploy do código antigo, e o banco não volta sozinho. Mudança destrutiva entra em duas
+etapas, com o plano de rollback escrito no PR (§3.3).
 
-A API em Rust tem o caminho oposto: as migrations são SQL versionado em `server/backend/migrations/`
-(`0001_init.sql` em diante), aplicadas pelo próprio binário. Ao cortar para o Rust (#317), esta seção
-passa a ser a do Rust.
+```bash
+cd server/nest-api
+npm ci --legacy-peer-deps
+npx prisma migrate deploy      # aplica, em ordem, o que está em prisma/migrations
+npx prisma migrate status      # tem que dizer "Database schema is up to date!"
+```
 
-Enquanto a Nest for a de produção, mudança de schema é passo **manual e revisado**, e o runbook não
-escreve um procedimento que ninguém verificou: quem for subir confirma com quem subiu a última vez qual
-foi o comando usado, e registra aqui no mesmo PR. O que **não** se faz em produção, em nenhum caso:
+- `migrate deploy` não gera nem altera migration: aplica o que está versionado. Quem escreve migration é
+  `migrate dev`, e **nunca** em produção.
+- **Primeira vez num banco que já existia** — o do Render nasceu de `db push`, então tem as tabelas e não
+  tem `_prisma_migrations`: rode `npx prisma migrate resolve --applied 0_init` antes, senão o `deploy`
+  tenta criar tudo de novo e falha. O passo está no §3.0, com o backup do §3.1 feito antes.
+- Se `migrate status` reclamar de migration pendente ou de drift, **pare**. Drift se resolve com alguém
+  olhando o banco, nunca com `migrate reset` (isso apaga o banco).
 
-- `npx prisma migrate reset` — apaga o banco;
-- `db push` sem ler a lista de mudanças — ele propõe apagar coluna quando o schema remove campo.
-
-Verificação antes de seguir: o schema que está no banco tem que bater com o `schema.prisma` do commit
-que vai subir. Se não bater, **pare** e resolva antes do deploy.
+Verificação: `migrate status` limpo, e o `_prisma_migrations` do banco com a última migration aplicada.
+Se não aparecer, **pare** antes do deploy.
 
 ### 1.3 Build da imagem (conferência local)
 
@@ -321,10 +323,74 @@ Escrito com honestidade, porque runbook que finge cobertura é pior que runbook 
   repositório: o primeiro `v*` é a primeira execução de verdade, e ela depende dos dois segredos de
   assinatura estarem configurados. A instalação limpa em máquina virgem (#190) e os dois canais
   (`stable`/`beta`, #188) continuam por fazer.
-- **A API Nest não tem migrations versionadas.** `server/nest-api/prisma/` tem só o schema e o seed, e
-o container não aplica schema na subida: mudança de banco é passo manual, sem procedimento verificado
-(§1.2). #197 é a issue que fecha isso.
+- **As migrations são novas e nenhuma rodou em produção.** O `0_init` é linha de base (#197), e o banco
+do Render ainda precisa do `migrate resolve --applied 0_init` do §3.0 antes do primeiro `migrate deploy`.
+O container sobe a aplicação, não migration: o passo é sempre manual (§1.2).
 - **Nenhum deploy automatizado da API.** O Render ainda é painel; #187/#188 não tocam nisso.
 - **A versão do manifesto está atrás da versão do app** (`update-manifest.json` em 1.0.0,
   `tauri.conf.json` em 1.0.1): hoje o updater não ofereceria atualização para quem está em 1.0.1.
   Anotado na #188.
+
+---
+
+## 7. Observabilidade: o que olhar e onde
+
+Três superfícies, cada uma respondendo uma pergunta diferente. Todas em `/api/v1`.
+
+### 7.1 Saúde
+
+| Rota | Responde | Precisa de token |
+| --- | --- | --- |
+| `GET /health/live` | o processo está de pé | não |
+| `GET /health/ready` | o banco responde (503 quando não) | não |
+| `GET /health` | `status` + `uptimeSeconds`; com token, também `checks` (banco com latência e memória), versão e ambiente | detalhe sim |
+
+`200` em `/health` significa `ok` **ou** `degraded` (heap acima de `HEALTH_HEAP_LIMIT_MB`, padrão 512 MB).
+`503` significa `down`: alguma dependência fora. O código é o mesmo com ou sem token, então um monitor
+de fora sabe que a API caiu sem precisar de credencial.
+
+### 7.2 Métricas
+
+`GET /metrics` responde texto do Prometheus com `http_requests_total` (método, rota, status) e
+`http_request_duration_seconds` (histograma por rota). **Sem `OBSERVABILITY_TOKEN` configurada a rota
+responde 404**; com ela, exige `X-Metrics-Token: <token>` ou `Authorization: Bearer <token>`.
+
+```bash
+curl -s -H "X-Metrics-Token: $OBSERVABILITY_TOKEN" https://monitorboard-api.onrender.com/api/v1/metrics | head
+```
+
+O rótulo `route` é o template (`/tasks/:id`), não o caminho com id: é isso que mantém o número de séries
+finito. As métricas vivem na memória do processo e zeram a cada restart; quem guarda histórico é o
+coletor.
+
+### 7.3 Alertas
+
+Duas regras rodam a cada minuto sobre a janela do minuto anterior:
+
+| Regra | Dispara quando | Variável |
+| --- | --- | --- |
+| taxa de erro | a fatia de 5xx na janela passa do limite | `ALERT_ERROR_PCT` (padrão 5; `0` avisa em qualquer erro) |
+| latência | o p95 **de uma rota** passa do limite | `ALERT_P95_SECONDS` (padrão 2) |
+
+A entrega é um `POST` JSON (`{ text, regra, valores, em }`) para `ALERT_WEBHOOK_URL`, com teto de 5 s.
+**Sem essa variável o alerta vai para o log em nível de aviso** — não inventa canal e não some calado.
+Cada regra tem cooldown de 15 minutos, e o cooldown só é marcado **depois** de a entrega dar certo:
+webhook fora não vira quinze minutos de silêncio.
+
+### 7.4 Caçar um erro que o usuário viu
+
+1. O corpo do erro traz `requestId`. Peça esse id (ou leia no console do app).
+2. No log do Render, procure `[rid:<os 8 primeiros caracteres>]`: a linha tem método, rota, status,
+   duração e IP.
+3. Se o app mandou `X-Request-ID`, ele é reaproveitado (com alfabeto e tamanho validados); senão a API
+   gera. O id volta no cabeçalho da resposta.
+
+### 7.5 Variáveis de ambiente desta área
+
+| Variável | Padrão | Para que serve |
+| --- | --- | --- |
+| `OBSERVABILITY_TOKEN` | vazio (rotas fechadas) | token de `/metrics` e do detalhe de `/health`; mínimo 16 caracteres |
+| `HEALTH_HEAP_LIMIT_MB` | 512 | teto de heap antes de `/health` responder `degraded` |
+| `ALERT_ERROR_PCT` | 5 | limite de 5xx na janela do alerta |
+| `ALERT_P95_SECONDS` | 2 | limite de p95 por rota |
+| `ALERT_WEBHOOK_URL` | vazio (alerta só no log) | para onde o alerta é entregue |

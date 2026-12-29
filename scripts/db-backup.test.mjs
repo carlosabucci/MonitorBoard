@@ -5,9 +5,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { writeFileSync } from "node:fs";
 import {
   argumentosDoDump,
   carimbo,
@@ -84,16 +84,20 @@ test("separarCredenciais não inventa senha quando a URL não tem", () => {
 });
 
 test("sha256DeArquivo lê o arquivo em fluxo e bate com o hash conhecido", async () => {
-  const caminho = join(tmpdir(), `backup-teste-${process.pid}.dump`);
+  // mkdtemp cria diretório com nome imprevisível e permissão fechada: nome previsível em /tmp é
+  // justamente o que permite a outra conta da máquina plantar um arquivo no lugar do nosso.
+  const pasta = mkdtempSync(join(tmpdir(), "backup-teste-"));
+  const caminho = join(pasta, "dump");
   writeFileSync(caminho, "conteudo de teste");
 
-  // sha256 de "conteudo de teste"
-  const esperado = "4a0c9f9d9e6a1f3b5f0f8c8a2b0d1e6f9d0c3b5a7e8f1a2b3c4d5e6f708192a3";
-  const calculado = await sha256DeArquivo(caminho);
+  try {
+    const calculado = await sha256DeArquivo(caminho);
 
-  assert.equal(calculado.length, 64);
-  assert.notEqual(calculado, esperado); // o valor acima é só formato, não o conteúdo
-  assert.equal(calculado, createHash("sha256").update("conteudo de teste").digest("hex"));
+    assert.equal(calculado.length, 64);
+    assert.equal(calculado, createHash("sha256").update("conteudo de teste").digest("hex"));
+  } finally {
+    rmSync(pasta, { recursive: true, force: true });
+  }
 });
 
 test("restauração recusa hash diferente e aceita o igual", () => {

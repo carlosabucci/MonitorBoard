@@ -35,6 +35,7 @@ if (import.meta.env.DEV) {
 
 import { canAccessPage, filterNavLinks } from "./permissions";
 import { GrupoNavegacao, ItemNavegacao } from "./casca/NavegacaoLateral";
+import { PillPicker } from "./components/PillPicker";
 import { focarTelaQuandoMontar } from "./a11y/foco-tela";
 import { AuthScreen } from "./AuthScreen";
 import { PageCalendar } from "./PageCalendar";
@@ -67,7 +68,7 @@ import type { Relato, AcessoFeedback } from "./Feedback";
 import { definirIdiomaAtivo, formatarComFormato } from "./format";
 import { mocksAtivos } from "./mocks";
 import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./preferencias-locais";
-import type { Idioma } from "./i18n";
+import { texto, type Idioma } from "./i18n";
 
 
 /**
@@ -624,58 +625,6 @@ const PRIORITY_OPTIONS: { key: PriorityKey; label: string; color: string; bg: st
   { key: "urgent", label: "Crítica", color: "var(--red)",    bg: "var(--red-tint)"       },
 ];
 
-// ── Componente picker de pills estilo Apple ──────────────────────────────────
-function PillPicker<T extends string>({
-  label, options, value, onChange,
-}: {
-  label: string;
-  options: { key: T; label: string; color?: string; bg?: string; svgIcon?: React.ReactElement }[];
-  value: T;
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="mf">
-      <label className="mf-label">{label}</label>
-      <div style={{
-        display: "flex", flexWrap: "wrap", gap: 6, padding: "9px 10px",
-        background: "var(--surface-inset)", borderRadius: 10,
-        border: "1.5px solid var(--input-border)",
-      }}>
-        {options.map(o => {
-          const active = value === o.key;
-          return (
-            <button
-              key={o.key}
-              type="button"
-              onClick={() => onChange(o.key)}
-              style={{
-                display: "flex", alignItems: "center", gap: 5,
-                padding: "5px 11px", borderRadius: 20, border: "none",
-                cursor: "pointer", fontSize: 12.5, fontWeight: active ? 700 : 500,
-                fontFamily: "var(--font)",
-                background: active ? (o.bg || "var(--blue-tint)") : "transparent",
-                color: active ? (o.color || "var(--blue)") : "var(--text3)",
-                boxShadow: active
-                  ? `0 0 0 1.5px ${o.color || "var(--blue)"}40, inset 0 1px 0 rgba(255,255,255,0.25)`
-                  : "none",
-                transition: "all 0.16s cubic-bezier(0.2,0.8,0.2,1)",
-                transform: active ? "scale(1.04)" : "scale(1)",
-              }}
-            >
-              {o.svgIcon && (
-                <span style={{ display: "flex", alignItems: "center", opacity: active ? 1 : 0.55 }}>
-                  {o.svgIcon}
-                </span>
-              )}
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 // ── Picker de membros estilo Apple (rolagem por cargo) ───────────────────────
 function MemberPicker({
   team, value, onChange,
@@ -981,9 +930,10 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
 
           {/* Título */}
           <div className="mf">
-            <label className="mf-label">Título</label>
+            <label className="mf-label" htmlFor="nova-tarefa-titulo">Título</label>
             <input
-              className="mf-input" type="text"
+              id="nova-tarefa-titulo"
+              className="mf-input" type="text" required
               placeholder="Ex: Revisar PRs do sprint #15"
               value={title} onChange={e => setTitle(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleAdd()}
@@ -993,10 +943,11 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
 
           {/* Descrição */}
           <div className="mf">
-            <label className="mf-label">
+            <label className="mf-label" htmlFor="nova-tarefa-descricao">
               Descrição&nbsp;<span style={{ color: "var(--text4)", fontWeight: 400, textTransform: "none" }}>opcional</span>
             </label>
             <textarea
+              id="nova-tarefa-descricao"
               className="mf-input" rows={2}
               placeholder="Detalhes ou contexto..."
               value={description} onChange={e => setDescription(e.target.value)}
@@ -1030,10 +981,11 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
 
           {/* Data de entrega */}
           <div className="mf">
-            <label className="mf-label">
+            <label className="mf-label" htmlFor="nova-tarefa-prazo">
               Data de entrega&nbsp;<span style={{ color: "var(--text4)", fontWeight: 400, textTransform: "none" }}>opcional</span>
             </label>
             <input
+              id="nova-tarefa-prazo"
               className="mf-input" type="date" value={date}
               onChange={e => setDate(e.target.value)}
               min={new Date().toISOString().split("T")[0]}
@@ -2222,6 +2174,11 @@ export default function App() {
   // Idioma da interface: chega da preferência salva e vale para texto e formato
   // de data/número. Antes só o texto tinha idioma, e a data saía sempre em pt-BR.
   const [idioma, setIdioma]     = useState<Idioma>(idiomaSalvo);
+
+  // Antes de renderizar: o dicionário lê este valor nas 551 chamadas de texto()
+  // que não passam idioma. Num efeito seria tarde — o efeito roda depois do
+  // render, e sem um segundo render a tela ficaria no idioma anterior.
+  definirIdiomaAtivo(idioma);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   /**
    * Telas já abertas pelo menos uma vez (#39). A tela carrega na primeira
@@ -2337,7 +2294,6 @@ export default function App() {
   useEffect(() => { userRef.current = user; }, [user]);
 
   useEffect(() => {
-    definirIdiomaAtivo(idioma);
     document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
     // Cópia local: a próxima abertura já sai no idioma certo, antes da API.
     guardarIdioma(idioma);
@@ -2877,16 +2833,16 @@ function rotuloTrimestre(trimestre: string, ano: number): string {
   return meses ? `${meses} ${ano}` : `${trimestre} ${ano}`.trim();
 }
 
-/** "2026-12-28" vira "28 dez", sem passar por fuso: a data é do calendário.
- *  O mês sai do idioma ativo (formatarComFormato), não de uma lista fixa em
- *  português; por isso a coluna não precisa mais cortar o ano por regex. */
-function prazoDoProjeto(iso: string | null | undefined): string {
+/** "2026-12-28" vira "28 dez 2026" (cartão) ou "28 dez" (tabela), sem passar
+ *  por fuso: a data é do calendário. O mês sai do idioma ativo
+ *  (formatarComFormato), não de uma lista fixa em português. */
+function prazoDoProjeto(iso: string | null | undefined, comAno = true): string {
   if (!iso) return "—";
   const data = new Date(`${iso.split("T")[0]}T12:00:00`);
   if (Number.isNaN(data.getTime())) return "—";
-  return formatarComFormato(data, { day: "numeric", month: "short" })
+  return formatarComFormato(data, { day: "numeric", month: "short", ...(comAno ? { year: "numeric" as const } : {}) })
     .replace(".", "")
-    .replace(" de ", " ");
+    .replace(/ de /g, " ");
 }
 
 /** "2026-12-26T18:20" vira "26 dez · 18:20", como o mockup escreve. */
@@ -3005,6 +2961,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           progresso: p.progress,
           status: statusProjeto(p.status),
           prazo: prazoDoProjeto(p.deadline),
+          prazoCurto: prazoDoProjeto(p.deadline, false),
           equipe: p.team ?? [],
           dono: (p as unknown as { owner?: string }).owner,
           // As fixtures trazem a contagem do mockup; sem ela, conta as tarefas reais.
@@ -3176,21 +3133,21 @@ function quandoDoComunicado(iso: string | null | undefined): string {
   const safeRoleName: RoleName = ROLE_META[roleName] ? roleName : "employee";
 
   const navLinksAll = [
-    { page: "overview" as Page,       icon: "layout-grid",  label: "Visão geral" },
-    { page: "inbox" as Page,          icon: "mail",         label: "Caixa de entrada", count: stats.inbox,       countClass: "" },
-    { page: "todo" as Page,          icon: "check-square", label: "Tarefas" },
-    { page: "projects" as Page,       icon: "folder",       label: "Projetos" },
-    { page: "calendar" as Page,       icon: "calendar",     label: "Calendário" },
-    { page: "team" as Page,           icon: "users",        label: "Equipe" },
-    { page: "hiring" as Page,         icon: "user-plus",    label: "Contratação" },
-    { page: "reports" as Page,        icon: "bar-chart-2",  label: "Relatórios" },
-    { page: "finances" as Page,       icon: "briefcase",    label: "Financeiro" },
-    { page: "okr" as Page,            icon: "target",       label: "OKR" },
-    { page: "pulse" as Page,          icon: "zap",          label: "Pulse" },
-    { page: "management" as Page,     icon: "ticket",       label: "Gestão" },
-    { page: "notifications" as Page,  icon: "bell",         label: "Notificações",  count: notifCount,        countClass: "red-badge" },
-    { page: "announcements" as Page,  icon: "megaphone",    label: "Comunicados" },
-    { page: "feedback" as Page,       icon: "message-square", label: "Feedback" },
+    { page: "overview" as Page,       icon: "layout-grid",  label: texto("nav.visaoGeral") },
+    { page: "inbox" as Page,          icon: "mail",         label: texto("nav.caixaDeEntrada"), count: stats.inbox,       countClass: "" },
+    { page: "todo" as Page,          icon: "check-square", label: texto("nav.tarefas") },
+    { page: "projects" as Page,       icon: "folder",       label: texto("nav.projetos") },
+    { page: "calendar" as Page,       icon: "calendar",     label: texto("nav.calendario") },
+    { page: "team" as Page,           icon: "users",        label: texto("nav.equipe") },
+    { page: "hiring" as Page,         icon: "user-plus",    label: texto("nav.contratacao") },
+    { page: "reports" as Page,        icon: "bar-chart-2",  label: texto("nav.relatorios") },
+    { page: "finances" as Page,       icon: "briefcase",    label: texto("nav.financeiro") },
+    { page: "okr" as Page,            icon: "target",       label: texto("nav.okr") },
+    { page: "pulse" as Page,          icon: "zap",          label: texto("nav.pulse") },
+    { page: "management" as Page,     icon: "ticket",       label: texto("nav.gestao") },
+    { page: "notifications" as Page,  icon: "bell",         label: texto("nav.notificacoes"),  count: notifCount,        countClass: "red-badge" },
+    { page: "announcements" as Page,  icon: "megaphone",    label: texto("nav.comunicados") },
+    { page: "feedback" as Page,       icon: "message-square", label: texto("nav.feedback") },
   ];
   const navLinks   = filterNavLinks(navLinksAll, safeRoleName);
 
@@ -3374,7 +3331,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       <div className="app">
         {/* Primeiro foco do documento: pula a lateral inteira (#170). */}
         <a className="casca-pular" href="#conteudo">
-          Pular para o conteúdo
+          {texto("casca.pularConteudo")}
         </a>
         <div className="casca-faixa" data-tauri-drag-region>
           <button aria-label="Minimizar" tabIndex={-1} onClick={() => acaoJanela("minimize")}><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M2 6h8"/></svg></button>
@@ -3405,11 +3362,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               <Icon name="search" size={14} sw={1.6} />
               {/* O rótulo visível é o ícone: sem nome acessível o campo fica
                   mudo para leitor de tela, e o placeholder some ao digitar. */}
-              <input type="text" placeholder="Buscar" aria-label="Buscar" />
+              <input type="text" placeholder={texto("casca.buscar")} aria-label={texto("casca.buscar")} />
               <span className="casca-atalho" aria-hidden="true">⌘K</span>
             </label>
 
-            <GrupoNavegacao rotulo="Navegação principal">
+            <GrupoNavegacao rotulo={texto("casca.navPrincipal")}>
               {navLinks.map(l => (
                 <ItemNavegacao
                   key={l.page}
@@ -3426,9 +3383,9 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           </div>
 
           <div className="sidebar-bottom">
-            <GrupoNavegacao rotulo="Conta">
+            <GrupoNavegacao rotulo={texto("nav.conta")}>
               <ItemNavegacao
-                rotulo="Configurações"
+                rotulo={texto("nav.configuracoes")}
                 icone={<Icon name="settings" size={15} sw={1.6} filled />}
                 ativo={page === "settings"}
                 aoAbrir={() => nav("settings")}

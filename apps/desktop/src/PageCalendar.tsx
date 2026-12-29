@@ -230,32 +230,34 @@ function EventModal({ event, onClose, onDelete, onSave, saving }: {
           ) : (
             <>
               <div className="mf">
-                <label className="mf-label">Título *</label>
-                <input className="mf-input" value={form.title ?? ""} placeholder="Nome do evento"
+                <label className="mf-label" htmlFor="evento-titulo">Título *</label>
+                <input id="evento-titulo" className="mf-input" required value={form.title ?? ""} placeholder="Nome do evento"
                   onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
               </div>
               <div className="mf">
-                <label className="mf-label">Descrição</label>
-                <textarea className="mf-input" value={form.description ?? ""} placeholder="Detalhes opcionais..." rows={2}
+                <label className="mf-label" htmlFor="evento-descricao">Descrição</label>
+                <textarea id="evento-descricao" className="mf-input" value={form.description ?? ""} placeholder="Detalhes opcionais..." rows={2}
                   onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                 <div className="mf">
-                  <label className="mf-label">Data *</label>
-                  <input type="date" className="mf-input" value={form.date ?? ""}
+                  <label className="mf-label" htmlFor="evento-data">Data *</label>
+                  <input id="evento-data" type="date" className="mf-input" required value={form.date ?? ""}
                     onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
                 </div>
                 <div className="mf">
-                  <label className="mf-label">Horário</label>
-                  <input type="time" className="mf-input" value={form.time ?? ""}
+                  <label className="mf-label" htmlFor="evento-horario">Horário</label>
+                  <input id="evento-horario" type="time" className="mf-input" value={form.time ?? ""}
                     onChange={e => setForm(f => ({ ...f, time: e.target.value }))} />
                 </div>
               </div>
               <div className="mf">
-                <label className="mf-label">Tipo</label>
-                <div style={{ display: "flex", gap: 8 }}>
+                <span className="mf-label" id="evento-tipo">Tipo</span>
+                <div role="group" aria-labelledby="evento-tipo" style={{ display: "flex", gap: 8 }}>
                   {(["event","meeting"] as const).map(t => (
                     <button key={t}
+                      type="button"
+                      aria-pressed={form.type === t}
                       onClick={() => setForm(f => ({ ...f, type: t, color: typeColors[t] }))}
                       style={{
                         padding: "7px 16px", borderRadius: 8, border: "1.5px solid",

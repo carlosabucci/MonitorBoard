@@ -87,6 +87,52 @@ export class MetricsRegistry {
     return this.counters.get(name)?.get(seriesKey(labels))?.value ?? 0;
   }
 
+  /** Soma de um contador em todas as séries que casam com o filtro. Usado pelas regras de alerta. */
+  totalDoContador(nome: string, casar: (labels: Labels) => boolean = () => true): number {
+    let total = 0;
+    for (const serie of this.counters.get(nome)?.values() ?? []) {
+      if (casar(serie.labels)) total += serie.value;
+    }
+    return total;
+  }
+
+  /**
+   * Quantil aproximado de um histograma, agregando todas as séries: devolve o teto do balde onde o
+   * quantil cai. Aproximação é o que um histograma de baldes fixos oferece, e para alerta basta:
+   * a pergunta é "passou de 2 s?", não "quanto foi exatamente".
+   */
+  quantil(nome: string, quantil: number, casar: (labels: Labels) => boolean = () => true): number | null {
+    const series = [...(this.histograms.get(nome)?.values() ?? [])].filter((serie) => casar(serie.labels));
+    if (series.length === 0) return null;
+
+    const total = series.reduce((soma, serie) => soma + serie.count, 0);
+    if (total === 0) return null;
+
+    const baldes = series[0].buckets;
+    const contagemPorBalde = baldes.map((_limite, indice) =>
+      series.reduce((soma, serie) => soma + serie.counts[indice], 0),
+    );
+
+    const alvo = Math.ceil(total * quantil);
+    let acumulado = 0;
+
+    for (let indice = 0; indice < baldes.length; indice += 1) {
+      acumulado += contagemPorBalde[indice];
+      if (acumulado >= alvo) return baldes[indice];
+    }
+
+    return baldes[baldes.length - 1];
+  }
+
+  /** Rotas distintas que já apareceram num histograma. Usado para avaliar latência por rota. */
+  rotasDoHistograma(nome: string): string[] {
+    const rotas = new Set<string>();
+    for (const serie of this.histograms.get(nome)?.values() ?? []) {
+      if (serie.labels.route) rotas.add(serie.labels.route);
+    }
+    return [...rotas].sort();
+  }
+
   render(): string {
     const lines: string[] = [];
 

@@ -1,7 +1,20 @@
-import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
-import { Response } from 'express';
+import { Controller, Get, HttpStatus, Req, Res } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiOkResponse,
+  ApiServiceUnavailableResponse,
+} from '@nestjs/swagger';
+import { Request, Response } from 'express';
+import { hasObservabilityToken } from '../observability/observability-token.guard';
 import { HealthService } from './health.service';
+
+/** O que qualquer um pode ver: estado e há quanto tempo a API está de pé. */
+export interface PublicHealthView {
+  status: string;
+  uptimeSeconds: number;
+  timestamp: string;
+}
 
 @ApiTags('Health')
 @Controller('health')
@@ -9,15 +22,83 @@ export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
   /**
-   * GET /health — painel: banco, memória, uptime e versão.
-   * 503 quando uma dependência está fora, para o monitoramento acusar sem abrir o log.
+   * GET /health — painel de saúde.
+   *
+   * Detalhe (latência do banco, heap, versão, ambiente) só com `OBSERVABILITY_TOKEN`: é informação
+   * de dentro de casa. Sem o token, ou sem `OBSERVABILITY_TOKEN` configurado, a resposta é o estado
+   * e o uptime, que é o que um monitor de fora precisa saber. O código HTTP continua sendo o mesmo
+   * nos dois casos — 503 com dependência fora —, então o monitoramento não depende do token.
    */
   @Get()
-  @ApiOperation({ summary: 'Painel de saúde: banco, memória e uptime' })
-  async check(@Res({ passthrough: true }) res: Response) {
+  @ApiOperation({
+    summary: 'Painel de saúde: estado público; detalhe com OBSERVABILITY_TOKEN',
+    description:
+      '200 = ok ou degraded (a API atende). 503 = down (dependência fora). O corpo tem duas formas: ' +
+      'sem token, só status, uptimeSeconds e timestamp; com X-Metrics-Token ou Authorization: Bearer ' +
+      'do OBSERVABILITY_TOKEN, também checks (banco com latência e memória), versão e ambiente.',
+  })
+  @ApiOkResponse({
+    description: 'ok ou degraded, na visão pública ou no painel completo',
+    schema: {
+      oneOf: [
+        {
+          type: 'object',
+          required: ['status', 'uptimeSeconds', 'timestamp'],
+          properties: {
+            status: { type: 'string', enum: ['ok', 'degraded'] },
+            uptimeSeconds: { type: 'number', example: 3600 },
+            timestamp: { type: 'string', example: '2026-12-29T21:00:00.000Z' },
+          },
+        },
+        {
+          type: 'object',
+          required: ['status', 'checks'],
+          properties: {
+            status: { type: 'string', enum: ['ok', 'degraded'] },
+            app: { type: 'string', example: 'Inserth API' },
+            version: { type: 'string', example: '1.0.0' },
+            environment: { type: 'string', example: 'production' },
+            uptimeSeconds: { type: 'number' },
+            timestamp: { type: 'string' },
+            checks: {
+              type: 'object',
+              properties: {
+                database: {
+                  type: 'object',
+                  properties: {
+                    status: { type: 'string', enum: ['ok', 'down'] },
+                    latencyMs: { type: 'number' },
+                    detail: { type: 'string' },
+                  },
+                },
+                memory: {
+                  type: 'object',
+                  properties: {
+                    status: { type: 'string', enum: ['ok', 'degraded'] },
+                    detail: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  })
+  @ApiServiceUnavailableResponse({ description: 'down: o banco não responde (mesmo corpo, código 503)' })
+  async check(@Req() request: Request, @Res({ passthrough: true }) res: Response) {
     const report = await this.healthService.check();
     res.status(report.status === 'down' ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.OK);
-    return report;
+
+    if (hasObservabilityToken(request)) return report;
+
+    const publico: PublicHealthView = {
+      status: report.status,
+      uptimeSeconds: report.uptimeSeconds,
+      timestamp: report.timestamp,
+    };
+
+    return publico;
   }
 
   /** GET /health/live — liveness: responde enquanto o processo estiver de pé. */

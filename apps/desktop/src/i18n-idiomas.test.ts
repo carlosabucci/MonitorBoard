@@ -41,6 +41,10 @@ const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "calendario.visao.agenda",
   "financeiro.coluna.score",
   "financeiro.precos.porHora",
+  "nav.okr",
+  "nav.pulse",
+  "nav.feedback",
+  "painel.coluna.status",
 ]);
 
 /**

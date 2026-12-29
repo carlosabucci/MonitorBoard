@@ -3,12 +3,15 @@ import { test } from "node:test";
 import {
   avisosGraves,
   contar,
+  inconsistencias,
   somenteDesenvolvimento,
   tabelaMarkdown,
 } from "./auditoria.mjs";
 
 const auditoria = (crit, high, mod, low) => ({
-  metadata: { vulnerabilities: { critical: crit, high, moderate: mod, low, total: crit + high + mod + low } },
+  metadata: {
+    vulnerabilities: { critical: crit, high, moderate: mod, low, total: crit + high + mod + low },
+  },
 });
 
 test("conta por gravidade e soma o total", () => {
@@ -37,17 +40,26 @@ test("desenvolvimento é o que sobra de produção", () => {
   });
 });
 
-test("nunca fica negativo quando a produção tem mais que o total", () => {
-  const dev = somenteDesenvolvimento(contar(auditoria(0, 1, 0, 0)), contar(auditoria(0, 3, 0, 0)));
-  assert.equal(dev.high, 0);
-  assert.equal(dev.total, 0);
+test("diferença negativa não é escondida: vira inconsistência", () => {
+  const todos = contar(auditoria(0, 1, 0, 0));
+  const producao = contar(auditoria(0, 3, 0, 0));
+  const dev = somenteDesenvolvimento(todos, producao);
+  assert.equal(dev.high, -2);
+  assert.deepEqual(inconsistencias([{ nome: "API", todos, producao }]), ["API"]);
+  const texto = tabelaMarkdown([{ nome: "API", todos, producao, graves: [] }]);
+  assert.match(texto, /Relatório inconsistente/);
+  assert.match(texto, /\| API \| desenvolvimento \| 0 \| -2 \| 0 \| 0 \| -2 \|/);
 });
 
 test("aviso grave traz título e se existe correção", () => {
   const graves = avisosGraves({
     vulnerabilities: {
       lodash: { severity: "high", via: [{ title: "Prototype Pollution" }], fixAvailable: true },
-      minimist: { severity: "critical", via: [{ title: "Prototype Pollution" }], fixAvailable: false },
+      minimist: {
+        severity: "critical",
+        via: [{ title: "Prototype Pollution" }],
+        fixAvailable: false,
+      },
       picomatch: { severity: "moderate", via: [{ title: "ReDoS" }], fixAvailable: true },
     },
   });
@@ -63,7 +75,9 @@ test("tabela separa produção de desenvolvimento e lista os graves", () => {
       nome: "API",
       todos: contar(auditoria(0, 10, 16, 3)),
       producao: contar(auditoria(0, 0, 10, 0)),
-      graves: [{ pacote: "lodash", gravidade: "high", titulo: "Prototype Pollution", correcao: "sim" }],
+      graves: [
+        { pacote: "lodash", gravidade: "high", titulo: "Prototype Pollution", correcao: "sim" },
+      ],
     },
   ]);
   assert.match(texto, /\| pacote \| onde roda \| crítico \| alto \| moderado \| baixo \| total \|/);
