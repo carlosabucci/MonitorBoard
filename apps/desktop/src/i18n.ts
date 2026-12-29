@@ -671,6 +671,10 @@ const TEXTOS = {
   // Calendário
   "calendario.titulo": { pt: "Calendário", en: "Calendar", es: "Calendario" },
   "calendario.resumo": { pt: "{mes} · {n} eventos", en: "{mes} · {n} events", es: "{mes} · {n} eventos" },
+  "calendario.hoje": { pt: "Hoje", en: "Today", es: "Hoy" },
+  "calendario.prazos.titulo": { pt: "Prazos do mês", en: "Deadlines this month", es: "Plazos del mes" },
+  "calendario.prazos.nota": { pt: "o que vence no mês", en: "what is due this month", es: "lo que vence en el mes" },
+  "calendario.prazos.vazio": { pt: "Nenhum prazo no mês", en: "No deadline this month", es: "Ningún plazo en el mes" },
   "calendario.novoEvento": { pt: "Novo evento", en: "New event", es: "Nuevo evento" },
   "calendario.acoes": { pt: "Ações do calendário", en: "Calendar actions", es: "Acciones del calendario" },
   "calendario.exportar": { pt: "Exportar .ics", en: "Export .ics", es: "Exportar .ics" },
