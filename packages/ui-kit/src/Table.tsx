@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import "./table.css";
 
 type Alinhamento = "esquerda" | "centro" | "direita";
@@ -36,6 +36,11 @@ export type TableProps<T> = {
   alturaRolagem?: number;
   /** Altura da linha. 40px serve para uma linha de texto; célula de duas linhas pede mais. */
   alturaLinha?: number;
+  /**
+   * Torna a linha um alvo de abertura: clique, Enter e Espaço chamam com a
+   * linha. O foco entra na ordem do Tab e aparece no anel do kit.
+   */
+  aoAbrirLinha?: (linha: T) => void;
 };
 
 const FOLGA = 4;
@@ -66,6 +71,7 @@ export function Table<T>({
   limiteVirtualizacao = 200,
   alturaRolagem = 440,
   alturaLinha = 40,
+  aoAbrirLinha,
 }: TableProps<T>) {
   const [ordenacao, setOrdenacao] = useState<Ordenacao | null>(ordenacaoInicial);
   const [selecaoInterna, setSelecaoInterna] = useState<string[]>([]);
@@ -221,7 +227,20 @@ export function Table<T>({
                   return (
                     <tr
                       key={id}
-                      className={["mb-table__tr", marcada ? "mb-table__tr--marcada" : ""].filter(Boolean).join(" ")}
+                      className={["mb-table__tr", marcada ? "mb-table__tr--marcada" : "", aoAbrirLinha ? "mb-table__tr--clicavel" : ""]
+                        .filter(Boolean)
+                        .join(" ")}
+                      {...(aoAbrirLinha
+                        ? {
+                            tabIndex: 0,
+                            onClick: () => aoAbrirLinha(linha),
+                            onKeyDown: (evento: ReactKeyboardEvent<HTMLTableRowElement>) => {
+                              if (evento.key !== "Enter" && evento.key !== " ") return;
+                              evento.preventDefault();
+                              aoAbrirLinha(linha);
+                            },
+                          }
+                        : {})}
                     >
                       {selecionavel ? (
                         <td className="mb-table__td mb-table__td--check">
