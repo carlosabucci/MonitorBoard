@@ -313,9 +313,8 @@ impl SessionService {
         .await
         .map_err(|error| TwoFactorError::Store(error.to_string()))?;
 
-        let new_ip = ip.is_some_and(|atual| account.last_login_ip.as_deref() != Some(atual));
-
-        self.users
+        let ip_anterior = self
+            .users
             .record_login(
                 &account.user.id,
                 &refresh_hash,
@@ -323,6 +322,8 @@ impl SessionService {
                 ip,
             )
             .await?;
+
+        let new_ip = ip.is_some_and(|atual| ip_anterior.as_deref() != Some(atual));
 
         self.users
             .audit(AuditEntry {

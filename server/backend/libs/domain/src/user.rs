@@ -283,13 +283,18 @@ pub trait UserRepository: Send + Sync {
     ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
 
     /// Login que deu certo: grava o hash do refresh, a validade, o último login e o IP.
+    /// Grava o login e devolve o IP que estava na conta antes desta gravação.
+    ///
+    /// O retorno é o que decide o aviso de acesso novo: quem chega primeiro troca o
+    /// IP e recebe o valor antigo, então dois logins simultâneos do mesmo IP novo não
+    /// avisam duas vezes.
     fn record_login(
         &self,
         user_id: &str,
         refresh_hash: &str,
         refresh_expires_at: OffsetDateTime,
         ip: Option<&str>,
-    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
+    ) -> Pin<Box<dyn Future<Output = Result<Option<String>, UserStoreError>> + Send + '_>>;
 
     /// Login que falhou: soma a tentativa, arma o bloqueio e guarda o último IP.
     fn record_failed_login(
