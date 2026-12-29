@@ -493,7 +493,7 @@ const TEXTOS = {
   "feedback.acesso.sem": { pt: "Sem acesso", en: "No access", es: "Sin acceso" },
   "feedback.acesso.gerenciar": { pt: "Gerenciar acesso", en: "Manage access", es: "Gestionar acceso" },
   // OKRs
-  "okrs.titulo": { pt: "OKRs e metas", en: "OKRs and goals", es: "OKR y metas" },
+  "okrs.titulo": { pt: "OKR", en: "OKR", es: "OKR" },
   "okrs.resumo": {
     pt: "{n} objetivos · progresso médio {media}% · {risco} em risco",
     en: "{n} objectives · {media}% average progress · {risco} at risk",
@@ -509,6 +509,28 @@ const TEXTOS = {
   "okrs.estado.risco": { pt: "Em risco", en: "At risk", es: "En riesgo" },
   "okrs.estado.concluido": { pt: "Concluído", en: "Done", es: "Concluido" },
   "okrs.vazio": { pt: "Nenhum objetivo neste trimestre", en: "No objectives this quarter", es: "Ningún objetivo este trimestre" },
+  "okrs.trimestreAtual": {
+    pt: "Trimestre atual · {trimestre}",
+    en: "Current quarter · {trimestre}",
+    es: "Trimestre actual · {trimestre}",
+  },
+  "okrs.todos": { pt: "Todos os trimestres", en: "All quarters", es: "Todos los trimestres" },
+  "okrs.kpi.objetivos": { pt: "Objetivos ativos", en: "Active objectives", es: "Objetivos activos" },
+  "okrs.kpi.resultados": { pt: "Resultados-chave", en: "Key results", es: "Resultados clave" },
+  "okrs.kpi.media": { pt: "Progresso médio", en: "Average progress", es: "Progreso medio" },
+  "okrs.kpi.risco": { pt: "Em risco", en: "At risk", es: "En riesgo" },
+  "okrs.resultadosChave": {
+    pt: "{n} resultados-chave",
+    en: "{n} key results",
+    es: "{n} resultados clave",
+  },
+  "okrs.meta": { pt: "meta {alvo} · hoje {atual}", en: "target {alvo} · now {atual}", es: "meta {alvo} · hoy {atual}" },
+  "okrs.semDono": { pt: "Sem responsável", en: "No owner", es: "Sin responsable" },
+  "okrs.progressoTrimestre": {
+    pt: "Progresso do trimestre",
+    en: "Quarter progress",
+    es: "Progreso del trimestre",
+  },
   // Equipe
   "equipe.titulo": { pt: "Equipe", en: "Team", es: "Equipo" },
   "equipe.resumo": {
