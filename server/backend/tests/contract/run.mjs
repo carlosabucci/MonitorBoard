@@ -492,6 +492,30 @@ async function main() {
   const idTarefaNest = tarefaDoProjetoNest.json?.data?.id;
   const idTarefaRust = tarefaDoProjetoRust.json?.data?.id;
 
+  // A tarefa do outro projeto existe na hora da remoção: é ela que pega um WHERE errado
+  // no desvínculo (sem `projectId = $1`, ou com `!=`).
+  const queFicaNest = await chamar(NEST, 'POST', '/projects', {
+    sub: DONO,
+    corpo: { name: 'Projeto que fica (Nest)' },
+  });
+  const queFicaRust = await chamar(RUST, 'POST', '/projects', {
+    sub: DONO,
+    corpo: { name: 'Projeto que fica (Rust)' },
+  });
+  const idFicaNest = queFicaNest.json?.data?.id;
+  const idFicaRust = queFicaRust.json?.data?.id;
+
+  const tarefaQueFicaNest = await chamar(NEST, 'POST', '/tasks', {
+    sub: DONO,
+    corpo: { title: 'Tarefa do projeto que fica (Nest)', projectId: idFicaNest },
+  });
+  const tarefaQueFicaRust = await chamar(RUST, 'POST', '/tasks', {
+    sub: DONO,
+    corpo: { title: 'Tarefa do projeto que fica (Rust)', projectId: idFicaRust },
+  });
+  const idTarefaQueFicaNest = tarefaQueFicaNest.json?.data?.id;
+  const idTarefaQueFicaRust = tarefaQueFicaRust.json?.data?.id;
+
   compararResposta(
     'DELETE /projects/:id com tarefa dentro',
     await chamar(NEST, 'DELETE', `/projects/${idRemoverNest}`, { sub: DONO }),
@@ -520,6 +544,25 @@ async function main() {
     'tarefa do projeto removido fica sem projeto (Rust)',
     tarefaDepoisRust.json?.data?.projectId ?? null,
     null,
+  );
+
+  const tarefaIntactaNest = await chamar(NEST, 'PATCH', `/tasks/${idTarefaQueFicaNest}`, {
+    sub: DONO,
+    corpo: { title: 'Tarefa do projeto que fica (Nest), depois' },
+  });
+  const tarefaIntactaRust = await chamar(RUST, 'PATCH', `/tasks/${idTarefaQueFicaRust}`, {
+    sub: DONO,
+    corpo: { title: 'Tarefa do projeto que fica (Rust), depois' },
+  });
+  comparar(
+    'tarefa de outro projeto continua vinculada (Nest)',
+    tarefaIntactaNest.json?.data?.projectId ?? null,
+    idFicaNest ?? null,
+  );
+  comparar(
+    'tarefa de outro projeto continua vinculada (Rust)',
+    tarefaIntactaRust.json?.data?.projectId ?? null,
+    idFicaRust ?? null,
   );
 
   const semPermissaoProjetoNest = await chamar(NEST, 'POST', '/projects', {

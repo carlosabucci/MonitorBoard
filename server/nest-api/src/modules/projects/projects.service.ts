@@ -88,13 +88,32 @@ export class ProjectsService {
 
   async remove(id: string) {
     await this.findOne(id);
+
     // #460, opção 1: nada em cascata. A tarefa continua existindo, sem projeto, na
     // mesma transação do soft delete — senão ela fica apontando para um projeto que
-    // nenhuma tela mostra.
-    await this.prisma.$transaction([
-      this.prisma.task.updateMany({ where: { projectId: id }, data: { projectId: null } }),
-      this.prisma.project.update({ where: { id }, data: { deletedAt: new Date() } }),
-    ]);
-    return { message: 'Projeto removido' };
+    // nenhuma tela mostra. O desvínculo entra no feed de atividade para o efeito não
+    // ser invisível para quem abre a tarefa depois.
+    return this.prisma.$transaction(async (tx) => {
+      const desvinculadas = await tx.task.updateMany({
+        where: { projectId: id },
+        data: { projectId: null },
+      });
+
+      await tx.project.update({ where: { id }, data: { deletedAt: new Date() } });
+
+      if (desvinculadas.count > 0) {
+        await tx.activity.create({
+          data: {
+            text: `desvinculou ${desvinculadas.count} ${desvinculadas.count === 1 ? 'tarefa' : 'tarefas'} do projeto removido`,
+            boldParts: [],
+            dotColor: 'var(--orange)',
+            entityId: id,
+            entityType: 'project',
+          },
+        });
+      }
+
+      return { message: 'Projeto removido' };
+    });
   }
 }
