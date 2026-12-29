@@ -226,8 +226,8 @@ function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar: ()
 function Bloco({ titulo, subtitulo, children }: { titulo: string; subtitulo?: string; children: ReactNode }) {
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-      <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "var(--mb-text)" }}>{titulo}</h2>
-      {subtitulo ? <p style={{ margin: "2px 0 10px", fontSize: 12.5, color: "var(--mb-text-3)" }}>{subtitulo}</p> : null}
+      <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600, lineHeight: "20px", color: "var(--mb-text)" }}>{titulo}</h2>
+      {subtitulo ? <p style={{ margin: "6px 0 10px", fontSize: 12.5, lineHeight: "18px", color: "var(--mb-text-3)" }}>{subtitulo}</p> : null}
       {children}
     </section>
   );
@@ -542,7 +542,7 @@ export function SettingsPage({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "0 22px 12px 21px" }}>
       {aoExcluirConta ? (
         <DeleteAccountModal
           aberto={excluindoConta}
@@ -608,11 +608,11 @@ export function SettingsPage({
           <button
             type="button"
             onClick={() => setFormConta({ nome, email, cargo })}
-            style={{ border: 0, background: "transparent", padding: 0, fontSize: 13, color: "var(--mb-text-2)", cursor: "pointer" }}
+            style={{ border: 0, background: "transparent", padding: 0, fontSize: 13, lineHeight: "32px", color: "var(--mb-text-2)", cursor: "pointer" }}
           >
             {texto("preferencias.descartar")}
           </button>
-          <Button variante="primaria" icone={<IconeSalvar />} onClick={() => void salvar()} carregando={salvando}>
+          <Button tamanho="sm" variante="primaria" icone={<IconeSalvar />} onClick={() => void salvar()} carregando={salvando}>
             {salvo ? texto("preferencias.salvo") : texto("preferencias.salvarAlteracoes")}
           </Button>
         </span>
@@ -1008,7 +1008,7 @@ export function SettingsPage({
                 direita={<Interruptor ligado={inscreverCanais} aoMudar={() => setInscreverCanais((v) => !v)} rotulo="Inscrever novos canais automaticamente" />}
               />
             </div>
-            <div style={{ borderTop: "1px solid var(--mb-border)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 2, maxWidth: 400 }}>
+            <div style={{ borderTop: "1px solid var(--mb-border)", paddingTop: 21, display: "flex", flexDirection: "column", gap: 2, maxWidth: 400 }}>
               {canais.map((canal) => {
                 const aberto = canalAberto === canal.id;
                 return (
@@ -1041,6 +1041,23 @@ export function SettingsPage({
                         }}
                         aria-hidden="true"
                       />
+                      <span
+                        style={{
+                          width: 26,
+                          height: 26,
+                          borderRadius: 8,
+                          border: "1px solid var(--mb-border)",
+                          background: "var(--mb-surface)",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "var(--mb-text-2)",
+                          flex: "0 0 26px",
+                        }}
+                        aria-hidden="true"
+                      >
+                        <IconeCanal nome={canal.nome} pequeno />
+                      </span>
                       <span style={{ fontSize: 14, fontWeight: 500 }}>{canal.nome}</span>
                       <span style={{ marginLeft: "auto", fontSize: 14, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{canal.preco}</span>
                       <span style={{ marginLeft: 10, color: "var(--mb-accent)", display: "inline-flex" }}>
@@ -1063,13 +1080,13 @@ export function SettingsPage({
                           overflow: "hidden",
                         }}
                       >
-                        <div style={{ padding: "14px 16px 12px" }}>
+                        <div style={{ padding: "16px 16px 14px" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                             <span
                               style={{
-                                width: 32,
-                                height: 32,
-                                borderRadius: 9,
+                                width: 42,
+                                height: 42,
+                                borderRadius: 12,
                                 display: "inline-flex",
                                 alignItems: "center",
                                 justifyContent: "center",
@@ -1081,15 +1098,15 @@ export function SettingsPage({
                               <IconeCanal nome={canal.nome} />
                             </span>
                             <div>
-                              <div style={{ fontSize: 13.5, fontWeight: 600 }}>{canal.nome}</div>
-                              <div style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{canal.conectado ? "Ativo" : "Desconectado"}</div>
+                              <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>{canal.nome}</div>
+                              <div style={{ fontSize: 13.5, color: "var(--mb-text-2)", marginTop: 1 }}>{canal.conectado ? "Ativo" : "Desconectado"}</div>
                             </div>
                           </div>
                           {canal.descricao ? (
-                            <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--mb-text-2)", marginTop: 10 }}>{canal.descricao}</div>
+                            <div style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--mb-text-2)", margin: "11px 0 13px" }}>{canal.descricao}</div>
                           ) : null}
                           {canal.metricas ? (
-                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 18px", marginTop: 10 }}>
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 18px" }}>
                               {canal.metricas.map((m) => (
                                 <div key={m.rotulo} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, color: "var(--mb-text-2)", whiteSpace: "nowrap" }}>
                                   {m.rotulo}{" "}
@@ -1102,8 +1119,9 @@ export function SettingsPage({
                               ))}
                             </div>
                           ) : null}
-                          <div style={{ borderTop: "1px solid var(--mb-border)", marginTop: 12, paddingTop: 10 }}>
-                            <label style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 12.5 }}>
+                          <div style={{ height: 1, background: "var(--mb-border)", margin: "15px -16px 13px" }} />
+                          <div>
+                            <label style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 14 }}>
                               <Interruptor ligado={acessoEscrita} aoMudar={() => setAcessoEscrita((v) => !v)} rotulo="Acesso de leitura e escrita" />
                               Acesso de leitura e escrita
                             </label>
@@ -1114,7 +1132,8 @@ export function SettingsPage({
                             display: "flex",
                             alignItems: "center",
                             gap: 10,
-                            padding: "10px 16px",
+                            padding: "14px 16px",
+                            minHeight: 63,
                             borderTop: "1px solid var(--mb-border)",
                             background: "var(--mb-surface-2, rgba(128,128,128,0.05))",
                           }}
