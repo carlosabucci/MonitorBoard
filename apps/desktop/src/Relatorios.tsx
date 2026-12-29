@@ -3,6 +3,7 @@ import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, C
 
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
+import { formatarComFormato } from "./format";
 import type { DadosRelatorios, ProjetoRelatorio } from "./relatorios-dados";
 
 /**
@@ -88,14 +89,23 @@ const DEMO: DadosRelatorios = {
   ],
   situacao: { concluidas: 62, emAndamento: 32, aFazer: 58, atrasadas: 9 },
   projetos: [
-    { id: "p-001", nome: "Expansão Sul", dono: "Ana Ribeiro", iniciais: "AR", progresso: 62, prazo: "2027-02-15", status: "Em dia" },
-    { id: "p-002", nome: "Redesign do app", dono: "Diego Prado", iniciais: "DP", progresso: 81, prazo: "2027-01-20", status: "Em dia" },
-    { id: "p-003", nome: "Migração para Rust", dono: "Rafael Lima", iniciais: "RL", progresso: 38, prazo: "2026-12-10", status: "Atrasado" },
+    { id: "p-001", nome: "Redesign do app", dono: "Ana Ribeiro", iniciais: "AR", progresso: 82, prazo: "2026-12-28", status: "No prazo" },
+    { id: "p-002", nome: "API em Rust", dono: "Diego Prado", iniciais: "DP", progresso: 46, prazo: "2026-12-30", status: "Em risco" },
+    { id: "p-003", nome: "Onboarding", dono: "Marina Alves", iniciais: "MA", progresso: 91, prazo: "2026-12-22", status: "No prazo" },
+    { id: "p-004", nome: "Financeiro 2.0", dono: "Carla Nunes", iniciais: "CN", progresso: 34, prazo: "2027-01-15", status: "Atrasado" },
+    { id: "p-005", nome: "Contratação", dono: "Rafael Lima", iniciais: "RL", progresso: 58, prazo: "2027-01-20", status: "Em andamento" },
   ],
   tempoMedioCiclo: 2.4,
   horasRegistradas: 1284,
   projetosNoPrazo: { dentro: 9, total: 12 },
 };
+
+// Faíscas do mockup (`reports.html`), só no modo de demonstração: os cartões da
+// tela real mostram faísca quando a série vem do dado, nunca uma inventada.
+const SERIE_CONCLUIDAS = [1, 1.2, 1.1, 1.5, 1.5, 1.7, 1.9, 2.1, 2.4];
+const SERIE_CICLO = [2.6, 2.6, 2.4, 2.4, 2.2, 2.2, 2.0, 2.0, 1.8];
+const SERIE_PRAZOS = [1, 1.1, 1.1, 1.3, 1.3, 1.5, 1.5, 1.7, 1.9];
+const SERIE_HORAS = [1.2, 1.4, 1.3, 1.7, 1.9, 1.8, 2.2, 2.4, 2.6];
 
 const IconeCalendario = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -212,7 +222,12 @@ export function Relatorios(propriedades: DadosRelatorios) {
       titulo: texto("relatorios.coluna.prazo"),
       largura: 110,
       comparar: (a, b) => a.prazo.localeCompare(b.prazo),
-      render: (l) => <span style={{ color: "var(--mb-text-2)" }}>{l.prazo}</span>,
+      // O mockup escreve "28 dez", não a data ISO: a coluna é curta de propósito.
+      render: (l) => (
+        <span style={{ color: "var(--mb-text-2)" }}>
+          {formatarComFormato(new Date(`${l.prazo}T12:00:00`), { day: "numeric", month: "short" })}
+        </span>
+      ),
     },
     {
       chave: "status",
@@ -268,20 +283,24 @@ export function Relatorios(propriedades: DadosRelatorios) {
         <CartaoKpi
           titulo={texto("relatorios.kpi.concluidasMes")}
           valor={String(concluidasNoMes)}
+          serie={demonstracao ? SERIE_CONCLUIDAS : undefined}
         />
         <CartaoKpi
           titulo={texto("relatorios.kpi.ciclo")}
           valor={tempoMedioCiclo === null ? "" : `${tempoMedioCiclo.toFixed(1).replace(".", ",")} d`}
           indisponivel={tempoMedioCiclo === null}
+          serie={demonstracao ? SERIE_CICLO : undefined}
         />
         <CartaoKpi
           titulo={texto("relatorios.kpi.prazos")}
           valor={`${projetosNoPrazo.dentro} de ${projetosNoPrazo.total}`}
+          serie={demonstracao ? SERIE_PRAZOS : undefined}
         />
         <CartaoKpi
           titulo={texto("relatorios.kpi.horas")}
           valor={horasRegistradas === null ? "" : `${new Intl.NumberFormat("pt-BR").format(horasRegistradas)} h`}
           indisponivel={horasRegistradas === null}
+          serie={demonstracao ? SERIE_HORAS : undefined}
         />
       </div>
 
@@ -390,7 +409,18 @@ export function Relatorios(propriedades: DadosRelatorios) {
         </CartaoPainel>
       </div>
 
-      <CartaoPainel titulo={texto("relatorios.projetos.titulo")} subtitulo={texto("relatorios.projetos.nota")}>
+      <CartaoPainel
+        titulo={texto("relatorios.projetos.titulo")}
+        subtitulo={texto("relatorios.projetos.nota")}
+        acoes={
+          <button
+            type="button"
+            style={{ border: 0, background: "transparent", padding: 0, fontSize: 12.5, fontWeight: 500, color: "var(--mb-accent)", cursor: "pointer" }}
+          >
+            {texto("relatorios.projetos.abrir")}
+          </button>
+        }
+      >
         {projetos.length === 0 ? (
           <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("relatorios.indisponivel")}</span>
         ) : (
