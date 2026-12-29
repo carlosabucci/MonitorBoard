@@ -27,6 +27,7 @@ import { CalendarEventsModule } from './modules/calendar/calendar_events.module'
 import { EventsModule } from './modules/events/events.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { UpdatesModule } from './modules/updates/updates.module';
+import { HealthModule } from './modules/health/health.module';
 import { ObservabilityModule } from './modules/observability/observability.module';
 
 
@@ -67,6 +68,7 @@ import { ObservabilityModule } from './modules/observability/observability.modul
     EventsModule,
     FeedbackModule,
     UpdatesModule,
+    HealthModule,
     ObservabilityModule,
   ],
   controllers: [AppController],

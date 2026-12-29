@@ -15,7 +15,7 @@ import {
   type CreateTransactionPayload,
 } from "./api";
 
-import { formatarComFormato } from "./format";
+import { formatarComFormato, formatarMoeda, formatarMoedaCompacta } from "./format";
 // ─── EXTENDED API ─────────────────────────────────────────────────────────────
 const BASE = import.meta.env.DEV
   ? "http://localhost:3000/api/v1"
@@ -135,9 +135,6 @@ function calcPricing(input: PricingIn) {
   };
 }
 
-// ─── UTILS ────────────────────────────────────────────────────────────────────
-const fmtBRL   = (n: number) => "R$ " + Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtShort = (n: number) => { const s = n < 0 ? "-" : "", a = Math.abs(n); return a >= 1_000_000 ? `${s}R$ ${(a/1e6).toFixed(1)}M` : a >= 1_000 ? `${s}R$ ${(a/1000).toFixed(0)}k` : `${s}R$ ${a.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const SC: Record<string, string> = { underpaid: "var(--red)", fair: "var(--green)", overpaid: "var(--orange)" };
 const SL: Record<string, string> = { underpaid: "Subpago",   fair: "Justo",        overpaid: "Sobrepago" };
@@ -355,7 +352,7 @@ function LineChart({ data, series, height = 220 }: {
         {gridLines.map((v, i) => (
           <g key={i}>
             <line x1={PL} y1={py(v)} x2={W - PR} y2={py(v)} stroke="var(--divider)" strokeWidth={0.7} strokeDasharray={i === 0 ? "none" : "3 3"}/>
-            <text x={PL - 5} y={py(v) + 4} textAnchor="end" fontSize={9} fill="var(--text4)">{fmtShort(v)}</text>
+            <text x={PL - 5} y={py(v) + 4} textAnchor="end" fontSize={9} fill="var(--text4)">{formatarMoedaCompacta(v)}</text>
           </g>
         ))}
         {data.map((d, i) => (
@@ -399,7 +396,7 @@ function LineChart({ data, series, height = 220 }: {
                 <span style={{ fontSize: 11, color: s.color, fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
                   <span style={{ width: 7, height: 7, borderRadius: "50%", background: s.color, display: "inline-block" }}/>{s.label}
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 900, color: "var(--text)", letterSpacing: "-0.03em" }}>{fmtShort(d[s.key] ?? 0)}</span>
+                <span style={{ fontSize: 12, fontWeight: 900, color: "var(--text)", letterSpacing: "-0.03em" }}>{formatarMoedaCompacta(d[s.key] ?? 0)}</span>
               </div>
             ))}
           </div>
@@ -418,7 +415,7 @@ function HBar({ items, color }: { items: { label: string; value: number; pct: nu
         <div key={i}>
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
             <span style={{ fontSize: 12, color: "var(--text2)", fontWeight: 600 }}>{it.label}</span>
-            <span style={{ fontSize: 12, fontWeight: 800, color }}>{fmtShort(it.value)} <span style={{ fontSize: 10, opacity: 0.6 }}>({it.pct}%)</span></span>
+            <span style={{ fontSize: 12, fontWeight: 800, color }}>{formatarMoedaCompacta(it.value)} <span style={{ fontSize: 10, opacity: 0.6 }}>({it.pct}%)</span></span>
           </div>
           <div style={{ height: 6, borderRadius: 99, background: "var(--surface-inset)", overflow: "hidden" }}>
             <div style={{ height: "100%", borderRadius: 99, background: color, boxShadow: `0 0 6px ${color}44`, width: ready ? `${it.pct}%` : "0%", transition: `width 0.7s cubic-bezier(0.2,0.8,0.2,1) ${i * 55}ms` }}/>
@@ -469,12 +466,12 @@ function DonutChart({ items, size = 200 }: { items: { label: string; value: numb
         <>
           <text x={cx} y={cy - 8} textAnchor="middle" fontSize={10} fill="var(--text3)" fontWeight={600}>{hovItem.label}</text>
           <text x={cx} y={cy + 10} textAnchor="middle" fontSize={15} fill={hovItem.color} fontWeight={900}>{hovItem.pct}%</text>
-          <text x={cx} y={cy + 24} textAnchor="middle" fontSize={9} fill="var(--text4)">{fmtShort(hovItem.value)}</text>
+          <text x={cx} y={cy + 24} textAnchor="middle" fontSize={9} fill="var(--text4)">{formatarMoedaCompacta(hovItem.value)}</text>
         </>
       ) : (
         <>
           <text x={cx} y={cy - 4} textAnchor="middle" fontSize={9} fill="var(--text4)">Total</text>
-          <text x={cx} y={cy + 13} textAnchor="middle" fontSize={13} fill="var(--text)" fontWeight={800}>{fmtShort(total)}</text>
+          <text x={cx} y={cy + 13} textAnchor="middle" fontSize={13} fill="var(--text)" fontWeight={800}>{formatarMoedaCompacta(total)}</text>
         </>
       )}
     </svg>
@@ -647,14 +644,14 @@ function EmpModal({ emp, all, onClose, onSalaryOverride, salaryOverrides }: {
           {/* Financial grid */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 9 }}>
             {[
-              { label: "Salário",          val: fmtBRL(emp.salary),           color: "var(--blue)" },
-              { label: "Custo Total",      val: fmtBRL(emp.totalCost),         color: "var(--orange)" },
-              { label: "Impacto Estimado", val: fmtShort(emp.financialImpact), color: "var(--green)" },
+              { label: "Salário",          val: formatarMoeda(emp.salary),           color: "var(--blue)" },
+              { label: "Custo Total",      val: formatarMoeda(emp.totalCost),         color: "var(--orange)" },
+              { label: "Impacto Estimado", val: formatarMoedaCompacta(emp.financialImpact), color: "var(--green)" },
               { label: "ROI",              val: `${emp.roi}×`,                 color: emp.roi >= 1.5 ? "var(--green)" : "var(--orange)" },
-              { label: "Bônus",            val: fmtBRL(emp.bonus),             color: "var(--purple)" },
-              { label: "Comissão",         val: fmtBRL(emp.commission),        color: "var(--teal)" },
-              { label: "Benefícios",       val: fmtBRL(emp.benefits),          color: "var(--text3)" },
-              { label: "Faixa Justa",      val: `${fmtShort(emp.fairSalaryRange.min)}–${fmtShort(emp.fairSalaryRange.max)}`, color: stCol },
+              { label: "Bônus",            val: formatarMoeda(emp.bonus),             color: "var(--purple)" },
+              { label: "Comissão",         val: formatarMoeda(emp.commission),        color: "var(--teal)" },
+              { label: "Benefícios",       val: formatarMoeda(emp.benefits),          color: "var(--text3)" },
+              { label: "Faixa Justa",      val: `${formatarMoedaCompacta(emp.fairSalaryRange.min)}–${formatarMoedaCompacta(emp.fairSalaryRange.max)}`, color: stCol },
             ].map(r => (
               <div key={r.label} style={{ background: "var(--surface-inset)", borderRadius: 11, padding: "10px 12px" }}>
                 <div style={{ fontSize: 9.5, fontWeight: 600, color: "var(--text4)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>{r.label}</div>
@@ -690,7 +687,7 @@ function EmpModal({ emp, all, onClose, onSalaryOverride, salaryOverrides }: {
                 </div>
                 <div>
                   <div style={{ fontSize: 10.5, color: "var(--text4)", marginBottom: 4 }}>Faixa justa</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: stCol }}>{fmtShort(emp.fairSalaryRange.min)} – {fmtShort(emp.fairSalaryRange.max)}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: stCol }}>{formatarMoedaCompacta(emp.fairSalaryRange.min)} – {formatarMoedaCompacta(emp.fairSalaryRange.max)}</div>
                 </div>
                 <button onClick={() => { const n = parseFloat(salaryDraft); if (!isNaN(n) && n > 0) { onSalaryOverride(emp.memberId, n); setEditSalary(false); } }}
                   style={{ padding: "8px 14px", borderRadius: 9, border: "none", background: "var(--blue)", color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>
@@ -949,9 +946,9 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
       {last && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
           {[
-            { label: "Receita — último mês",  val: fmtShort(last.revenue),  d: delta("revenue"),  color: "var(--green)" },
-            { label: "Despesas — último mês", val: fmtShort(last.expenses), d: delta("expenses"), color: "var(--red)" },
-            { label: "Lucro — último mês",    val: fmtShort(last.profit),   d: delta("profit"),   color: "var(--blue)" },
+            { label: "Receita — último mês",  val: formatarMoedaCompacta(last.revenue),  d: delta("revenue"),  color: "var(--green)" },
+            { label: "Despesas — último mês", val: formatarMoedaCompacta(last.expenses), d: delta("expenses"), color: "var(--red)" },
+            { label: "Lucro — último mês",    val: formatarMoedaCompacta(last.profit),   d: delta("profit"),   color: "var(--blue)" },
             { label: "Margem — último mês",   val: `${last.margin}%`,       d: null,              color: "var(--purple)" },
           ].map(k => (
             <Card key={k.label} style={{ padding: "14px 16px" }}>
@@ -1073,10 +1070,10 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
             return (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 9 }}>
                 {[
-                  { label: "Receitas", val: fmtShort(rev), color: "var(--green)" },
-                  { label: "Despesas", val: fmtShort(exp), color: "var(--red)" },
-                  { label: "Transferências", val: fmtShort(trf), color: "var(--blue)" },
-                  { label: "Saldo", val: fmtShort(rev - exp), color: rev - exp >= 0 ? "var(--green)" : "var(--red)" },
+                  { label: "Receitas", val: formatarMoedaCompacta(rev), color: "var(--green)" },
+                  { label: "Despesas", val: formatarMoedaCompacta(exp), color: "var(--red)" },
+                  { label: "Transferências", val: formatarMoedaCompacta(trf), color: "var(--blue)" },
+                  { label: "Saldo", val: formatarMoedaCompacta(rev - exp), color: rev - exp >= 0 ? "var(--green)" : "var(--red)" },
                 ].map(s => (
                   <div key={s.label} style={{ background: `${s.color}10`, border: `1px solid ${s.color}33`, borderRadius: 12, padding: "10px 14px" }}>
                     <div style={{ fontSize: 9.5, fontWeight: 700, color: s.color, textTransform: "uppercase", letterSpacing: "0.06em", opacity: 0.8 }}>{s.label}</div>
@@ -1123,7 +1120,7 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
                             </div>
                           </div>
                           <div style={{ textAlign: "right", flexShrink: 0, marginLeft: 12 }}>
-                            <div style={{ fontSize: 15, fontWeight: 900, color: col, letterSpacing: "-0.03em" }}>{sign}{fmtShort(tx.amount)}</div>
+                            <div style={{ fontSize: 15, fontWeight: 900, color: col, letterSpacing: "-0.03em" }}>{sign}{formatarMoedaCompacta(tx.amount)}</div>
                           </div>
                         </div>
                       </div>
@@ -1185,7 +1182,7 @@ function TrendModule({ overview }: { overview: FinanceOverview | null }) {
                             <span style={{ fontSize: 10, color: TX_COLOR[item.type], background: `${TX_COLOR[item.type]}18`, borderRadius: 4, padding: "1px 5px", fontWeight: 700 }}>{TX_LABEL[item.type]}</span>
                           </div>
                           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--text)" }}>{fmtShort(item.value)}</span>
+                            <span style={{ fontSize: 12.5, fontWeight: 800, color: "var(--text)" }}>{formatarMoedaCompacta(item.value)}</span>
                             <span style={{ fontSize: 12, fontWeight: 900, color: item.color, minWidth: 38, textAlign: "right" }}>{pct}%</span>
                           </div>
                         </div>
@@ -1299,8 +1296,8 @@ function PeopleModule({ payroll }: { payroll: FinanceTeamPayroll | null }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
         {[
           { label: "Score Médio",    val: `${stats.avgScore}`,         color: "var(--blue)" },
-          { label: "Folha Total",    val: fmtShort(stats.totalPayroll), color: "var(--orange)" },
-          { label: "Impacto Total",  val: fmtShort(stats.totalImpact),  color: "var(--purple)" },
+          { label: "Folha Total",    val: formatarMoedaCompacta(stats.totalPayroll), color: "var(--orange)" },
+          { label: "Impacto Total",  val: formatarMoedaCompacta(stats.totalImpact),  color: "var(--purple)" },
           { label: "ROI Médio",      val: `${stats.avgRoi}×`,           color: "var(--teal)" },
         ].map(k => (
           <Card key={k.label} style={{ padding: "13px 15px" }}>
@@ -1431,8 +1428,8 @@ function PeopleModule({ payroll }: { payroll: FinanceTeamPayroll | null }) {
                         </div>
                         <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4 }}>
                           {[
-                            { label: "SALÁRIO",  val: fmtShort(emp.salary),          color: "var(--text)" },
-                            { label: "IMPACTO",  val: fmtShort(emp.financialImpact),  color: "var(--green)" },
+                            { label: "SALÁRIO",  val: formatarMoedaCompacta(emp.salary),          color: "var(--text)" },
+                            { label: "IMPACTO",  val: formatarMoedaCompacta(emp.financialImpact),  color: "var(--green)" },
                             { label: "ROI",      val: `${emp.roi}×`,                   color: emp.roi >= 1.5 ? "var(--green)" : "var(--orange)" },
                           ].map(kv => (
                             <div key={kv.label} style={{ background: "var(--surface-inset)", borderRadius: 7, padding: "5px 6px" }}>
@@ -1488,9 +1485,9 @@ function PeopleModule({ payroll }: { payroll: FinanceTeamPayroll | null }) {
                           <td style={{ padding: "11px 14px" }}>
                             <span style={{ fontSize: 10.5, fontWeight: 800, color: SC[emp.compensationStatus], background: `${SC[emp.compensationStatus]}18`, borderRadius: 5, padding: "2px 7px", textTransform: "uppercase" }}>{SL[emp.compensationStatus]}</span>
                           </td>
-                          <td style={{ padding: "11px 14px", fontSize: 12.5, fontWeight: 800, color: "var(--text)" }}>{fmtBRL(emp.salary)}</td>
-                          <td style={{ padding: "11px 14px", fontSize: 12, fontWeight: 700, color: "var(--orange)" }}>{fmtShort(emp.totalCost)}</td>
-                          <td style={{ padding: "11px 14px", fontSize: 12, fontWeight: 700, color: "var(--green)" }}>{fmtShort(emp.financialImpact)}</td>
+                          <td style={{ padding: "11px 14px", fontSize: 12.5, fontWeight: 800, color: "var(--text)" }}>{formatarMoeda(emp.salary)}</td>
+                          <td style={{ padding: "11px 14px", fontSize: 12, fontWeight: 700, color: "var(--orange)" }}>{formatarMoedaCompacta(emp.totalCost)}</td>
+                          <td style={{ padding: "11px 14px", fontSize: 12, fontWeight: 700, color: "var(--green)" }}>{formatarMoedaCompacta(emp.financialImpact)}</td>
                           <td style={{ padding: "11px 14px", fontSize: 12.5, fontWeight: 800, color: emp.roi >= 1.5 ? "var(--green)" : "var(--orange)" }}>{emp.roi}×</td>
                         </tr>
                       );
@@ -1539,7 +1536,7 @@ function PeopleModule({ payroll }: { payroll: FinanceTeamPayroll | null }) {
                 <div key={d} style={{ marginBottom: 9 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
                     <span style={{ fontSize: 11, color: "var(--text3)", fontWeight: 600 }}>{d}</span>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "var(--orange)" }}>{fmtShort(total)} <span style={{ opacity: 0.6 }}>({pct}%)</span></span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "var(--orange)" }}>{formatarMoedaCompacta(total)} <span style={{ opacity: 0.6 }}>({pct}%)</span></span>
                   </div>
                   <Bar value={pct} color="var(--orange)" h={3}/>
                 </div>
@@ -1584,15 +1581,15 @@ function ScenarioModule({ payroll }: { payroll: FinanceTeamPayroll | null }) {
           <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text)", marginBottom: 14, letterSpacing: "-0.03em" }}>Variáveis do Cenário</div>
           {payroll && (
             <div style={{ padding: "7px 11px", borderRadius: 9, background: "var(--blue-tint)", border: "1px solid var(--blue-glow)", marginBottom: 14, fontSize: 11.5, color: "var(--blue)", fontWeight: 600 }}>
-              ✓ Dados reais: {payroll.summary.headcount} membros · salário médio {fmtShort(avgSalary)}
+              ✓ Dados reais: {payroll.summary.headcount} membros · salário médio {formatarMoedaCompacta(avgSalary)}
             </div>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 15 }}>
             <Range label="Funcionários"       value={input.employees}        min={1}    max={300}    step={1}   fmt={v => `${v}`}                     onChange={v => upd("employees", v)}               hint="Número total de funcionários. Afeta diretamente o burn rate mensal."/>
-            <Range label="Ticket Médio (MRR)" value={input.avgTicket}        min={100}  max={25000}  step={100} fmt={fmtShort}                         onChange={v => upd("avgTicket", v)}  color="var(--green)"   hint="Receita mensal recorrente por cliente. Principal alavanca de crescimento."/>
-            <Range label="CAC"                value={input.cac}              min={500}  max={60000}  step={500} fmt={fmtShort}                         onChange={v => upd("cac", v)}        color="var(--orange)"  hint="Custo de Aquisição de Cliente. Ideal: menor que 1/3 do LTV calculado."/>
+            <Range label="Ticket Médio (MRR)" value={input.avgTicket}        min={100}  max={25000}  step={100} fmt={formatarMoedaCompacta}                         onChange={v => upd("avgTicket", v)}  color="var(--green)"   hint="Receita mensal recorrente por cliente. Principal alavanca de crescimento."/>
+            <Range label="CAC"                value={input.cac}              min={500}  max={60000}  step={500} fmt={formatarMoedaCompacta}                         onChange={v => upd("cac", v)}        color="var(--orange)"  hint="Custo de Aquisição de Cliente. Ideal: menor que 1/3 do LTV calculado."/>
             <Range label="Churn Mensal %"     value={input.churnRate}        min={0}    max={20}     step={0.5} fmt={v => `${v.toFixed(1)}%`}          onChange={v => upd("churnRate", v)}  color="var(--red)"     hint="% de clientes que cancelam por mês. 3% = perda de ~30% da base ao ano."/>
-            <Range label="Custos Fixos / mês" value={input.fixedCosts}       min={5000} max={600000} step={5000}fmt={fmtShort}                         onChange={v => upd("fixedCosts", v)} color="var(--purple)"  hint="Custos operacionais fixos mensais excluindo folha de pagamento."/>
+            <Range label="Custos Fixos / mês" value={input.fixedCosts}       min={5000} max={600000} step={5000}fmt={formatarMoedaCompacta}                         onChange={v => upd("fixedCosts", v)} color="var(--purple)"  hint="Custos operacionais fixos mensais excluindo folha de pagamento."/>
             <Range label="Reajuste Salarial"  value={input.salaryAdjustment} min={-10}  max={40}     step={1}   fmt={v => `${v > 0 ? "+" : ""}${v}%`} onChange={v => upd("salaryAdjustment", v)} color="var(--teal)" hint="Variação % sobre o salário médio atual. Negativo = corte. Afeta toda a folha."/>
             <Range label="Crescimento MoM"    value={input.growthRate}        min={0}    max={50}     step={1}   fmt={v => `${v}%`}                     onChange={v => upd("growthRate", v)}              hint="Taxa de crescimento mês a mês em novos contratos. 8% ≈ duplicar em 9 meses."/>
           </div>
@@ -1605,10 +1602,10 @@ function ScenarioModule({ payroll }: { payroll: FinanceTeamPayroll | null }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 9 }}>
             {[
-              { label: "Receita Projetada", val: fmtShort(out.revenue),   color: "var(--green)", hint: "Estimativa de receita baseada nos parâmetros do cenário." },
-              { label: "Burn Rate / mês",   val: fmtShort(out.burnRate),  color: "var(--red)",   hint: "Total de custos mensais: folha + fixos + overhead por colaborador." },
+              { label: "Receita Projetada", val: formatarMoedaCompacta(out.revenue),   color: "var(--green)", hint: "Estimativa de receita baseada nos parâmetros do cenário." },
+              { label: "Burn Rate / mês",   val: formatarMoedaCompacta(out.burnRate),  color: "var(--red)",   hint: "Total de custos mensais: folha + fixos + overhead por colaborador." },
               { label: "Runway",            val: out.runway > 500 ? "∞ meses" : `${out.runway}m`, color: out.runway > 18 ? "var(--green)" : out.runway > 6 ? "var(--orange)" : "var(--red)", hint: "Meses de operação com caixa atual de R$ 500k. ∞ = receita > custos." },
-              { label: "EBITDA",            val: fmtShort(out.ebitda),    color: out.ebitda >= 0 ? "var(--green)" : "var(--red)", hint: "Resultado antes de juros, impostos, depreciação e amortização." },
+              { label: "EBITDA",            val: formatarMoedaCompacta(out.ebitda),    color: out.ebitda >= 0 ? "var(--green)" : "var(--red)", hint: "Resultado antes de juros, impostos, depreciação e amortização." },
               { label: "Margem Líquida",    val: `${out.netMargin.toFixed(1)}%`, color: out.netMargin >= 20 ? "var(--green)" : out.netMargin >= 0 ? "var(--orange)" : "var(--red)", hint: "Percentual do lucro sobre a receita total projetada." },
               { label: "Break-even",        val: `${out.breakEven} clientes`, color: "var(--blue)", hint: "Número mínimo de clientes para cobrir todos os custos fixos." },
             ].map(k => (
@@ -1626,7 +1623,7 @@ function ScenarioModule({ payroll }: { payroll: FinanceTeamPayroll | null }) {
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 12 }}>Métricas de Aquisição</div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
               {[
-                { label: "LTV",     val: fmtShort(out.ltv),  color: "var(--blue)", hint: "Lifetime Value: receita total esperada por cliente ao longo da vida." },
+                { label: "LTV",     val: formatarMoedaCompacta(out.ltv),  color: "var(--blue)", hint: "Lifetime Value: receita total esperada por cliente ao longo da vida." },
                 { label: "LTV/CAC", val: `${out.ltvCac}×`,   color: out.ltvCac >= 3 ? "var(--green)" : out.ltvCac >= 1 ? "var(--orange)" : "var(--red)", hint: "Relação LTV/CAC. Saudável: > 3×. < 1× = modelo insustentável." },
                 { label: "Payback", val: `${out.payback}m`,  color: out.payback <= 12 ? "var(--green)" : "var(--orange)", hint: "Meses para recuperar o CAC com o ticket médio. Ideal: ≤ 12 meses." },
               ].map(m => (
@@ -1653,10 +1650,10 @@ function ScenarioModule({ payroll }: { payroll: FinanceTeamPayroll | null }) {
               {scenarios.map(s => (
                 <div key={s.label} style={{ background: `${s.color}10`, border: `1px solid ${s.color}40`, borderRadius: 12, padding: "13px 14px", textAlign: "center" }}>
                   <div style={{ fontSize: 10.5, fontWeight: 700, color: s.color, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>{s.label}</div>
-                  <div style={{ fontSize: 17, fontWeight: 900, color: s.color, letterSpacing: "-0.04em" }}>{fmtShort(s.revenue)}</div>
+                  <div style={{ fontSize: 17, fontWeight: 900, color: s.color, letterSpacing: "-0.04em" }}>{formatarMoedaCompacta(s.revenue)}</div>
                   <div style={{ fontSize: 10, color: "var(--text4)", marginTop: 2 }}>Receita</div>
                   <div style={{ height: 1, background: `${s.color}30`, margin: "9px 0" }}/>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: s.ebitda >= 0 ? "var(--green)" : "var(--red)" }}>{fmtShort(s.ebitda)}</div>
+                  <div style={{ fontSize: 14, fontWeight: 800, color: s.ebitda >= 0 ? "var(--green)" : "var(--red)" }}>{formatarMoedaCompacta(s.ebitda)}</div>
                   <div style={{ fontSize: 10, color: "var(--text4)", marginTop: 2 }}>EBITDA</div>
                   <div style={{ fontSize: 11.5, fontWeight: 700, color: s.runway > 18 ? "var(--green)" : "var(--orange)", marginTop: 6 }}>
                     Runway: {s.runway > 500 ? "∞" : `${s.runway}m`}
@@ -1696,11 +1693,11 @@ function PricingModule() {
           <Card style={{ padding: "18px 20px" }}>
             <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text)", marginBottom: 14, letterSpacing: "-0.03em" }}>Custo por Cliente</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <Range label="Preço Atual / mês"     value={input.currentPrice}   min={100}  max={25000} step={50}  fmt={fmtShort} onChange={v => upd("currentPrice", v)}                        hint="MRR unitário cobrado por cliente. Base para cálculo de margem."/>
-              <Range label="Infraestrutura"         value={input.infrastructure} min={0}    max={3000}  step={10}  fmt={fmtShort} onChange={v => upd("infrastructure", v)} color="var(--orange)" hint="Custo de hospedagem, DB, CDN por cliente/mês."/>
-              <Range label="CAC Amortizado / mês"  value={input.cacAmortized}   min={0}    max={3000}  step={10}  fmt={fmtShort} onChange={v => upd("cacAmortized", v)}   color="var(--purple)" hint="CAC dividido pelo tempo médio de vida (meses)."/>
-              <Range label="Suporte"                value={input.support}        min={0}    max={1500}  step={10}  fmt={fmtShort} onChange={v => upd("support", v)}         color="var(--teal)"   hint="Custo médio de CS e atendimento por cliente/mês."/>
-              <Range label="Custos Fixos Rateados" value={input.fixedCostAlloc} min={0}    max={3000}  step={10}  fmt={fmtShort} onChange={v => upd("fixedCostAlloc", v)}  color="var(--red)"    hint="Parcela dos fixos alocada por cliente (total_fixos / nº_clientes)."/>
+              <Range label="Preço Atual / mês"     value={input.currentPrice}   min={100}  max={25000} step={50}  fmt={formatarMoedaCompacta} onChange={v => upd("currentPrice", v)}                        hint="MRR unitário cobrado por cliente. Base para cálculo de margem."/>
+              <Range label="Infraestrutura"         value={input.infrastructure} min={0}    max={3000}  step={10}  fmt={formatarMoedaCompacta} onChange={v => upd("infrastructure", v)} color="var(--orange)" hint="Custo de hospedagem, DB, CDN por cliente/mês."/>
+              <Range label="CAC Amortizado / mês"  value={input.cacAmortized}   min={0}    max={3000}  step={10}  fmt={formatarMoedaCompacta} onChange={v => upd("cacAmortized", v)}   color="var(--purple)" hint="CAC dividido pelo tempo médio de vida (meses)."/>
+              <Range label="Suporte"                value={input.support}        min={0}    max={1500}  step={10}  fmt={formatarMoedaCompacta} onChange={v => upd("support", v)}         color="var(--teal)"   hint="Custo médio de CS e atendimento por cliente/mês."/>
+              <Range label="Custos Fixos Rateados" value={input.fixedCostAlloc} min={0}    max={3000}  step={10}  fmt={formatarMoedaCompacta} onChange={v => upd("fixedCostAlloc", v)}  color="var(--red)"    hint="Parcela dos fixos alocada por cliente (total_fixos / nº_clientes)."/>
             </div>
           </Card>
           <Card style={{ padding: "18px 20px" }}>
@@ -1738,8 +1735,8 @@ function PricingModule() {
             {[
               { label: "Margem Atual",      val: `${out.curMargin.toFixed(1)}%`,   color: out.curMargin >= 30 ? "var(--green)" : "var(--orange)" },
               { label: "Margem Projetada",  val: `${out.newMargin.toFixed(1)}%`,   color: out.newMargin >= 30 ? "var(--green)" : out.newMargin >= 0 ? "var(--orange)" : "var(--red)" },
-              { label: "Δ Receita / mês",  val: (out.revenueImpact >= 0 ? "+" : "") + fmtShort(out.revenueImpact), color: out.revenueImpact >= 0 ? "var(--green)" : "var(--red)" },
-              { label: "Δ Lucro / mês",    val: (out.profitImpact >= 0 ? "+" : "") + fmtShort(out.profitImpact),   color: out.profitImpact >= 0 ? "var(--green)" : "var(--red)" },
+              { label: "Δ Receita / mês",  val: (out.revenueImpact >= 0 ? "+" : "") + formatarMoedaCompacta(out.revenueImpact), color: out.revenueImpact >= 0 ? "var(--green)" : "var(--red)" },
+              { label: "Δ Lucro / mês",    val: (out.profitImpact >= 0 ? "+" : "") + formatarMoedaCompacta(out.profitImpact),   color: out.profitImpact >= 0 ? "var(--green)" : "var(--red)" },
             ].map(k => (
               <Card key={k.label} style={{ padding: "13px 15px" }}>
                 <div style={{ fontSize: 9.5, fontWeight: 700, color: "var(--text4)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>{k.label}</div>
@@ -1840,7 +1837,7 @@ export function PageFinances() {
               {[
                 { label: "Saúde",   val: `${health.healthScore}`,     color: health.healthScore >= 70 ? "var(--green)" : "var(--orange)" },
                 { label: "Margem",  val: `${health.margin}%`,          color: health.margin >= 20 ? "var(--green)" : "var(--orange)" },
-                { label: "Receita", val: fmtShort(health.revenue),     color: "var(--blue)" },
+                { label: "Receita", val: formatarMoedaCompacta(health.revenue),     color: "var(--blue)" },
                 { label: "Time",    val: `${health.headcount}`,        color: "var(--text2)" },
               ].map(s => (
                 <div key={s.label} style={{ textAlign: "center" }}>
