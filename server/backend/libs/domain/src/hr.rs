@@ -1,0 +1,336 @@
+//! RH: notas, vagas, pulse e kudos.
+//!
+//! Tudo aqui é dado de pessoa, então a leitura inteira exige `view:hr_notes` — é o
+//! `@Auth` da classe no Nest, inclusive nas rotas de kudo. O que não tem fonte no
+//! banco (categoria do kudo, reação) volta `null`: zero seria informação falsa.
+
+use std::future::Future;
+use std::pin::Pin;
+
+use time::OffsetDateTime;
+
+/// Uma nota de RH como o banco a guarda.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HrNote {
+    /// Id.
+    pub id: String,
+    /// De quem é a nota.
+    pub subject_id: String,
+    /// Quem escreveu.
+    pub author_id: String,
+    /// Título.
+    pub title: String,
+    /// Corpo.
+    pub body: String,
+    /// Se é privada.
+    pub private: bool,
+    /// Criação.
+    pub created_at: OffsetDateTime,
+    /// Última alteração.
+    pub updated_at: OffsetDateTime,
+}
+
+/// Uma pessoa, no resumo que a nota e o ranking mostram.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HrPerson {
+    /// Id.
+    pub id: String,
+    /// Nome.
+    pub name: String,
+    /// Iniciais.
+    pub initials: String,
+}
+
+/// A nota com as duas pessoas que a tela mostra.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HrNoteView {
+    /// A nota.
+    pub note: HrNote,
+    /// De quem é.
+    pub subject: Option<HrPerson>,
+    /// Quem escreveu.
+    pub author: Option<HrPerson>,
+}
+
+/// O que a criação de nota pede.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewHrNote {
+    /// De quem é.
+    pub subject_id: String,
+    /// Título.
+    pub title: String,
+    /// Corpo.
+    pub body: String,
+    /// Se é privada.
+    pub private: bool,
+    /// Quem escreveu.
+    pub author_id: String,
+}
+
+/// Etapa da vaga, como o enum `HiringStage` do Prisma.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HiringStage {
+    /// Triagem.
+    Screening,
+    /// Técnica.
+    Technical,
+    /// Entrevista.
+    Interview,
+    /// Proposta.
+    Offer,
+    /// Contratado.
+    Hired,
+    /// Recusado.
+    Rejected,
+}
+
+impl HiringStage {
+    /// O texto que o banco guarda.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Screening => "screening",
+            Self::Technical => "technical",
+            Self::Interview => "interview",
+            Self::Offer => "offer",
+            Self::Hired => "hired",
+            Self::Rejected => "rejected",
+        }
+    }
+
+    /// A etapa a partir do texto do banco.
+    #[must_use]
+    pub fn from_db(valor: &str) -> Option<Self> {
+        match valor {
+            "screening" => Some(Self::Screening),
+            "technical" => Some(Self::Technical),
+            "interview" => Some(Self::Interview),
+            "offer" => Some(Self::Offer),
+            "hired" => Some(Self::Hired),
+            "rejected" => Some(Self::Rejected),
+            _outro => None,
+        }
+    }
+}
+
+/// Uma vaga como o banco a guarda.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HiringRole {
+    /// Id.
+    pub id: String,
+    /// Título.
+    pub title: String,
+    /// Departamento.
+    pub dept: String,
+    /// Etapa.
+    pub stage: HiringStage,
+    /// Candidatos.
+    pub candidates: i32,
+    /// Prazo.
+    pub deadline: Option<OffsetDateTime>,
+    /// Urgência.
+    pub urgency: String,
+    /// Cor da urgência.
+    pub urgency_color: String,
+    /// Se está aberta.
+    pub open: bool,
+    /// Criação.
+    pub created_at: OffsetDateTime,
+    /// Última alteração.
+    pub updated_at: OffsetDateTime,
+}
+
+/// O que a criação de vaga pede.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewHiringRole {
+    /// Título.
+    pub title: String,
+    /// Departamento.
+    pub dept: String,
+    /// Etapa.
+    pub stage: HiringStage,
+    /// Candidatos.
+    pub candidates: i32,
+    /// Prazo.
+    pub deadline: Option<OffsetDateTime>,
+    /// Urgência.
+    pub urgency: String,
+    /// Cor da urgência.
+    pub urgency_color: String,
+    /// Se está aberta.
+    pub open: bool,
+}
+
+/// O que a edição da vaga pode mudar. `None` não mexe.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HiringRoleChange {
+    /// Título.
+    pub title: Option<String>,
+    /// Departamento.
+    pub dept: Option<String>,
+    /// Etapa.
+    pub stage: Option<HiringStage>,
+    /// Candidatos.
+    pub candidates: Option<i32>,
+    /// Prazo.
+    pub deadline: Option<OffsetDateTime>,
+    /// Urgência.
+    pub urgency: Option<String>,
+    /// Cor da urgência.
+    pub urgency_color: Option<String>,
+    /// Se está aberta.
+    pub open: Option<bool>,
+}
+
+/// Um kudo como o banco o guarda.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Kudos {
+    /// Id.
+    pub id: String,
+    /// Quem deu.
+    pub giver_id: String,
+    /// Quem recebeu.
+    pub to_id: String,
+    /// Mensagem.
+    pub message: String,
+    /// Quando.
+    pub created_at: OffsetDateTime,
+}
+
+/// O kudo com as duas pessoas que a tela mostra.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KudosView {
+    /// O kudo.
+    pub kudos: Kudos,
+    /// Quem deu.
+    pub giver: Option<HrPerson>,
+    /// Quem recebeu.
+    pub receiver: Option<HrPerson>,
+}
+
+/// A pesquisa de pulse como o banco a guarda.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PulseSurvey {
+    /// Id.
+    pub id: String,
+    /// Semana.
+    pub week: i32,
+    /// Ano.
+    pub year: i32,
+    /// Satisfação.
+    pub satisfaction: i32,
+    /// Carga de trabalho.
+    pub workload: i32,
+    /// Reconhecimento.
+    pub recognition: i32,
+    /// Alinhamento.
+    pub alignment: i32,
+    /// Quantos responderam.
+    pub response_count: i32,
+    /// Quantos eram esperados.
+    pub total_expected: i32,
+    /// Criação.
+    pub created_at: OffsetDateTime,
+}
+
+/// Falha ao ler ou gravar no RH.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum HrStoreError {
+    /// O banco não respondeu ou recusou a consulta.
+    #[error("banco indisponivel: {0}")]
+    Unavailable(String),
+    /// O registro não existe.
+    #[error("registro não encontrado")]
+    NotFound,
+}
+
+/// Port: RH. O adapter vive na borda.
+pub trait HrRepository: Send + Sync {
+    /// As notas, todas ou de uma pessoa, da mais recente para a mais antiga.
+    fn notes(
+        &self,
+        subject_id: Option<&str>,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<HrNoteView>, HrStoreError>> + Send + '_>>;
+
+    /// Uma nota pelo id.
+    fn find_note(
+        &self,
+        id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<HrNote>, HrStoreError>> + Send + '_>>;
+
+    /// Se a conta existe.
+    fn user_exists(
+        &self,
+        id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, HrStoreError>> + Send + '_>>;
+
+    /// Cria a nota.
+    fn create_note(
+        &self,
+        nova: NewHrNote,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<HrNote, HrStoreError>> + Send + '_>>;
+
+    /// Apaga a nota.
+    fn delete_note(
+        &self,
+        id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), HrStoreError>> + Send + '_>>;
+
+    /// As vagas, da mais recente para a mais antiga.
+    fn hiring(
+        &self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<HiringRole>, HrStoreError>> + Send + '_>>;
+
+    /// Cria a vaga.
+    fn create_hiring(
+        &self,
+        nova: NewHiringRole,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<HiringRole, HrStoreError>> + Send + '_>>;
+
+    /// Aplica a edição da vaga.
+    fn update_hiring(
+        &self,
+        id: &str,
+        change: HiringRoleChange,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<HiringRole, HrStoreError>> + Send + '_>>;
+
+    /// A última pesquisa de pulse.
+    fn latest_survey(
+        &self,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<PulseSurvey>, HrStoreError>> + Send + '_>>;
+
+    /// Os últimos kudos, do mais recente para o mais antigo.
+    fn latest_kudos(
+        &self,
+        limite: i64,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<KudosView>, HrStoreError>> + Send + '_>>;
+
+    /// Quem recebeu kudo desde o instante, um id por kudo.
+    fn kudos_since(
+        &self,
+        desde: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, HrStoreError>> + Send + '_>>;
+
+    /// Quantas contas ativas existem.
+    fn active_user_count(
+        &self,
+    ) -> Pin<Box<dyn Future<Output = Result<i64, HrStoreError>> + Send + '_>>;
+
+    /// As pessoas de uma lista de ids.
+    fn people_by_ids(
+        &self,
+        ids: &[String],
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<HrPerson>, HrStoreError>> + Send + '_>>;
+
+    /// Grava o kudo.
+    fn create_kudos(
+        &self,
+        giver_id: &str,
+        to_id: &str,
+        message: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Kudos, HrStoreError>> + Send + '_>>;
+}
