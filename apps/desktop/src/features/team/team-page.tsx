@@ -324,6 +324,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, aoConvidar }: EquipeProps) {
         acoes={
           <div style={{ width: 260 }}>
             <Field
+              tamanho="sm"
               rotulo={texto("equipe.buscar")}
               rotuloOculto
               placeholder={texto("equipe.buscarDica")}
