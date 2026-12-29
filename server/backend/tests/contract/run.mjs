@@ -1630,6 +1630,17 @@ async function main() {
     'string',
   );
 
+  // §8.4 do #20: o refresh que uma API emitiu vale na outra. Nenhuma das duas gira o
+  // token no refresh, então o mesmo valor serve até o próximo login trocar a coluna.
+  const refreshCruzadoNoRust = await chamar(RUST, 'POST', '/auth/refresh', {
+    corpo: { refreshToken: loginNest.json?.data?.refreshToken },
+  });
+  comparar(
+    'POST /auth/refresh do Rust aceita o refresh emitido pelo NestJS',
+    refreshCruzadoNoRust.status,
+    200,
+  );
+
   const loginRust = await chamar(RUST, 'POST', '/auth/login', {
     corpo: { email: 'manager@contrato.local', password: SENHA },
   });
@@ -1638,6 +1649,15 @@ async function main() {
     'POST /auth/login: o usuário devolvido é o mesmo',
     loginNest.json?.data?.user?.id,
     loginRust.json?.data?.user?.id,
+  );
+
+  const refreshCruzadoNoNest = await chamar(NEST, 'POST', '/auth/refresh', {
+    corpo: { refreshToken: loginRust.json?.data?.refreshToken },
+  });
+  comparar(
+    'POST /auth/refresh do NestJS aceita o refresh emitido pelo Rust',
+    refreshCruzadoNoNest.status,
+    200,
   );
 
   const refreshRust = await chamar(RUST, 'POST', '/auth/refresh', {
