@@ -1,6 +1,7 @@
 name: Auditoria de dependências
 
-# Separa vulnerabilidade de runtime da de ferramenta de build (#214).
+# Separa vulnerabilidade de runtime da de ferramenta de build (#214), no npm e
+# no Cargo.lock — dependência de Rust não aparece em `npm audit`.
 #
 # Roda no PR, toda segunda e sob demanda. É relatório: o número publicado no
 # resumo do job é o que decide se um PR precisa atualizar dependência antes de
@@ -56,3 +57,61 @@ jobs:
         with:
           name: auditoria-dependencias
           path: auditoria.md
+
+  rust:
+    name: Rust (Cargo.lock)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: taiki-e/install-action@cargo-audit
+
+      - name: Auditoria do app (Tauri)
+        working-directory: apps/desktop/src-tauri
+        run: |
+          set -uo pipefail
+          # `cargo audit` sai 1 quando acha vulnerabilidade e também quando não
+          # consegue rodar. Só o primeiro caso é relatório; o segundo é job
+          # quebrado. O discriminador é o JSON: sem JSON, a auditoria não rodou.
+          # `|| true` só para o `-e` do runner não abortar aqui: o status do
+          # cargo audit não distingue "achou vulnerabilidade" de "não rodou".
+          # Quem distingue é o JSON abaixo.
+          cargo audit --json > /tmp/audit-app.json 2> /tmp/audit-app.err || true
+          if [ ! -s /tmp/audit-app.json ] || ! jq -e . /tmp/audit-app.json > /dev/null 2>&1; then
+            echo "::error::cargo audit não rodou no app — sem JSON válido:"
+            cat /tmp/audit-app.err
+            exit 1
+          fi
+          {
+            echo "### Cargo.lock do app (Tauri)"
+            echo ""
+            jq -r '"Achados: \(.vulnerabilities.count) vulnerabilidade(s), \((.warnings // {}) | length) aviso(s)."' /tmp/audit-app.json
+            echo ""
+            echo "| pacote | versão | gravidade | aviso | correção |"
+            echo "| --- | --- | --- | --- | --- |"
+            jq -r '.vulnerabilities.list[]? | [.package.name, .package.version, (.advisory.severity // "-"), (.advisory.title // .advisory.id), ((.versions.patched // []) | join(", "))] | @tsv' /tmp/audit-app.json \
+              | awk -F'\t' '{printf "| `%s` | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5}'
+          } >> "$GITHUB_STEP_SUMMARY"
+          jq -r '"app: \(.vulnerabilities.count) vulnerabilidade(s), \((.warnings // {}) | length) aviso(s)"' /tmp/audit-app.json
+
+      - name: Auditoria da API (Rust)
+        working-directory: server/backend
+        run: |
+          set -uo pipefail
+          cargo audit --json > /tmp/audit-api.json 2> /tmp/audit-api.err || true
+          if [ ! -s /tmp/audit-api.json ] || ! jq -e . /tmp/audit-api.json > /dev/null 2>&1; then
+            echo "::error::cargo audit não rodou na API — sem JSON válido:"
+            cat /tmp/audit-api.err
+            exit 1
+          fi
+          {
+            echo "### Cargo.lock da API (Rust)"
+            echo ""
+            jq -r '"Achados: \(.vulnerabilities.count) vulnerabilidade(s), \((.warnings // {}) | length) aviso(s)."' /tmp/audit-api.json
+            echo ""
+            echo "| pacote | versão | gravidade | aviso | correção |"
+            echo "| --- | --- | --- | --- | --- |"
+            jq -r '.vulnerabilities.list[]? | [.package.name, .package.version, (.advisory.severity // "-"), (.advisory.title // .advisory.id), ((.versions.patched // []) | join(", "))] | @tsv' /tmp/audit-api.json \
+              | awk -F'\t' '{printf "| `%s` | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5}'
+          } >> "$GITHUB_STEP_SUMMARY"
+          jq -r '"API: \(.vulnerabilities.count) vulnerabilidade(s), \((.warnings // {}) | length) aviso(s)"' /tmp/audit-api.json
