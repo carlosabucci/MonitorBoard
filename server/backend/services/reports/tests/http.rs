@@ -109,7 +109,7 @@ impl Relatorios {
 impl ReportRepository for Relatorios {
     fn transactions(&self) -> Resposta<Vec<ReportTransaction>> {
         let mut txs = self.txs.clone();
-        txs.sort_by(|esquerda, direita| direita.date.cmp(&esquerda.date));
+        txs.sort_by_key(|linha| std::cmp::Reverse(linha.date));
 
         Box::pin(async move { Ok(txs) })
     }
@@ -144,6 +144,18 @@ impl ReportRepository for Relatorios {
     }
 
     fn messages(&self) -> Resposta<Vec<ReportMessage>> {
+        let mensagens = self.mensagens.clone();
+
+        Box::pin(async move { Ok(mensagens) })
+    }
+
+    fn activity_tasks(&self, _desde: OffsetDateTime) -> Resposta<Vec<ReportTask>> {
+        let tarefas = self.tarefas.clone();
+
+        Box::pin(async move { Ok(tarefas) })
+    }
+
+    fn activity_messages(&self, _desde: OffsetDateTime) -> Resposta<Vec<ReportMessage>> {
         let mensagens = self.mensagens.clone();
 
         Box::pin(async move { Ok(mensagens) })

@@ -119,6 +119,19 @@ pub trait ReportRepository: Send + Sync {
         &self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<ReportMessage>, ReportStoreError>> + Send + '_>>;
 
+    /// As tarefas criadas ou concluídas desde o instante, sem filtro de removida:
+    /// é o que o gráfico de atividade conta no Nest.
+    fn activity_tasks(
+        &self,
+        desde: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<ReportTask>, ReportStoreError>> + Send + '_>>;
+
+    /// As mensagens desde o instante, sem filtro de removida.
+    fn activity_messages(
+        &self,
+        desde: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<ReportMessage>, ReportStoreError>> + Send + '_>>;
+
     /// A última pesquisa de pulse, quando existe.
     fn latest_survey(
         &self,

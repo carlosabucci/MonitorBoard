@@ -13,7 +13,7 @@ use monitorboard_domain::{
     ReportUser, TransactionType,
 };
 use sqlx::{FromRow, PgPool};
-use time::PrimitiveDateTime;
+use time::{OffsetDateTime, PrimitiveDateTime};
 
 /// Todos os lançamentos, do mais recente para o mais antigo.
 const LANCAMENTOS: &str = r#"SELECT "amount"::float8 AS amount, "type"::text AS transaction_type,
@@ -38,6 +38,17 @@ const TAREFAS: &str = r#"SELECT "assigneeId" AS assignee_id, "status"::text AS s
 const MENSAGENS: &str = r#"SELECT "senderId" AS sender_id, "createdAt" AS created_at
     FROM "Message"
     WHERE "deletedAt" IS NULL"#;
+
+/// As tarefas criadas ou concluídas desde um instante, sem filtro de removida.
+const TAREFAS_DA_SEMANA: &str = r#"SELECT "assigneeId" AS assignee_id, "status"::text AS status,
+        "dueDate" AS due_date, "completedAt" AS completed_at, "createdAt" AS created_at
+    FROM "Task"
+    WHERE "createdAt" >= $1 OR "completedAt" >= $1"#;
+
+/// As mensagens desde um instante, sem filtro de removida.
+const MENSAGENS_DA_SEMANA: &str = r#"SELECT "senderId" AS sender_id, "createdAt" AS created_at
+    FROM "Message"
+    WHERE "createdAt" >= $1"#;
 
 /// A última pesquisa de pulse.
 const PESQUISA: &str = r#"SELECT "satisfaction" AS satisfaction, "responseCount" AS response_count,
@@ -195,6 +206,52 @@ impl ReportRepository for ReportStore {
     {
         Box::pin(async move {
             let linhas: Vec<MessageRow> = sqlx::query_as(MENSAGENS)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            Ok(linhas
+                .into_iter()
+                .map(|linha| ReportMessage {
+                    sender_id: linha.sender_id,
+                    created_at: linha.created_at.assume_utc(),
+                })
+                .collect())
+        })
+    }
+
+    fn activity_tasks(
+        &self,
+        desde: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<ReportTask>, ReportStoreError>> + Send + '_>> {
+        Box::pin(async move {
+            let linhas: Vec<TaskRow> = sqlx::query_as(TAREFAS_DA_SEMANA)
+                .bind(desde)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            Ok(linhas
+                .into_iter()
+                .map(|linha| ReportTask {
+                    assignee_id: linha.assignee_id,
+                    status: linha.status,
+                    due_date: linha.due_date.map(PrimitiveDateTime::assume_utc),
+                    completed_at: linha.completed_at.map(PrimitiveDateTime::assume_utc),
+                    created_at: linha.created_at.assume_utc(),
+                })
+                .collect())
+        })
+    }
+
+    fn activity_messages(
+        &self,
+        desde: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<ReportMessage>, ReportStoreError>> + Send + '_>>
+    {
+        Box::pin(async move {
+            let linhas: Vec<MessageRow> = sqlx::query_as(MENSAGENS_DA_SEMANA)
+                .bind(desde)
                 .fetch_all(&self.pool)
                 .await
                 .map_err(|error| unavailable(&error))?;

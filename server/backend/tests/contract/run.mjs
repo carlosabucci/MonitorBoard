@@ -462,10 +462,29 @@ async function main() {
 
 
   console.log('\nRelatórios');
-  compararResposta(
-    'GET /reports',
-    await chamar(NEST, 'GET', '/reports', { sub: DONO }),
-    await chamar(RUST, 'GET', '/reports', { sub: DONO }),
+  // A equipe do relatório completo também é comparada por id: a ordem do `findMany`
+  // do Prisma não é contrato, e o `team` vem embutido nesta resposta.
+  const comEquipeOrdenada = (resposta) => {
+    const dados = resposta.json?.data;
+
+    if (!dados || !Array.isArray(dados.team)) return semTimestamp(resposta.json);
+
+    return semTimestamp({
+      ...resposta.json,
+      data: {
+        ...dados,
+        team: [...dados.team].sort((a, b) => a.id.localeCompare(b.id)),
+      },
+    });
+  };
+
+  const relatorioNest = await chamar(NEST, 'GET', '/reports', { sub: DONO });
+  const relatorioRust = await chamar(RUST, 'GET', '/reports', { sub: DONO });
+  comparar('GET /reports (status)', relatorioNest.status, relatorioRust.status);
+  comparar(
+    'GET /reports (corpo)',
+    comEquipeOrdenada(relatorioNest),
+    comEquipeOrdenada(relatorioRust),
   );
   compararResposta(
     'GET /reports/overview',

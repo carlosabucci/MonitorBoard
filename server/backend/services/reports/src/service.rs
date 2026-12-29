@@ -137,10 +137,20 @@ impl ReportService {
     ///
     /// Returns [`ReportError::Store`] when the database does not answer.
     pub async fn activity(&self) -> Result<Vec<ActivityDayResponse>, ReportError> {
-        let tasks = self.reports.tasks().await?;
-        let messages = self.reports.messages().await?;
+        let agora = OffsetDateTime::now_utc();
+        let inicio = agora.date() - Duration::days(ACTIVITY_DAYS - 1);
 
-        Ok(semana(&tasks, &messages, OffsetDateTime::now_utc()))
+        // O Nest não filtra removida aqui: o gráfico conta o que aconteceu no dia.
+        let tasks = self
+            .reports
+            .activity_tasks(inicio.midnight().assume_utc())
+            .await?;
+        let messages = self
+            .reports
+            .activity_messages(inicio.midnight().assume_utc())
+            .await?;
+
+        Ok(semana(&tasks, &messages, agora))
     }
 
     /// O NPS da última pesquisa.
