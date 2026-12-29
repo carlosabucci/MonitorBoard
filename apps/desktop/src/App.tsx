@@ -63,6 +63,7 @@ import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
 import { definirIdiomaAtivo, formatarComFormato } from "./format";
+import { mocksAtivos } from "./mocks";
 import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./preferencias-locais";
 import type { Idioma } from "./i18n";
 
@@ -3503,7 +3504,27 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
             </Pagina>
             <Pagina ativa={page === "okr"} visitada={visitadas.has("okr")}>
-              {telaNova("okr") ? <Okrs objetivos={dadosReaisDeAgenda.objetivos} trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre} /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
+              {telaNova("okr") ? (
+                <Okrs
+                  objetivos={dadosReaisDeAgenda.objetivos}
+                  trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre}
+                  // O cartão de check-in da referência só aparece com dado: o
+                  // sistema ainda não guarda check-in, então em produção ele não
+                  // entra. No modo de demonstração vem com os números do mockup.
+                  checkin={
+                    mocksAtivos()
+                      ? {
+                          data: formatarComFormato(new Date(), { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " "),
+                          atualizados: 6,
+                          total: 10,
+                          pendentes: ["Rafael Lima", "Carla Nunes"],
+                        }
+                      : undefined
+                  }
+                />
+              ) : (
+                <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />
+              )}
             </Pagina>
             <Pagina ativa={page === "reports"} visitada={visitadas.has("reports")}>
               {telaNova("reports") ? <Relatorios {...dadosRelatorios} onAbrirQuadro={() => setPage("projects")} /> : <PageReports />}
