@@ -12,6 +12,7 @@ pub mod invite;
 pub mod people;
 pub mod ports;
 pub mod project;
+pub mod report;
 pub mod role;
 pub mod task;
 pub mod task_input;
@@ -38,6 +39,10 @@ pub use ports::{MailError, MailTransport, TaskRepository, TaskStoreError};
 pub use project::{
     NewProject, Project, ProjectChange, ProjectMember, ProjectRepository, ProjectStatus,
     ProjectStoreError, ProjectUser,
+};
+pub use report::{
+    ReportMessage, ReportRepository, ReportStoreError, ReportSurvey, ReportTask, ReportTransaction,
+    ReportUser,
 };
 pub use role::{AccountStatus, Permission, RoleName};
 pub use task::{

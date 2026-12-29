@@ -461,6 +461,85 @@ async function main() {
   );
 
 
+  console.log('\nRelatórios');
+  // A equipe do relatório completo também é comparada por id: a ordem do `findMany`
+  // do Prisma não é contrato, e o `team` vem embutido nesta resposta.
+  const comEquipeOrdenada = (resposta) => {
+    const dados = resposta.json?.data;
+
+    if (!dados || !Array.isArray(dados.team)) return semTimestamp(resposta.json);
+
+    return semTimestamp({
+      ...resposta.json,
+      data: {
+        ...dados,
+        team: [...dados.team].sort((a, b) => a.id.localeCompare(b.id)),
+      },
+    });
+  };
+
+  const relatorioNest = await chamar(NEST, 'GET', '/reports', { sub: DONO });
+  const relatorioRust = await chamar(RUST, 'GET', '/reports', { sub: DONO });
+  comparar('GET /reports (status)', relatorioNest.status, relatorioRust.status);
+  comparar(
+    'GET /reports (corpo)',
+    comEquipeOrdenada(relatorioNest),
+    comEquipeOrdenada(relatorioRust),
+  );
+  compararResposta(
+    'GET /reports/overview',
+    await chamar(NEST, 'GET', '/reports/overview?period=fev', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/overview?period=fev', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/financial',
+    await chamar(NEST, 'GET', '/reports/financial', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/financial', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/expenses',
+    await chamar(NEST, 'GET', '/reports/expenses', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/expenses', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/activity',
+    await chamar(NEST, 'GET', '/reports/activity', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/activity', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/nps',
+    await chamar(NEST, 'GET', '/reports/nps', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/nps', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /reports/operations',
+    await chamar(NEST, 'GET', '/reports/operations', { sub: DONO }),
+    await chamar(RUST, 'GET', '/reports/operations', { sub: DONO }),
+  );
+
+  // A equipe é comparada por id: a ordem do `findMany` do Prisma não é contrato.
+  const equipeNest = await chamar(NEST, 'GET', '/reports/team', { sub: DONO });
+  const equipeRust = await chamar(RUST, 'GET', '/reports/team', { sub: DONO });
+  comparar('GET /reports/team (status)', equipeNest.status, equipeRust.status);
+  comparar(
+    'GET /reports/team (linhas por id)',
+    [...(equipeNest.json?.data ?? [])].sort((a, b) => a.id.localeCompare(b.id)),
+    [...(equipeRust.json?.data ?? [])].sort((a, b) => a.id.localeCompare(b.id)),
+  );
+
+  const relatorioProibidoNest = await chamar(NEST, 'GET', '/reports', { sub: FUNCIONARIA });
+  const relatorioProibidoRust = await chamar(RUST, 'GET', '/reports', { sub: FUNCIONARIA });
+  comparar(
+    'GET /reports como employee (status)',
+    relatorioProibidoNest.status,
+    relatorioProibidoRust.status,
+  );
+  comparar(
+    'GET /reports como employee (corpo)',
+    relatorioProibidoNest.json,
+    relatorioProibidoRust.json,
+  );
+
   console.log('\nFinanças');
   compararResposta(
     'GET /finances/overview',
