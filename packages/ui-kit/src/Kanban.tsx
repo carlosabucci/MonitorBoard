@@ -82,10 +82,15 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo }: CartaoKanb
         gap: 8,
       }}
     >
-      <div style={{ fontSize: 14.5, fontWeight: 600, color: "var(--p-texto, var(--mb-text))" }}>{titulo}</div>
-      {meta ? <div style={{ fontSize: 12.5, color: "var(--p-suave, var(--mb-text-2))" }}>{meta}</div> : null}
+      {/*
+        Altura reservada para duas linhas de título e duas de contexto: quando o
+        título ou o subtítulo quebram, o cartão nao cresce e todos os cartoes do
+        quadro ficam com a mesma altura naquela largura. Nada e cortado.
+      */}
+      <div style={{ fontSize: 14.5, fontWeight: 600, lineHeight: "19px", minHeight: 38, color: "var(--p-texto, var(--mb-text))" }}>{titulo}</div>
+      {meta ? <div style={{ fontSize: 12.5, lineHeight: "17px", minHeight: 34, color: "var(--p-suave, var(--mb-text-2))" }}>{meta}</div> : null}
       {tags.length > 0 ? (
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", minHeight: 23 }}>
           {tags.map((tag) => (
             <span
               key={tag}
