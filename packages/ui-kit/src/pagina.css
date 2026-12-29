@@ -1,0 +1,60 @@
+/* Cabeçalho de página: parado é sólido, igual ao mockup; rolando vira vidro. */
+
+/*
+ * Parado, o cabeçalho ocupa exatamente o mesmo lugar de antes: nada de margem
+ * nem padding próprios, só `sticky`. A folga do vidro vem de um `::after` de
+ * 10px abaixo dele — se viesse de padding, o texto desceria 6px em todas as
+ * telas, o que já foi medido e não é aceitável.
+ */
+.mb-cabecalho {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--p-fundo, var(--mb-surface));
+  transition:
+    background-color 120ms linear,
+    backdrop-filter 120ms linear,
+    box-shadow 120ms linear;
+}
+
+.mb-cabecalho--grudado::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+  pointer-events: none;
+  background: inherit;
+  backdrop-filter: inherit;
+  -webkit-backdrop-filter: inherit;
+  transition: background-color 120ms linear;
+}
+
+/* Vidro: 80% da cor de fundo da tela + blur de 8px. O filete entra como sombra
+   interna, não como borda, para não mudar a altura do cabeçalho ao rolar. */
+.mb-cabecalho--grudado {
+  background: color-mix(in srgb, var(--p-fundo, var(--mb-surface)) 80%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 -1px 0 var(--p-linha, var(--mb-border));
+}
+
+/* O filete fica no fim do vidro, não no fim do cabeçalho. */
+.mb-cabecalho--grudado::after {
+  box-shadow: inset 0 -1px 0 var(--p-linha, var(--mb-border));
+}
+
+/* Sem suporte a color-mix o fundo translúcido não existe: fica sólido, que é
+   melhor que um cabeçalho transparente com texto por cima. */
+@supports not (background: color-mix(in srgb, red 50%, transparent)) {
+  .mb-cabecalho--grudado {
+    background: var(--p-fundo, var(--mb-surface));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-cabecalho {
+    transition: none;
+  }
+}
