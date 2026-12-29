@@ -5,6 +5,7 @@ import type { Coluna } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
 import { formatarComFormato } from "./format";
 import type { DadosRelatorios, ProjetoRelatorio } from "./relatorios-dados";
+import { mocksAtivos } from "./mocks";
 
 /**
  * Relatórios — refeita fiel a `docs/design/mockups/reports.html`.
@@ -137,7 +138,7 @@ const IconePasta = () => (
 export function Relatorios(propriedades: DadosRelatorios) {
   // No modo de demonstração a tela mostra o conjunto do mockup, rotulado: é o
   // mesmo caminho que a Caixa de entrada usa para o conteúdo de exemplo.
-  const vazio = Boolean(import.meta.env.VITE_MOCKS);
+  const vazio = mocksAtivos();
   const {
     concluidasNoMes,
     semanas,
