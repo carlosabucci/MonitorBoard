@@ -15,9 +15,15 @@
     "test:app": "npm --prefix apps/desktop run test",
     "test:all": "npm --prefix server/nest-api test && npm --prefix apps/desktop run test",
     "changelog": "node scripts/changelog.mjs",
-    "test:scripts": "node --test scripts/changelog.test.mjs"
+    "test:scripts": "node --test scripts/changelog.test.mjs scripts/qualidade.test.mjs",
+    "qualidade": "node scripts/qualidade.mjs",
+    "formatar": "biome format --write .",
+    "check:biome": "biome check ."
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
   }
 }

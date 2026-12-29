@@ -76,6 +76,56 @@ Rodam sozinhos no PR. Alerta novo de segurança ou de dependência é conversa a
 
 Um PR não entra com gate vermelho. Não se apaga nem se enfraquece teste para passar.
 
+## Qualidade: a rampa do Biome (#219)
+
+O repositório tem duas ferramentas de estilo, com papéis diferentes:
+
+| ferramenta | papel | bloqueia? |
+| --- | --- | --- |
+| **ESLint** (`ci.yml`) | gate do dia a dia: `--max-warnings=0` no app, e `lint:ci` na API | **sim** |
+| **Biome** (`qualidade.yml`) | formatador + lint amplo (a11y, complexidade, import, `any`, CSS) | **não, ainda** |
+
+O Biome roda em `.github/workflows/qualidade.yml`, no job `Relatório do Biome`, e publica no resumo do
+run quantas violações cada regra tem. Ele **não reprova PR**: são milhares de violações hoje, e ligar
+tudo como erro deixa a fila vermelha para todo mundo, inclusive para os PRs já abertos.
+
+**A regra da rampa**: nenhuma regra do Biome vira bloqueante antes de chegar a zero, e o commit que
+zerou fica citado aqui. Hoje: **0 de 42 regras bloqueantes** — a rampa está no começo.
+
+```bash
+npm ci                      # na raiz: instala só o Biome
+npm run qualidade           # relatório por regra (não falha por violação)
+npm run qualidade -- --top 10
+npm run formatar            # biome format --write . — formata o repositório inteiro
+npm run check:biome         # biome check . — o que o CI roda
+```
+
+Config: `biome.json` na raiz. Aspas duplas, largura 100, `recommended` mais as regras que a issue pede
+(`noUnusedImports`, `noUnusedVariables`, `noExplicitAny` como erro; complexidade cognitiva e
+`noSvgWithoutTitle` como aviso), e `unsafeParameterDecoratorsEnabled` porque a API NestJS usa decorator
+de parâmetro — sem isso o Biome não parseia 15 controllers.
+
+Estado de 29/12/2026 (42 regras, 3196 diagnósticos em 288 arquivos):
+
+| regra | total |
+| --- | --- |
+| `lint/style/noDescendingSpecificity` | 862 |
+| `lint/a11y/useButtonType` | 405 |
+| `lint/a11y/useValidAnchor` | 372 |
+| `lint/a11y/noSvgWithoutTitle` | 330 |
+| `format` | 250 |
+| `lint/suspicious/noExplicitAny` | 177 |
+| `assist/source/organizeImports` | 161 |
+| `lint/style/useImportType` | 95 |
+| `lint/a11y/noStaticElementInteractions` | 82 |
+| `lint/a11y/useKeyWithClickEvents` | 67 |
+
+Ordem da rampa: **Biome** (formatação e correções seguras) → regras de tipo do `typescript-eslint` →
+`sonarjs`/`unicorn`/`jsx-a11y`. Cada grupo vira gate quando zera.
+
+Exceção tem prazo: `eslint-disable` (e `biome-ignore`) exige comentário com a issue e a data, senão a
+rampa vira uma coleção de exceções silenciosas.
+
 ## Testes
 
 - Teste ao lado do código (`Button.test.tsx` em `packages/ui-kit/src`), comportamento por papel ARIA, sem snapshot de árvore.
