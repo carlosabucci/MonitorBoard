@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::login::SessionService;
 use crate::password;
+use secrecy::SecretString;
 
 /// Quanto tempo o link vale: a mesma hora do `RESET_TOKEN_TTL_MS` do Nest.
 pub const RESET_TOKEN_TTL: Duration = Duration::hours(1);
@@ -116,7 +117,7 @@ impl SessionService {
             .await?
             .ok_or(ResetError::InvalidToken)?;
 
-        let hash = password::hash_password(new_password.to_owned())
+        let hash = password::hash_password(SecretString::from(new_password.to_owned()))
             .await
             .map_err(|error| ResetError::Store(error.to_string()))?;
 

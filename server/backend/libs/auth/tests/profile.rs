@@ -10,6 +10,7 @@ use monitorboard_auth::{
     AccessTokens, ProfileError, RefreshTokens, SessionService, TokenSettings, password,
 };
 use monitorboard_domain::{AccountStatus, RoleName};
+use secrecy::SecretString;
 use support::{Contas, conta};
 use time::OffsetDateTime;
 
@@ -33,7 +34,9 @@ fn servico(contas: &Contas) -> SessionService {
 }
 
 async fn hash_da_senha() -> String {
-    password::hash_password(SENHA.to_owned()).await.unwrap()
+    password::hash_password(SecretString::from(SENHA.to_owned()))
+        .await
+        .unwrap()
 }
 
 async fn com_conta() -> (Contas, SessionService) {
@@ -84,7 +87,7 @@ async fn a_wrong_current_password_is_refused_with_the_nest_message() {
     // O hash não muda: a senha antiga continua valendo.
     let guardada = contas.conta("u1");
     assert!(
-        password::verify(SENHA.to_owned(), guardada.password_hash).await,
+        password::verify(SecretString::from(SENHA.to_owned()), guardada.password_hash).await,
         "nada muda quando a senha atual não confere"
     );
 }
@@ -146,11 +149,15 @@ async fn a_good_change_replaces_the_hash_drops_the_session_and_audits() {
         "trocar a senha derruba a sessão"
     );
     assert!(
-        password::verify("NovaSenha@456".to_owned(), guardada.password_hash.clone()).await,
+        password::verify(
+            SecretString::from("NovaSenha@456".to_owned()),
+            guardada.password_hash.clone()
+        )
+        .await,
         "o hash novo confere a senha nova"
     );
     assert!(
-        !password::verify(SENHA.to_owned(), guardada.password_hash).await,
+        !password::verify(SecretString::from(SENHA.to_owned()), guardada.password_hash).await,
         "a senha antiga não confere mais"
     );
 

@@ -14,6 +14,7 @@ use uuid::Uuid;
 use crate::login::SessionService;
 use crate::password;
 use crate::token::{PENDING_SUBJECT, PendingClaims, TokenError};
+use secrecy::SecretString;
 
 /// Validade do `pendingToken`, o mesmo `PENDING_REG_TTL` do Nest.
 pub const PENDING_TTL: Duration = Duration::minutes(10);
@@ -123,10 +124,10 @@ impl SessionService {
         let verification_code = six_digits();
         let name = name.trim();
 
-        let password_hash = password::hash_password(password.to_owned())
+        let password_hash = password::hash_password(SecretString::from(password.to_owned()))
             .await
             .map_err(|error| RegistrationError::Store(error.to_string()))?;
-        let code_hash = password::hash(verification_code.clone(), CODE_COST)
+        let code_hash = password::hash(SecretString::from(verification_code.clone()), CODE_COST)
             .await
             .map_err(|error| RegistrationError::Store(error.to_string()))?;
 
@@ -169,7 +170,7 @@ impl SessionService {
     ) -> Result<Registered, RegistrationError> {
         let claims = self.tokens.verify_pending(pending_token, now)?;
 
-        if !password::verify(code.to_owned(), claims.code.clone()).await {
+        if !password::verify(SecretString::from(code.to_owned()), claims.code.clone()).await {
             self.users
                 .audit(AuditEntry {
                     user_id: None,

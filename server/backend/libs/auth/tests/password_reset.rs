@@ -16,6 +16,7 @@ use monitorboard_auth::{
 use monitorboard_domain::{
     Account, AccountStatus, PasswordResetRepository, RoleName, UserStoreError,
 };
+use secrecy::SecretString;
 use support::{Contas, conta};
 use time::OffsetDateTime;
 
@@ -94,7 +95,9 @@ fn servico(contas: &Contas, tokens: &Tokens) -> SessionService {
 }
 
 async fn hash_da_senha() -> String {
-    password::hash_password(SENHA.to_owned()).await.unwrap()
+    password::hash_password(SecretString::from(SENHA.to_owned()))
+        .await
+        .unwrap()
 }
 
 async fn com_conta() -> (Contas, Tokens, SessionService) {
@@ -178,7 +181,11 @@ async fn the_reset_trades_the_password_and_consumes_the_token() {
     let trocadas = tokens.trocadas.lock().unwrap().clone();
     assert_eq!(trocadas.len(), 1);
     assert!(
-        password::verify(SENHA_NOVA.to_owned(), trocadas[0].1.clone()).await,
+        password::verify(
+            SecretString::from(SENHA_NOVA.to_owned()),
+            trocadas[0].1.clone()
+        )
+        .await,
         "o hash gravado é o da senha nova"
     );
 
