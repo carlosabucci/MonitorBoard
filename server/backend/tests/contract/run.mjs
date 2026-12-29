@@ -1757,15 +1757,17 @@ async function main() {
     }),
   );
   // Cada API troca a senha de uma pessoa diferente: a troca consome a senha atual, e
-  // as duas escrevem na mesma conta.
+  // as duas escrevem na mesma conta. O Nest fica na employee e o Rust no manager porque
+  // o login do Rust já trocou o hash do manager por Argon2id, e o bcryptjs do Nest não
+  // confere Argon2id: quem passou pelo login em Rust só confere no Rust.
   compararResposta(
     'PATCH /auth/change-password',
     await chamar(NEST, 'PATCH', '/auth/change-password', {
-      sub: MANAGER,
+      sub: FUNCIONARIA,
       corpo: { currentPassword: SENHA, newPassword: 'Outra@456' },
     }),
     await chamar(RUST, 'PATCH', '/auth/change-password', {
-      sub: FUNCIONARIA,
+      sub: MANAGER,
       corpo: { currentPassword: SENHA, newPassword: 'Outra@456' },
     }),
   );
