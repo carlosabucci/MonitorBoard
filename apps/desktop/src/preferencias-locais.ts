@@ -1,0 +1,53 @@
+import type { Idioma } from "./i18n";
+
+/**
+ * Idioma e tema guardados no navegador, para a primeira tela já sair certa.
+ *
+ * A preferência de verdade vive na API (`/users/me/preferences`), mas ela chega
+ * depois do primeiro render: até lá o app abria em português e no tema padrão, e
+ * quem escolheu inglês ou tema claro via a tela trocar na frente. Aqui fica uma
+ * cópia local, gravada quando a escolha é aplicada, que a API confirma (ou
+ * corrige) quando responde.
+ */
+
+export const CHAVE_IDIOMA = "inserth:idioma";
+export const CHAVE_TEMA = "inserth:tema";
+
+/** Idioma do primeiro render: o guardado, se for um dos três que o app tem. */
+export function idiomaSalvo(): Idioma {
+  try {
+    const guardado = localStorage.getItem(CHAVE_IDIOMA);
+    return guardado === "pt" || guardado === "en" || guardado === "es" ? guardado : "pt";
+  } catch {
+    // Navegador com armazenamento bloqueado: o padrão do app resolve.
+    return "pt";
+  }
+}
+
+/** Tema do primeiro render: o guardado, ou o padrão do app (escuro). */
+export function temaSalvo(): boolean {
+  try {
+    const guardado = localStorage.getItem(CHAVE_TEMA);
+    return guardado === null ? true : guardado === "escuro";
+  } catch {
+    return true;
+  }
+}
+
+/** Grava o idioma aplicado. Falha de armazenamento não pode derrubar a tela. */
+export function guardarIdioma(idioma: Idioma): void {
+  try {
+    localStorage.setItem(CHAVE_IDIOMA, idioma);
+  } catch {
+    // sem armazenamento, a próxima abertura volta ao padrão
+  }
+}
+
+/** Grava o tema aplicado. */
+export function guardarTema(escuro: boolean): void {
+  try {
+    localStorage.setItem(CHAVE_TEMA, escuro ? "escuro" : "claro");
+  } catch {
+    // idem
+  }
+}
