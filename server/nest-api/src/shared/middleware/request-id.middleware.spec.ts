@@ -36,7 +36,7 @@ describe('requestIdMiddleware — correlação por requisição', () => {
   it('descarta caractere perigoso de cabeçalho e corta o tamanho', () => {
     const { request } = montar({ 'x-request-id': 'abc\r\nSet-Cookie: x=1' });
 
-    expect(request.requestId).toBe('abcSet-Cookiemonster'.slice(0, 128).replace(/[^A-Za-z0-9._:-]/g, ''));
+    expect(request.requestId).toBe('abcSet-Cookie:x1');
     expect(request.requestId).not.toContain('\n');
   });
 
