@@ -3502,7 +3502,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               {telaNova("okr") ? <Okrs objetivos={dadosReaisDeAgenda.objetivos} trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre} /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
             </Pagina>
             <Pagina ativa={page === "reports"} visitada={visitadas.has("reports")}>
-              {telaNova("reports") ? <Relatorios {...dadosRelatorios} /> : <PageReports />}
+              {telaNova("reports") ? <Relatorios {...dadosRelatorios} onAbrirQuadro={() => setPage("projects")} /> : <PageReports />}
             </Pagina>
             <Pagina ativa={page === "announcements"} visitada={visitadas.has("announcements")}>
               <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />
