@@ -3353,6 +3353,7 @@ export default function App() {
                 aoResponder={(m) => setRespondendo(m)}
                 aoEncaminhar={(m) => setEncaminhando(m)}
                 aoMarcarTodasLidas={handleMarcarTodasMensagens}
+                nomeDoUsuario={user?.name}
               />
             </Pagina>
             <Pagina ativa={page === "todo"} visitada={visitadas.has("todo")}>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Avatar, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
+import { Avatar, BarraFiltros, Button, CabecalhoFaixa, CartaoPainel, Field, IconButton, Menu, Modal, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -40,6 +40,8 @@ export type InboxProps = {
   aoEncaminhar?: (mensagem: MensagemInbox) => void;
   /** `POST /messages/read-all`; sem ele o botão fica desligado. */
   aoMarcarTodasLidas?: () => void;
+  /** Nome de quem está logado: é o que a aba "Menções" procura no corpo. */
+  nomeDoUsuario?: string;
 };
 
 
@@ -74,37 +76,70 @@ const IconeEscrever = () => (
   </svg>
 );
 
-export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar, aoMarcarTodasLidas }: InboxProps) {
+export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar, aoMarcarTodasLidas, nomeDoUsuario }: InboxProps) {
   const [pasta, setPasta] = useState<PastaInbox>(pastaInicial);
-  const [aba, setAba] = useState<"todas" | "naoLidas" | "favoritas">("todas");
+  const [aba, setAba] = useState<"todas" | "naoLidas" | "mencoes">("todas");
   const [resposta, setResposta] = useState("");
+  const [tarefaDemoAberta, setTarefaDemoAberta] = useState(false);
 
   const daPasta = useMemo(() => {
     const daPastaAtual = mensagens.filter((m) => (pasta === "favoritas" ? m.favorita : m.pasta === pasta));
     if (aba === "naoLidas") return daPastaAtual.filter((m) => m.naoLida);
-    if (aba === "favoritas") return daPastaAtual.filter((m) => m.favorita);
+    if (aba === "mencoes") {
+      // Menção é o nome de quem está logado aparecendo no corpo da mensagem: é
+      // o que a API permite hoje, sem um campo próprio de menção.
+      const primeiro = (nomeDoUsuario ?? "").trim().split(/\s+/)[0]?.toLowerCase();
+      if (!primeiro) return [];
+      return daPastaAtual.filter((m) => m.corpo.toLowerCase().includes(primeiro));
+    }
     return daPastaAtual;
-  }, [mensagens, pasta, aba]);
+  }, [mensagens, pasta, aba, nomeDoUsuario]);
 
   const [selecionadaId, setSelecionadaId] = useState<string | null>(daPasta[0]?.id ?? null);
 
   const selecionada = daPasta.find((m) => m.id === selecionadaId) ?? daPasta[0] ?? null;
+
+  /**
+   * A API guarda mensagem avulsa: não existe thread. O mockup mostra a conversa
+   * com os dois lados, então as respostas abaixo são de demonstração e a tela
+   * diz isso ao pé da conversa.
+   */
+  const conversaDemo = Boolean(import.meta.env.VITE_MOCKS);
+  const conversa = useMemo(() => {
+    if (!selecionada) return [];
+    const dele = selecionada.corpo.split("\n\n").map((p) => ({ eu: false, texto: p, quando: selecionada.quando }));
+    if (!conversaDemo) return dele;
+    return [
+      ...dele,
+      { eu: true, texto: "Boa. Já tem ADR pra escolha do axum?", quando: "08:52" },
+      { eu: false, texto: "Tenho, deixei em docs/adr/0007-rust-web-framework.md. Quer que eu abra o PR separado?", quando: "08:55" },
+      { eu: true, texto: "Abre separado, mais fácil de revisar. Coloca o benchmark do p99 no corpo do PR.", quando: "09:02" },
+    ];
+  }, [selecionada, conversaDemo]);
   const naoLidas = mensagens.filter((m) => m.pasta === "entrada" && m.naoLida).length;
 
   const contar = (p: PastaInbox) =>
     p === "favoritas" ? mensagens.filter((m) => m.favorita).length : mensagens.filter((m) => m.pasta === p).length;
 
-  const abas: { valor: "todas" | "naoLidas" | "favoritas"; chave: ChaveSemVariaveis }[] = [
+  const abas: { valor: "todas" | "naoLidas" | "mencoes"; chave: ChaveSemVariaveis }[] = [
     { valor: "todas", chave: "inbox.aba.todas" },
     { valor: "naoLidas", chave: "inbox.aba.naoLidas" },
-    { valor: "favoritas", chave: "inbox.pasta.favoritas" },
+    { valor: "mencoes", chave: "inbox.aba.mencoes" },
   ];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("inbox.titulo")}
-        subtitulo={texto("inbox.resumoConversas", undefined, { naoLidas, conversas: mensagens.length })}
+        meta={texto("inbox.resumoConversas", undefined, { naoLidas, conversas: mensagens.length })}
         acoes={
           <>
             <Menu
@@ -236,45 +271,60 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                   <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6 }}>
                     <Button
                       tamanho="sm"
-                      variante="secundaria"
-                      disabled={!aoResponder || !selecionada.remetenteId}
-                      onClick={aoResponder ? () => aoResponder(selecionada) : undefined}
-                      title={aoResponder && selecionada.remetenteId ? undefined : "Sem o id de quem mandou não dá para responder."}
+                      variante="fantasma"
+                      icone={
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <rect x="3.5" y="7.6" width="17" height="12.4" rx="4" />
+                          <path d="M9.1 7.6V6.5c0-1.2 1-2.1 2.1-2.1h1.6c1.2 0 2.1.9 2.1 2.1v1.1" />
+                          <path d="M3.5 12.9h17" />
+                        </svg>
+                      }
+                      onClick={() => setTarefaDemoAberta(true)}
                     >
-                      {texto("inbox.responder")}
+                      {texto("inbox.verTarefa")}
                     </Button>
-                    <Button
-                      tamanho="sm"
-                      variante="secundaria"
-                      disabled={!aoEncaminhar}
-                      onClick={aoEncaminhar ? () => aoEncaminhar(selecionada) : undefined}
-                      title={aoEncaminhar ? undefined : "Encaminhar chega no próximo PR: falta escolher destinatário."}
-                    >
-                      {texto("inbox.encaminhar")}
-                    </Button>
+                    <Menu
+                      rotulo={texto("inbox.acoesDaConversa")}
+                      itens={[
+                        { rotulo: texto("inbox.responder"), onSelect: () => aoResponder?.(selecionada) },
+                        { rotulo: texto("inbox.encaminhar"), onSelect: () => aoEncaminhar?.(selecionada) },
+                        { rotulo: texto("inbox.marcarTudo"), onSelect: () => aoMarcarTodasLidas?.() },
+                      ]}
+                      gatilho={(props) => (
+                        <IconButton {...props} rotulo={texto("inbox.acoesDaConversa")} icone={<IconeTresPontos />} />
+                      )}
+                    />
                   </span>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px", overflowY: "auto", flex: 1 }}>
-                  {selecionada.corpo.split("\n\n").map((paragrafo, i) => (
-                    <div key={i} style={{ display: "flex", flexDirection: "column", gap: 4, maxWidth: "78%" }}>
-                      <span
-                        style={{
-                          background: "var(--p-inset, var(--mb-surface-2))",
-                          borderRadius: 10,
-                          padding: "10px 12px",
-                          fontSize: 12.5,
-                          lineHeight: 1.5,
-                          color: "var(--mb-text)",
-                        }}
-                      >
-                        {paragrafo}
-                      </span>
-                      <span style={{ fontSize: 11, color: "var(--mb-text-3)" }}>
-                        {selecionada.remetente.split(" ")[0]} · {selecionada.quando}
-                      </span>
+                <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "16px 18px", overflowY: "auto", flex: 1 }}>
+                  {conversa.map((b, i) => (
+                    <div key={i} style={{ display: "flex", gap: 9, alignItems: "flex-end", flexDirection: b.eu ? "row-reverse" : "row" }}>
+                      {!b.eu && <Avatar name={selecionada.remetente} initials={selecionada.iniciais} size="xs" />}
+                      <div style={{ display: "flex", flexDirection: "column", maxWidth: "72%" }}>
+                        <span
+                          style={{
+                            background: b.eu ? "var(--p-verde-claro, var(--mb-accent-tint))" : "var(--p-inset, var(--mb-surface-2))",
+                            color: b.eu ? "var(--p-verde, var(--mb-accent))" : "var(--p-texto, var(--mb-text))",
+                            borderRadius: 10,
+                            padding: "9px 12px",
+                            fontSize: 13.5,
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {b.texto}
+                        </span>
+                        <span style={{ fontSize: 11.5, color: "var(--p-fraco, var(--mb-text-3))", margin: "3px 4px 0", textAlign: b.eu ? "right" : "left" }}>
+                          {b.quando}
+                        </span>
+                      </div>
                     </div>
                   ))}
+                  {conversaDemo && (
+                    <span style={{ fontSize: 11.5, color: "var(--p-fraco, var(--mb-text-3))", alignSelf: "center" }}>
+                      {texto("inbox.conversaDemo")}
+                    </span>
+                  )}
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", borderTop: "1px solid var(--mb-border)" }}>
@@ -308,6 +358,20 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
           </div>
         </div>
       </CartaoPainel>
+
+      <Modal
+        aberto={tarefaDemoAberta}
+        onFechar={() => setTarefaDemoAberta(false)}
+        titulo={texto("inbox.tarefaVinculada")}
+        descricao={texto("inbox.tarefaDemo")}
+        acoes={<Button variante="secundaria" onClick={() => setTarefaDemoAberta(false)}>{texto("inbox.fechar")}</Button>}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13.5 }}>
+          <span style={{ fontWeight: 600 }}>Migrar o serviço de tarefas para Rust</span>
+          <span style={{ color: "var(--p-suave, var(--mb-text-3))" }}>API em Rust · responsável Diego Prado · prazo 30 dez</span>
+          <span style={{ color: "var(--p-suave, var(--mb-text-3))" }}>Em andamento · prioridade alta</span>
+        </div>
+      </Modal>
     </div>
   );
 }
