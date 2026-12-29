@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   LayoutGrid, Inbox as IcoInbox, SquareCheck, Folder, CalendarDays, Users, UserPlus,
   ChartColumn, Briefcase, Wallet, Target, Activity as IcoActivity, Bell, Megaphone,
@@ -46,6 +46,7 @@ import { ProjectsPage, type ProjetoItem } from "./features/projects/projects-pag
 import { Relatorios } from "./Relatorios";
 import { Financeiro } from "./Financeiro";
 import { montarFinanceiro, type DadosFinanceiro } from "./financeiro-dados";
+import { montarRelatorios } from "./relatorios-dados";
 import { Calendario, type EventoCalendario } from "./Calendario";
 import { InboxPage, type MensagemInbox } from "./features/inbox/inbox-page";
 import { ComposeModal } from "./features/inbox/compose-modal";
@@ -91,6 +92,10 @@ const TELAS_COM_DADOS_REAIS: ReadonlySet<string> = new Set([
   "settings",
   "management",
   "feedback",
+  "reports",
+  "finances",
+  "hiring",
+  "pulse",
 ]);
 
 const telaNova = (pagina: string): boolean => TELAS_NOVAS && TELAS_COM_DADOS_REAIS.has(pagina);
@@ -2120,6 +2125,11 @@ export default function App() {
   const [team, setTeam]               = useState<TeamMember[]>([]);
   const [activity, setActivity]       = useState<Activity[]>([]);
   const [projects, setProjects]       = useState<Project[]>([]);
+
+  // Relatórios sai das mesmas tabelas que as telas usam: tarefas, equipe e
+  // projetos. O que não tem fonte no sistema (tempo de ciclo, horas) volta null
+  // e a tela mostra "—", nunca número inventado.
+  const dadosRelatorios = useMemo(() => montarRelatorios(tasks, team, projects), [tasks, team, projects]);
   const [_okrs, setOkrs]              = useState<OKR[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   // Convites da Gestão (#286): o estado vive aqui para a tela nova receber por prop.
@@ -3136,7 +3146,7 @@ export default function App() {
               {telaNova("okr") ? <Okrs objetivos={dadosReaisDeAgenda.objetivos} trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre} /> : <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />}
             </div>
             <div className={`page${page === "reports"       ? " active" : ""}`}>
-              {telaNova("reports") ? <Relatorios /> : <PageReports />}
+              {telaNova("reports") ? <Relatorios {...dadosRelatorios} /> : <PageReports />}
             </div>
             <div className={`page${page === "announcements" ? " active" : ""}`}>
               <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />

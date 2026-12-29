@@ -47,6 +47,15 @@ export { Table } from "./Table";
 export type { TableProps, Coluna, Ordenacao } from "./Table";
 
 export { Card } from "./Card";
+
+export { CabecalhoPagina, BarraFiltros, PilulaFiltro } from "./Pagina";
+export type { CabecalhoPaginaProps, BarraFiltrosProps, PilulaFiltroProps } from "./Pagina";
+
+export { ColunaKanban, CartaoKanban } from "./Kanban";
+export type { ColunaKanbanProps, CartaoKanbanProps } from "./Kanban";
+
+export { CartaoPainel, CartaoNumero, FaiscaSerie, FaiscaForma, FAISCAS, cartaoPainel } from "./Cartao";
+export type { CartaoPainelProps, CartaoNumeroProps } from "./Cartao";
 export type { CardProps } from "./Card";
 
 export { CardTitulo } from "./CardTitulo";
