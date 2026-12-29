@@ -1443,6 +1443,54 @@ async function main() {
     await chamar(RUST, 'GET', '/feedback', { sub: FUNCIONARIA }),
   );
 
+  console.log('\nNotificações');
+
+  const AVISO_DONO = 'aaaa1111-1111-4111-8111-aaaa11111111';
+  const AVISO_DA_FUNCIONARIA = 'aaaa3333-3333-4333-8333-aaaa33333333';
+
+  compararResposta(
+    'GET /notifications do owner',
+    await chamar(NEST, 'GET', '/notifications', { sub: DONO }),
+    await chamar(RUST, 'GET', '/notifications', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /notifications da employee',
+    await chamar(NEST, 'GET', '/notifications', { sub: FUNCIONARIA }),
+    await chamar(RUST, 'GET', '/notifications', { sub: FUNCIONARIA }),
+  );
+  compararResposta(
+    'GET /notifications/unread-count',
+    await chamar(NEST, 'GET', '/notifications/unread-count', { sub: DONO }),
+    await chamar(RUST, 'GET', '/notifications/unread-count', { sub: DONO }),
+  );
+
+  // Notificação de outra pessoa: o Nest devolve `count: 0`, e não 404.
+  compararResposta(
+    'PATCH /notifications/:id/read de outra pessoa',
+    await chamar(NEST, 'PATCH', `/notifications/${AVISO_DA_FUNCIONARIA}/read`, { sub: DONO }),
+    await chamar(RUST, 'PATCH', `/notifications/${AVISO_DA_FUNCIONARIA}/read`, { sub: DONO }),
+  );
+  compararResposta(
+    'PATCH /notifications/:id/read',
+    await chamar(NEST, 'PATCH', `/notifications/${AVISO_DONO}/read`, { sub: DONO }),
+    await chamar(RUST, 'PATCH', `/notifications/${AVISO_DONO}/read`, { sub: DONO }),
+  );
+  compararResposta(
+    'PATCH /notifications/read-all',
+    await chamar(NEST, 'PATCH', '/notifications/read-all', { sub: DONO }),
+    await chamar(RUST, 'PATCH', '/notifications/read-all', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /notifications/unread-count depois de ler tudo',
+    await chamar(NEST, 'GET', '/notifications/unread-count', { sub: DONO }),
+    await chamar(RUST, 'GET', '/notifications/unread-count', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /notifications da employee continua com uma não lida',
+    await chamar(NEST, 'GET', '/notifications/unread-count', { sub: FUNCIONARIA }),
+    await chamar(RUST, 'GET', '/notifications/unread-count', { sub: FUNCIONARIA }),
+  );
+
   console.log('\nDivergências registradas (o doc diz que são de propósito)');
   // O Nest não checa existência antes do delete: o Prisma estoura e vira 500.
   const removeOkrAusenteNest = await chamar(NEST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO });
