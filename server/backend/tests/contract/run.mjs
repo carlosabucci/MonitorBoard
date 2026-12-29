@@ -32,6 +32,7 @@ const PAPEIS = {
 };
 const DONO = '11111111-1111-4111-8111-111111111111';
 const ADMIN = '22222222-2222-4222-8222-222222222222';
+const MANAGER = '33333333-3333-4333-8333-333333333333';
 const FUNCIONARIA = '44444444-4444-4444-8444-444444444444';
 const PENDENTE = '55555555-5555-4555-8555-555555555555';
 const PROJETO = '66666666-6666-4666-8666-666666666666';
@@ -1582,6 +1583,169 @@ async function main() {
     'GET /notifications da employee continua com uma não lida',
     await chamar(NEST, 'GET', '/notifications/unread-count', { sub: FUNCIONARIA }),
     await chamar(RUST, 'GET', '/notifications/unread-count', { sub: FUNCIONARIA }),
+  );
+
+  console.log('\nAuth');
+
+  const SENHA = 'Contrato@123';
+
+  // `/me` com o token que as duas APIs aceitam: o caminho do token ponta a ponta.
+  for (const [sub, papel] of Object.entries(PAPEIS)) {
+    compararResposta(
+      `GET /auth/me como ${papel}`,
+      await chamar(NEST, 'GET', '/auth/me', { sub }),
+      await chamar(RUST, 'GET', '/auth/me', { sub }),
+    );
+  }
+
+  const loginNest = await chamar(NEST, 'POST', '/auth/login', {
+    sub: MANAGER,
+    corpo: { email: 'manager@contrato.local', password: SENHA },
+  });
+  comparar('POST /auth/login (status)', loginNest.status, 200);
+  comparar(
+    'POST /auth/login (campos do usuário)',
+    Object.keys(loginNest.json?.data?.user ?? {}).sort(),
+    [
+      'avatarGradient',
+      'avatarUrl',
+      'dept',
+      'email',
+      'id',
+      'initials',
+      'name',
+      'roleName',
+    ].sort(),
+  );
+
+  // O refresh do Nest tem que funcionar antes do login do Rust, que sobrescreve o
+  // campo único `refreshToken` da conta.
+  const refreshNest = await chamar(NEST, 'POST', '/auth/refresh', {
+    corpo: { refreshToken: loginNest.json?.data?.refreshToken },
+  });
+  comparar('POST /auth/refresh do NestJS', refreshNest.status, 200);
+  comparar(
+    'POST /auth/refresh do NestJS devolve um accessToken',
+    typeof refreshNest.json?.data?.accessToken,
+    'string',
+  );
+
+  const loginRust = await chamar(RUST, 'POST', '/auth/login', {
+    corpo: { email: 'manager@contrato.local', password: SENHA },
+  });
+  comparar('POST /auth/login do Rust (status)', loginRust.status, 200);
+  comparar(
+    'POST /auth/login: o usuário devolvido é o mesmo',
+    loginNest.json?.data?.user?.id,
+    loginRust.json?.data?.user?.id,
+  );
+
+  const refreshRust = await chamar(RUST, 'POST', '/auth/refresh', {
+    corpo: { refreshToken: loginRust.json?.data?.refreshToken },
+  });
+  comparar('POST /auth/refresh do Rust', refreshRust.status, 200);
+  comparar(
+    'POST /auth/refresh do Rust devolve um accessToken',
+    typeof refreshRust.json?.data?.accessToken,
+    'string',
+  );
+
+  compararResposta(
+    'POST /auth/login com senha errada',
+    await chamar(NEST, 'POST', '/auth/login', {
+      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
+    }),
+    await chamar(RUST, 'POST', '/auth/login', {
+      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
+    }),
+  );
+  compararResposta(
+    'POST /auth/login com email que não existe',
+    await chamar(NEST, 'POST', '/auth/login', {
+      corpo: { email: 'ninguem@contrato.local', password: SENHA },
+    }),
+    await chamar(RUST, 'POST', '/auth/login', {
+      corpo: { email: 'ninguem@contrato.local', password: SENHA },
+    }),
+  );
+
+  const sessoesNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
+  const sessoesRust = await chamar(RUST, 'GET', '/auth/sessions', { sub: MANAGER });
+  comparar('GET /auth/sessions (status)', sessoesNest.status, sessoesRust.status);
+  comparar(
+    'GET /auth/sessions (forma)',
+    {
+      currentSession: Object.keys(sessoesNest.json?.data?.currentSession ?? {}).sort(),
+      loginHistory: Object.keys(sessoesNest.json?.data?.loginHistory?.[0] ?? {}).sort(),
+    },
+    {
+      currentSession: Object.keys(sessoesRust.json?.data?.currentSession ?? {}).sort(),
+      loginHistory: Object.keys(sessoesRust.json?.data?.loginHistory?.[0] ?? {}).sort(),
+    },
+  );
+  // `lastSeenAt` do Nest é `lastLoginAt ?? new Date()`: o instante da resposta nunca
+  // é igual nas duas, então o valor fica fora da comparação.
+  comparar(
+    'GET /auth/sessions (sessão ativa e histórico com o mesmo tamanho)',
+    { isActive: sessoesNest.json?.data?.currentSession?.isActive, historico: sessoesNest.json?.data?.loginHistory?.length },
+    { isActive: sessoesRust.json?.data?.currentSession?.isActive, historico: sessoesRust.json?.data?.loginHistory?.length },
+  );
+  compararResposta(
+    'DELETE /auth/sessions/all',
+    await chamar(NEST, 'DELETE', '/auth/sessions/all', { sub: ADMIN }),
+    await chamar(RUST, 'DELETE', '/auth/sessions/all', { sub: ADMIN }),
+  );
+  compararResposta(
+    'POST /auth/logout',
+    await chamar(NEST, 'POST', '/auth/logout', { sub: ADMIN }),
+    await chamar(RUST, 'POST', '/auth/logout', { sub: ADMIN }),
+  );
+
+  // O campo do schema é `token`, e o corpo do erro é o item 18 (lista no Nest,
+  // mensagem única no Rust): aqui o contrato é o status.
+  const habilitaNest = await chamar(NEST, 'POST', '/auth/2fa/enable', {
+    sub: FUNCIONARIA,
+    corpo: { token: '123456' },
+  });
+  const habilitaRust = await chamar(RUST, 'POST', '/auth/2fa/enable', {
+    sub: FUNCIONARIA,
+    corpo: { token: '123456' },
+  });
+  comparar('POST /auth/2fa/enable sem setup (status)', habilitaNest.status, habilitaRust.status);
+
+  const desabilitaNest = await chamar(NEST, 'POST', '/auth/2fa/disable', {
+    sub: FUNCIONARIA,
+    corpo: { token: '123456' },
+  });
+  const desabilitaRust = await chamar(RUST, 'POST', '/auth/2fa/disable', {
+    sub: FUNCIONARIA,
+    corpo: { token: '123456' },
+  });
+  comparar('POST /auth/2fa/disable sem 2FA (status)', desabilitaNest.status, desabilitaRust.status);
+
+  compararResposta(
+    'PATCH /auth/change-password com senha atual errada',
+    await chamar(NEST, 'PATCH', '/auth/change-password', {
+      sub: FUNCIONARIA,
+      corpo: { currentPassword: 'Errada@123', newPassword: 'Outra@456' },
+    }),
+    await chamar(RUST, 'PATCH', '/auth/change-password', {
+      sub: FUNCIONARIA,
+      corpo: { currentPassword: 'Errada@123', newPassword: 'Outra@456' },
+    }),
+  );
+  // Cada API troca a senha de uma pessoa diferente: a troca consome a senha atual, e
+  // as duas escrevem na mesma conta.
+  compararResposta(
+    'PATCH /auth/change-password',
+    await chamar(NEST, 'PATCH', '/auth/change-password', {
+      sub: MANAGER,
+      corpo: { currentPassword: SENHA, newPassword: 'Outra@456' },
+    }),
+    await chamar(RUST, 'PATCH', '/auth/change-password', {
+      sub: FUNCIONARIA,
+      corpo: { currentPassword: SENHA, newPassword: 'Outra@456' },
+    }),
   );
 
   console.log('\nDivergências registradas (o doc diz que são de propósito)');
