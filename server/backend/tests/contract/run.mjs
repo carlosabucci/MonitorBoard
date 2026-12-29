@@ -1230,6 +1230,99 @@ async function main() {
     rhProibidoRust.json,
   );
 
+  console.log('\nRedefinição de senha');
+
+  const TOKEN_ADMIN = 'cccc1111-1111-4111-8111-cccc11111111';
+  const TOKEN_PENDENTE = 'cccc2222-2222-4222-8222-cccc22222222';
+  const TOKEN_QUE_NAO_EXISTE = 'cccc9999-9999-4999-8999-cccc99999999';
+
+  compararResposta(
+    'POST /auth/forgot-password de um email que existe',
+    await chamar(NEST, 'POST', '/auth/forgot-password', {
+      corpo: { email: 'owner@contrato.local' },
+    }),
+    await chamar(RUST, 'POST', '/auth/forgot-password', {
+      corpo: { email: 'owner@contrato.local' },
+    }),
+  );
+  compararResposta(
+    'POST /auth/forgot-password de um email que não existe',
+    await chamar(NEST, 'POST', '/auth/forgot-password', {
+      corpo: { email: 'ninguem@contrato.local' },
+    }),
+    await chamar(RUST, 'POST', '/auth/forgot-password', {
+      corpo: { email: 'ninguem@contrato.local' },
+    }),
+  );
+  compararResposta(
+    'POST /auth/reset-password com token que não existe',
+    await chamar(NEST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_QUE_NAO_EXISTE, newPassword: 'Senha@1234' },
+    }),
+    await chamar(RUST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_QUE_NAO_EXISTE, newPassword: 'Senha@1234' },
+    }),
+  );
+
+  // Cada API gasta o seu token: a troca apaga a coluna.
+  compararResposta(
+    'POST /auth/reset-password',
+    await chamar(NEST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_ADMIN, newPassword: 'Senha@1234' },
+    }),
+    await chamar(RUST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_PENDENTE, newPassword: 'Senha@1234' },
+    }),
+  );
+  // Corpo fora do schema: as duas respondem 400. O corpo do erro é o item 18 do doc
+  // de divergências (lista de `campo: motivo` no Nest, mensagem única no Rust), então
+  // aqui só o status é contrato.
+  const senhaFracaNest = await chamar(NEST, 'POST', '/auth/reset-password', {
+    corpo: { token: TOKEN_QUE_NAO_EXISTE, newPassword: 'senha' },
+  });
+  const senhaFracaRust = await chamar(RUST, 'POST', '/auth/reset-password', {
+    corpo: { token: TOKEN_QUE_NAO_EXISTE, newPassword: 'senha' },
+  });
+  comparar(
+    'POST /auth/reset-password com senha fraca (status)',
+    senhaFracaNest.status,
+    senhaFracaRust.status,
+  );
+
+  const tokenInvalidoNest = await chamar(NEST, 'POST', '/auth/reset-password', {
+    corpo: { token: 'nao-e-uuid', newPassword: 'Senha@1234' },
+  });
+  const tokenInvalidoRust = await chamar(RUST, 'POST', '/auth/reset-password', {
+    corpo: { token: 'nao-e-uuid', newPassword: 'Senha@1234' },
+  });
+  comparar(
+    'POST /auth/reset-password com token fora do formato (status)',
+    tokenInvalidoNest.status,
+    tokenInvalidoRust.status,
+  );
+
+  const emailInvalidoNest = await chamar(NEST, 'POST', '/auth/forgot-password', {
+    corpo: { email: 'nao-e-email' },
+  });
+  const emailInvalidoRust = await chamar(RUST, 'POST', '/auth/forgot-password', {
+    corpo: { email: 'nao-e-email' },
+  });
+  comparar(
+    'POST /auth/forgot-password com email inválido (status)',
+    emailInvalidoNest.status,
+    emailInvalidoRust.status,
+  );
+
+  compararResposta(
+    'POST /auth/reset-password com o token já usado',
+    await chamar(NEST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_ADMIN, newPassword: 'Senha@1234' },
+    }),
+    await chamar(RUST, 'POST', '/auth/reset-password', {
+      corpo: { token: TOKEN_ADMIN, newPassword: 'Senha@1234' },
+    }),
+  );
+
   console.log('\nFeedback');
 
   const RELATO = 'eeeeeeee-1111-4111-8111-eeeeeeeeeeee';

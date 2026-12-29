@@ -13,6 +13,7 @@ pub mod hr;
 pub mod invite;
 pub mod notifications;
 pub mod okr;
+pub mod password_reset;
 pub mod people;
 pub mod ports;
 pub mod project;
@@ -47,6 +48,7 @@ pub use invite::{
 };
 pub use notifications::{Notification, NotificationRepository, NotificationStoreError};
 pub use okr::{NewOkr, Okr, OkrChange, OkrRepository, OkrStoreError};
+pub use password_reset::PasswordResetRepository;
 pub use people::{
     PeopleAudit, PeoplePage, PeopleQuery, PeopleRepository, PeopleStoreError, Person, PersonChange,
 };

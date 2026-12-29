@@ -34,6 +34,23 @@ pub struct MessageResponse {
     pub message: String,
 }
 
+/// Corpo do `POST /auth/forgot-password`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ForgotPasswordRequest {
+    /// E-mail da conta, comparado em minúsculas.
+    pub email: String,
+}
+
+/// Corpo do `POST /auth/reset-password`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ResetPasswordRequest {
+    /// Token que veio no link do e-mail.
+    pub token: String,
+    /// Senha nova, na regra do `strongPassword`.
+    #[serde(rename = "newPassword")]
+    pub new_password: String,
+}
+
 /// Corpo do `POST /auth/register`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct RegisterRequest {

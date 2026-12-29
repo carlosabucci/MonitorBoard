@@ -125,6 +125,16 @@ INSERT INTO "FeedbackAccess" ("id", "userId", "grantedBy", "grantedAt")
 VALUES ('ffffffff-1111-4111-8111-ffffffffffff', '44444444-4444-4444-8444-444444444444',
         '11111111-1111-4111-8111-111111111111', TIMESTAMP '2026-12-18 12:00:00');
 
+-- Tokens de redefinição plantados para o contrato: um por API, porque a troca de
+-- senha apaga o token e as duas não podem usar o mesmo.
+UPDATE "User" SET "passwordResetToken" = 'cccc1111-1111-4111-8111-cccc11111111',
+                  "passwordResetExp" = TIMESTAMP '2027-01-05 12:00:00'
+WHERE "id" = '22222222-2222-4222-8222-222222222222';
+
+UPDATE "User" SET "passwordResetToken" = 'cccc2222-2222-4222-8222-cccc22222222',
+                  "passwordResetExp" = TIMESTAMP '2027-01-05 12:00:00'
+WHERE "id" = '55555555-5555-4555-8555-555555555555';
+
 -- Notificações: uma lida e uma não lida para o owner, uma não lida para a employee.
 -- As datas são antigas de propósito: o texto relativo ("Há 2 dias") não pode
 -- depender do minuto em que o contrato roda.
