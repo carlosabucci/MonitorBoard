@@ -25,6 +25,12 @@
   transform-origin: top right;
 }
 
+.mb-menu--cima {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform-origin: bottom right;
+}
+
 .mb-menu--esquerda {
   left: 0;
   right: auto;
