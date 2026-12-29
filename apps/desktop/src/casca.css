@@ -426,6 +426,7 @@ html, body { box-shadow: none; }
   --p-fraco: #727278;
   --p-linha: #ececef;
   --p-inset: #f6f6f7;
+  --p-chip-barra: #f1f1f1;
   --p-chip: #e8e8ec;
   --p-pill: #f1f1f1;
   --p-avatar: #f4f4f5;
@@ -545,6 +546,7 @@ html, body { box-shadow: none; }
   --p-painel: #151517;
   --p-linha: #26262a;
   --p-inset: #1a1a1d;        /* --surface-2: cabeçalho de tabela e linhas ímpares */
+  --p-chip-barra: #1e1e22;   /* .chip do mockup no escuro */
   --p-pill: #242428;
   --p-pill-texto: #d4d4d8;
   --p-chip-fundo: #1a1a1d;

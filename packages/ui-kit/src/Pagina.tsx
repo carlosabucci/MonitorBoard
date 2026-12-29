@@ -114,20 +114,20 @@ export function PilulaFiltro({ children, seta = true, onClick }: PilulaFiltroPro
   const estilo: CSSProperties = {
         display: "inline-flex",
         alignItems: "center",
-        gap: 6,
-        height: 26,
-        padding: "0 10px",
-        borderRadius: 8,
-        fontSize: 12.5,
+        gap: 7,
+        height: 32,
+        padding: "0 14px",
+        borderRadius: 999,
+        fontSize: 14,
         color: "var(--p-texto, var(--mb-text))",
-        background: "var(--p-inset, var(--mb-surface-2))",
+        background: "var(--p-chip-barra, #f1f1f1)",
         ...(onClick ? { border: 0, cursor: "pointer", fontFamily: "inherit" } : null),
       };
   const conteudo = (
     <>
       {children}
       {seta ? (
-        <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 10 10" fill="none" aria-hidden="true">
           <path d="M2.2 4l2.8 2.8L7.8 4" stroke="var(--p-seta, var(--mb-text-3))" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       ) : null}
