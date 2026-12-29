@@ -39,7 +39,7 @@ function apiDeDemonstracao(): Plugin {
         // O app pede `/api/...`; os handlers do pacote respondem em `/api/v1/...`.
         // A chamada sai por `fetch` para o próprio processo: quem responde é o
         // `setupServer` do pacote, então handler e msw são a mesma cópia.
-        const caminho = req.url.replace(/^\/api/, "/api/v1");
+        const caminho = req.url.replace(/^\/api(?!\/v1)/, "/api/v1");
         let response: Response;
         try {
           response = await fetch(new URL(caminho, "http://localhost:3000"), {

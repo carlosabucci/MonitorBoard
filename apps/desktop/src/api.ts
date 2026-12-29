@@ -3,9 +3,15 @@
  */
 
 // Detecta ambiente via import.meta.env.DEV (injetado pelo Vite automaticamente)
-const BASE_URL = import.meta.env.DEV
-  ? "http://localhost:3000/api/v1"
-  : "https://monitorboard-api.onrender.com/api/v1";
+// No modo de demonstração (`npm run dev:mock`) quem responde é o próprio dev
+// server: o plugin `apiDeDemonstracao` do vite.config serve `/api/v1` com os
+// dados de `packages/mocks`. Em dev normal, a API local do Nest.
+const BASE_URL =
+  import.meta.env.VITE_MOCKS === "1"
+    ? "/api/v1"
+    : import.meta.env.DEV
+      ? "http://localhost:3000/api/v1"
+      : "https://monitorboard-api.onrender.com/api/v1";
 
 // ─── TIPOS ────────────────────────────────────────────────────────────────────
 
