@@ -21,6 +21,13 @@ export type UseUpdaterReturn = {
   dismissUpdate: () => void;
 };
 
+/**
+ * Fora do Tauri não existe runtime de app: `listen` e `getVersion` estouram com
+ * `transformCallback` indefinido e derrubam a tela inteira. No navegador
+ * (`npm run dev:mock`) o atualizador simplesmente não participa.
+ */
+const emTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
 export function useUpdater(): UseUpdaterReturn {
   const [state, setState] = useState<UpdaterState>({
     checking: false,
@@ -77,6 +84,8 @@ export function useUpdater(): UseUpdaterReturn {
   }, []);
 
   useEffect(() => {
+    if (!emTauri) return;
+
     getVersion()
       .then(v => setState(s => ({ ...s, currentVersion: v })))
       .catch(() => {});
