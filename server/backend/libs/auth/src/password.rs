@@ -105,9 +105,11 @@ pub async fn verify(plain: SecretString, hash: String) -> bool {
     }
 
     // bcrypt de segredo curto é barato: não disputa a vaga do Argon2.
-    let conferido = tokio::task::spawn_blocking(move || bcrypt::verify(plain.expose_secret(), &hash).unwrap_or(false))
-        .await
-        .unwrap_or(false);
+    let conferido = tokio::task::spawn_blocking(move || {
+        bcrypt::verify(plain.expose_secret(), &hash).unwrap_or(false)
+    })
+    .await
+    .unwrap_or(false);
     conferido
 }
 
@@ -169,7 +171,7 @@ pub fn needs_rehash(hash: &str) -> bool {
     parsed.algorithm.as_str() != "argon2id"
         // O Argon2 0x10 gera o mesmo formato com um miolo mais fraco: a versão entra
         // na comparação, senão um hash antigo passa por atual.
-        || parsed.version != Some(argon2::Version::V0x13)
+        || parsed.version != Some(u32::from(argon2::Version::V0x13))
         || valor("m") != Some(atual.m_cost())
         || valor("t") != Some(atual.t_cost())
         || valor("p") != Some(atual.p_cost())
