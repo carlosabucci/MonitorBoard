@@ -6,6 +6,7 @@
 pub mod actor;
 pub mod build;
 pub mod calendar;
+pub mod finance;
 pub mod health;
 pub mod invite;
 pub mod people;
@@ -21,6 +22,10 @@ pub use build::BuildInfo;
 pub use calendar::{
     CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarNotification,
     CalendarParticipant, CalendarPerson, CalendarRepository, CalendarStoreError, NewCalendarEvent,
+};
+pub use finance::{
+    FinanceRepository, FinanceStoreError, FinanceTransaction, NewTransaction, PayrollUser,
+    TransactionChange, TransactionPage, TransactionQuery, TransactionType,
 };
 pub use health::{DatabaseProbe, Health, HealthStatus, NoDatabase, ProbeState};
 pub use invite::{
