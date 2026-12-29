@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "react";
+import "./pagina.css";
 import type { ReactNode } from "react";
 
 /**
@@ -5,6 +7,60 @@ import type { ReactNode } from "react";
  * pílula de filtro. Ficam no kit para a tela só compor — nada de cada tela
  * reinventar o cabeçalho com medidas próprias.
  */
+
+/**
+ * Cabeçalho grudado com blur ao rolar (#55).
+ *
+ * O cabeçalho fica no topo do que rola; quando a rolagem passa de 8px ele vira
+ * vidro (fundo translúcido, blur de 8px e um filete embaixo) e volta a sólido
+ * abaixo de 4px. Os dois limites diferentes são de propósito: com um só, o
+ * cabeçalho pisca quando a rolagem para em cima do limite.
+ *
+ * O elemento que rola é o ancestral mais próximo com `overflow-y` de rolagem —
+ * no app é o contêiner da tela. Sem ancestral rolável (catálogo, teste), o
+ * cabeçalho fica sólido e nada é escutado.
+ */
+function useCabecalhoGrudado() {
+  const referencia = useRef<HTMLDivElement | null>(null);
+  const [grudado, setGrudado] = useState(false);
+
+  useEffect(() => {
+    const elemento = referencia.current;
+    if (!elemento) return;
+
+    /**
+     * O contêiner que rola é o primeiro ancestral com `overflow-y` de rolagem.
+     * Ele é procurado a cada rolagem, e não uma vez na montagem: todas as telas
+     * ficam montadas ao mesmo tempo, e a que está escondida ainda não tem
+     * contêiner rolável. Procurar de novo custa uma caminhada curta na árvore.
+     */
+    const encontrarRolavel = (): HTMLElement | null => {
+      let atual = elemento.parentElement;
+      while (atual) {
+        if (/(auto|scroll)/.test(window.getComputedStyle(atual).overflowY)) return atual;
+        atual = atual.parentElement;
+      }
+      return null;
+    };
+
+    const aoRolar = () => {
+      // Cabeçalho de tela escondida não tem retângulo: nada a fazer.
+      if (elemento.getClientRects().length === 0) return;
+      const topo = encontrarRolavel()?.scrollTop ?? 0;
+      // Entra em 8px e só sai abaixo de 4px: com um limite só, o cabeçalho
+      // pisca quando a rolagem para em cima dele.
+      setGrudado((anterior) => (anterior ? topo > 4 : topo >= 8));
+    };
+
+    // `scroll` não borbulha, mas a fase de captura no documento pega a rolagem
+    // de qualquer contêiner — inclusive a da tela que ainda vai ser montada.
+    document.addEventListener("scroll", aoRolar, { capture: true, passive: true });
+    aoRolar();
+    return () => document.removeEventListener("scroll", aoRolar, true);
+  }, []);
+
+  return { referencia, grudado };
+}
 
 export type CabecalhoPaginaProps = {
   titulo: string;
@@ -15,11 +71,17 @@ export type CabecalhoPaginaProps = {
 };
 
 export function CabecalhoPagina({ titulo, subtitulo, acoes }: CabecalhoPaginaProps) {
+  const { referencia, grudado } = useCabecalhoGrudado();
+
   return (
     // Título e resumo na mesma linha, na linha de base: é o desenho da referência
     // ("Contratação  6 em processo · 3 vagas abertas"). Antes o resumo caía numa
     // segunda linha e empurrava a barra de filtros e os cartões para baixo.
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
+    <div
+      ref={referencia}
+      className={`mb-cabecalho${grudado ? " mb-cabecalho--grudado" : ""}`}
+      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}
+    >
       <div style={{ display: "flex", alignItems: "baseline", gap: 12, minWidth: 0, flexWrap: "wrap" }}>
         <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0, color: "var(--p-texto, var(--mb-text))" }}>
           {titulo}
