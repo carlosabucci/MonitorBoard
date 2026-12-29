@@ -157,7 +157,6 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
             {trimestres.map((t) => (
               <Button key={t} tamanho="sm" variante={trimestre === t ? "primaria" : "secundaria"} onClick={() => setTrimestre(t)}>
                 {t}
-                {t === trimestreAtual ? ` · ${texto("okrs.atual")}` : ""}
               </Button>
             ))}
           </>
@@ -240,7 +239,6 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
                     </span>
                     <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-3)" }}>{o.progresso}%</span>
                   </div>
-                  <BarraProgresso pct={o.progresso} altura={4} mt={0} cor={COR_ESTADO[o.estado]} />
                 </div>
               ))}
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, paddingTop: 8, borderTop: "1px solid var(--mb-border)", fontSize: 12.5, fontWeight: 600 }}>
@@ -251,7 +249,14 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
           </CartaoPainel>
 
           {checkin ? (
-            <CartaoPainel titulo={texto("okrs.checkin.titulo")} subtitulo={checkin.data}>
+            <CartaoPainel
+              titulo={
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  {texto("okrs.checkin.titulo")}
+                  <span style={{ fontSize: 12, fontWeight: 400, color: "var(--p-suave, var(--mb-text-3))" }}>{checkin.data}</span>
+                </span>
+              }
+            >
               <p style={{ margin: "10px 0 12px", fontSize: 12.5, lineHeight: 1.5, color: "var(--mb-text-2)" }}>
                 {texto("okrs.checkin.resumo", undefined, {
                   atualizados: checkin.atualizados,
