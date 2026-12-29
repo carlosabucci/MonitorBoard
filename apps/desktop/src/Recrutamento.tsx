@@ -127,7 +127,7 @@ export function Recrutamento({
   const propostas = demonstracao ? 1 : lista.filter((c) => c.etapa === "proposta").length;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("contratacao.titulo")}
         subtitulo={
@@ -163,7 +163,7 @@ export function Recrutamento({
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
         <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(emProcesso)} variacao="serie" serie={SERIE_CANDIDATOS} corFaisca={CINZA} />
         <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} variacao="serie" serie={SERIE_ENTREVISTA} corFaisca={CINZA} />
         <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} variacao="serie" serie={SERIE_PROPOSTA} corFaisca={CINZA} />
@@ -175,7 +175,7 @@ export function Recrutamento({
         />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16, alignItems: "stretch" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, alignItems: "start" }}>
         {ETAPAS.map((etapa) => {
           const daEtapa = lista.filter((c) => c.etapa === etapa.chave);
           return (
