@@ -6,6 +6,7 @@
 pub mod actor;
 pub mod build;
 pub mod calendar;
+pub mod feedback;
 pub mod finance;
 pub mod health;
 pub mod hr;
@@ -25,6 +26,11 @@ pub use build::BuildInfo;
 pub use calendar::{
     CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarNotification,
     CalendarParticipant, CalendarPerson, CalendarRepository, CalendarStoreError, NewCalendarEvent,
+};
+pub use feedback::{
+    AccessEntry, AccessUser, EligibleUser, Feedback, FeedbackAuthor, FeedbackRepository,
+    FeedbackStoreError, FeedbackView, GrantedEntry, GrantedUser, NewFeedback, PRIORITIES, STATUS,
+    TYPES,
 };
 pub use finance::{
     FinanceRepository, FinanceStoreError, FinanceTransaction, NewTransaction, PayrollUser,

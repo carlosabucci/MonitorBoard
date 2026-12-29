@@ -4,6 +4,7 @@
 //! migration runner the process calls once on boot.
 
 pub mod calendar;
+pub mod feedback;
 pub mod finance;
 pub mod hr;
 pub mod invites;
@@ -16,6 +17,7 @@ pub mod tasks;
 pub mod users;
 
 pub use calendar::CalendarStore;
+pub use feedback::FeedbackStore;
 pub use finance::FinanceStore;
 pub use hr::HrStore;
 pub use invites::InviteStore;
