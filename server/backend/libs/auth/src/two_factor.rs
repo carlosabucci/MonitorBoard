@@ -47,6 +47,12 @@ pub enum TwoFactorError {
     /// O banco não respondeu.
     #[error("banco indisponivel: {0}")]
     Store(String),
+    /// Falta a chave de criptografia do segredo TOTP.
+    ///
+    /// Sem chave o serviço não grava o segredo: guardar em texto claro daria o
+    /// segundo fator inteiro a quem lesse o banco. É falha fechada de propósito.
+    #[error("2FA indisponível: chave de criptografia ausente")]
+    MissingKey,
 }
 
 impl From<monitorboard_domain::UserStoreError> for TwoFactorError {
@@ -82,14 +88,19 @@ impl SessionService {
         }
     }
 
-    /// Devolve o segredo como ele vai para o banco: cifrado quando há chave.
+    /// Devolve o segredo como ele vai para o banco: sempre cifrado.
+    ///
+    /// Sem chave o serviço **recusa** gravar: um segredo TOTP em texto claro no
+    /// banco vale tanto quanto o segundo fator inteiro, então a falta da
+    /// `TOTP_ENC_KEY` fecha o 2FA em vez de abrir.
     fn guardar_segredo(&self, claro: &str) -> Result<String, TwoFactorError> {
-        match self.totp_key.as_ref() {
-            Some(chave) => chave
-                .encrypt(claro)
-                .map_err(|_error| TwoFactorError::Store("TOTP_ENC_KEY".to_owned())),
-            None => Ok(claro.to_owned()),
-        }
+        let Some(chave) = self.totp_key.as_ref() else {
+            return Err(TwoFactorError::MissingKey);
+        };
+
+        chave
+            .encrypt(claro)
+            .map_err(|_error| TwoFactorError::Store("TOTP_ENC_KEY".to_owned()))
     }
 
     /// Gera um segredo novo e devolve o QR, sem ligar o 2FA ainda.
