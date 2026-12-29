@@ -236,7 +236,7 @@ export function Painel(_props: Record<string, unknown>) {
       {/* projetos + prazos + equipe */}
       <div style={{ display: "grid", gridTemplateColumns: "1.02fr 1fr 1fr", gap: 13, minHeight: 326 }}>
         <div style={cartaoPainel}>
-          <CardTitulo acao={<span style={{ fontSize: 12, color: T.verde }}>Ver todos</span>}>Tarefas por projeto</CardTitulo>
+          <CardTitulo acao={<span style={{ fontSize: 13, fontWeight: 500, color: T.verde }}>Ver todos</span>}>Tarefas por projeto</CardTitulo>
           <ListaComBarra
             variante="projetos"
             itens={projetos.map(p => ({ nome: p.nome, pct: p.pct, legenda: `${p.feitas} de ${p.total} tarefas` }))}
@@ -245,12 +245,16 @@ export function Painel(_props: Record<string, unknown>) {
 
         <div style={cartaoPainel}>
           <div style={rotulo}>Próximos prazos</div>
-          <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 11 }}>
             {prazos.map(p => (
               <div key={p.titulo} style={{ display: "flex", gap: 10 }}>
-                <div style={{ width: 30, textAlign: "center", flex: "0 0 auto" }}>
-                  <div style={{ fontSize: 8.5, color: T.fraco, letterSpacing: "0.06em" }}>{p.mes}</div>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: T.texto, lineHeight: 1.1 }}>{p.dia}</div>
+                <div style={{
+                  width: 34, height: 34, flex: "0 0 34px", border: `1px solid ${T.linha}`, borderRadius: 8,
+                  display: "grid", placeItems: "center", lineHeight: 1, textAlign: "center",
+                  background: "var(--p-btn, #fff)",
+                }}>
+                  <div style={{ fontSize: 11, color: T.fraco, textTransform: "uppercase", letterSpacing: "0.04em" }}>{p.mes}</div>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: T.texto, marginTop: 1 }}>{p.dia}</div>
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 13.5, fontWeight: 500, color: T.texto }}>{p.titulo}</div>
@@ -290,7 +294,7 @@ export function Painel(_props: Record<string, unknown>) {
       {/* recentes + carga */}
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13, alignItems: "start" }}>
         <div style={{ ...cartaoPainel, paddingTop: 10, paddingBottom: 27 }}>
-          <CardTitulo tamanho={14} acao={<span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>}>Tarefas recentes</CardTitulo>
+          <CardTitulo tamanho={14} acao={<span style={{ fontSize: 13, fontWeight: 500, color: T.verde }}>Ver todas</span>}>Tarefas recentes</CardTitulo>
           <div style={{ marginTop: 16 }}>
             <TabelaGrade
               larguras="1.95fr 1.14fr 1.18fr 0.52fr 1.18fr 18px"
