@@ -1,4 +1,7 @@
 :root {
+  /* O kit desenha o cabeçalho com o fundo da página; sem esta ponte ele cai
+     no branco do cartão e sobra uma faixa clara atrás do título. */
+  --p-fundo:             #eef1f8;
   --glass-bg:            rgba(255,255,255,0.65);
   --glass-bg-heavy:      rgba(255,255,255,0.78);
   --glass-bg-light:      rgba(255,255,255,0.45);
@@ -94,6 +97,10 @@ body {
 }
 
 [data-theme="dark"] body { background: #08080f; }
+
+[data-theme="dark"] {
+  --p-fundo: #08080f;
+}
 
 #root { height: 100vh; }
 
