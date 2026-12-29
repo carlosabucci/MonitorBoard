@@ -105,9 +105,12 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo }: CartaoKanb
         </div>
       ) : null}
       {dono || selo ? (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", columnGap: 8, rowGap: 6, marginTop: 2 }}>
+        // Sempre em duas linhas: dono em cima, selo de etapa embaixo à direita.
+        // Assim todo cartão do quadro tem o mesmo desenho e nenhum nome é cortado,
+        // em qualquer largura.
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 2 }}>
           {dono ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, whiteSpace: "nowrap", minWidth: 0, flex: "1 1 auto", color: "var(--p-dono-texto, var(--mb-text))" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, whiteSpace: "nowrap", minWidth: 0, color: "var(--p-dono-texto, var(--mb-text))" }}>
               <span
                 aria-hidden="true"
                 style={{
@@ -131,7 +134,7 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo }: CartaoKanb
           ) : (
             <span />
           )}
-          {selo ? <span style={{ flex: "0 0 auto", marginLeft: "auto" }}>{selo}</span> : null}
+          {selo ? <span style={{ flex: "0 0 auto", alignSelf: "flex-end" }}>{selo}</span> : null}
         </div>
       ) : null}
     </div>
