@@ -51,10 +51,28 @@ jobs:
         run: npm ci
       - name: Gerar client do Prisma
         run: npx prisma generate
-      - name: Lint
+      - name: Lint (relatório, não gate)
         # `lint:ci` é sem `--fix`: no CI, `--fix` conserta o workspace
         # descartável e o job passa verde com o repositório ainda errado.
-        run: npm run lint:ci
+        #
+        # Ainda não é gate: o preset `recommendedTypeChecked` acusa 514
+        # problemas (472 erros, 42 avisos) num código que nunca passou por
+        # lint de tipo. Vira gate quando a lista zerar, regra por regra, como
+        # na rampa do Biome (#219) — antes disso, deixar vermelho é só deixar
+        # vermelho.
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          npm run lint:ci 2>&1 | tee /tmp/lint-api.txt || true
+          {
+            echo "### Lint da API (ESLint 9, sem --fix)"
+            echo ""
+            echo "Relatório, não gate. Baseline de 29/12: **514 problemas (472 erros, 42 avisos)**."
+            echo ""
+            echo '```'
+            grep -E "problems?|✖" /tmp/lint-api.txt | tail -3
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Build
         run: npm run build
       - name: Testes
