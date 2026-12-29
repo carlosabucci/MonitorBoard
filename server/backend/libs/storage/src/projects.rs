@@ -307,6 +307,15 @@ impl ProjectRepository for ProjectStore {
         let id = id.to_owned();
 
         Box::pin(async move {
+            // #460, opção 1: a tarefa nunca é apagada junto, só desvinculada, e isso
+            // acontece na mesma transação do soft delete — senão ela fica apontando
+            // para um projeto que nenhuma tela mostra.
+            let mut transacao = self
+                .pool
+                .begin()
+                .await
+                .map_err(|error| unavailable(&error))?;
+
             let resultado = sqlx::query(
                 r#"UPDATE "Project"
                    SET "deletedAt" = $2,
@@ -315,13 +324,59 @@ impl ProjectRepository for ProjectStore {
             )
             .bind(&id)
             .bind(now)
-            .execute(&self.pool)
+            .execute(&mut *transacao)
             .await
             .map_err(|error| unavailable(&error))?;
 
             if resultado.rows_affected() == 0 {
                 return Err(ProjectStoreError::NotFound);
             }
+
+            // Quantas tarefas vão perder o projeto: o número vai no feed de atividade,
+            // para o desvínculo não ser invisível para quem abre a tarefa depois.
+            let desvinculadas: i64 =
+                sqlx::query_scalar(r#"SELECT count(*) FROM "Task" WHERE "projectId" = $1"#)
+                    .bind(&id)
+                    .fetch_one(&mut *transacao)
+                    .await
+                    .map_err(|error| unavailable(&error))?;
+
+            sqlx::query(
+                r#"UPDATE "Task"
+                   SET "projectId" = NULL,
+                       "updatedAt" = now()
+                   WHERE "projectId" = $1"#,
+            )
+            .bind(&id)
+            .execute(&mut *transacao)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            if desvinculadas > 0 {
+                let plural = if desvinculadas == 1 {
+                    "tarefa"
+                } else {
+                    "tarefas"
+                };
+
+                sqlx::query(
+                    r#"INSERT INTO "Activity" ("id", "userId", "text", "boldParts", "dotColor", "entityId", "entityType", "createdAt")
+                       VALUES (gen_random_uuid()::text, NULL, $1, ARRAY[]::text[], 'var(--orange)', $2, 'project', $3)"#,
+                )
+                .bind(format!(
+                    "desvinculou {desvinculadas} {plural} do projeto removido"
+                ))
+                .bind(&id)
+                .bind(now)
+                .execute(&mut *transacao)
+                .await
+                .map_err(|error| unavailable(&error))?;
+            }
+
+            transacao
+                .commit()
+                .await
+                .map_err(|error| unavailable(&error))?;
 
             Ok(())
         })
