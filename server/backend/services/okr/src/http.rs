@@ -12,7 +12,7 @@ use monitorboard_http::error::ApiError;
 use serde_json::Value;
 use time::OffsetDateTime;
 
-use crate::dto::OkrResponse;
+use crate::dto::{OkrAusente, OkrDetail, OkrResponse};
 use crate::service::{OkrError, OkrService};
 
 /// O estado das rotas: as regras e quem lê o token.
@@ -75,7 +75,7 @@ async fn find(
     State(service): State<OkrService>,
     CurrentUser(user): CurrentUser,
     Path(id): Path<String>,
-) -> Result<ApiResponse<Value>, ApiError> {
+) -> Result<ApiResponse<OkrDetail>, ApiError> {
     require(&user, &Requirement::none())?;
 
     let okr = service.find(&id).await.map_err(|erro| okr_error(&erro))?;
@@ -83,8 +83,8 @@ async fn find(
     // O `TransformInterceptor` do Nest troca o `null` do `findUnique` por `{}`:
     // é isso que o app recebe quando o id não existe.
     Ok(ApiResponse::new(match okr {
-        Some(okr) => serde_json::to_value(OkrResponse::from(&okr)).unwrap_or_default(),
-        None => serde_json::json!({}),
+        Some(okr) => OkrDetail::Encontrado(OkrResponse::from(&okr)),
+        None => OkrDetail::Ausente(OkrAusente {}),
     }))
 }
 

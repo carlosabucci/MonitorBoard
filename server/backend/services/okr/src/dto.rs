@@ -33,6 +33,24 @@ pub struct OkrResponse {
     pub updated_at: String,
 }
 
+/// O detalhe de um OKR: o registro, ou `{}` quando o id não existe.
+///
+/// O `TransformInterceptor` do Nest troca o `null` do `findUnique` por `{}`, então a
+/// rota responde objeto vazio em vez de `null`. `untagged` mantém os campos na ordem
+/// do struct, que também é contrato: a comparação do contrato vê a ordem das chaves.
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+pub enum OkrDetail {
+    /// O OKR encontrado.
+    Encontrado(OkrResponse),
+    /// O id não existe: o interceptor devolve `{}`.
+    Ausente(OkrAusente),
+}
+
+/// O objeto vazio que o interceptor devolve no lugar do `null`.
+#[derive(Debug, Serialize)]
+pub struct OkrAusente {}
+
 impl From<&Okr> for OkrResponse {
     fn from(okr: &Okr) -> Self {
         Self {
