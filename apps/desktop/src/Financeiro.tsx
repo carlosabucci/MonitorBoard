@@ -317,6 +317,7 @@ export function Financeiro({
         }
         acoes={
           <Button
+            tamanho="sm"
             variante="primaria"
             icone={<IconeMais />}
             onClick={aoNovoLancamento}
