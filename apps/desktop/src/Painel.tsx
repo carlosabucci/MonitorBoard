@@ -158,14 +158,14 @@ const resumo = [
 export function Painel(_props: Record<string, unknown>) {
   const [periodo] = useState("Dez 21 – 27, 2026");
   return (
-    <div style={{ margin: "0", padding: "0 0 12px 0", display: "flex", flexDirection: "column", gap: 13 }}>
+    <div style={{ margin: "0", padding: "14px 22px 12px 21px", display: "flex", flexDirection: "column", gap: 13 }}>
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       {/* O divisor do cabeçalho vai de ponta a ponta do painel, como no mockup;
           por isso a linha fica no invólucro e o conteúdo mantém o recuo. */}
-      <div style={{ margin: "0 -19px 0 -21px", background: "var(--p-btn, #fff)", borderBottom: `1px solid ${T.linha}` }}>
+      <div style={{ margin: "0 -22px 0 -21px", background: "var(--p-btn, #fff)", borderBottom: `1px solid ${T.linha}` }}>
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-        padding: "4px 22px 16px 22px",
+        padding: "4px 0 16px 0",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flex: "0 0 auto", marginRight: 2 }}>

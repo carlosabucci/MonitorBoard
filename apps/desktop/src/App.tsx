@@ -3319,7 +3319,7 @@ export default function App() {
         </aside>
 
         <div className="main">
-          <div className="content">
+          <div className={`content${page === "overview" ? " content--faixa-cheia" : ""}`}>
             <Pagina ativa={page === "overview"} visitada={visitadas.has("overview")}>
               {telaNova("overview") ? (
                 <Painel
