@@ -41,12 +41,9 @@ fn servico(contas: &Contas) -> SessionService {
 }
 
 async fn com_conta() -> (Contas, SessionService) {
-    let hash = monitorboard_auth::password::hash(
-        SENHA.to_owned(),
-        monitorboard_auth::password::PASSWORD_COST,
-    )
-    .await
-    .unwrap();
+    let hash = monitorboard_auth::password::hash_password(SENHA.to_owned())
+        .await
+        .unwrap();
     let contas = Contas::com(vec![conta(
         "u1",
         RoleName::Employee,

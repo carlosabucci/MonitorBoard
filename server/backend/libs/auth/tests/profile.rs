@@ -33,9 +33,7 @@ fn servico(contas: &Contas) -> SessionService {
 }
 
 async fn hash_da_senha() -> String {
-    password::hash(SENHA.to_owned(), password::PASSWORD_COST)
-        .await
-        .unwrap()
+    password::hash_password(SENHA.to_owned()).await.unwrap()
 }
 
 async fn com_conta() -> (Contas, SessionService) {

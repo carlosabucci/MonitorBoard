@@ -1641,6 +1641,27 @@ async function main() {
     200,
   );
 
+  // Antes do login do Rust: ele troca o hash bcrypt semeado por Argon2id, e a
+  // comparação de senha errada tem que ver a mesma linha dos dois lados.
+  compararResposta(
+    'POST /auth/login com senha errada',
+    await chamar(NEST, 'POST', '/auth/login', {
+      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
+    }),
+    await chamar(RUST, 'POST', '/auth/login', {
+      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
+    }),
+  );
+  compararResposta(
+    'POST /auth/login com email que não existe',
+    await chamar(NEST, 'POST', '/auth/login', {
+      corpo: { email: 'ninguem@contrato.local', password: SENHA },
+    }),
+    await chamar(RUST, 'POST', '/auth/login', {
+      corpo: { email: 'ninguem@contrato.local', password: SENHA },
+    }),
+  );
+
   const loginRust = await chamar(RUST, 'POST', '/auth/login', {
     corpo: { email: 'manager@contrato.local', password: SENHA },
   });
@@ -1668,25 +1689,6 @@ async function main() {
     'POST /auth/refresh do Rust devolve um accessToken',
     typeof refreshRust.json?.data?.accessToken,
     'string',
-  );
-
-  compararResposta(
-    'POST /auth/login com senha errada',
-    await chamar(NEST, 'POST', '/auth/login', {
-      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
-    }),
-    await chamar(RUST, 'POST', '/auth/login', {
-      corpo: { email: 'manager@contrato.local', password: 'SenhaErrada@1' },
-    }),
-  );
-  compararResposta(
-    'POST /auth/login com email que não existe',
-    await chamar(NEST, 'POST', '/auth/login', {
-      corpo: { email: 'ninguem@contrato.local', password: SENHA },
-    }),
-    await chamar(RUST, 'POST', '/auth/login', {
-      corpo: { email: 'ninguem@contrato.local', password: SENHA },
-    }),
   );
 
   const sessoesNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
