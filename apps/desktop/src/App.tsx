@@ -29,7 +29,7 @@ import { useUpdater } from "./hooks/useUpdater";
 //TEMP
 import { check } from "@tauri-apps/plugin-updater";
 if (import.meta.env.DEV) {
-  (window as any).__checkUpdate = check;
+  (window as unknown as { __checkUpdate?: unknown }).__checkUpdate = check;
 }
 
 
@@ -107,6 +107,11 @@ const telaNova = (pagina: string): boolean => TELAS_NOVAS && TELAS_COM_DADOS_REA
  * próprios tokens, então a lista mora aqui, num lugar só: quem pintar o app
  * de escuro também pinta o kit.
  */
+
+/** Mensagem de erro para o aviso: `unknown` porque qualquer coisa pode ser lançada. */
+function mensagemDeErro(erro: unknown, padrao: string): string {
+  return erro instanceof Error && erro.message ? erro.message : padrao;
+}
 
 /**
  * Uma tela do casco. Só a ativa é montada (#39): com as 16 montadas juntas,
@@ -925,10 +930,10 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
       onAdd(created);  // tarefa real com UUID do banco — zero duplicata
       reset();
       onClose();
-    } catch (e: any) {
+    } catch (e) {
       setSyncStatus("fail");
       setErr("Falha ao criar tarefa. Tente novamente.");
-      console.error("[Tasks] Falha ao persistir no banco:", e?.message);
+      console.error("[Tasks] Falha ao persistir no banco:", mensagemDeErro(e, "erro desconhecido"));
     }
   };
 
@@ -1367,7 +1372,7 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
       setStats(prev => ({ ...prev, total: prev.total + 1, active: prev.active + 1 }));
       showToast(`Código ${created.code} gerado!`);
       setGenOpen(false); setGenNote(""); setGenHours(48);
-    } catch (e: any) { showToast(e.message ?? "Erro ao gerar convite", false); }
+    } catch (e) { showToast(mensagemDeErro(e, "Erro ao gerar convite"), false); }
     finally { setGenLoading(false); }
   };
 
@@ -1377,7 +1382,7 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
       setInvites(prev => prev.map(i => i.code === inv.code ? { ...i, status: "revoked" as const } : i));
       setStats(prev => ({ ...prev, active: Math.max(0, prev.active - 1), revoked: prev.revoked + 1 }));
       showToast(`Código ${inv.code} revogado`);
-    } catch (e: any) { showToast(e.message ?? "Erro ao revogar", false); }
+    } catch (e) { showToast(mensagemDeErro(e, "Erro ao revogar"), false); }
     setRevokeTarget(null);
   };
 
@@ -1387,7 +1392,7 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
       setInvites(prev => prev.map(i => i.status === "active" ? { ...i, status: "revoked" as const } : i));
       setStats(prev => ({ ...prev, revoked: prev.revoked + prev.active, active: 0 }));
       showToast(res.message ?? "Todos os ativos revogados");
-    } catch (e: any) { showToast(e.message ?? "Erro", false); }
+    } catch (e) { showToast(mensagemDeErro(e, "Erro"), false); }
     setRevokeAllOpen(false);
   };
 
@@ -1397,7 +1402,7 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
       setInvites(prev => prev.filter(i => i.status !== "expired"));
       setStats(prev => ({ ...prev, total: prev.total - prev.expired, expired: 0 }));
       showToast(res.message ?? "Limpeza concluída");
-    } catch (e: any) { showToast(e.message ?? "Erro", false); }
+    } catch (e) { showToast(mensagemDeErro(e, "Erro"), false); }
     setCleanupOpen(false);
   };
 
@@ -1411,7 +1416,7 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
       setInvites(prev => prev.map(i => i.code === editExpiry.code ? { ...i, expiresAt: newExpiry } : i));
       showToast(`Expiração de ${editExpiry.code} atualizada`);
       setEditExpiry(null);
-    } catch (e: any) { showToast(e.message ?? "Erro", false); }
+    } catch (e) { showToast(mensagemDeErro(e, "Erro"), false); }
     finally { setEditLoading(false); }
   };
 
