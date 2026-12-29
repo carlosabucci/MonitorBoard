@@ -17,6 +17,26 @@
   overflow-x: auto;
 }
 
+/* Em janela estreita a tabela rola na horizontal em vez de cortar nome e selo.
+   A barra fica fina e discreta para não virar um bloco do sistema dentro do cartão. */
+.mb-table__scroller::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.mb-table__scroller::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mb-table__scroller::-webkit-scrollbar-thumb {
+  background: var(--mb-border);
+  border-radius: 999px;
+}
+
+.mb-table__scroller::-webkit-scrollbar-thumb:hover {
+  background: var(--mb-text-3);
+}
+
 .mb-table__tabela {
   width: 100%;
   border-collapse: collapse;
