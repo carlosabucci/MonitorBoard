@@ -139,14 +139,42 @@ export function formatarNumero(valor: number, idioma: Idioma = idiomaAtivo, opco
   return numeroFormatter(idioma, opcoes).format(valor);
 }
 
-/** Moeda dos dados (BRL por padrão), formatada por locale. Não converte. */
+/**
+ * Moeda dos dados (BRL por padrão), formatada por locale. Não converte.
+ *
+ * `narrowSymbol` porque o símbolo cheio em espanhol é "BRL": sem isto, o mesmo
+ * valor aparecia como "R$ 1.234,56" em português e "1.234,56 BRL" em espanhol,
+ * e o real sumia da tela.
+ */
 export function formatarMoeda(
   valor: number,
   idioma: Idioma = idiomaAtivo,
   moeda: string = MOEDA_PADRAO,
 ): string {
   if (!Number.isFinite(valor)) return "—";
-  return numeroFormatter(idioma, { style: "currency", currency: moeda }).format(valor);
+  return numeroFormatter(idioma, { style: "currency", currency: moeda, currencyDisplay: "narrowSymbol" }).format(
+    valor,
+  );
+}
+
+/**
+ * Moeda compacta, para eixo de gráfico e cartão de número: `R$ 1,5 mi`,
+ * `R$1.5M`, `1,5 M R$`. É o `notation: "compact"` do `Intl`, que sabe a escala
+ * de cada idioma — antes cada tela tinha o seu `if` de milhão e mil.
+ */
+export function formatarMoedaCompacta(
+  valor: number,
+  idioma: Idioma = idiomaAtivo,
+  moeda: string = MOEDA_PADRAO,
+): string {
+  if (!Number.isFinite(valor)) return "—";
+  return numeroFormatter(idioma, {
+    style: "currency",
+    currency: moeda,
+    currencyDisplay: "narrowSymbol",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(valor);
 }
 
 /** Percentual: `34,9%` (o valor entra em pontos percentuais, não em fração). */

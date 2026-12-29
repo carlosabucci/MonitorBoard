@@ -11,7 +11,7 @@ import {
   type FinanceHealthStats, type FinanceTeamPayroll,
 } from "./api";
 
-import { formatarComFormato } from "./format";
+import { formatarComFormato, formatarMoedaCompacta } from "./format";
 /**
  * A API passou a devolver `null` onde não existe fonte de dado (NPS sem
  * pesquisa, commits, uptime…). Esta tela é a antiga e trabalha com número em
@@ -122,7 +122,6 @@ function Ico({ n, s = 15, w = 1.5 }: { n: string; s?: number; w?: number }) {
 
 // ─── PRIMITIVES ───────────────────────────────────────────────────────────────
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
-const fmtK = (n: number) => n >= 1e6 ? `R$ ${(n/1e6).toFixed(1)}M` : n >= 1e3 ? `R$ ${(n/1e3).toFixed(0)}k` : `R$ ${n}`;
 const fmtN = (n: number) => n >= 1e6 ? `${(n/1e6).toFixed(1)}M` : n >= 1e3 ? `${(n/1e3).toFixed(0)}k` : String(n);
 const fmtDur = (ms: number) => ms >= 1000 ? `${(ms/1000).toFixed(2)}s` : `${ms}ms`;
 const COLORS = ["#3b82f6","#10b981","#f59e0b","#ef4444","#8b5cf6","#06b6d4","#f43f5e","#84cc16","#e879f9","#fb923c","#fbbf24","#34d399"];
@@ -462,8 +461,8 @@ function buildCSV(report: RelatorioLegado | null, extras: any, errors: ErrorEntr
   const rows: string[][] = [
     [`Relatório Completo Inserth — ${formatarComFormato(new Date(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" })}`], [""],
     ["=== KPIs PRINCIPAIS ==="], ["Métrica","Valor"],
-    ["MRR", fmtK(kpis?.mrr ?? 0)], ["ARR", fmtK(kpis?.arr ?? 0)],
-    ["Despesas", fmtK(kpis?.expenses ?? 0)], ["Lucro", fmtK(kpis?.profit ?? 0)],
+    ["MRR", formatarMoedaCompacta(kpis?.mrr ?? 0)], ["ARR", formatarMoedaCompacta(kpis?.arr ?? 0)],
+    ["Despesas", formatarMoedaCompacta(kpis?.expenses ?? 0)], ["Lucro", formatarMoedaCompacta(kpis?.profit ?? 0)],
     ["Margem", `${kpis?.profitMargin ?? 0}%`], ["Usuários Ativos", String(kpis?.activeUsers ?? 0)],
     ["Tarefas Concluídas", `${kpis?.tasksDone ?? 0}/${kpis?.tasksTotal ?? 0}`],
     ["Mensagens", String(kpis?.messagesSent ?? 0)], ["NPS", String(kpis?.npsScore ?? 0)],
@@ -486,9 +485,9 @@ function buildCSV(report: RelatorioLegado | null, extras: any, errors: ErrorEntr
     [""], ["=== TAREFAS ==="], ["Total","Pendentes","Concluídas","Urgentes"],
     [String(extras.taskStats?.total ?? 0), String(extras.taskStats?.pending ?? 0), String(extras.taskStats?.done ?? 0), String(extras.taskStats?.urgent ?? 0)],
     [""], ["=== SAÚDE FINANCEIRA ==="],
-    ["Receita", fmtK(extras.health?.revenue ?? 0)], ["Despesas", fmtK(extras.health?.expenses ?? 0)],
-    ["Lucro", fmtK(extras.health?.profit ?? 0)], ["Margem", `${extras.health?.margin ?? 0}%`],
-    ["Custo/Colaborador", fmtK(extras.health?.costPerEmployee ?? 0)], ["Headcount", String(extras.health?.headcount ?? 0)],
+    ["Receita", formatarMoedaCompacta(extras.health?.revenue ?? 0)], ["Despesas", formatarMoedaCompacta(extras.health?.expenses ?? 0)],
+    ["Lucro", formatarMoedaCompacta(extras.health?.profit ?? 0)], ["Margem", `${extras.health?.margin ?? 0}%`],
+    ["Custo/Colaborador", formatarMoedaCompacta(extras.health?.costPerEmployee ?? 0)], ["Headcount", String(extras.health?.headcount ?? 0)],
     ["Health Score", String(extras.health?.healthScore ?? 0)],
     [""], ["=== CONVITES ==="],
     ["Total","Ativos","Usados","Revogados","Expirados"],
@@ -870,9 +869,9 @@ export function PageReports() {
               {/* Primary KPIs row 1 */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 11 }}>
                 {loading ? Array.from({length:4}).map((_,i)=><div key={i} style={{ padding:16, background:"var(--glass-bg)", border:"1px solid var(--glass-border)", borderRadius:16 }}><Skel h={80}/></div>) : [
-                  { label:"MRR",           val:fmtK(kpis?.mrr??0),          color:"#3b82f6", icon:"dollar",      spark:(report?.financial??[]).map(f=>f.revenue), trend:{v:12,up:true} },
-                  { label:"ARR",           val:fmtK(kpis?.arr??0),          color:"#10b981", icon:"trending-up", spark:(report?.financial??[]).map(f=>f.revenue), trend:{v:12,up:true} },
-                  { label:"Lucro Líquido", val:fmtK(kpis?.profit??0),       color:"#8b5cf6", icon:"percent",     spark:(report?.financial??[]).map(f=>f.profit), trend:{v:18,up:true} },
+                  { label:"MRR",           val:formatarMoedaCompacta(kpis?.mrr??0),          color:"#3b82f6", icon:"dollar",      spark:(report?.financial??[]).map(f=>f.revenue), trend:{v:12,up:true} },
+                  { label:"ARR",           val:formatarMoedaCompacta(kpis?.arr??0),          color:"#10b981", icon:"trending-up", spark:(report?.financial??[]).map(f=>f.revenue), trend:{v:12,up:true} },
+                  { label:"Lucro Líquido", val:formatarMoedaCompacta(kpis?.profit??0),       color:"#8b5cf6", icon:"percent",     spark:(report?.financial??[]).map(f=>f.profit), trend:{v:18,up:true} },
                   { label:"Margem Lucro",  val:`${kpis?.profitMargin??0}%`,  color:"#f59e0b", icon:"pie",        spark:(report?.financial??[]).map(f=>f.margin), trend:{v:2,up:true} },
                 ].map(k=><KPI key={k.label} {...k} sub={undefined}/>)}
               </div>
@@ -948,11 +947,11 @@ export function PageReports() {
                   }/>
                   <div style={{ padding:"14px 18px 16px", display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
                     {loading ? Array.from({length:6}).map((_,i)=><Skel key={i} h={48}/>) : [
-                      { label:"Receita",          val:fmtK(health?.revenue??0),         color:"#10b981" },
-                      { label:"Despesas",          val:fmtK(health?.expenses??0),        color:"#ef4444" },
-                      { label:"Lucro",             val:fmtK(health?.profit??0),          color:"#8b5cf6" },
+                      { label:"Receita",          val:formatarMoedaCompacta(health?.revenue??0),         color:"#10b981" },
+                      { label:"Despesas",          val:formatarMoedaCompacta(health?.expenses??0),        color:"#ef4444" },
+                      { label:"Lucro",             val:formatarMoedaCompacta(health?.profit??0),          color:"#8b5cf6" },
                       { label:"Margem",            val:`${health?.margin??0}%`,           color:"#f59e0b" },
-                      { label:"Custo/Colaborador", val:fmtK(health?.costPerEmployee??0), color:"#06b6d4" },
+                      { label:"Custo/Colaborador", val:formatarMoedaCompacta(health?.costPerEmployee??0), color:"#06b6d4" },
                       { label:"Headcount",         val:String(health?.headcount??0),     color:"#3b82f6" },
                     ].map(m=>(
                       <div key={m.label} style={{ padding:"9px 11px", borderRadius:11, background:"var(--surface-inset)" }}>
@@ -1009,9 +1008,9 @@ export function PageReports() {
             <>
               <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:11 }}>
                 {loading ? Array.from({length:3}).map((_,i)=><div key={i} style={{ padding:16, background:"var(--glass-bg)", border:"1px solid var(--glass-border)", borderRadius:16 }}><Skel h={80}/></div>) : [
-                  { label:"Receita",   val:fmtK(kpis?.mrr??0),     color:"#10b981", icon:"trending-up",spark:(report?.financial??[]).map(f=>f.revenue) },
-                  { label:"Despesas",  val:fmtK(kpis?.expenses??0), color:"#ef4444", icon:"trending-dn",spark:(report?.financial??[]).map(f=>f.expenses) },
-                  { label:"Lucro",     val:fmtK(kpis?.profit??0),   color:"#8b5cf6", icon:"dollar",     spark:(report?.financial??[]).map(f=>f.profit) },
+                  { label:"Receita",   val:formatarMoedaCompacta(kpis?.mrr??0),     color:"#10b981", icon:"trending-up",spark:(report?.financial??[]).map(f=>f.revenue) },
+                  { label:"Despesas",  val:formatarMoedaCompacta(kpis?.expenses??0), color:"#ef4444", icon:"trending-dn",spark:(report?.financial??[]).map(f=>f.expenses) },
+                  { label:"Lucro",     val:formatarMoedaCompacta(kpis?.profit??0),   color:"#8b5cf6", icon:"dollar",     spark:(report?.financial??[]).map(f=>f.profit) },
                 ].map(k=><KPI key={k.label} {...k} sub={undefined} trend={undefined}/>)}
               </div>
 
@@ -1057,7 +1056,7 @@ export function PageReports() {
                             <span style={{ fontSize:13, fontWeight:600, color:"var(--text2)" }}>{e.category}</span>
                           </div>
                           <div style={{ display:"flex", gap:10, alignItems:"center" }}>
-                            <span style={{ fontSize:12, color:"var(--text4)" }}>{fmtK(e.val)}</span>
+                            <span style={{ fontSize:12, color:"var(--text4)" }}>{formatarMoedaCompacta(e.val)}</span>
                             <span style={{ fontSize:13, fontWeight:900, color:COLORS[i%COLORS.length], minWidth:40, textAlign:"right" }}>{e.pct}%</span>
                           </div>
                         </div>
@@ -1075,8 +1074,8 @@ export function PageReports() {
                   <PH title="Resumo da Folha de Pagamento" sub="Dados detalhados da equipe"/>
                   <div style={{ padding:"14px 18px 18px", display:"grid", gridTemplateColumns:"repeat(5,1fr)", gap:12 }}>
                     {loading ? Array.from({length:5}).map((_,i)=><Skel key={i} h={52}/>) : [
-                      { label:"Total da Folha",  val:fmtK(payroll?.summary.totalPayroll??0),     color:"#ef4444" },
-                      { label:"Salário Médio",   val:fmtK(payroll?.summary.avgSalary??0),         color:"#f59e0b" },
+                      { label:"Total da Folha",  val:formatarMoedaCompacta(payroll?.summary.totalPayroll??0),     color:"#ef4444" },
+                      { label:"Salário Médio",   val:formatarMoedaCompacta(payroll?.summary.avgSalary??0),         color:"#f59e0b" },
                       { label:"% da Receita",    val:`${payroll?.summary.payrollPctRevenue??0}%`, color:"#8b5cf6" },
                       { label:"Perf. Média",     val:`${payroll?.summary.avgPerformance??0}%`,    color:"#10b981" },
                       { label:"Headcount",       val:String(payroll?.summary.headcount??0),       color:"#3b82f6" },
@@ -1114,7 +1113,7 @@ export function PageReports() {
                                   </div>
                                 </td>
                                 <td style={{ padding:"9px 16px", fontSize:12, color:"var(--text3)" }}>{emp.dept}</td>
-                                <td style={{ padding:"9px 16px", fontSize:12.5, fontWeight:800, color:"var(--text)" }}>{fmtK(emp.salary??0)}</td>
+                                <td style={{ padding:"9px 16px", fontSize:12.5, fontWeight:800, color:"var(--text)" }}>{formatarMoedaCompacta(emp.salary??0)}</td>
                                 <td style={{ padding:"9px 16px" }}>
                                   <div style={{ display:"flex", alignItems:"center", gap:8 }}>
                                     <BarAnim v={emp.performance??0} c={emp.performance>=80?"#10b981":emp.performance>=60?"#f59e0b":"#ef4444"} h={5}/>
