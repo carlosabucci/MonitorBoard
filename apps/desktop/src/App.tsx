@@ -63,6 +63,7 @@ import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
 import { definirIdiomaAtivo, formatarComFormato } from "./format";
+import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./preferencias-locais";
 import type { Idioma } from "./i18n";
 
 
@@ -2210,10 +2211,10 @@ export default function App() {
   const [page, setPage]         = useState<Page>("overview");
   const [_role, setRole]        = useState<Role>("admin");
   const [roleName, setRoleName] = useState<RoleName>("admin");
-  const [dark, setDark]         = useState(true);
+  const [dark, setDark]         = useState(temaSalvo);
   // Idioma da interface: chega da preferência salva e vale para texto e formato
   // de data/número. Antes só o texto tinha idioma, e a data saía sempre em pt-BR.
-  const [idioma, setIdioma]     = useState<Idioma>("pt");
+  const [idioma, setIdioma]     = useState<Idioma>(idiomaSalvo);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   /**
    * Telas já abertas pelo menos uma vez (#39). A tela carrega na primeira
@@ -2331,9 +2332,12 @@ export default function App() {
   useEffect(() => {
     definirIdiomaAtivo(idioma);
     document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
+    // Cópia local: a próxima abertura já sai no idioma certo, antes da API.
+    guardarIdioma(idioma);
   }, [idioma]);
 
   useEffect(() => {
+    guardarTema(dark);
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "");
     // O ui-kit troca os próprios tokens por data-mb-tema; sem isto o painel fica
     // escuro e as telas novas continuam com cartão branco.
