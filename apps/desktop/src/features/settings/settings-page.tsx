@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
-import { Button, CabecalhoPagina, Card, IconButton, Menu, Segmentado } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { EditProfileModal } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
@@ -8,7 +8,19 @@ import { TwoFactorModal } from "./two-factor-modal";
 import { SessionsModal, type SessaoAtiva } from "./sessions-modal";
 import { DeleteAccountModal } from "./delete-account-modal";
 
-type ChaveDaSecao = "conta" | "seguranca" | "notificacoes" | "aparencia" | "privacidade" | "integracoes" | "sobre";
+type CanalIntegracao = {
+  id: string;
+  nome: string;
+  /** Preço do canal, como o mockup mostra à direita: "grátis", "R$ 240/mês". */
+  preco: string;
+  conectado: boolean;
+  descricao?: string;
+  /** Rodapé do popover: "Conectado como carlosabucci". */
+  conta?: string;
+  metricas?: { rotulo: string; valor: string; faisca: string }[];
+};
+
+type ChaveDaSecao = "conta" | "seguranca" | "notificacoes" | "aparencia" | "integracoes" | "cobranca";
 
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
@@ -22,7 +34,7 @@ type ChaveDaSecao = "conta" | "seguranca" | "notificacoes" | "aparencia" | "priv
  * Os valores vêm por prop; a ligação com a API entra na #286.
  */
 
-export type SecaoPreferencias = "conta" | "seguranca" | "notificacoes" | "aparencia" | "privacidade" | "integracoes";
+export type SecaoPreferencias = "conta" | "seguranca" | "notificacoes" | "aparencia" | "integracoes" | "cobranca";
 
 export type Tema = "claro" | "escuro" | "automatico";
 export type Densidade = "confortavel" | "compacta";
@@ -104,11 +116,49 @@ export type PreferenciasProps = {
   aoExcluirConta?: () => Promise<void>;
 };
 
-const INTEGRACOES_DEMO: Integracao[] = [
-  { id: "i1", nome: "Slack", descricao: "Avisos de tarefa e comunicado no canal do time", conectado: true },
-  { id: "i2", nome: "GitHub", descricao: "Commits e pull requests no feed do projeto", conectado: true },
-  { id: "i3", nome: "Google Agenda", descricao: "Eventos do calendário em duas vias", conectado: false },
-  { id: "i4", nome: "Jira", descricao: "Importar épicos e histórias abertas", conectado: false },
+/**
+ * Canais da tela de Integrações, na ordem e com os valores do mockup. Sem API
+ * de integrações, são conteúdo de demonstração, com o rótulo na faixa.
+ */
+const CANAIS_DEMO: CanalIntegracao[] = [
+  {
+    id: "github",
+    nome: "GitHub",
+    preco: "grátis",
+    conectado: true,
+    descricao:
+      "Os repositórios do MonitorBoard ficam ligados aos projetos: PRs, issues e revisões entram sozinhos na linha do tempo.",
+    conta: "Conectado como carlosabucci",
+    metricas: [
+      {
+        rotulo: "PRs",
+        valor: "24",
+        faisca:
+          "M1.0 13.6 C4.3 13.6 4.3 8.0 7.7 8.0 C11.0 8.0 11.0 10.8 14.3 10.8 C17.7 10.8 17.7 5.2 21.0 5.2 C24.3 5.2 24.3 8.0 27.7 8.0 C31.0 8.0 31.0 2.4 34.3 2.4 C37.7 2.4 37.7 5.2 41.0 5.2",
+      },
+      {
+        rotulo: "Issues",
+        valor: "18",
+        faisca:
+          "M1.0 2.4 C4.3 2.4 4.3 8.0 7.7 8.0 C11.0 8.0 11.0 2.4 14.3 2.4 C17.7 2.4 17.7 13.6 21.0 13.6 C24.3 13.6 24.3 8.0 27.7 8.0 C31.0 8.0 31.0 13.6 34.3 13.6 C37.7 13.6 37.7 13.6 41.0 13.6",
+      },
+      {
+        rotulo: "Revisões",
+        valor: "9",
+        faisca:
+          "M1.0 13.6 C4.3 13.6 4.3 8.0 7.7 8.0 C11.0 8.0 11.0 8.0 14.3 8.0 C17.7 8.0 17.7 2.4 21.0 2.4 C24.3 2.4 24.3 8.0 27.7 8.0 C31.0 8.0 31.0 2.4 34.3 2.4 C37.7 2.4 37.7 2.4 41.0 2.4",
+      },
+      {
+        rotulo: "Cobertura",
+        valor: "82%",
+        faisca:
+          "M1.0 13.6 C4.3 13.6 4.3 13.6 7.7 13.6 C11.0 13.6 11.0 8.0 14.3 8.0 C17.7 8.0 17.7 8.0 21.0 8.0 C24.3 8.0 24.3 8.0 27.7 8.0 C31.0 8.0 31.0 2.4 34.3 2.4 C37.7 2.4 37.7 2.4 41.0 2.4",
+      },
+    ],
+  },
+  { id: "figma", nome: "Figma", preco: "R$ 240/mês", conectado: true, conta: "Conectado como carlosabucci" },
+  { id: "slack", nome: "Slack", preco: "grátis", conectado: true, conta: "Conectado como carlosabucci" },
+  { id: "render", nome: "Render", preco: "R$ 1.240/mês", conectado: false },
 ];
 
 const CHAVE_TEMA: Record<Tema, ChaveSemVariaveis> = {
@@ -128,15 +178,6 @@ const CHAVE_IDIOMA: Record<Idioma, ChaveSemVariaveis> = {
   es: "preferencias.idioma.es",
 };
 
-function IconeTresPontos() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="5" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="19" cy="12" r="1.6" />
-    </svg>
-  );
-}
 
 function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar: () => void; rotulo: string }) {
   return (
@@ -151,7 +192,8 @@ function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar: ()
         height: 20,
         borderRadius: 999,
         border: "1px solid var(--mb-border)",
-        background: ligado ? "var(--mb-accent)" : "rgba(128,128,128,0.22)",
+        background: ligado ? "#18181b" : "#d4d4d8",
+        borderColor: ligado ? "#18181b" : "#d4d4d8",
         padding: 0,
         cursor: "pointer",
         position: "relative",
@@ -173,6 +215,21 @@ function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar: ()
         }}
       />
     </button>
+  );
+}
+
+/**
+ * Bloco de uma seção de Configurações. O mockup usa um cartão só para a tela
+ * inteira (`.setwrap`, com a coluna de seções dentro); por isso o bloco não
+ * desenha borda própria, só o título, a nota e as linhas.
+ */
+function Bloco({ titulo, subtitulo, children }: { titulo: string; subtitulo?: string; children: ReactNode }) {
+  return (
+    <section style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+      <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "var(--mb-text)" }}>{titulo}</h2>
+      {subtitulo ? <p style={{ margin: "2px 0 10px", fontSize: 12.5, color: "var(--mb-text-3)" }}>{subtitulo}</p> : null}
+      {children}
+    </section>
   );
 }
 
@@ -251,6 +308,93 @@ function Linha({
   );
 }
 
+/** Faísca pequena do mockup: 42x16, mesmo traço para canal e métricas. */
+function FaiscaCanal({ d }: { d: string }) {
+  return (
+    <svg width="42" height="16" viewBox="0 0 42 16" aria-hidden="true">
+      <path d={d} stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Ícones da coluna de seções, os mesmos traços do mockup. */
+function IconeSecao({ chave }: { chave: ChaveDaSecao }) {
+  const comum = {
+    width: 15,
+    height: 15,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  if (chave === "conta") {
+    return (
+      <svg {...comum} strokeWidth={1.9}>
+        <circle cx="12" cy="12" r="3.1" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+      </svg>
+    );
+  }
+  if (chave === "seguranca") {
+    return (
+      <svg {...comum} strokeWidth={1.9}>
+        <circle cx="12" cy="12" r="8.4" />
+        <circle cx="12" cy="12" r="4.5" />
+        <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (chave === "notificacoes") {
+    return (
+      <svg {...comum} strokeWidth={1.9}>
+        <path d="M12 3.6a5.6 5.6 0 0 1 5.6 5.6c0 4.1 1.3 5.7 1.3 5.7H5.1s1.3-1.6 1.3-5.7A5.6 5.6 0 0 1 12 3.6Z" />
+        <path d="M10.5 19.1a2 2 0 0 0 3 0" />
+      </svg>
+    );
+  }
+  if (chave === "aparencia") {
+    return (
+      <svg {...comum} strokeWidth={1.6}>
+        <rect x="3" y="4.5" width="18" height="15" rx="3.2" />
+        <path d="M9.2 9v6" />
+      </svg>
+    );
+  }
+  if (chave === "integracoes") {
+    return (
+      <svg {...comum} strokeWidth={1.6}>
+        <path d="M21 12a9 9 0 1 1-2.6-6.4" />
+        <path d="M21 3v5h-5" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...comum} strokeWidth={1.9}>
+      <rect x="3.6" y="6.2" width="16.8" height="13" rx="4.6" />
+      <path d="M3.6 10.5h9.6c1.1 0 2 .9 2 2s-.9 2-2 2H3.6" />
+      <circle cx="16.2" cy="12.5" r="1.05" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** Ícone do canal no popover: traço do mockup para GitHub, inicial para o resto. */
+function IconeCanal({ nome, pequeno = false }: { nome: string; pequeno?: boolean }) {
+  if (nome === "GitHub") {
+    return (
+      <svg width={pequeno ? 13 : 18} height={pequeno ? 13 : 18} viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true">
+        <circle cx="6" cy="5" r="2.2" />
+        <circle cx="6" cy="19" r="2.2" />
+        <circle cx="18" cy="9" r="2.2" />
+        <path d="M6 7.2v9.6" />
+        <path d="M18 11.4c0 4-3.6 3.4-5.6 5" />
+      </svg>
+    );
+  }
+  return <span style={{ fontSize: 13, fontWeight: 700 }}>{nome.slice(0, 1)}</span>;
+}
+
 function Etiqueta({ children }: { children: ReactNode }) {
   return (
     <span
@@ -281,7 +425,7 @@ export function SettingsPage({
   notificacoes: notificacoesIniciais = { push: true, email: true, tarefas: true, equipe: false, comunicados: true },
   compartilharDados: compartilharInicial = false,
   analytics: analyticsInicial = true,
-  integracoes = INTEGRACOES_DEMO,
+  integracoes = CANAIS_DEMO.map((c) => ({ id: c.id, nome: c.nome, descricao: c.descricao ?? "", conectado: c.conectado })),
   aoSalvar,
   aoExportar,
   aoSair,
@@ -324,9 +468,8 @@ export function SettingsPage({
     { chave: "seguranca", rotulo: texto("preferencias.secao.seguranca") },
     { chave: "notificacoes", rotulo: texto("preferencias.secao.notificacoes") },
     { chave: "aparencia", rotulo: texto("preferencias.secao.aparencia") },
-    { chave: "privacidade", rotulo: texto("preferencias.secao.privacidade") },
     { chave: "integracoes", rotulo: texto("preferencias.secao.integracoes") },
-    { chave: "sobre", rotulo: "Sobre o app" },
+    { chave: "cobranca", rotulo: "Cobrança" },
   ];
   /**
    * O aviso de "salvo" some sozinho depois de 2 s. O timer precisa de id para
@@ -346,6 +489,25 @@ export function SettingsPage({
   const [analytics, setAnalytics] = useState(analyticsInicial);
 
   const [editandoPerfil, setEditandoPerfil] = useState(false);
+  // Integrações: o mockup abre com o GitHub aberto e o resto fechado.
+  const [canais] = useState<CanalIntegracao[]>(() => {
+    // Os canais do mockup sempre aparecem; o que vier da API entra por cima
+    // (mesmo nome) ou no fim, para uma integração real não sumir da tela.
+    const lista = CANAIS_DEMO.map((c) => ({ ...c }));
+    for (const i of integracoes) {
+      const igual = lista.find((c) => c.nome === i.nome);
+      if (igual) {
+        igual.conectado = i.conectado;
+        if (i.descricao) igual.descricao = i.descricao;
+      } else {
+        lista.push({ id: i.id, nome: i.nome, preco: "grátis", conectado: i.conectado, descricao: i.descricao });
+      }
+    }
+    return lista;
+  });
+  const [canalAberto, setCanalAberto] = useState<string | null>(canais.find((c) => c.conectado)?.id ?? null);
+  const [inscreverCanais, setInscreverCanais] = useState(true);
+  const [acessoEscrita, setAcessoEscrita] = useState(true);
   const [trocandoSenha, setTrocandoSenha] = useState(false);
   const [mexendo2FA, setMexendo2FA] = useState(false);
   const [vendoSessoes, setVendoSessoes] = useState(false);
@@ -427,17 +589,7 @@ export function SettingsPage({
       ) : null}
       <CabecalhoPagina
         titulo={texto("preferencias.titulo")}
-        subtitulo={texto("preferencias.resumo")}
-        acoes={
-          <Menu
-            rotulo={texto("preferencias.acoes")}
-            itens={[
-              { rotulo: texto("preferencias.exportar"), onSelect: aoExportar ?? (() => undefined) },
-              { rotulo: texto("preferencias.sair"), onSelect: aoSair ?? (() => undefined) },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("preferencias.acoes")} icone={<IconeTresPontos />} />}
-          />
-        }
+        subtitulo={SECOES.find((s) => s.chave === secao)?.rotulo ?? texto("preferencias.resumo")}
       />
 
       {erroSalvar ? (
@@ -448,19 +600,10 @@ export function SettingsPage({
 
       {/* Barra da referência: o que se está editando à esquerda, a ação de
           salvar à direita, colada no formulário. */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          padding: "10px 14px",
-          border: "1px solid var(--mb-border)",
-          borderRadius: 10,
-          background: "var(--p-painel, var(--mb-surface))",
-        }}
-      >
-        <span style={{ fontSize: 13, fontWeight: 500 }}>{texto("preferencias.barra")}</span>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <PilulaFiltro seta={false} icone={<IconeSecao chave={secao} />}>
+          {SECOES.find((s) => s.chave === secao)?.rotulo ?? texto("preferencias.titulo")}
+        </PilulaFiltro>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 14 }}>
           <button
             type="button"
@@ -475,13 +618,27 @@ export function SettingsPage({
         </span>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "196px minmax(0, 1fr)", gap: 20, alignItems: "start" }}>
+      {/* Um cartão só para a tela, com a coluna de seções dentro: `.setwrap`
+          do mockup (190px + conteúdo, borda única, raio 12). */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "190px minmax(0, 1fr)",
+          border: "1px solid var(--mb-border)",
+          borderRadius: 12,
+          background: "var(--p-painel, var(--mb-surface))",
+          overflow: "hidden",
+          minHeight: 520,
+        }}
+      >
         {/*
-          Coluna de seções, como na referência: item de 30px, raio 8, a seção
-          aberta em cinza claro. Sem ícone por seção por enquanto — os da
-          referência são desenho, não informação.
+          Coluna de seções: item de 30px, raio 8, a seção aberta em cinza claro,
+          com o ícone de cada seção, como no mockup.
         */}
-        <nav aria-label={texto("preferencias.titulo")} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <nav
+          aria-label={texto("preferencias.titulo")}
+          style={{ display: "flex", flexDirection: "column", gap: 2, padding: 10, borderRight: "1px solid var(--mb-border)" }}
+        >
           {SECOES.map((item) => {
             const ativa = secao === item.chave;
             return (
@@ -503,17 +660,19 @@ export function SettingsPage({
                   fontSize: 13.5,
                   textAlign: "left",
                   cursor: "pointer",
+                  gap: 8,
                 }}
               >
+                <IconeSecao chave={item.chave} />
                 {item.rotulo}
               </button>
             );
           })}
         </nav>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0, padding: "18px 20px 22px" }}>
         {secao === "conta" && (
-          <Card titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
+          <Bloco titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
             <Linha
               colunaFixa
               titulo="Foto do perfil"
@@ -643,11 +802,11 @@ export function SettingsPage({
                 </Button>
               }
             />
-          </Card>
+          </Bloco>
         )}
 
         {secao === "seguranca" && (
-          <Card titulo={texto("preferencias.secao.seguranca")} subtitulo={texto("preferencias.seguranca.nota")}>
+          <Bloco titulo={texto("preferencias.secao.seguranca")} subtitulo={texto("preferencias.seguranca.nota")}>
             <Linha
               titulo={texto("preferencias.seguranca.doisFatores")}
               descricao={texto("preferencias.seguranca.doisFatoresNota")}
@@ -700,6 +859,26 @@ export function SettingsPage({
               }
             />
             <Linha
+              titulo={texto("preferencias.privacidade.compartilhar")}
+              descricao={texto("preferencias.privacidade.compartilharNota")}
+              direita={<Interruptor ligado={compartilhar} aoMudar={() => setCompartilhar((v) => !v)} rotulo={texto("preferencias.privacidade.compartilhar")} />}
+            />
+            <Linha
+              titulo={texto("preferencias.privacidade.analytics")}
+              descricao={texto("preferencias.privacidade.analyticsNota")}
+              direita={<Interruptor ligado={analytics} aoMudar={() => setAnalytics((v) => !v)} rotulo={texto("preferencias.privacidade.analytics")} />}
+            />
+            <Linha
+              titulo={texto("preferencias.privacidade.exportar")}
+              descricao={texto("preferencias.privacidade.exportarNota")}
+              direita={
+                <Button tamanho="sm" variante="secundaria" onClick={aoExportar ?? (() => undefined)}>
+                  {texto("preferencias.privacidade.exportarAcao")}
+                </Button>
+              }
+            />
+            <Linha titulo={texto("preferencias.privacidade.lgpd")} descricao={texto("preferencias.privacidade.lgpdNota")} />
+            <Linha
               titulo={texto("preferencias.conta.senha")}
               descricao={texto("preferencias.conta.senhaNota")}
               direita={
@@ -727,11 +906,11 @@ export function SettingsPage({
                 </Button>
               }
             />
-          </Card>
+          </Bloco>
         )}
 
         {secao === "notificacoes" && (
-          <Card titulo={texto("preferencias.secao.notificacoes")} subtitulo={texto("preferencias.notificacoes.nota")}>
+          <Bloco titulo={texto("preferencias.secao.notificacoes")} subtitulo={texto("preferencias.notificacoes.nota")}>
             <Linha
               titulo={texto("preferencias.notificacoes.push")}
               descricao={texto("preferencias.notificacoes.pushNota")}
@@ -763,11 +942,11 @@ export function SettingsPage({
                 />
               }
             />
-          </Card>
+          </Bloco>
         )}
 
         {secao === "aparencia" && (
-          <Card titulo={texto("preferencias.secao.aparencia")} subtitulo={texto("preferencias.aparencia.nota")}>
+          <Bloco titulo={texto("preferencias.secao.aparencia")} subtitulo={texto("preferencias.aparencia.nota")}>
             <Linha
               titulo={texto("preferencias.aparencia.tema")}
               descricao={texto("preferencias.aparencia.temaNota")}
@@ -816,73 +995,191 @@ export function SettingsPage({
                 </Button>
               }
             />
-          </Card>
+          </Bloco>
         )}
 
-        {secao === "privacidade" && (
-          <Card titulo={texto("preferencias.secao.privacidade")} subtitulo={texto("preferencias.privacidade.nota")}>
-            <Linha
-              titulo={texto("preferencias.privacidade.compartilhar")}
-              descricao={texto("preferencias.privacidade.compartilharNota")}
-              direita={<Interruptor ligado={compartilhar} aoMudar={() => setCompartilhar((v) => !v)} rotulo={texto("preferencias.privacidade.compartilhar")} />}
-            />
-            <Linha
-              titulo={texto("preferencias.privacidade.analytics")}
-              descricao={texto("preferencias.privacidade.analyticsNota")}
-              direita={<Interruptor ligado={analytics} aoMudar={() => setAnalytics((v) => !v)} rotulo={texto("preferencias.privacidade.analytics")} />}
-            />
-            <Linha
-              titulo={texto("preferencias.privacidade.exportar")}
-              descricao={texto("preferencias.privacidade.exportarNota")}
-              direita={
-                <Button tamanho="sm" variante="secundaria" onClick={aoExportar ?? (() => undefined)}>
-                  {texto("preferencias.privacidade.exportarAcao")}
-                </Button>
-              }
-            />
-            <Linha titulo={texto("preferencias.privacidade.lgpd")} descricao={texto("preferencias.privacidade.lgpdNota")} />
-          </Card>
-        )}
 
         {secao === "integracoes" && (
-          <Card titulo={texto("preferencias.secao.integracoes")} subtitulo={texto("preferencias.integracoes.nota")}>
-            {integracoes.map((i) => (
+          <Bloco titulo={texto("preferencias.secao.integracoes")} subtitulo={texto("preferencias.integracoes.nota")}>
+            <div style={{ maxWidth: 400 }}>
               <Linha
-                key={i.id}
-                titulo={i.nome}
-                descricao={i.descricao}
-                direita={
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--mb-text-2)" }}>
+                titulo="Inscrever novos canais automaticamente"
+                descricao="quando um canal novo for conectado"
+                direita={<Interruptor ligado={inscreverCanais} aoMudar={() => setInscreverCanais((v) => !v)} rotulo="Inscrever novos canais automaticamente" />}
+              />
+            </div>
+            <div style={{ borderTop: "1px solid var(--mb-border)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 2, maxWidth: 400 }}>
+              {canais.map((canal) => {
+                const aberto = canalAberto === canal.id;
+                return (
+                  <div key={canal.id} style={{ position: "relative" }}>
+                    <button
+                      type="button"
+                      onClick={() => setCanalAberto(aberto ? null : canal.id)}
+                      aria-expanded={aberto}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 10,
+                        width: "100%",
+                        padding: "11px 13px",
+                        borderRadius: 10,
+                        border: 0,
+                        color: "var(--mb-text)",
+                        background: aberto ? "var(--p-inset, rgba(128,128,128,0.10))" : "transparent",
+                        cursor: "pointer",
+                        textAlign: "left",
+                      }}
+                    >
                       <span
                         style={{
-                          width: 6,
-                          height: 6,
+                          width: 7,
+                          height: 7,
                           borderRadius: 999,
-                          background: i.conectado ? "var(--mb-accent)" : "var(--mb-text-3)",
+                          background: canal.conectado ? "var(--mb-accent)" : "var(--mb-text-3)",
+                          flex: "0 0 auto",
                         }}
                         aria-hidden="true"
                       />
-                      {i.conectado ? texto("preferencias.integracoes.conectado") : texto("preferencias.integracoes.desconectado")}
-                    </span>
-                    <Button
-                      tamanho="sm"
-                      variante="secundaria"
-                      disabled={!aoGerenciarIntegracao}
-                      onClick={aoGerenciarIntegracao ? () => aoGerenciarIntegracao(i.id) : undefined}
-                      title={aoGerenciarIntegracao ? undefined : "Sem backend ainda: conectar integração não é salvo em lugar nenhum."}
-                    >
-                      {i.conectado ? texto("preferencias.integracoes.gerenciar") : texto("preferencias.integracoes.conectar")}
-                    </Button>
-                  </span>
-                }
-              />
-            ))}
-          </Card>
+                      <span style={{ fontSize: 14, fontWeight: 500 }}>{canal.nome}</span>
+                      <span style={{ marginLeft: "auto", fontSize: 14, fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>{canal.preco}</span>
+                      <span style={{ marginLeft: 10, color: "var(--mb-accent)", display: "inline-flex" }}>
+                        <FaiscaCanal d="M1.0 13.6 C4.3 13.6 4.3 9.1 7.7 9.1 C11.0 9.1 11.0 11.4 14.3 11.4 C17.7 11.4 17.7 4.6 21.0 4.6 C24.3 4.6 24.3 6.9 27.7 6.9 C31.0 6.9 31.0 2.4 34.3 2.4 C37.7 2.4 37.7 4.6 41.0 4.6" />
+                      </span>
+                    </button>
+
+                    {aberto ? (
+                      <div
+                        style={{
+                          position: "absolute",
+                          left: -14,
+                          top: "calc(100% + 6px)",
+                          zIndex: 30,
+                          width: 448,
+                          borderRadius: 16,
+                          border: "1px solid var(--mb-border)",
+                          background: "var(--mb-surface)",
+                          boxShadow: "0 14px 34px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.06)",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <div style={{ padding: "14px 16px 12px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                            <span
+                              style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: 9,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                background: "rgba(128,128,128,0.12)",
+                                color: "var(--mb-text-2)",
+                              }}
+                              aria-hidden="true"
+                            >
+                              <IconeCanal nome={canal.nome} />
+                            </span>
+                            <div>
+                              <div style={{ fontSize: 13.5, fontWeight: 600 }}>{canal.nome}</div>
+                              <div style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{canal.conectado ? "Ativo" : "Desconectado"}</div>
+                            </div>
+                          </div>
+                          {canal.descricao ? (
+                            <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--mb-text-2)", marginTop: 10 }}>{canal.descricao}</div>
+                          ) : null}
+                          {canal.metricas ? (
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 18px", marginTop: 10 }}>
+                              {canal.metricas.map((m) => (
+                                <div key={m.rotulo} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, color: "var(--mb-text-2)", whiteSpace: "nowrap" }}>
+                                  {m.rotulo}{" "}
+                                  <b style={{ color: "var(--mb-text)", fontWeight: 600, fontSize: 14, fontVariantNumeric: "tabular-nums" }}>{m.valor}</b>
+                                  <span style={{ color: "var(--mb-accent)", display: "inline-flex" }}>
+                                    <FaiscaCanal d={m.faisca} />
+                                  </span>
+                                  <span style={{ color: "var(--mb-text-3)", letterSpacing: "0.06em", fontSize: 12 }}>--</span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
+                          <div style={{ borderTop: "1px solid var(--mb-border)", marginTop: 12, paddingTop: 10 }}>
+                            <label style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 12.5 }}>
+                              <Interruptor ligado={acessoEscrita} aoMudar={() => setAcessoEscrita((v) => !v)} rotulo="Acesso de leitura e escrita" />
+                              Acesso de leitura e escrita
+                            </label>
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 10,
+                            padding: "10px 16px",
+                            borderTop: "1px solid var(--mb-border)",
+                            background: "var(--mb-surface-2, rgba(128,128,128,0.05))",
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: 24,
+                              height: 24,
+                              borderRadius: 7,
+                              border: "1px solid var(--mb-border)",
+                              background: "var(--mb-surface)",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              color: "var(--mb-text-2)",
+                              flex: "0 0 auto",
+                            }}
+                            aria-hidden="true"
+                          >
+                            <IconeCanal nome={canal.nome} pequeno />
+                          </span>
+                          <div>
+                            <div style={{ fontSize: 13.5, fontWeight: 500 }}>{canal.nome}</div>
+                            <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{canal.conta ?? "Não conectado"}</div>
+                          </div>
+                          <div style={{ marginLeft: "auto" }}>
+                            <Button
+                              tamanho="sm"
+                              variante="secundaria"
+                              onClick={() => aoGerenciarIntegracao?.(canal.id)}
+                              title={aoGerenciarIntegracao ? undefined : "Sem backend ainda: conectar integração não é salvo em lugar nenhum."}
+                            >
+                              {canal.conectado ? "Gerenciar" : "Conectar"}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </Bloco>
         )}
 
-        {(aoVerificarAtualizacao || aoInstalarAtualizacao) && secao === "sobre" ? (
-          <Card titulo="Sobre o app" subtitulo="Versão instalada e atualização">
+        {secao === "cobranca" && (
+          <Bloco titulo="Cobrança" subtitulo="Plano e faturas da conta">
+            <Linha
+              titulo="Plano atual"
+              descricao="por pessoa, por mês"
+              direita={<span style={{ fontSize: 13, fontWeight: 500 }}>Grátis</span>}
+            />
+            <Linha
+              titulo="Faturas"
+              descricao="nenhuma cobrança nesta conta"
+              direita={
+                <Button tamanho="sm" variante="secundaria" disabled title="Sem backend ainda: cobrança não está no sistema.">
+                  Ver faturas
+                </Button>
+              }
+            />
+          </Bloco>
+        )}
+        {(aoVerificarAtualizacao || aoInstalarAtualizacao) && secao === "conta" ? (
+          <Bloco titulo="Sobre o app" subtitulo="Versão instalada e atualização">
             <Linha
               titulo="MonitorBoard"
               descricao={versao ? `Versão ${versao}` : "Versão não informada"}
@@ -908,7 +1205,7 @@ export function SettingsPage({
                 Você está usando a versão mais recente.
               </p>
             ) : null}
-          </Card>
+          </Bloco>
         ) : null}
         </div>
       </div>

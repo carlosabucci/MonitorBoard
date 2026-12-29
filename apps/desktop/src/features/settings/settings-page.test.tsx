@@ -18,12 +18,11 @@ async function abrirSecao(nome: string) {
 }
 
 describe("SettingsPage", () => {
-  it("o item Sair da conta chama o logout recebido", async () => {
+  it("Sair de todos, na Zona de perigo, chama o logout recebido", async () => {
     const sair = vi.fn();
     render(<SettingsPage aoSair={sair} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Ações das preferências" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Sair da conta" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sair de todos" }));
 
     expect(sair).toHaveBeenCalledTimes(1);
   });
@@ -54,11 +53,10 @@ describe("SettingsPage", () => {
     expect(alerta).toHaveTextContent("A API não respondeu");
   });
 
-  it("sem logout ligado, clicar em Sair não quebra a tela", async () => {
+  it("sem logout ligado, clicar em Sair de todos não quebra a tela", async () => {
     render(<SettingsPage />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Ações das preferências" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Sair da conta" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sair de todos" }));
 
     expect(screen.getByText("Configurações")).toBeInTheDocument();
   });
@@ -71,7 +69,6 @@ describe("SettingsPage", () => {
   it("Verificar atualizações chama o verificador e mostra o estado", async () => {
     const verificar = vi.fn();
     render(<SettingsPage versao="0.9.0" aoVerificarAtualizacao={verificar} />);
-    await abrirSecao("Sobre o app");
 
     expect(screen.getByText("Versão 0.9.0")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Verificar atualizações" }));
@@ -89,8 +86,6 @@ describe("SettingsPage", () => {
         aoInstalarAtualizacao={instalar}
       />,
     );
-    await abrirSecao("Sobre o app");
-
     await userEvent.click(screen.getByRole("button", { name: "Instalar 1.0.0" }));
 
     expect(instalar).toHaveBeenCalledTimes(1);
@@ -101,7 +96,6 @@ describe("SettingsPage", () => {
     const { rerender } = render(
       <SettingsPage atualizacao={{ erro: "Não foi possível falar com o servidor" }} aoVerificarAtualizacao={vi.fn()} />,
     );
-    await abrirSecao("Sobre o app");
     expect(screen.getByRole("alert")).toHaveTextContent("Não foi possível falar com o servidor");
     expect(screen.queryByText("Você está usando a versão mais recente.")).not.toBeInTheDocument();
 
@@ -109,10 +103,9 @@ describe("SettingsPage", () => {
     expect(screen.getByText("Você está usando a versão mais recente.")).toBeInTheDocument();
   });
 
-  it("sem os handlers de atualização, o cartão Sobre o app não aparece", async () => {
+  it("sem os handlers de atualização, o bloco Sobre o app não aparece", () => {
     render(<SettingsPage versao="0.9.0" />);
-    await abrirSecao("Sobre o app");
-    // "Sobre o app" também é o nome do item do menu; o cartão se identifica pelo subtítulo.
+    // O bloco se identifica pelo subtítulo; "Sobre o app" sozinho é o título.
     expect(screen.queryByText("Versão instalada e atualização")).not.toBeInTheDocument();
   });
 
@@ -192,10 +185,13 @@ describe("SettingsPage", () => {
     const [, gerenciarIps] = screen.getAllByRole("button", { name: "Gerenciar" });
     expect(gerenciarIps).toBeDisabled();
     expect(gerenciarIps).toHaveAttribute("title", expect.stringContaining("Sem backend ainda"));
+
     await abrirSecao("Integrações");
-    for (const conectar of screen.getAllByRole("button", { name: "Conectar" })) {
-      expect(conectar).toBeDisabled();
-    }
+    // O canal aberto por padrão é o GitHub. O botão do rodapé tem cara de ativo,
+    // como no mockup, mas avisa que não há backend para salvar a conexão.
+    const gerenciarCanal = screen.getByRole("button", { name: "Gerenciar" });
+    expect(gerenciarCanal).toBeEnabled();
+    expect(gerenciarCanal).toHaveAttribute("title", expect.stringContaining("Sem backend ainda"));
   });
 
   it("com handler, o botão de integração chama quem sabe conectar", async () => {
@@ -203,7 +199,7 @@ describe("SettingsPage", () => {
     render(<SettingsPage aoGerenciarIntegracao={conectar} />);
     await abrirSecao("Integrações");
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Conectar" })[0]);
+    await userEvent.click(screen.getByRole("button", { name: "Gerenciar" }));
 
     expect(conectar).toHaveBeenCalledTimes(1);
   });
