@@ -27,6 +27,12 @@
   --_fonte: 10px;
 }
 
+/* 26px: o .ava do mockup (lista da caixa de entrada, equipe, tabela). */
+.mb-avatar--md {
+  --_d: 26px;
+  --_fonte: 11px;
+}
+
 .mb-avatar--lg {
   --_d: 40px;
   --_fonte: 14px;
