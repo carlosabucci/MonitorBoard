@@ -13,7 +13,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /** `2026-12-29T21:10:00Z` → `20261229-211000`, sempre em UTC. */
@@ -23,6 +23,25 @@ export function carimbo(data = new Date()) {
     `${data.getUTCFullYear()}${dois(data.getUTCMonth() + 1)}${dois(data.getUTCDate())}` +
     `-${dois(data.getUTCHours())}${dois(data.getUTCMinutes())}${dois(data.getUTCSeconds())}`
   );
+}
+
+/**
+ * Separa a senha da URL: ela vai por `PGPASSWORD` no ambiente, nunca como argumento — argumento
+ * aparece na lista de processos da máquina (`ps`), ambiente não.
+ */
+export function separarCredenciais(url) {
+  const partes = url.match(/^([a-z][a-z0-9+.-]*:\/\/)([^:/@]+)(?::([^@]*))?@(.*)$/i);
+  if (!partes) return { urlSemSenha: url, senha: null };
+
+  const [, esquema, usuario, senha, resto] = partes;
+  return { urlSemSenha: `${esquema}${usuario}@${resto}`, senha: senha ?? null };
+}
+
+/** sha256 lido em fluxo: dump de banco não precisa caber na memória do processo. */
+export async function sha256DeArquivo(caminho) {
+  const hash = createHash("sha256");
+  for await (const pedaco of createReadStream(caminho)) hash.update(pedaco);
+  return hash.digest("hex");
 }
 
 /** Esconde a senha da URL antes de qualquer log: log de backup não é lugar de credencial. */
@@ -44,11 +63,11 @@ export function lerArgumentos(argv, ambiente = process.env) {
   return args;
 }
 
-export function argumentosDoDump(url, destino) {
-  return ["--format=custom", "--no-owner", "--no-privileges", "--file", destino, url];
+export function argumentosDoDump(urlSemSenha, destino) {
+  return ["--format=custom", "--no-owner", "--no-privileges", "--file", destino, urlSemSenha];
 }
 
-function principal() {
+async function principal() {
   const args = lerArgumentos(process.argv.slice(2));
 
   if (!args.url) {
@@ -57,7 +76,8 @@ function principal() {
   }
 
   const destino = join(args.saida, `monitorboard-${carimbo()}.dump`);
-  const comando = ["pg_dump", ...argumentosDoDump(args.url, destino)];
+  const { urlSemSenha, senha } = separarCredenciais(args.url);
+  const comando = ["pg_dump", ...argumentosDoDump(urlSemSenha, destino)];
 
   if (args.seco) {
     console.log(`[dry-run] ${comando.slice(0, -1).join(" ")} ${mascararUrl(args.url)}`);
@@ -65,10 +85,12 @@ function principal() {
   }
 
   mkdirSync(args.saida, { recursive: true });
-  execFileSync(comando[0], comando.slice(1), { stdio: "inherit" });
+  execFileSync(comando[0], comando.slice(1), {
+    stdio: "inherit",
+    env: senha ? { ...process.env, PGPASSWORD: senha } : process.env,
+  });
 
-  const bytes = readFileSync(destino);
-  const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const sha256 = await sha256DeArquivo(destino);
 
   console.log(`\n✅ Backup: ${destino}`);
   console.log(`   tamanho: ${(statSync(destino).size / 1024 / 1024).toFixed(1)} MB`);

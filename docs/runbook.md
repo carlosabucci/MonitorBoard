@@ -199,6 +199,10 @@ Sai um `.dump` em formato custom do `pg_dump`, com carimbo em UTC (`monitorboard
 O script imprime caminho, tamanho e **sha256** — copie os três para a thread do deploy. Sem `pg_dump`
 instalado na máquina (cliente do Postgres), o script falha antes de escrever qualquer coisa.
 
+A senha sai da URL e vai por `PGPASSWORD` no ambiente do processo: argumento de linha de comando
+aparece em `ps` para qualquer usuário da máquina. O hash é calculado em fluxo, então dump grande não
+precisa caber na memória.
+
 O backup mora fora do banco: guarde em disco ou bucket que não seja o mesmo do banco. Backup no mesmo
 servidor do banco não conta como backup.
 
@@ -210,8 +214,11 @@ DATABASE_URL=postgres://... node scripts/db-restore.mjs backups/....dump --confi
 DATABASE_URL=postgres://... node scripts/db-restore.mjs backups/....dump --confirmar --limpar
 ```
 
-Sem `--confirmar` o script **não restaura nada**: ele mostra o arquivo e o banco (senha mascarada), que
-é o momento de conferir se a URL é a de produção mesmo. `--limpar` recria os objetos (`--clean
+Sem `--confirmar` o script **não restaura nada**: ele mostra o arquivo, o sha256 e o banco (senha
+mascarada), que é o momento de conferir se a URL é a de produção mesmo.
+
+Passe `--sha256 <hash>` com o valor registrado na thread do deploy: o script calcula o hash do arquivo
+e **recusa restaurar** se não bater. Restaurar o arquivo errado é pior que não restaurar. `--limpar` recria os objetos (`--clean
 --if-exists`) em vez de sobrepor; sem ele, `pg_restore` reclama de objeto existente.
 
 Depois de restaurar: rode as migrations pendentes (`npx prisma migrate deploy`), confira o login com o
