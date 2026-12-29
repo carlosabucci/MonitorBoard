@@ -1,0 +1,58 @@
+name: Auditoria de dependências
+
+# Separa vulnerabilidade de runtime da de ferramenta de build (#214).
+#
+# Roda no PR, toda segunda e sob demanda. É relatório: o número publicado no
+# resumo do job é o que decide se um PR precisa atualizar dependência antes de
+# entrar. O que é gate hoje é o `Vulnerabilidade em dependência nova`
+# (dependency-review), que olha só o que o PR adiciona.
+#
+# Não bloqueia de propósito: dependência de terceiro com aviso novo não pode
+# travar a fila de PRs de quem está mexendo em tela. A exceção com prazo é
+# registrada no CONTRIBUTING.
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: auditoria-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Runtime e desenvolvimento
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Testar o resumo
+        run: node --test scripts/auditoria.test.mjs
+
+      - name: Auditoria
+        run: |
+          set -euo pipefail
+          node scripts/auditoria.mjs --saida auditoria.md
+          {
+            echo "### Dependências: produção e desenvolvimento"
+            echo ""
+            echo "Relatório, não gate: dependência de terceiro com aviso novo não trava a fila."
+            echo ""
+            cat auditoria.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar o relatório
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-dependencias
+          path: auditoria.md
