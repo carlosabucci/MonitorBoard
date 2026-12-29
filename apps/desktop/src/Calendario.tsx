@@ -248,98 +248,106 @@ export function Calendario({
 
       {visao === "mes" ? (
         <>
-        <Card>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 1 }}>
-              {DIAS.map((d) => (
+        {/* Grade como na referencia: um cartao so, sem vao entre celulas, a
+            linha dos dias em fundo proprio e cada evento como barra de 16px. */}
+        <Card style={{ padding: 0, overflow: "hidden" }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(7, minmax(0, 1fr))",
+              background: "var(--mb-surface-2)",
+              borderBottom: "1px solid var(--mb-border)",
+            }}
+          >
+            {DIAS.map((d) => (
+              <div
+                key={d}
+                style={{
+                  padding: "8px 10px",
+                  fontSize: 11.5,
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase",
+                  color: "var(--mb-text-3)",
+                }}
+              >
+                {texto(d as ChaveSemVariaveis)}
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+            {diasDaGrade.map((d, i) => {
+              const chave = chaveDia(d);
+              const doMes = chave.startsWith(mesVisivel);
+              const ehHoje = chave === hoje;
+              const selecionado = chave === diaSelecionado;
+              const lista = porDia.get(chave) ?? [];
+
+              return (
                 <div
-                  key={d}
+                  key={chave}
+                  onClick={() => setDiaSelecionado(chave)}
                   style={{
-                    padding: "0 0 8px",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    letterSpacing: "0.05em",
-                    textTransform: "uppercase",
-                    color: "var(--mb-text-3)",
+                    minHeight: 100,
+                    padding: "6px 7px 7px",
+                    borderRight: i % 7 === 6 ? "none" : "1px solid var(--mb-border)",
+                    borderBottom: i >= 35 ? "none" : "1px solid var(--mb-border)",
+                    background: !doMes || selecionado ? "var(--mb-surface-2)" : "transparent",
+                    cursor: "pointer",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 3,
+                    minWidth: 0,
                   }}
                 >
-                  {texto(d as ChaveSemVariaveis)}
-                </div>
-              ))}
-
-              {diasDaGrade.map((d) => {
-                const chave = chaveDia(d);
-                const doMes = chave.startsWith(mes);
-                const ehHoje = chave === hoje;
-                const selecionado = chave === diaSelecionado;
-                const lista = porDia.get(chave) ?? [];
-
-                return (
-                  <div
-                    key={chave}
-                    onClick={() => setDiaSelecionado(chave)}
+                  <span
                     style={{
-                      minHeight: 82,
-                      padding: "6px 7px",
-                      borderRadius: 8,
-                      border: "1px solid var(--mb-border)",
-                      background: selecionado ? "var(--mb-surface-2)" : "transparent",
-                      cursor: "pointer",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 4,
-                      overflow: "hidden",
-                      opacity: doMes ? 1 : 0.45,
+                      fontSize: 12.5,
+                      fontWeight: ehHoje ? 600 : 500,
+                      color: ehHoje ? "#fff" : doMes ? "var(--mb-text-2)" : "var(--mb-text-3)",
+                      background: ehHoje ? "var(--mb-accent)" : "transparent",
+                      width: 20,
+                      height: 20,
+                      borderRadius: 999,
+                      display: "grid",
+                      placeItems: "center",
+                      fontVariantNumeric: "tabular-nums",
+                      marginBottom: 1,
                     }}
                   >
+                    {d.getDate()}
+                  </span>
+
+                  {lista.slice(0, 2).map((e) => (
                     <span
+                      key={e.id}
+                      title={e.hora ? `${e.hora} ${e.titulo}` : e.titulo}
                       style={{
                         fontSize: 12,
-                        fontWeight: ehHoje ? 600 : 500,
-                        color: ehHoje ? "#fff" : "var(--mb-text-2)",
-                        background: ehHoje ? "var(--mb-accent)" : "transparent",
-                        width: 20,
-                        height: 20,
-                        borderRadius: 999,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
+                        lineHeight: "16px",
+                        padding: "1px 6px",
+                        borderRadius: 5,
+                        background: "var(--mb-surface-3)",
+                        color: "var(--mb-text-2)",
+                        borderLeft: `2px solid ${COR_TIPO[e.tipo]}`,
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        minWidth: 0,
                       }}
                     >
-                      {d.getDate()}
+                      {e.titulo}
                     </span>
-
-                    {lista.slice(0, 2).map((e) => (
-                      <span
-                        key={e.id}
-                        title={e.hora ? `${e.hora} ${e.titulo}` : e.titulo}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 5,
-                          minWidth: 0,
-                          fontSize: 11.5,
-                          color: "var(--mb-text)",
-                          lineHeight: 1.25,
-                        }}
-                      >
-                        <span
-                          style={{ width: 5, height: 5, borderRadius: 999, background: COR_TIPO[e.tipo], flex: "0 0 auto" }}
-                          aria-hidden="true"
-                        />
-                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {e.titulo}
-                        </span>
-                      </span>
-                    ))}
-                    {lista.length > 2 ? (
-                      <span style={{ fontSize: 11, color: "var(--mb-text-3)" }}>
-                        {texto("calendario.maisEventos", "pt", { n: lista.length - 2 })}
-                      </span>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
+                  ))}
+                  {lista.length > 2 ? (
+                    <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", paddingLeft: 7 }}>
+                      {texto("calendario.maisEventos", "pt", { n: lista.length - 2 })}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
         </Card>
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
