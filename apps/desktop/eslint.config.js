@@ -20,10 +20,18 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
-      // TODO(#43): religar em "error" quando a camada de API estiver tipada.
+      // TODO(#43): religar em "error" para o app inteiro quando as telas
+      // antigas (PageReports, PageFinances...) saírem. A camada de API já está
+      // tipada e tem a regra ligada no bloco abaixo.
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       "no-empty": ["error", { allowEmptyCatch: true }],
     },
+  },
+  {
+    // A camada de API não tem mais `any` (#43). Fica travado aqui: `any` novo
+    // neste arquivo reprova o lint, em vez de voltar silenciosamente.
+    files: ["src/api.ts"],
+    rules: { "@typescript-eslint/no-explicit-any": "error" },
   },
 );
