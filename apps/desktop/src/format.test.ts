@@ -79,6 +79,14 @@ describe("formatarNumero, formatarMoeda e formatarPercentual", () => {
     expect(normal(formatarMoedaCompacta(1_500_000, "es"))).toBe("1,5 M R$");
   });
 
+  it("abaixo de mil a moeda compacta mostra o valor cheio", () => {
+    // O compacto do Intl não compacta abaixo de mil e ainda arredonda para uma
+    // casa: 850 virava "R$ 850,0".
+    expect(normal(formatarMoedaCompacta(850, "pt"))).toBe("R$ 850,00");
+    expect(normal(formatarMoedaCompacta(0, "pt"))).toBe("R$ 0,00");
+    expect(normal(formatarMoedaCompacta(-850, "en"))).toBe("-R$850.00");
+  });
+
   it("o símbolo da moeda aparece nos três idiomas", () => {
     // Sem `narrowSymbol`, o espanhol escreve "BRL" e o real some da tela.
     for (const idioma of ["pt", "en", "es"] as const) {

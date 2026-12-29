@@ -168,6 +168,9 @@ export function formatarMoedaCompacta(
   moeda: string = MOEDA_PADRAO,
 ): string {
   if (!Number.isFinite(valor)) return "—";
+  // Abaixo de mil o compacto do Intl nao compacta nada e ainda arredonda para
+  // uma casa: 850 virava "R$ 850,0". Nessa faixa, o valor cheio, como no resto do app.
+  if (Math.abs(valor) < 1000) return formatarMoeda(valor, idioma, moeda);
   return numeroFormatter(idioma, {
     style: "currency",
     currency: moeda,
