@@ -25,6 +25,7 @@ const TEXTOS = {
     en: "{abertas} open · {atrasadas} overdue",
     es: "{abertas} abiertas · {atrasadas} atrasadas",
   },
+  "tarefas.filtros": { pt: "Filtros", en: "Filters", es: "Filtros" },
   "tarefas.nova": { pt: "Nova tarefa", en: "New task", es: "Nueva tarea" },
   "tarefas.acoes": { pt: "Ações das tarefas", en: "Task actions", es: "Acciones de tareas" },
   "tarefas.exportarCsv": { pt: "Exportar CSV", en: "Export CSV", es: "Exportar CSV" },
