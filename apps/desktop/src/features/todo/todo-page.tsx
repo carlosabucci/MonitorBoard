@@ -212,7 +212,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     {
       chave: "titulo",
       titulo: texto("tarefas.coluna.tarefa"),
-      largura: "36%",
+      largura: "32%",
       comparar: (a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"),
       render: (l) => (
         <span
@@ -229,14 +229,14 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     {
       chave: "projeto",
       titulo: texto("tarefas.coluna.projeto"),
-      largura: "17%",
+      largura: "15%",
       comparar: (a, b) => a.projeto.localeCompare(b.projeto, "pt-BR"),
       render: (l) => <Badge tamanho="sm">{l.projeto}</Badge>,
     },
     {
       chave: "responsavel",
       titulo: texto("tarefas.coluna.responsavel"),
-      largura: "18%",
+      largura: "22%",
       comparar: (a, b) => a.responsavel.localeCompare(b.responsavel, "pt-BR"),
       render: (l) =>
         l.responsavel && l.responsavel !== "—" ? (
@@ -261,7 +261,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     {
       chave: "status",
       titulo: texto("tarefas.coluna.status"),
-      largura: 124,
+      largura: 140,
       comparar: (a, b) => a.status.localeCompare(b.status),
       render: (l) => (
         <Badge tom={TOM_STATUS[l.status]} bolinha tamanho="sm">
