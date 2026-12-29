@@ -1584,6 +1584,140 @@ async function main() {
     await chamar(RUST, 'GET', '/notifications/unread-count', { sub: FUNCIONARIA }),
   );
 
+  console.log('\nAuth');
+
+  const SENHA = 'Contrato@123';
+
+  // `/me` com o token que as duas APIs aceitam: o caminho do token ponta a ponta.
+  for (const [sub, papel] of Object.entries(PAPEIS)) {
+    compararResposta(
+      `GET /auth/me como ${papel}`,
+      await chamar(NEST, 'GET', '/auth/me', { sub }),
+      await chamar(RUST, 'GET', '/auth/me', { sub }),
+    );
+  }
+
+  const loginNest = await chamar(NEST, 'POST', '/auth/login', {
+    sub: ADMIN,
+    corpo: { email: 'admin@contrato.local', password: SENHA },
+  });
+  comparar('POST /auth/login (status)', loginNest.status, 200);
+  comparar(
+    'POST /auth/login (campos do usuário)',
+    Object.keys(loginNest.json?.data?.user ?? {}).sort(),
+    [
+      'avatarGradient',
+      'avatarUrl',
+      'dept',
+      'email',
+      'id',
+      'initials',
+      'name',
+      'roleName',
+    ].sort(),
+  );
+
+  // O refresh do Nest tem que funcionar antes do login do Rust, que sobrescreve o
+  // campo único `refreshToken` da conta.
+  const refreshNest = await chamar(NEST, 'POST', '/auth/refresh', {
+    corpo: { refreshToken: loginNest.json?.data?.refreshToken },
+  });
+  comparar('POST /auth/refresh do NestJS', refreshNest.status, 200);
+  comparar(
+    'POST /auth/refresh do NestJS devolve um accessToken',
+    typeof refreshNest.json?.data?.accessToken,
+    'string',
+  );
+
+  const loginRust = await chamar(RUST, 'POST', '/auth/login', {
+    corpo: { email: 'admin@contrato.local', password: SENHA },
+  });
+  comparar('POST /auth/login do Rust (status)', loginRust.status, 200);
+  comparar(
+    'POST /auth/login: o usuário devolvido é o mesmo',
+    loginNest.json?.data?.user?.id,
+    loginRust.json?.data?.user?.id,
+  );
+
+  const refreshRust = await chamar(RUST, 'POST', '/auth/refresh', {
+    corpo: { refreshToken: loginRust.json?.data?.refreshToken },
+  });
+  comparar('POST /auth/refresh do Rust', refreshRust.status, 200);
+  comparar(
+    'POST /auth/refresh do Rust devolve um accessToken',
+    typeof refreshRust.json?.data?.accessToken,
+    'string',
+  );
+
+  compararResposta(
+    'POST /auth/login com senha errada',
+    await chamar(NEST, 'POST', '/auth/login', {
+      corpo: { email: 'admin@contrato.local', password: 'SenhaErrada@1' },
+    }),
+    await chamar(RUST, 'POST', '/auth/login', {
+      corpo: { email: 'admin@contrato.local', password: 'SenhaErrada@1' },
+    }),
+  );
+  compararResposta(
+    'POST /auth/login com email que não existe',
+    await chamar(NEST, 'POST', '/auth/login', {
+      corpo: { email: 'ninguem@contrato.local', password: SENHA },
+    }),
+    await chamar(RUST, 'POST', '/auth/login', {
+      corpo: { email: 'ninguem@contrato.local', password: SENHA },
+    }),
+  );
+
+  compararResposta(
+    'GET /auth/sessions',
+    await chamar(NEST, 'GET', '/auth/sessions', { sub: ADMIN }),
+    await chamar(RUST, 'GET', '/auth/sessions', { sub: ADMIN }),
+  );
+  compararResposta(
+    'DELETE /auth/sessions/all',
+    await chamar(NEST, 'DELETE', '/auth/sessions/all', { sub: ADMIN }),
+    await chamar(RUST, 'DELETE', '/auth/sessions/all', { sub: ADMIN }),
+  );
+  compararResposta(
+    'POST /auth/logout',
+    await chamar(NEST, 'POST', '/auth/logout', { sub: ADMIN }),
+    await chamar(RUST, 'POST', '/auth/logout', { sub: ADMIN }),
+  );
+
+  compararResposta(
+    'POST /auth/2fa/enable sem setup',
+    await chamar(NEST, 'POST', '/auth/2fa/enable', { sub: FUNCIONARIA, corpo: { code: '123456' } }),
+    await chamar(RUST, 'POST', '/auth/2fa/enable', { sub: FUNCIONARIA, corpo: { code: '123456' } }),
+  );
+  compararResposta(
+    'POST /auth/2fa/disable sem 2FA',
+    await chamar(NEST, 'POST', '/auth/2fa/disable', { sub: FUNCIONARIA, corpo: { code: '123456' } }),
+    await chamar(RUST, 'POST', '/auth/2fa/disable', { sub: FUNCIONARIA, corpo: { code: '123456' } }),
+  );
+
+  compararResposta(
+    'PATCH /auth/change-password com senha atual errada',
+    await chamar(NEST, 'PATCH', '/auth/change-password', {
+      sub: FUNCIONARIA,
+      corpo: { currentPassword: 'Errada@123', newPassword: 'Outra@456' },
+    }),
+    await chamar(RUST, 'PATCH', '/auth/change-password', {
+      sub: FUNCIONARIA,
+      corpo: { currentPassword: 'Errada@123', newPassword: 'Outra@456' },
+    }),
+  );
+  compararResposta(
+    'PATCH /auth/change-password',
+    await chamar(NEST, 'PATCH', '/auth/change-password', {
+      sub: FUNCIONARIA,
+      corpo: { currentPassword: SENHA, newPassword: 'Outra@456' },
+    }),
+    await chamar(RUST, 'PATCH', '/auth/change-password', {
+      sub: FUNCIONARIA,
+      corpo: { currentPassword: SENHA, newPassword: 'Outra@456' },
+    }),
+  );
+
   console.log('\nDivergências registradas (o doc diz que são de propósito)');
   // O Nest não checa existência antes do delete: o Prisma estoura e vira 500.
   const removeOkrAusenteNest = await chamar(NEST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO });
