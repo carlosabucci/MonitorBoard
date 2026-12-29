@@ -356,6 +356,13 @@ const TEXTOS = {
   "comunicados.coluna.lidos": { pt: "Lidos", en: "Read", es: "Leídos" },
   "preferencias.titulo": { pt: "Preferências", en: "Settings", es: "Preferencias" },
   "preferencias.resumo": { pt: "Conta, segurança, notificações, aparência, privacidade e integrações", en: "Account, security, notifications, appearance, privacy and integrations", es: "Cuenta, seguridad, notificaciones, apariencia, privacidad e integraciones" },
+  "preferencias.barra": { pt: "Preferências da conta", en: "Account preferences", es: "Preferencias de la cuenta" },
+  "preferencias.salvarAlteracoes": {
+    pt: "Salvar alterações",
+    en: "Save changes",
+    es: "Guardar cambios",
+  },
+  "preferencias.salvo": { pt: "Salvo", en: "Saved", es: "Guardado" },
   "preferencias.salvar": { pt: "Salvar", en: "Save", es: "Guardar" },
   "preferencias.acoes": { pt: "Ações das preferências", en: "Settings actions", es: "Acciones de preferencias" },
   "preferencias.exportar": { pt: "Exportar meus dados", en: "Export my data", es: "Exportar mis datos" },
