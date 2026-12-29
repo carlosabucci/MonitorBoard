@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
+import { Avatar, Badge, BarraFiltros, Button, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -106,10 +106,18 @@ export function AnnouncementsPage({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("comunicados.titulo")}
-        subtitulo={texto("comunicados.resumoPublicados", undefined, { p: publicados, a: agendados })}
+        meta={texto("comunicados.resumoPublicados", undefined, { p: publicados, a: agendados })}
         acoes={
           <>
             <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
@@ -181,7 +189,7 @@ export function AnnouncementsPage({
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <CartaoPainel titulo={texto("comunicados.pendentes.titulo")} subtitulo={texto("comunicados.pendentes.nota", undefined, { n: pendentes.length })}>
+          <CartaoPainel titulo={texto("comunicados.pendentes.titulo")} meta={texto("comunicados.pendentes.nota", undefined, { n: pendentes.length })}>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
               {pendentes.length === 0 ? (
                 <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("comunicados.vazio")}</span>
