@@ -1,5 +1,6 @@
 //! Corpo das rotas de sessão, com os nomes que o cliente já manda.
 
+use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 
 /// Corpo do `POST /auth/login`.
@@ -7,8 +8,9 @@ use serde::{Deserialize, Serialize};
 pub struct LoginRequest {
     /// E-mail, comparado em minúsculas.
     pub email: String,
-    /// Senha em texto, conferida contra o hash.
-    pub password: String,
+    /// Senha em texto, conferida contra o hash. Zerada ao sair de escopo e
+    /// escondida no `Debug` do pedido.
+    pub password: SecretString,
 }
 
 /// Corpo do `POST /auth/refresh`.
@@ -46,9 +48,9 @@ pub struct ForgotPasswordRequest {
 pub struct ResetPasswordRequest {
     /// Token que veio no link do e-mail.
     pub token: String,
-    /// Senha nova, na regra do `strongPassword`.
+    /// Senha nova, na regra do `strongPassword`. Zerada ao sair de escopo.
     #[serde(rename = "newPassword")]
-    pub new_password: String,
+    pub new_password: SecretString,
 }
 
 /// Corpo do `POST /auth/register`.
@@ -58,8 +60,8 @@ pub struct RegisterRequest {
     pub name: String,
     /// E-mail, comparado em minúsculas.
     pub email: String,
-    /// Senha nova, na regra do `strongPassword`.
-    pub password: String,
+    /// Senha nova, na regra do `strongPassword`. Zerada ao sair de escopo.
+    pub password: SecretString,
     /// Código de convite, no formato `ABCD-1234`.
     #[serde(rename = "inviteCode")]
     pub invite_code: String,
@@ -88,12 +90,12 @@ pub struct RegisterResponse {
 /// Corpo do `PATCH /auth/change-password`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ChangePasswordRequest {
-    /// Senha atual, conferida contra o hash.
+    /// Senha atual, conferida contra o hash. Zerada ao sair de escopo.
     #[serde(rename = "currentPassword")]
-    pub current_password: String,
-    /// Senha nova, na regra do `strongPassword`.
+    pub current_password: SecretString,
+    /// Senha nova, na regra do `strongPassword`. Zerada ao sair de escopo.
     #[serde(rename = "newPassword")]
-    pub new_password: String,
+    pub new_password: SecretString,
 }
 
 /// Corpo das rotas de 2FA: só o código de seis dígitos.
@@ -185,4 +187,38 @@ pub struct SessionsResponse {
     /// Os últimos logins, do mais novo para o mais antigo.
     #[serde(rename = "loginHistory")]
     pub login_history: Vec<LoginHistoryResponse>,
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use secrecy::ExposeSecret;
+
+    use super::{ChangePasswordRequest, LoginRequest};
+
+    #[test]
+    fn a_senha_do_pedido_nao_aparece_no_debug() {
+        let pedido: LoginRequest =
+            serde_json::from_str(r#"{"email":"ana@exemplo.com","password":"Senha@123"}"#).unwrap();
+
+        // O `Debug` do pedido vai para log de erro e de tracing: a senha não pode ir junto.
+        let impresso = format!("{pedido:?}");
+        assert!(
+            !impresso.contains("Senha@123"),
+            "vazou no Debug: {impresso}"
+        );
+        assert_eq!(pedido.password.expose_secret(), "Senha@123");
+    }
+
+    #[test]
+    fn a_troca_de_senha_le_os_dois_campos_do_cliente() {
+        let pedido: ChangePasswordRequest =
+            serde_json::from_str(r#"{"currentPassword":"Senha@123","newPassword":"Outra@456"}"#)
+                .unwrap();
+
+        assert_eq!(pedido.current_password.expose_secret(), "Senha@123");
+        assert_eq!(pedido.new_password.expose_secret(), "Outra@456");
+        assert!(!format!("{pedido:?}").contains("Outra@456"));
+    }
 }
