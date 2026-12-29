@@ -1,0 +1,99 @@
+name: Rust (Tauri)
+
+# Gate do Rust do app: `apps/desktop/src-tauri` nunca passava por fmt nem clippy
+# no CI (#23).
+#
+# Workflow separado do `ci.yml` porque o build é caro (dois, um por plataforma,
+# ~8 min cada). Mas ele NÃO usa `paths` no gatilho: com filtro de gatilho, o
+# check simplesmente não aparece nas PRs que não tocam no crate, e um check
+# obrigatório que não aparece deixa o PR travado esperando para sempre (#216).
+# Aqui o workflow sempre roda, e o job caro é que é pulado — o check aparece
+# como "skipped", que a proteção de branch aceita.
+#
+# Linux e Windows na matriz porque clippy só no Linux nunca olha o código de
+# `#[cfg(windows)]` — e Windows é o alvo principal do app.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tauri-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mudancas:
+    name: O crate mudou?
+    runs-on: ubuntu-latest
+    outputs:
+      crate: ${{ steps.filtro.outputs.crate }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Precisa do histórico para comparar com a base do PR.
+          fetch-depth: 0
+
+      - name: Filtrar os caminhos que importam para o crate
+        id: filtro
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CABECA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          # Push sem base (primeiro commit do branch, ou histórico reescrito):
+          # roda, porque não dá para saber o que mudou.
+          if [ -z "${BASE:-}" ] || [ "${BASE}" = "0000000000000000000000000000000000000000" ]; then
+            echo "sem base para comparar: roda o build"
+            echo "crate=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # O `LICENSE` entra porque o `Cargo.toml` aponta para ele
+          # (`license-file`), e o `Cargo.lock` porque dependência nova muda o build.
+          if git diff --name-only "$BASE" "$CABECA" \
+            | grep -qE '^(apps/desktop/src-tauri/|LICENSE$|\.github/workflows/tauri\.yml$)'; then
+            echo "crate=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "crate=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "arquivos que casam com o filtro:"
+          git diff --name-only "$BASE" "$CABECA" \
+            | grep -E '^(apps/desktop/src-tauri/|LICENSE$|\.github/workflows/tauri\.yml$)' || true
+
+  tauri:
+    name: Rust (Tauri)
+    needs: mudancas
+    if: needs.mudancas.outputs.crate == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/desktop/src-tauri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - name: Dependências de sistema do Tauri
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Formatação
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Testes
+        run: cargo test
