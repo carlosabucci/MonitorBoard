@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
+import { Avatar, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -40,98 +40,7 @@ export type InboxProps = {
   aoEncaminhar?: (mensagem: MensagemInbox) => void;
 };
 
-const MENSAGENS_DEMO: MensagemInbox[] = [
-  {
-    id: "m1",
-    remetente: "Marina Prado",
-    iniciais: "MP",
-    assunto: "Proposta da Aurora pronta para revisão",
-    previa: "Fechei o escopo com o cliente ontem à tarde. Falta você aprovar o prazo da terceira fase antes de eu mandar.",
-    corpo:
-      "Fechei o escopo com o cliente ontem à tarde. São três fases, e a terceira depende do material que eles prometeram para janeiro.\n\nFalta você aprovar o prazo da terceira fase antes de eu mandar. Se aprovar hoje, sai ainda nesta semana.",
-    quando: "09:12",
-    pasta: "entrada",
-    naoLida: true,
-    favorita: true,
-  },
-  {
-    id: "m2",
-    remetente: "Rafael Nunes",
-    iniciais: "RN",
-    assunto: "Contrato do Cais Digital: falta a cláusula de suporte",
-    previa: "Revisei o contrato inteiro. Só falta a cláusula de suporte, que ficou em aberto na última reunião.",
-    corpo:
-      "Revisei o contrato inteiro. Só falta a cláusula de suporte, que ficou em aberto na última reunião.\n\nSugiro dois dias úteis de resposta e um limite de horas por mês. Se concordar, eu redijo e mando para o jurídico deles.",
-    quando: "08:40",
-    pasta: "entrada",
-    naoLida: true,
-  },
-  {
-    id: "m3",
-    remetente: "Bia Ferraz",
-    iniciais: "BF",
-    assunto: "Onboarding da equipe de campo: cronograma",
-    previa: "Anexei o cronograma do onboarding com as duas semanas de treinamento e os responsáveis de cada bloco.",
-    corpo:
-      "Anexei o cronograma do onboarding com as duas semanas de treinamento e os responsáveis de cada bloco.\n\nO único ponto que ainda não fechei é quem cobre a operação enquanto o time está em treinamento. Aceito sugestão.",
-    quando: "ontem",
-    pasta: "entrada",
-    favorita: true,
-  },
-  {
-    id: "m4",
-    remetente: "Lucas Campos",
-    iniciais: "LC",
-    assunto: "Relatório de outubro",
-    previa: "O relatório de outubro está fechado, com os números de entrega e o tempo médio por tarefa.",
-    corpo:
-      "O relatório de outubro está fechado, com os números de entrega e o tempo médio por tarefa.\n\nO tempo médio caiu de 3,1 para 2,4 dias depois da mudança no fluxo de revisão.",
-    quando: "ontem",
-    pasta: "entrada",
-  },
-  {
-    id: "m5",
-    remetente: "Aurora Ltda.",
-    iniciais: "AL",
-    assunto: "Re: proposta comercial",
-    previa: "Recebemos a proposta e vamos avaliar internamente nesta semana. Qualquer dúvida, avisamos.",
-    corpo:
-      "Recebemos a proposta e vamos avaliar internamente nesta semana.\n\nQualquer dúvida, avisamos. Obrigado pelo envio.",
-    quando: "23 dez",
-    pasta: "entrada",
-  },
-  {
-    id: "m6",
-    remetente: "Equipe Monitor Board",
-    iniciais: "MB",
-    assunto: "Fechamento de dezembro",
-    previa: "Segue o fechamento de dezembro com receita, despesa e a margem do mês.",
-    corpo: "Segue o fechamento de dezembro com receita, despesa e a margem do mês.",
-    quando: "22 dez",
-    pasta: "enviadas",
-  },
-  {
-    id: "m7",
-    remetente: "Ipê Serviços",
-    iniciais: "IS",
-    assunto: "Renovação do retainer",
-    previa: "Podemos conversar sobre a renovação do retainer para o próximo trimestre?",
-    corpo:
-      "Podemos conversar sobre a renovação do retainer para o próximo trimestre?\n\nSeguimos satisfeitos com o trabalho e queremos ampliar o escopo de suporte.",
-    quando: "20 dez",
-    pasta: "arquivadas",
-  },
-  {
-    id: "m8",
-    remetente: "Newsletter de produto",
-    iniciais: "NP",
-    assunto: "Cinco padrões de tabela que funcionam",
-    previa: "Uma seleção de padrões de tabela para dados densos, com exemplos de alinhamento e hierarquia.",
-    corpo: "Uma seleção de padrões de tabela para dados densos, com exemplos de alinhamento e hierarquia.",
-    quando: "18 dez",
-    pasta: "lixeira",
-  },
-];
+
 
 const CHAVE_PASTA: Record<PastaInbox, ChaveSemVariaveis> = {
   entrada: "inbox.pasta.entrada",
@@ -163,13 +72,17 @@ const IconeEscrever = () => (
   </svg>
 );
 
-export function InboxPage({ mensagens = MENSAGENS_DEMO, pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar }: InboxProps) {
+export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar }: InboxProps) {
   const [pasta, setPasta] = useState<PastaInbox>(pastaInicial);
+  const [aba, setAba] = useState<"todas" | "naoLidas" | "favoritas">("todas");
+  const [resposta, setResposta] = useState("");
 
-  const daPasta = useMemo(
-    () => mensagens.filter((m) => (pasta === "favoritas" ? m.favorita : m.pasta === pasta)),
-    [mensagens, pasta],
-  );
+  const daPasta = useMemo(() => {
+    const daPastaAtual = mensagens.filter((m) => (pasta === "favoritas" ? m.favorita : m.pasta === pasta));
+    if (aba === "naoLidas") return daPastaAtual.filter((m) => m.naoLida);
+    if (aba === "favoritas") return daPastaAtual.filter((m) => m.favorita);
+    return daPastaAtual;
+  }, [mensagens, pasta, aba]);
 
   const [selecionadaId, setSelecionadaId] = useState<string | null>(daPasta[0]?.id ?? null);
 
@@ -179,201 +92,195 @@ export function InboxPage({ mensagens = MENSAGENS_DEMO, pastaInicial = "entrada"
   const contar = (p: PastaInbox) =>
     p === "favoritas" ? mensagens.filter((m) => m.favorita).length : mensagens.filter((m) => m.pasta === p).length;
 
+  const abas: { valor: "todas" | "naoLidas" | "favoritas"; chave: ChaveSemVariaveis }[] = [
+    { valor: "todas", chave: "inbox.aba.todas" },
+    { valor: "naoLidas", chave: "inbox.aba.naoLidas" },
+    { valor: "favoritas", chave: "inbox.pasta.favoritas" },
+  ];
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("inbox.titulo")}</h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("inbox.resumo", "pt", { naoLidas })}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeEscrever />} onClick={aoEscrever}>
-            {texto("inbox.escrever")}
-          </Button>
-          <Menu
-            rotulo={texto("inbox.acoes")}
-            itens={[
-              { rotulo: texto("inbox.marcarTudo"), onSelect: () => undefined },
-              { rotulo: texto("inbox.configurar"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("inbox.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
-      </div>
+      <CabecalhoPagina
+        titulo={texto("inbox.titulo")}
+        subtitulo={texto("inbox.resumoConversas", undefined, { naoLidas, conversas: mensagens.length })}
+        acoes={
+          <>
+            <Button variante="primaria" icone={<IconeEscrever />} onClick={aoEscrever}>
+              {texto("inbox.novaMensagem")}
+            </Button>
+            <Menu
+              rotulo={texto("inbox.acoes")}
+              itens={[
+                { rotulo: texto("inbox.marcarTudo"), onSelect: () => undefined },
+                { rotulo: texto("inbox.configurar"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("inbox.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
 
-      <div style={{ display: "grid", gridTemplateColumns: "188px minmax(0, 1fr) 360px", gap: 16, alignItems: "start" }}>
-        <Card>
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            {PASTAS.map((p) => {
-              const ativa = pasta === p;
-              return (
-                <button
-                  key={p}
-                  onClick={() => {
-                    setPasta(p);
-                    setSelecionadaId(null);
-                  }}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 8,
-                    padding: "7px 9px",
-                    borderRadius: 8,
-                    border: "none",
-                    background: ativa ? "var(--mb-surface-2)" : "transparent",
-                    color: ativa ? "var(--mb-text)" : "var(--mb-text-2)",
-                    fontSize: 13,
-                    fontWeight: ativa ? 600 : 450,
-                    cursor: "pointer",
-                    fontFamily: "inherit",
-                    textAlign: "left",
-                  }}
-                >
-                  <span>{texto(CHAVE_PASTA[p])}</span>
-                  <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", fontVariantNumeric: "tabular-nums" }}>
-                    {contar(p)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </Card>
+      <BarraFiltros
+        filtros={
+          <>
+            {PASTAS.map((p) => (
+              <Button
+                key={p}
+                tamanho="sm"
+                variante={pasta === p ? "primaria" : "secundaria"}
+                onClick={() => {
+                  setPasta(p);
+                  setSelecionadaId(null);
+                }}
+              >
+                {texto(CHAVE_PASTA[p])}
+                <span style={{ marginLeft: 6, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{contar(p)}</span>
+              </Button>
+            ))}
+          </>
+        }
+      />
 
-        <Card>
-          {daPasta.length === 0 ? (
-            <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
-              {texto("inbox.vazio")}
+      <CartaoPainel>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 340px) minmax(0, 1fr)", gap: 0, margin: "-18px", minHeight: 560 }}>
+          <div style={{ borderRight: "1px solid var(--mb-border)", display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", gap: 6, padding: "12px 14px", borderBottom: "1px solid var(--mb-border)" }}>
+              {abas.map((a) => (
+                <Button key={a.valor} tamanho="sm" variante={aba === a.valor ? "primaria" : "fantasma"} onClick={() => setAba(a.valor)}>
+                  {texto(a.chave)}
+                </Button>
+              ))}
             </div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              {daPasta.map((m) => {
-                const ativa = selecionada?.id === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    onClick={() => setSelecionadaId(m.id)}
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "30px minmax(0, 1fr) auto",
-                      alignItems: "start",
-                      gap: 10,
-                      padding: "10px 8px",
-                      border: "none",
-                      borderBottom: "1px solid var(--mb-border)",
-                      borderRadius: 8,
-                      background: ativa ? "var(--mb-surface-2)" : "transparent",
-                      cursor: "pointer",
-                      fontFamily: "inherit",
-                      textAlign: "left",
-                    }}
-                  >
-                    <span
+            <div style={{ display: "flex", flexDirection: "column", overflowY: "auto" }}>
+              {daPasta.length === 0 ? (
+                <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
+                  {texto("inbox.vazio")}
+                </div>
+              ) : (
+                daPasta.map((m) => {
+                  const ativa = selecionada?.id === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      onClick={() => setSelecionadaId(m.id)}
                       style={{
-                        width: 26,
-                        height: 26,
-                        borderRadius: 999,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: 10,
-                        fontWeight: 600,
-                        color: "#fff",
-                        background: "linear-gradient(135deg, #5b5b60, #2f2f33)",
+                        display: "grid",
+                        gridTemplateColumns: "28px minmax(0, 1fr) auto",
+                        alignItems: "start",
+                        gap: 10,
+                        padding: "11px 14px",
+                        border: "none",
+                        borderBottom: "1px solid var(--mb-border)",
+                        background: ativa ? "var(--p-inset, var(--mb-surface-2))" : "transparent",
+                        cursor: "pointer",
+                        fontFamily: "inherit",
+                        textAlign: "left",
                       }}
                     >
-                      {m.iniciais}
-                    </span>
-                    <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                      <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-                        {m.naoLida ? (
-                          <span
-                            style={{ width: 6, height: 6, borderRadius: 999, background: "var(--mb-accent)", flex: "0 0 auto" }}
-                            aria-hidden="true"
-                          />
-                        ) : null}
-                        <span style={{ fontWeight: m.naoLida ? 600 : 500, color: "var(--mb-text)" }}>{m.remetente}</span>
+                      <Avatar name={m.remetente} initials={m.iniciais} size="xs" />
+                      <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: m.naoLida ? 600 : 500 }}>
+                          {m.assunto}
+                          {m.naoLida ? (
+                            <span style={{ width: 5, height: 5, borderRadius: 999, background: "var(--mb-accent)", flex: "0 0 auto" }} aria-hidden="true" />
+                          ) : null}
+                        </span>
+                        <span style={{ fontSize: 12, color: "var(--mb-text-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {m.previa}
+                        </span>
                       </span>
-                      <span
-                        style={{
-                          fontSize: 12.5,
-                          fontWeight: m.naoLida ? 600 : 450,
-                          color: "var(--mb-text)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {m.assunto}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          color: "var(--mb-text-3)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {m.previa}
-                      </span>
-                    </span>
-                    <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{m.quando}</span>
-                  </button>
-                );
-              })}
+                      <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{m.quando}</span>
+                    </button>
+                  );
+                })
+              )}
             </div>
-          )}
-        </Card>
+          </div>
 
-        <Card>
-          {selecionada ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div>
-                <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.3 }}>
-                  {selecionada.assunto}
+          <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+            {selecionada ? (
+              <>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid var(--mb-border)" }}>
+                  <Avatar name={selecionada.remetente} initials={selecionada.iniciais} size="sm" />
+                  <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600 }}>{selecionada.remetente}</span>
+                    <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>{selecionada.assunto}</span>
+                  </div>
+                  <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <Button
+                      tamanho="sm"
+                      variante="secundaria"
+                      disabled={!aoResponder || !selecionada.remetenteId}
+                      onClick={aoResponder ? () => aoResponder(selecionada) : undefined}
+                      title={aoResponder && selecionada.remetenteId ? undefined : "Sem o id de quem mandou não dá para responder."}
+                    >
+                      {texto("inbox.responder")}
+                    </Button>
+                    <Button
+                      tamanho="sm"
+                      variante="secundaria"
+                      disabled={!aoEncaminhar}
+                      onClick={aoEncaminhar ? () => aoEncaminhar(selecionada) : undefined}
+                      title={aoEncaminhar ? undefined : "Encaminhar chega no próximo PR: falta escolher destinatário."}
+                    >
+                      {texto("inbox.encaminhar")}
+                    </Button>
+                  </span>
                 </div>
-                <div style={{ marginTop: 6, fontSize: 12.5, color: "var(--mb-text-2)" }}>
-                  {selecionada.remetente} · {selecionada.quando}
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px", overflowY: "auto", flex: 1 }}>
+                  {selecionada.corpo.split("\n\n").map((paragrafo, i) => (
+                    <div key={i} style={{ display: "flex", flexDirection: "column", gap: 4, maxWidth: "78%" }}>
+                      <span
+                        style={{
+                          background: "var(--p-inset, var(--mb-surface-2))",
+                          borderRadius: 10,
+                          padding: "10px 12px",
+                          fontSize: 12.5,
+                          lineHeight: 1.5,
+                          color: "var(--mb-text)",
+                        }}
+                      >
+                        {paragrafo}
+                      </span>
+                      <span style={{ fontSize: 11, color: "var(--mb-text-3)" }}>
+                        {selecionada.remetente.split(" ")[0]} · {selecionada.quando}
+                      </span>
+                    </div>
+                  ))}
                 </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", borderTop: "1px solid var(--mb-border)" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Field
+                      rotulo={texto("inbox.responderPara", undefined, { nome: selecionada.remetente })}
+                      rotuloOculto
+                      placeholder={texto("inbox.responderPara", undefined, { nome: selecionada.remetente })}
+                      value={resposta}
+                      onChange={(e) => setResposta(e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    variante="primaria"
+                    disabled={!aoResponder || !selecionada.remetenteId}
+                    onClick={() => {
+                      if (!aoResponder) return;
+                      aoResponder(selecionada);
+                      setResposta("");
+                    }}
+                  >
+                    {texto("inbox.enviar")}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
+                {texto("inbox.selecione")}
               </div>
-              <div style={{ display: "flex", gap: 6 }}>
-                <Button
-                  tamanho="sm"
-                  variante="secundaria"
-                  disabled={!aoResponder || !selecionada.remetenteId}
-                  onClick={aoResponder ? () => aoResponder(selecionada) : undefined}
-                  title={aoResponder && selecionada.remetenteId ? undefined : "Sem o id de quem mandou não dá para responder."}
-                >
-                  {texto("inbox.responder")}
-                </Button>
-                <Button
-                  tamanho="sm"
-                  variante="secundaria"
-                  disabled={!aoEncaminhar}
-                  onClick={aoEncaminhar ? () => aoEncaminhar(selecionada) : undefined}
-                  title={aoEncaminhar ? undefined : "Encaminhar chega no próximo PR: falta escolher destinatário."}
-                >
-                  {texto("inbox.encaminhar")}
-                </Button>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {selecionada.corpo.split("\n\n").map((paragrafo, i) => (
-                  <p key={i} style={{ margin: 0, fontSize: 13, lineHeight: 1.55, color: "var(--mb-text-2)" }}>
-                    {paragrafo}
-                  </p>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
-              {texto("inbox.selecione")}
-            </div>
-          )}
-        </Card>
-      </div>
+            )}
+          </div>
+        </div>
+      </CartaoPainel>
     </div>
   );
 }
