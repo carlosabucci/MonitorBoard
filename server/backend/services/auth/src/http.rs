@@ -185,7 +185,17 @@ async fn login(
     {
         Ok(LoginOutcome::Session(sessao)) => {
             if sessao.new_ip {
-                avisar_acesso_novo(&state, &sessao.user, ip.as_deref(), &headers, agora).await;
+                // Fora do caminho da resposta, como o `sendLoginAlert` do Nest: o envio
+                // do aviso não atrasa a entrega dos tokens nem falha o login.
+                let estado = state.clone();
+                let usuario = sessao.user.clone();
+                let endereco = ip.clone();
+                let cabecalhos = headers.clone();
+
+                tokio::spawn(async move {
+                    avisar_acesso_novo(&estado, &usuario, endereco.as_deref(), &cabecalhos, agora)
+                        .await;
+                });
             }
 
             Ok(ApiResponse::new(json!({
