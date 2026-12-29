@@ -6,7 +6,7 @@ import {
   BarraFiltros,
   BarraProgresso,
   Button,
-  CabecalhoPagina,
+  CabecalhoFaixa,
   Card,
   CartaoPainel,
   EmptyState,
@@ -228,10 +228,18 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <CabecalhoPagina
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+      <CabecalhoFaixa
+        icone={
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke="currentColor" strokeWidth="1.2" />
+          </svg>
+        }
         titulo={texto("projetos.titulo")}
-        subtitulo={texto("projetos.resumo", undefined, { ativos, risco: emRisco })}
+        meta={texto("projetos.resumo", undefined, { ativos, risco: emRisco })}
         acoes={
           <>
             <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
@@ -331,7 +339,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
           de cima. Um vazio por resultado: quem explica e oferece a saida e o
           EmptyState. */}
       {visiveis.length === 0 ? null : (
-        <CartaoPainel titulo={texto("projetos.todos")} subtitulo={texto("projetos.total", undefined, { visiveis: visiveis.length, total: projetos.length })}>
+        <CartaoPainel titulo={texto("projetos.todos")} meta={texto("projetos.total", undefined, { visiveis: visiveis.length, total: projetos.length })}>
           <div style={{ marginTop: 8 }}>
             <Table
               rotulo={texto("projetos.todos")}
