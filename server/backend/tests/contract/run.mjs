@@ -1734,10 +1734,12 @@ async function main() {
       corpo: { currentPassword: 'Errada@123', newPassword: 'Outra@456' },
     }),
   );
+  // Cada API troca a senha de uma pessoa diferente: a troca consome a senha atual, e
+  // as duas escrevem na mesma conta.
   compararResposta(
     'PATCH /auth/change-password',
     await chamar(NEST, 'PATCH', '/auth/change-password', {
-      sub: FUNCIONARIA,
+      sub: MANAGER,
       corpo: { currentPassword: SENHA, newPassword: 'Outra@456' },
     }),
     await chamar(RUST, 'PATCH', '/auth/change-password', {
