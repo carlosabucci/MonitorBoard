@@ -5,6 +5,7 @@ import { Painel } from "./Painel";
 import { TodoPage } from "./features/todo/todo-page";
 import { ProjectsPage } from "./features/projects/projects-page";
 import { Relatorios } from "./Relatorios";
+import type { DadosRelatorios } from "./relatorios-dados";
 import { Financeiro } from "./Financeiro";
 import { Calendario } from "./Calendario";
 import { InboxPage } from "./features/inbox/inbox-page";
@@ -186,12 +187,31 @@ function Previa({ children }: { children: React.ReactNode }) {
 }
 
 /** Porta de entrada: prévia de uma tela nova ou o catálogo. */
+/** Dados de vitrine para a prévia do catálogo; o produto passa dado real. */
+const RELATORIOS_CATALOGO: DadosRelatorios = {
+  concluidasNoMes: 42,
+  semanas: Array.from({ length: 12 }, (_, i) => ({ rotulo: `S${i + 1}`, valor: 8 + ((i * 7) % 15), anterior: 6 + ((i * 5) % 12) })),
+  porArea: [
+    { area: "Engenharia", valor: 18 },
+    { area: "Design", valor: 11 },
+    { area: "Produto", valor: 9 },
+  ],
+  situacao: { concluidas: 38, emAndamento: 12, aFazer: 21, atrasadas: 4 },
+  projetos: [
+    { id: "p1", nome: "Redesign do app", dono: "Ana Ribeiro", iniciais: "AR", progresso: 82, prazo: "28 dez", status: "No prazo" },
+    { id: "p2", nome: "API em Rust", dono: "Diego Prado", iniciais: "DP", progresso: 46, prazo: "30 dez", status: "Em risco" },
+  ],
+  tempoMedioCiclo: null,
+  horasRegistradas: null,
+  projetosNoPrazo: { dentro: 1, total: 2 },
+};
+
 export function UiCatalog() {
   const hash = window.location.hash;
   if (hash.includes("painel=1")) return <Previa><Painel /></Previa>;
   if (hash.includes("tela=tarefas")) return <Previa><TodoPage /></Previa>;
   if (hash.includes("tela=projetos")) return <Previa><ProjectsPage /></Previa>;
-  if (hash.includes("tela=relatorios")) return <Previa><Relatorios /></Previa>;
+  if (hash.includes("tela=relatorios")) return <Previa><Relatorios {...RELATORIOS_CATALOGO} /></Previa>;
   if (hash.includes("tela=financeiro")) return <Previa><Financeiro /></Previa>;
   if (hash.includes("tela=calendario")) return <Previa><Calendario /></Previa>;
   if (hash.includes("tela=inbox")) return <Previa><InboxPage /></Previa>;

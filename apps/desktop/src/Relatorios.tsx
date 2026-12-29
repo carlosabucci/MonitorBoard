@@ -1,56 +1,21 @@
 import { useState } from "react";
-import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { BarraProgresso, Badge, Button, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { CartaoNumero, CartaoPainel } from "./features/painel/cartoes";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto } from "./i18n";
+import type { DadosRelatorios, ProjetoRelatorio } from "./relatorios-dados";
 
 /**
- * Relatórios — a tela de relatórios refeita com os primitivos do kit.
+ * Relatórios — refeita fiel a `docs/design/mockups/reports.html`.
  *
- * Antes: KPIs em cartões coloridos com ícone, gráfico desenhado à mão em cada
- * aba e uma tabela por pessoa com três estilos de número. Agora: período no
- * topo, quatro números, um gráfico de barras sóbrio e a tabela por pessoa.
+ * O que a referência mostra, e de onde vem cada número:
  *
- * O gráfico é SVG puro: são oito barras, e uma biblioteca de gráficos custaria
- * mais em bundle do que este desenho custa em linhas.
+ * - **Concluídas no mês**, **semanas**, **por área** e **projetos** saem das
+ *   tabelas que existem (tarefas, equipe, projetos).
+ * - **Tempo médio de ciclo** e **horas registradas** não têm fonte no sistema:
+ *   a tela mostra "—" com "indisponível" e a nota de que falta fonte. Nenhum
+ *   número é inventado para preencher cartão.
  */
-
-export type Periodo = "7" | "30" | "90";
-
-export type PessoaRelatorio = {
-  id: string;
-  nome: string;
-  concluidas: number;
-  abertas: number;
-  atrasadas: number;
-};
-
-export type RelatoriosProps = {
-  periodo?: Periodo;
-  semanas?: { rotulo: string; valor: number }[];
-  pessoas?: PessoaRelatorio[];
-  concluidas?: string;
-  tempoMedio?: string;
-  resposta?: string;
-  entregues?: number;
-};
-
-const SEMANAS_DEMO = [
-  { rotulo: "S1", valor: 12 },
-  { rotulo: "S2", valor: 18 },
-  { rotulo: "S3", valor: 9 },
-  { rotulo: "S4", valor: 24 },
-  { rotulo: "S5", valor: 21 },
-  { rotulo: "S6", valor: 27 },
-  { rotulo: "S7", valor: 16 },
-  { rotulo: "S8", valor: 31 },
-];
-
-const PESSOAS_DEMO: PessoaRelatorio[] = [
-  { id: "m1", nome: "Marina Prado", concluidas: 38, abertas: 6, atrasadas: 1 },
-  { id: "m2", nome: "Rafael Nunes", concluidas: 31, abertas: 9, atrasadas: 2 },
-  { id: "m3", nome: "Bia Ferraz", concluidas: 27, abertas: 4, atrasadas: 0 },
-  { id: "m4", nome: "Lucas Campos", concluidas: 19, abertas: 7, atrasadas: 3 },
-];
 
 const IconeTresPontos = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -66,16 +31,39 @@ const IconeDownload = () => (
   </svg>
 );
 
-function GraficoBarras({ dados }: { dados: { rotulo: string; valor: number }[] }) {
-  const maximo = Math.max(...dados.map((d) => d.valor), 1);
-  const altura = 140;
-  const larguraBarra = 34;
-  const espaco = 18;
-  const largura = dados.length * (larguraBarra + espaco) - espaco;
+function CartaoKpi({
+  titulo,
+  valor,
+  serie,
+  indisponivel,
+}: {
+  titulo: string;
+  valor: string;
+  serie?: number[];
+  indisponivel?: boolean;
+}) {
+  // O cartão de número é o mesmo da Visão geral; sem série de verdade, sem faísca.
+  // Indisponível sai como "—" no lugar do valor e a legenda embaixo, na mesma
+  // linha de base dos outros cartões.
+  return (
+    <CartaoNumero
+      titulo={titulo}
+      valor={indisponivel ? "—" : valor}
+      nota={indisponivel ? texto("relatorios.indisponivel") : undefined}
+      serie={serie}
+    />
+  );
+}
+
+function Grafico({ dados }: { dados: DadosRelatorios["semanas"] }) {
+  const maximo = Math.max(...dados.map((d) => Math.max(d.valor, d.anterior)), 1);
+  const altura = 150;
+  const larguraBarra = 20;
+  const espaco = 14;
+  const largura = dados.length * (larguraBarra * 2 + 6 + espaco) - espaco;
 
   return (
-    <div style={{ display: "flex", gap: 10 }}>
-      {/* eixo com o topo e a metade, para dar escala sem poluir */}
+    <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
       <div
         style={{
           display: "flex",
@@ -84,8 +72,7 @@ function GraficoBarras({ dados }: { dados: { rotulo: string; valor: number }[] }
           height: altura,
           fontSize: 11,
           color: "var(--mb-text-3)",
-          textAlign: "right",
-          minWidth: 22,
+          fontVariantNumeric: "tabular-nums",
         }}
       >
         <span>{maximo}</span>
@@ -93,108 +80,143 @@ function GraficoBarras({ dados }: { dados: { rotulo: string; valor: number }[] }
         <span>0</span>
       </div>
 
-      <svg width={largura} height={altura + 20} role="img" aria-label={texto("relatorios.grafico.titulo")}>
-        {[0, 0.5, 1].map((fracao) => (
-          <line
-            key={fracao}
-            x1={0}
-            x2={largura}
-            y1={altura * fracao}
-            y2={altura * fracao}
-            stroke="var(--mb-border)"
-            strokeWidth={1}
-          />
-        ))}
-        {dados.map((d, i) => {
-          const alturaBarra = Math.max(3, (d.valor / maximo) * (altura - 4));
-          const x = i * (larguraBarra + espaco);
-          return (
-            <g key={d.rotulo}>
-              <rect
-                x={x}
-                y={altura - alturaBarra}
-                width={larguraBarra}
-                height={alturaBarra}
-                rx={4}
-                fill="var(--mb-accent)"
-                opacity={i === dados.length - 1 ? 1 : 0.55}
-              />
-              <text
-                x={x + larguraBarra / 2}
-                y={altura + 14}
-                textAnchor="middle"
-                fontSize={11}
-                fill="var(--mb-text-3)"
-              >
-                {d.rotulo}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <svg
+          width="100%"
+          height={altura}
+          viewBox={`0 0 ${largura} ${altura}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={texto("relatorios.grafico.titulo")}
+          style={{ display: "block", overflow: "hidden" }}
+        >
+          {[0, 0.5, 1].map((fracao) => (
+            <line
+              key={fracao}
+              x1={0}
+              x2={largura}
+              y1={altura * fracao}
+              y2={altura * fracao}
+              stroke="var(--mb-border)"
+              strokeWidth={1}
+            />
+          ))}
+          {dados.map((semana, i) => {
+            const x = i * (larguraBarra * 2 + 6 + espaco);
+            const alturaAtual = Math.max(2, (semana.valor / maximo) * altura);
+            const alturaAnterior = Math.max(2, (semana.anterior / maximo) * altura);
+            return (
+              <g key={semana.rotulo}>
+                <rect
+                  x={x}
+                  y={altura - alturaAnterior}
+                  width={larguraBarra}
+                  height={alturaAnterior}
+                  rx={4}
+                  fill="var(--mb-surface-3)"
+                />
+                <rect
+                  x={x + larguraBarra + 6}
+                  y={altura - alturaAtual}
+                  width={larguraBarra}
+                  height={alturaAtual}
+                  rx={4}
+                  fill="var(--mb-accent)"
+                />
+              </g>
+            );
+          })}
+        </svg>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 11, color: "var(--mb-text-3)" }}>
+          {dados.map((semana) => (
+            <span key={semana.rotulo}>{semana.rotulo}</span>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
 export function Relatorios({
-  periodo = "30",
-  semanas = SEMANAS_DEMO,
-  pessoas = PESSOAS_DEMO,
-  concluidas = "48 de 62",
-  tempoMedio = "2,4 dias",
-  resposta = "94%",
-  entregues = 3,
-}: RelatoriosProps) {
-  const [periodoAtual, setPeriodoAtual] = useState<Periodo>(periodo);
+  concluidasNoMes,
+  semanas,
+  porArea,
+  situacao,
+  projetos,
+  tempoMedioCiclo,
+  horasRegistradas,
+  projetosNoPrazo,
+}: DadosRelatorios) {
+  const [comparar, setComparar] = useState(true);
 
-  const pilulas: { valor: Periodo; chave: ChaveSemVariaveis }[] = [
-    { valor: "7", chave: "relatorios.periodo.7" },
-    { valor: "30", chave: "relatorios.periodo.30" },
-    { valor: "90", chave: "relatorios.periodo.90" },
-  ];
+  const totalTrimestre = semanas.reduce((soma, s) => soma + s.valor, 0);
+  const melhor = semanas.reduce((melhor, s) => (s.valor > melhor.valor ? s : melhor), semanas[0] ?? { rotulo: "—", valor: 0, anterior: 0 });
+  const totalArea = porArea.reduce((soma, a) => soma + a.valor, 0);
 
-  const colunas: Coluna<PessoaRelatorio>[] = [
+  const colunasProjetos: Coluna<ProjetoRelatorio>[] = [
     {
       chave: "nome",
-      titulo: texto("relatorios.coluna.pessoa"),
-      largura: "44%",
+      titulo: texto("relatorios.coluna.projeto"),
+      largura: "34%",
       comparar: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
       render: (l) => <span style={{ fontWeight: 500 }}>{l.nome}</span>,
     },
     {
-      chave: "concluidas",
-      titulo: texto("relatorios.coluna.concluidas"),
-      largura: 104,
-      alinhar: "direita",
-      comparar: (a, b) => a.concluidas - b.concluidas,
-      render: (l) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{l.concluidas}</span>,
-    },
-    {
-      chave: "abertas",
-      titulo: texto("relatorios.coluna.abertas"),
-      largura: 92,
-      alinhar: "direita",
-      comparar: (a, b) => a.abertas - b.abertas,
+      chave: "dono",
+      titulo: texto("relatorios.coluna.dono"),
+      largura: "26%",
+      comparar: (a, b) => a.dono.localeCompare(b.dono, "pt-BR"),
       render: (l) => (
-        <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-2)" }}>{l.abertas}</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <span
+            aria-hidden="true"
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 999,
+              background: "var(--mb-surface-3)",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 10,
+              fontWeight: 600,
+              color: "var(--mb-text-2)",
+            }}
+          >
+            {l.iniciais}
+          </span>
+          {l.dono}
+        </span>
       ),
     },
     {
-      chave: "atrasadas",
-      titulo: texto("relatorios.coluna.atrasadas"),
-      largura: 100,
-      alinhar: "direita",
-      comparar: (a, b) => a.atrasadas - b.atrasadas,
+      chave: "progresso",
+      titulo: texto("relatorios.coluna.progresso"),
+      largura: 140,
+      comparar: (a, b) => a.progresso - b.progresso,
       render: (l) => (
-        <span
-          style={{
-            fontVariantNumeric: "tabular-nums",
-            color: l.atrasadas > 0 ? "#e81123" : "var(--mb-text-3)",
-            fontWeight: l.atrasadas > 0 ? 600 : 400,
-          }}
-        >
-          {l.atrasadas}
+        <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 110 }}>
+          <span style={{ fontSize: 12, fontVariantNumeric: "tabular-nums" }}>{l.progresso}%</span>
+          <BarraProgresso pct={l.progresso} altura={5} mt={0} />
         </span>
+      ),
+    },
+    {
+      chave: "prazo",
+      titulo: texto("relatorios.coluna.prazo"),
+      largura: 110,
+      comparar: (a, b) => a.prazo.localeCompare(b.prazo),
+      render: (l) => <span style={{ color: "var(--mb-text-2)" }}>{l.prazo}</span>,
+    },
+    {
+      chave: "status",
+      titulo: texto("relatorios.coluna.status"),
+      largura: 120,
+      comparar: (a, b) => a.status.localeCompare(b.status),
+      render: (l) => (
+        <Badge bolinha tom={/risco|atras/i.test(l.status) ? "warn" : "success"}>
+          {l.status}
+        </Badge>
       ),
     },
   ];
@@ -203,70 +225,144 @@ export function Relatorios({
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>
-            {texto("relatorios.titulo")}
-          </h1>
+          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("relatorios.titulo")}</h1>
           <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("relatorios.resumo", "pt", { periodo: texto(`relatorios.periodo.${periodoAtual}` as ChaveSemVariaveis).toLowerCase() })}
+            {texto("relatorios.subtitulo")} · {semanas[0]?.rotulo} – {semanas[semanas.length - 1]?.rotulo}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <Button variante="primaria" icone={<IconeDownload />}>
-            {texto("relatorios.exportarPdf")}
+            {texto("relatorios.exportarCsv")}
           </Button>
           <Menu
             rotulo={texto("relatorios.acoes")}
             itens={[
-              { rotulo: texto("relatorios.exportarCsv"), onSelect: () => undefined },
-              { rotulo: texto("relatorios.agendar"), onSelect: () => undefined },
+              { rotulo: texto("relatorios.historico"), onSelect: () => undefined },
+              { rotulo: texto("relatorios.auto"), onSelect: () => undefined },
             ]}
             gatilho={(props) => <IconButton {...props} rotulo={texto("relatorios.acoes")} icone={<IconeTresPontos />} />}
           />
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 6 }}>
-        {pilulas.map((p) => (
-          <Button
-            key={p.valor}
-            tamanho="sm"
-            variante={periodoAtual === p.valor ? "primaria" : "secundaria"}
-            onClick={() => setPeriodoAtual(p.valor)}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        {[texto("relatorios.filtro.periodo"), texto("relatorios.filtro.empresa"), texto("relatorios.filtro.projetos")].map((rotulo) => (
+          <span
+            key={rotulo}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 7,
+              height: 34,
+              padding: "0 12px",
+              borderRadius: 9,
+              fontSize: 13,
+              color: "var(--p-texto, #1d1d1f)",
+              background: "var(--p-inset, #f4f4f5)",
+            }}
           >
-            {texto(p.chave)}
-          </Button>
+            {rotulo}
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+              <path d="M2.2 4l2.8 2.8L7.8 4" stroke="var(--p-seta, #8b8b90)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
         ))}
+        <Button tamanho="sm" variante="secundaria">
+          {texto("relatorios.atualizar")}
+        </Button>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
-        <Card variante="kpi" titulo={texto("relatorios.kpi.concluidas")} subtitulo="no período">
-          {concluidas}
-        </Card>
-        <Card variante="kpi" titulo={texto("relatorios.kpi.tempo")} subtitulo="da abertura ao fim">
-          {tempoMedio}
-        </Card>
-        <Card variante="kpi" titulo={texto("relatorios.kpi.resposta")} subtitulo="em até 24 h">
-          {resposta}
-        </Card>
-        <Card variante="kpi" titulo={texto("relatorios.kpi.entregues")} subtitulo="com aceite do cliente">
-          {entregues}
-        </Card>
+        <CartaoKpi
+          titulo={texto("relatorios.kpi.concluidasMes")}
+          valor={String(concluidasNoMes)}
+          serie={semanas.map((s) => s.valor)}
+        />
+        <CartaoKpi titulo={texto("relatorios.kpi.ciclo")} valor="" indisponivel={tempoMedioCiclo === null} />
+        <CartaoKpi
+          titulo={texto("relatorios.kpi.prazos")}
+          valor={`${projetosNoPrazo.dentro} de ${projetosNoPrazo.total}`}
+        />
+        <CartaoKpi titulo={texto("relatorios.kpi.horas")} valor="" indisponivel={horasRegistradas === null} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-        <Card titulo={texto("relatorios.grafico.titulo")} subtitulo={texto("relatorios.grafico.nota")}>
-          <GraficoBarras dados={semanas} />
-        </Card>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+        <CartaoPainel
+          titulo={texto("relatorios.grafico.titulo")}
+          subtitulo={texto("relatorios.grafico.nota12")}
+          acoes={
+            <Button tamanho="sm" variante={comparar ? "primaria" : "secundaria"} onClick={() => setComparar((v) => !v)}>
+              {texto("relatorios.grafico.comparar")}
+            </Button>
+          }
+        >
+          <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 6 }}>
+            <span style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.03em" }}>{totalTrimestre}</span>
+            <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>
+              {texto("relatorios.grafico.resumo", undefined, { valor: melhor.valor, semana: melhor.rotulo })}
+            </span>
+          </div>
+          <Grafico dados={semanas} />
+          <div style={{ display: "flex", gap: 16, marginTop: 10, fontSize: 12, color: "var(--mb-text-2)" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 999, background: "var(--mb-accent)" }} aria-hidden="true" />
+              {texto("relatorios.grafico.serieAtual")}
+            </span>
+            {comparar ? (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <span style={{ width: 8, height: 8, borderRadius: 999, background: "var(--mb-surface-3)" }} aria-hidden="true" />
+                {texto("relatorios.grafico.serieAnterior")}
+              </span>
+            ) : null}
+          </div>
+        </CartaoPainel>
 
-        <Card titulo={texto("relatorios.pessoas.titulo")} subtitulo={texto("relatorios.pessoas.nota")}>
-          <Table
-            rotulo={texto("relatorios.pessoas.titulo")}
-            colunas={colunas}
-            linhas={pessoas}
-            chave={(l) => l.id}
-          />
-        </Card>
+        <CartaoPainel titulo={texto("relatorios.area.titulo")} subtitulo={texto("relatorios.grafico.nota12")}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 4 }}>
+            {porArea.length === 0 ? (
+              <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("relatorios.indisponivel")}</span>
+            ) : (
+              porArea.map((area) => (
+                <div key={area.area} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
+                    <span>{area.area}</span>
+                    <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-2)" }}>{area.valor}</span>
+                  </div>
+                  <BarraProgresso pct={totalArea === 0 ? 0 : (area.valor / totalArea) * 100} altura={5} mt={0} />
+                </div>
+              ))
+            )}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                gap: 8,
+                marginTop: 6,
+                paddingTop: 10,
+                borderTop: "1px solid var(--mb-border)",
+                fontSize: 12.5,
+              }}
+            >
+              <span style={{ color: "var(--mb-text-2)" }}>{texto("relatorios.situacao.concluidas")}</span>
+              <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{situacao.concluidas}</span>
+              <span style={{ color: "var(--mb-text-2)" }}>{texto("relatorios.situacao.emAndamento")}</span>
+              <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{situacao.emAndamento}</span>
+              <span style={{ color: "var(--mb-text-2)" }}>{texto("relatorios.situacao.aFazer")}</span>
+              <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{situacao.aFazer}</span>
+              <span style={{ color: "var(--mb-text-2)" }}>{texto("relatorios.situacao.atrasadas")}</span>
+              <span style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{situacao.atrasadas}</span>
+            </div>
+          </div>
+        </CartaoPainel>
       </div>
+
+      <CartaoPainel titulo={texto("relatorios.projetos.titulo")} subtitulo={texto("relatorios.projetos.nota")}>
+        {projetos.length === 0 ? (
+          <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("relatorios.indisponivel")}</span>
+        ) : (
+          <Table rotulo={texto("relatorios.projetos.titulo")} colunas={colunasProjetos} linhas={projetos} chave={(l) => l.id} />
+        )}
+      </CartaoPainel>
     </div>
   );
 }

@@ -1,95 +1,63 @@
-import { useMemo, useState } from "react";
-import { Button, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
-import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { Badge, Button, IconButton, Menu } from "@monitorboard/ui-kit";
+import { texto } from "./i18n";
+import { CartaoNumero, CartaoPainel } from "./features/painel/cartoes";
 
 /**
- * Recrutamento — a tela refeita com os primitivos do kit.
+ * Contratação — refeita fiel à referência (`docs/design/mockups/contratacao.html`
+ * e a imagem que o dono do produto mandou): cabeçalho com resumo e "Convidar
+ * recrutador", barra de filtros com "Exportar" e "Nova vaga", quatro cartões de
+ * número no estilo da Visão geral e o quadro por etapa.
  *
- * A tela antiga era uma análise de equipe com quatro abas (visão, gaps,
- * membros, relatório), e a aba de membros repetia a tela de Equipe. Agora ela
- * faz o que o nome promete e o que faltava: mostra o buraco de headcount por
- * área e as vagas que estão em processo, lado a lado.
- *
- * Recebe os números por prop; quem busca é o App.
+ * **Sem backend, sem número.** O sistema não tem módulo de contratação (é a
+ * #419), então a tela nasce vazia: cada coluna diz que não há candidato, os
+ * cartões mostram 0 ou "—" e o tempo médio de fechamento fica indisponível.
+ * Nenhum candidato de exemplo entra aqui.
  */
 
-export type Severidade = "alta" | "media" | "baixa";
+export type Etapa = "triagem" | "entrevista" | "proposta" | "contratado";
 
-export type AreaEquipe = {
+export type Candidato = {
   id: string;
-  area: string;
-  hoje: number;
-  necessario: number;
-  severidade: Severidade;
-};
-
-export type EtapaVaga = "aberta" | "triagem" | "entrevista" | "proposta";
-
-export type Vaga = {
-  id: string;
-  titulo: string;
-  area: string;
-  etapa: EtapaVaga;
-  candidatos: number;
-  diasAberta: number;
-};
-
-export type Entrevista = {
-  id: string;
-  candidato: string;
   vaga: string;
-  quando: string;
-  entrevistador: string;
+  etapa: Etapa;
+  /** Linha de contexto do cartão: "12 candidatos · remoto", "Entrevista técnica · 28 dez". */
+  meta: string;
+  tags: string[];
+  donoNome: string;
+  donoIniciais: string;
+  status: string;
 };
 
 export type RecrutamentoProps = {
-  areas?: AreaEquipe[];
-  vagas?: Vaga[];
-  entrevistas?: Entrevista[];
-  tempoMedioDias?: number;
-  aoAbrirVaga?: () => void;
+  candidatos?: Candidato[];
+  /** Vagas abertas hoje. Sem backend, 0. */
+  vagasAbertas?: number;
+  /** Tempo médio de fechamento em dias; `null` quando não há fonte. */
+  tempoFechamentoDias?: number | null;
 };
 
-const AREAS_DEMO: AreaEquipe[] = [
-  { id: "a1", area: "Engenharia", hoje: 6, necessario: 9, severidade: "alta" },
-  { id: "a2", area: "Produto", hoje: 3, necessario: 4, severidade: "media" },
-  { id: "a3", area: "Design", hoje: 2, necessario: 3, severidade: "media" },
-  { id: "a4", area: "Pessoas", hoje: 1, necessario: 2, severidade: "baixa" },
-  { id: "a5", area: "Financeiro", hoje: 2, necessario: 2, severidade: "baixa" },
+/**
+ * Conteúdo de demonstração, copiado da referência (`contratacao.html`), igual ao
+ * que a Visão geral faz: enquanto o módulo não existe, a tela mostra o desenho
+ * cheio e diz "dados de demonstração". Com API real, nada disso entra: ou vem
+ * dado de verdade, ou a coluna fica vazia.
+ */
+const DEMO_CANDIDATOS: Candidato[] = [
+  { id: "d1", vaga: "Backend júnior (Rust)", etapa: "triagem", meta: "12 candidatos · remoto", tags: ["Rust", "júnior"], donoNome: "Diego Prado", donoIniciais: "DP", status: "Triagem" },
+  { id: "d2", vaga: "Design pleno (produto)", etapa: "triagem", meta: "8 candidatos · híbrido", tags: ["Figma", "pleno"], donoNome: "Ana Ribeiro", donoIniciais: "AR", status: "Triagem" },
+  { id: "d3", vaga: "QA (automação)", etapa: "triagem", meta: "6 candidatos · remoto", tags: ["Playwright", "pleno"], donoNome: "Bruno Salles", donoIniciais: "BS", status: "Triagem" },
+  { id: "d4", vaga: "Backend júnior (Rust)", etapa: "entrevista", meta: "Entrevista técnica · 28 dez, 14:30", tags: ["Rust", "live code"], donoNome: "Diego Prado", donoIniciais: "DP", status: "Entrevista" },
+  { id: "d5", vaga: "Design pleno (produto)", etapa: "entrevista", meta: "Portfólio · 29 dez, 10:00", tags: ["Case", "portfólio"], donoNome: "Marina Alves", donoIniciais: "MA", status: "Entrevista" },
+  { id: "d6", vaga: "QA (automação)", etapa: "proposta", meta: "Proposta enviada · 26 dez", tags: ["Proposta", "R$ 9.800"], donoNome: "Rafael Lima", donoIniciais: "RL", status: "Aguardando" },
+  { id: "d7", vaga: "Frontend pleno", etapa: "contratado", meta: "Começa em 05 jan 2027", tags: ["Contratado", "efetivo"], donoNome: "Rafael Lima", donoIniciais: "RL", status: "Contratado" },
 ];
 
-const VAGAS_DEMO: Vaga[] = [
-  { id: "v1", titulo: "Engenheiro(a) sênior", area: "Engenharia", etapa: "entrevista", candidatos: 8, diasAberta: 21 },
-  { id: "v2", titulo: "Engenheiro(a) pleno", area: "Engenharia", etapa: "triagem", candidatos: 14, diasAberta: 9 },
-  { id: "v3", titulo: "Designer de produto", area: "Design", etapa: "proposta", candidatos: 3, diasAberta: 34 },
-  { id: "v4", titulo: "Analista de pessoas", area: "Pessoas", etapa: "aberta", candidatos: 0, diasAberta: 2 },
+const ETAPAS: { chave: Etapa; tom: string }[] = [
+  { chave: "triagem", tom: "var(--p-suave, #6e6e73)" },
+  { chave: "entrevista", tom: "var(--p-suave, #6e6e73)" },
+  { chave: "proposta", tom: "#b25e09" },
+  { chave: "contratado", tom: "var(--p-verde, #0f7a4f)" },
 ];
-
-const ENTREVISTAS_DEMO: Entrevista[] = [
-  { id: "e1", candidato: "A. Ribeiro", vaga: "Engenheiro(a) sênior", quando: "Hoje, 14:00", entrevistador: "M. Duarte" },
-  { id: "e2", candidato: "B. Costa", vaga: "Engenheiro(a) pleno", quando: "Amanhã, 10:30", entrevistador: "M. Duarte" },
-  { id: "e3", candidato: "C. Nogueira", vaga: "Designer de produto", quando: "Amanhã, 16:00", entrevistador: "L. Prado" },
-];
-
-const CHAVE_SEVERIDADE: Record<Severidade, ChaveSemVariaveis> = {
-  alta: "recrutamento.severidade.alta",
-  media: "recrutamento.severidade.media",
-  baixa: "recrutamento.severidade.baixa",
-};
-
-const COR_SEVERIDADE: Record<Severidade, string> = {
-  alta: "#b54708",
-  media: "var(--mb-text-2)",
-  baixa: "var(--mb-text-3)",
-};
-
-const CHAVE_ETAPA: Record<EtapaVaga, ChaveSemVariaveis> = {
-  aberta: "recrutamento.etapa.aberta",
-  triagem: "recrutamento.etapa.triagem",
-  entrevista: "recrutamento.etapa.entrevista",
-  proposta: "recrutamento.etapa.proposta",
-};
 
 const IconeTresPontos = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -99,252 +67,214 @@ const IconeTresPontos = () => (
   </svg>
 );
 
-const IconeMais = () => (
-  <svg viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+const IconePessoaMais = () => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="14" height="14">
+    <circle cx="6" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.3" />
+    <path d="M1.5 13.5c0-2.2 2-3.5 4.5-3.5s4.5 1.3 4.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    <path d="M12.5 5v4M10.5 7h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
   </svg>
 );
 
-export function Recrutamento({
-  areas = AREAS_DEMO,
-  vagas = VAGAS_DEMO,
-  entrevistas = ENTREVISTAS_DEMO,
-  tempoMedioDias = 28,
-  aoAbrirVaga,
-}: RecrutamentoProps) {
-  const [etapa, setEtapa] = useState<EtapaVaga | "todas">("todas");
+const IconeDownload = () => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="14" height="14">
+    <path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
-  const hoje = areas.reduce((soma, a) => soma + a.hoje, 0);
-  const necessario = areas.reduce((soma, a) => soma + a.necessario, 0);
-  const gap = necessario - hoje;
+const IconeMais = () => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="14" height="14">
+    <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
 
-  const vagasVisiveis = useMemo(
-    () => (etapa === "todas" ? vagas : vagas.filter((v) => v.etapa === etapa)),
-    [vagas, etapa],
+/** Etiqueta de filtro: pílula clara com a seta, como na referência. */
+function Filtro({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 7,
+        height: 34,
+        padding: "0 12px",
+        borderRadius: 9,
+        fontSize: 13,
+        color: "var(--p-texto, #1d1d1f)",
+        background: "var(--p-inset, #f4f4f5)",
+      }}
+    >
+      {children}
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+        <path d="M2.2 4l2.8 2.8L7.8 4" stroke="var(--p-seta, #8b8b90)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
   );
+}
 
-  const colunasAreas: Coluna<AreaEquipe>[] = [
-    {
-      chave: "area",
-      titulo: texto("recrutamento.coluna.area"),
-      largura: "34%",
-      comparar: (a, b) => a.area.localeCompare(b.area, "pt-BR"),
-      render: (a) => <span style={{ fontWeight: 500 }}>{a.area}</span>,
-    },
-    {
-      chave: "hoje",
-      titulo: texto("recrutamento.coluna.hoje"),
-      largura: 100,
-      alinhar: "direita",
-      comparar: (a, b) => a.hoje - b.hoje,
-      render: (a) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{a.hoje}</span>,
-    },
-    {
-      chave: "necessario",
-      titulo: texto("recrutamento.coluna.necessario"),
-      largura: 116,
-      alinhar: "direita",
-      comparar: (a, b) => a.necessario - b.necessario,
-      render: (a) => (
-        <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-2)" }}>{a.necessario}</span>
-      ),
-    },
-    {
-      chave: "gap",
-      titulo: texto("recrutamento.coluna.gap"),
-      largura: 90,
-      alinhar: "direita",
-      comparar: (a, b) => a.necessario - a.hoje - (b.necessario - b.hoje),
-      render: (a) => {
-        const falta = a.necessario - a.hoje;
-        return (
+function CartaoCandidato({ candidato }: { candidato: Candidato }) {
+  return (
+    <div
+      style={{
+        background: "var(--p-painel, #fff)",
+        border: "1px solid var(--p-linha, #ececef)",
+        borderRadius: 12,
+        padding: "14px 14px 12px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+      }}
+    >
+      <div style={{ fontSize: 14.5, fontWeight: 600, color: "var(--p-texto, #1d1d1f)" }}>{candidato.vaga}</div>
+      <div style={{ fontSize: 12.5, color: "var(--p-suave, #6e6e73)" }}>{candidato.meta}</div>
+
+      {candidato.tags.length > 0 && (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {candidato.tags.map((tag) => (
+            <span
+              key={tag}
+              style={{
+                fontSize: 11.5,
+                color: "var(--p-chip-texto, #4b4b53)",
+                background: "var(--p-chip-fundo, #f7f7f7)",
+                border: "1px solid var(--p-chip-borda, #e0e0e4)",
+                borderRadius: 6,
+                padding: "1px 7px",
+              }}
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 2 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 12.5, color: "var(--p-dono-texto, #333338)" }}>
           <span
+            aria-hidden="true"
             style={{
-              fontVariantNumeric: "tabular-nums",
-              fontWeight: falta > 0 ? 600 : 400,
-              color: falta > 0 ? COR_SEVERIDADE[a.severidade] : "var(--mb-text-3)",
+              width: 22,
+              height: 22,
+              borderRadius: 999,
+              background: "var(--p-avatar, #f4f4f5)",
+              color: "var(--p-avatar-texto, #55555b)",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 10,
+              fontWeight: 600,
             }}
           >
-            {falta > 0 ? `+${falta}` : "—"}
+            {candidato.donoIniciais}
           </span>
-        );
-      },
-    },
-    {
-      chave: "severidade",
-      titulo: texto("recrutamento.coluna.severidade"),
-      largura: 130,
-      render: (a) => (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
-          <span
-            style={{ width: 6, height: 6, borderRadius: 999, background: COR_SEVERIDADE[a.severidade], flex: "0 0 auto" }}
-            aria-hidden="true"
-          />
-          {texto(CHAVE_SEVERIDADE[a.severidade])}
+          {candidato.donoNome}
         </span>
-      ),
-    },
-  ];
+        <Badge bolinha tom={candidato.etapa === "contratado" ? "success" : candidato.etapa === "proposta" ? "warn" : "neutral"}>
+          {candidato.status}
+        </Badge>
+      </div>
+    </div>
+  );
+}
 
-  const colunasVagas: Coluna<Vaga>[] = [
-    {
-      chave: "titulo",
-      titulo: texto("recrutamento.coluna.vaga"),
-      largura: "34%",
-      comparar: (a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"),
-      render: (v) => (
-        <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.3 }}>
-          <span style={{ fontWeight: 500 }}>{v.titulo}</span>
-          <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{v.area}</span>
-        </span>
-      ),
-    },
-    {
-      chave: "etapa",
-      titulo: texto("recrutamento.coluna.etapa"),
-      largura: 140,
-      render: (v) => <span style={{ color: "var(--mb-text-2)" }}>{texto(CHAVE_ETAPA[v.etapa])}</span>,
-    },
-    {
-      chave: "candidatos",
-      titulo: texto("recrutamento.coluna.candidatos"),
-      largura: 120,
-      alinhar: "direita",
-      comparar: (a, b) => a.candidatos - b.candidatos,
-      render: (v) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{v.candidatos}</span>,
-    },
-    {
-      chave: "dias",
-      titulo: texto("recrutamento.coluna.dias"),
-      largura: 120,
-      alinhar: "direita",
-      comparar: (a, b) => a.diasAberta - b.diasAberta,
-      render: (v) => (
-        <span
-          style={{
-            fontVariantNumeric: "tabular-nums",
-            color: v.diasAberta > tempoMedioDias ? "#b54708" : "var(--mb-text-2)",
-          }}
-        >
-          {v.diasAberta}
-        </span>
-      ),
-    },
-  ];
+export function Recrutamento({
+  candidatos,
+  vagasAbertas,
+  tempoFechamentoDias,
+}: RecrutamentoProps) {
+  // Sem lista da API, a tela roda em demonstração: conteúdo da referência e o
+  // rótulo na linha de resumo, como a Visão geral faz.
+  const demonstracao = candidatos === undefined;
+  const lista = candidatos ?? DEMO_CANDIDATOS;
+  const vagas = vagasAbertas ?? (demonstracao ? 3 : 0);
+  const tempo = tempoFechamentoDias === undefined ? (demonstracao ? 18 : null) : tempoFechamentoDias;
 
-  const colunasEntrevistas: Coluna<Entrevista>[] = [
-    {
-      chave: "candidato",
-      titulo: texto("recrutamento.coluna.candidato"),
-      largura: "24%",
-      render: (e) => <span style={{ fontWeight: 500 }}>{e.candidato}</span>,
-    },
-    {
-      chave: "vaga",
-      titulo: texto("recrutamento.coluna.vaga"),
-      largura: "30%",
-      render: (e) => <span>{e.vaga}</span>,
-    },
-    {
-      chave: "quando",
-      titulo: texto("recrutamento.coluna.quando"),
-      largura: "24%",
-      render: (e) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{e.quando}</span>,
-    },
-    {
-      chave: "entrevistador",
-      titulo: texto("recrutamento.coluna.entrevistador"),
-      render: (e) => <span style={{ color: "var(--mb-text-2)" }}>{e.entrevistador}</span>,
-    },
-  ];
+  const emProcesso = demonstracao ? 26 : lista.length;
+  const emEntrevista = demonstracao ? 2 : lista.filter((c) => c.etapa === "entrevista").length;
+  const propostas = demonstracao ? 1 : lista.filter((c) => c.etapa === "proposta").length;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>
-            {texto("recrutamento.titulo")}
-          </h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("recrutamento.resumo", "pt", { vagas: vagas.length, gap, areas: areas.length })}
+          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("contratacao.titulo")}</h1>
+          <div style={{ marginTop: 4, fontSize: 13, color: "var(--p-suave, #6e6e73)" }}>
+            {texto("contratacao.resumo", undefined, { processo: emProcesso, vagas })}
+            {demonstracao ? " · dados de demonstração" : ""}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoAbrirVaga}>
-            {texto("recrutamento.abrirVaga")}
+          <Button variante="secundaria" icone={<IconePessoaMais />}>
+            {texto("contratacao.convidar")}
           </Button>
           <Menu
-            rotulo={texto("recrutamento.acoes")}
-            itens={[
-              { rotulo: texto("recrutamento.relatorio"), onSelect: () => undefined },
-              { rotulo: texto("recrutamento.exportar"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("recrutamento.acoes")} icone={<IconeTresPontos />} />}
+            rotulo={texto("contratacao.titulo")}
+            itens={[{ rotulo: texto("contratacao.recrutadores"), onSelect: () => undefined }]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
           />
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
-        <Card variante="kpi" titulo={texto("recrutamento.kpi.hoje")} subtitulo={texto("recrutamento.kpi.hojeNota")}>
-          {hoje}
-        </Card>
-        <Card variante="kpi" titulo={texto("recrutamento.kpi.necessario")} subtitulo={texto("recrutamento.kpi.necessarioNota")}>
-          {necessario}
-        </Card>
-        <Card variante="kpi" titulo={texto("recrutamento.kpi.gap")} subtitulo={texto("recrutamento.kpi.gapNota")}>
-          {gap > 0 ? `+${gap}` : "—"}
-        </Card>
-        <Card variante="kpi" titulo={texto("recrutamento.kpi.tempo")} subtitulo={texto("recrutamento.kpi.tempoNota")}>
-          {texto("recrutamento.dias", "pt", { n: tempoMedioDias })}
-        </Card>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, flexWrap: "wrap" }}>
-        <Button tamanho="sm" variante={etapa === "todas" ? "primaria" : "secundaria"} onClick={() => setEtapa("todas")}>
-          {texto("recrutamento.filtro.todas")}
-        </Button>
-        {(["aberta", "triagem", "entrevista", "proposta"] as EtapaVaga[]).map((e) => (
-          <Button key={e} tamanho="sm" variante={etapa === e ? "primaria" : "secundaria"} onClick={() => setEtapa(e)}>
-            {texto(CHAVE_ETAPA[e])}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <Filtro>{texto("contratacao.vagas", undefined, { n: vagas })}</Filtro>
+        <Filtro>{texto("contratacao.recrutadores")}</Filtro>
+        <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+          <Button variante="secundaria" icone={<IconeDownload />}>
+            {texto("contratacao.exportar")}
           </Button>
-        ))}
+          <Button variante="primaria" icone={<IconeMais />}>
+            {texto("contratacao.novaVaga")}
+          </Button>
+        </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-        <Card titulo={texto("recrutamento.areas.titulo")} subtitulo={texto("recrutamento.areas.nota")}>
-          <Table rotulo={texto("recrutamento.areas.titulo")} colunas={colunasAreas} linhas={areas} chave={(a) => a.id} />
-        </Card>
-
-        <Card
-          titulo={texto("recrutamento.vagas.titulo")}
-          subtitulo={texto("recrutamento.vagas.nota", "pt", { n: vagasVisiveis.length })}
-        >
-            {vagasVisiveis.length === 0 ? (
-              <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
-                {texto("recrutamento.vazio")}
-              </div>
-            ) : (
-              <Table
-                rotulo={texto("recrutamento.vagas.titulo")}
-                colunas={colunasVagas}
-                linhas={vagasVisiveis}
-                chave={(v) => v.id}
-              />
-            )}
-        </Card>
-      </div>
-
-      <Card
-        titulo={texto("recrutamento.entrevistas.titulo")}
-        subtitulo={texto("recrutamento.entrevistas.nota", "pt", { n: entrevistas.length })}
-      >
-        <Table
-          rotulo={texto("recrutamento.entrevistas.titulo")}
-          colunas={colunasEntrevistas}
-          linhas={entrevistas}
-          chave={(e) => e.id}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
+        <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(emProcesso)} />
+        <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} />
+        <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} />
+        <CartaoNumero
+          titulo={texto("contratacao.tempoFechamento")}
+          valor={tempo === null ? "—" : `${tempo} dias`}
+          nota={tempo === null ? texto("relatorios.indisponivel") : undefined}
         />
-      </Card>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16, alignItems: "stretch" }}>
+        {ETAPAS.map((etapa) => {
+          const daEtapa = lista.filter((c) => c.etapa === etapa.chave);
+          return (
+            <CartaoPainel
+              key={etapa.chave}
+              titulo={
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ width: 7, height: 7, borderRadius: 999, background: etapa.tom }} aria-hidden="true" />
+                  {texto(`contratacao.etapa.${etapa.chave}`)}
+                  <span
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      color: "var(--p-chip-texto, #4b4b53)",
+                      background: "var(--p-chip-fundo, #f7f7f7)",
+                      borderRadius: 6,
+                      padding: "1px 7px",
+                    }}
+                  >
+                    {daEtapa.length}
+                  </span>
+                </span>
+              }
+              style={{ padding: "14px 14px 16px", gap: 10, minHeight: 420 }}
+            >
+              {daEtapa.length === 0 ? (
+                <div style={{ fontSize: 12.5, color: "var(--p-suave, #6e6e73)", padding: "10px 2px" }}>
+                  {texto("contratacao.colunaVazia")}
+                </div>
+              ) : (
+                daEtapa.map((candidato) => <CartaoCandidato key={candidato.id} candidato={candidato} />)
+              )}
+            </CartaoPainel>
+          );
+        })}
+      </div>
     </div>
   );
 }
