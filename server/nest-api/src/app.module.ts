@@ -27,6 +27,7 @@ import { CalendarEventsModule } from './modules/calendar/calendar_events.module'
 import { EventsModule } from './modules/events/events.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { UpdatesModule } from './modules/updates/updates.module';
+import { ObservabilityModule } from './modules/observability/observability.module';
 
 
 @Module({
@@ -66,6 +67,7 @@ import { UpdatesModule } from './modules/updates/updates.module';
     EventsModule,
     FeedbackModule,
     UpdatesModule,
+    ObservabilityModule,
   ],
   controllers: [AppController],
   providers: [AppService],
