@@ -1043,6 +1043,7 @@ dependencies = [
  "monitorboard-storage",
  "monitorboard-system",
  "monitorboard-tasks",
+ "monitorboard-users",
  "serde_json",
  "time",
  "tokio",
@@ -1208,6 +1209,23 @@ dependencies = [
  "tower",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "monitorboard-users"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
 ]
 
 [[package]]
