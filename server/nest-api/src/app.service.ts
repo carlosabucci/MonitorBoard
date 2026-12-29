@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { versaoDaApi } from './shared/versao';
 
 @Injectable()
 export class AppService {
@@ -6,7 +7,7 @@ export class AppService {
     return {
       status: 'ok',
       app: 'Inserth API',
-      version: '1.0.0',
+      version: versaoDaApi(),
       timestamp: new Date().toISOString(),
       environment: process.env.NODE_ENV || 'development',
     };

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
+import { versaoDaApi } from '../../shared/versao';
 
 export type HealthStatus = 'ok' | 'degraded' | 'down';
 
@@ -27,6 +28,22 @@ const DATABASE_TIMEOUT_MS = 2000;
 
 /** Teto de heap em MB. Acima disto a API responde, mas está degradada e alguém precisa olhar. */
 const DEFAULT_HEAP_LIMIT_MB = 512;
+
+/**
+ * Teto de heap configurado, com o padrão só quando não há valor utilizável.
+ *
+ * Antes era `Number(x) || DEFAULT`, que trata `0`, vazio e valor inválido como
+ * "não configurado" — some a diferença entre "ninguém configurou" e "configuraram
+ * errado", que é justamente o que se precisa saber quando o health degrada.
+ */
+function tetoDeHeap(): number {
+  const bruto = process.env.HEALTH_HEAP_LIMIT_MB;
+  if (bruto === undefined || bruto.trim() === '') return DEFAULT_HEAP_LIMIT_MB;
+
+  const valor = Number(bruto);
+
+  return Number.isFinite(valor) && valor > 0 ? valor : DEFAULT_HEAP_LIMIT_MB;
+}
 
 function toMegabytes(bytes: number): number {
   return Math.round((bytes / 1024 / 1024) * 10) / 10;
@@ -92,7 +109,7 @@ export class HealthService {
   }
 
   checkMemory(): CheckResult {
-    const limitMb = Number(process.env.HEALTH_HEAP_LIMIT_MB) || DEFAULT_HEAP_LIMIT_MB;
+    const limitMb = tetoDeHeap();
     const usedMb = toMegabytes(process.memoryUsage().heapUsed);
 
     if (usedMb >= limitMb) {
@@ -108,7 +125,7 @@ export class HealthService {
   private base() {
     return {
       app: 'Inserth API',
-      version: process.env.npm_package_version || '1.0.0',
+      version: versaoDaApi(),
       environment: process.env.NODE_ENV || 'development',
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
