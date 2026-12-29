@@ -141,7 +141,6 @@ const TEXTOS = {
   "relatorios.coluna.area": { pt: "Área", en: "Area", es: "Área" },
   "relatorios.coluna.tarefas": { pt: "Tarefas", en: "Tasks", es: "Tareas" },
   "relatorios.area.semArea": { pt: "Sem área", en: "No area", es: "Sin área" },
-  "relatorios.area.total": { pt: "Total", en: "Total", es: "Total" },
   "relatorios.situacao.titulo": { pt: "Situação das tarefas", en: "Task status", es: "Situación de las tareas" },
   "relatorios.situacao.tarefas": { pt: "tarefas", en: "tasks", es: "tareas" },
   "relatorios.situacao.concluidas": { pt: "Concluídas", en: "Completed", es: "Completadas" },
