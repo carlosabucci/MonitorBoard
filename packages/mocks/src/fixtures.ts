@@ -89,7 +89,7 @@ const pessoasDaCaixa = [
 ];
 
 const caixaVisivel = [
-  { assunto: "Contrato da API", previa: "Subi o esqueleto em Rust com health e version. O tasks ainda está no Nest, migro hoje à noite.", quando: "08:40", naoLida: true, quem: 0 },
+  { assunto: "Contrato da API", previa: "Subi o esqueleto em Rust com **health** e **version**. O tasks ainda está no Nest, migro hoje à noite.", quando: "08:40", naoLida: true, quem: 0 },
   { assunto: "Revisão do redesign", previa: "Os tokens do ui-kit já estão no package", quando: "09:12", naoLida: true, quem: 1 },
   { assunto: "Folha de dezembro", previa: "Fechamento confirmado, faltam 2 notas", quando: "ontem", naoLida: false, quem: 2 },
   { assunto: "Onboarding semana 1", previa: "Checklist da primeira semana completo", quando: "ontem", naoLida: false, quem: 3 },
