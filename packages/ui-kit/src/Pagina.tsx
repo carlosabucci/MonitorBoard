@@ -80,7 +80,12 @@ export function CabecalhoPagina({ titulo, subtitulo, acoes }: CabecalhoPaginaPro
     <div
       ref={referencia}
       className={`mb-cabecalho${grudado ? " mb-cabecalho--grudado" : ""}`}
-      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}
+      /*
+       * 41px de altura mínima: é a altura do cabeçalho na referência. Tela cujas
+       * ações são botões pequenos ficava com 32px e puxava a barra de filtros
+       * 8px para cima (Tarefas e Relatórios contra o mockup).
+       */
+      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, minHeight: 41 }}
     >
       <div style={{ display: "flex", alignItems: "baseline", gap: 12, minWidth: 0, flexWrap: "wrap" }}>
         <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0, color: "var(--p-texto, var(--mb-text))" }}>
