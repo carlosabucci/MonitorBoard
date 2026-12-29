@@ -212,7 +212,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     {
       chave: "titulo",
       titulo: texto("tarefas.coluna.tarefa"),
-      largura: "32%",
+      largura: 152,
       comparar: (a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"),
       render: (l) => (
         <span
@@ -229,14 +229,14 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     {
       chave: "projeto",
       titulo: texto("tarefas.coluna.projeto"),
-      largura: "15%",
+      largura: 114,
       comparar: (a, b) => a.projeto.localeCompare(b.projeto, "pt-BR"),
       render: (l) => <Badge tamanho="sm">{l.projeto}</Badge>,
     },
     {
       chave: "responsavel",
       titulo: texto("tarefas.coluna.responsavel"),
-      largura: "22%",
+      largura: 136,
       comparar: (a, b) => a.responsavel.localeCompare(b.responsavel, "pt-BR"),
       render: (l) =>
         l.responsavel && l.responsavel !== "—" ? (
@@ -251,7 +251,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     {
       chave: "prazo",
       titulo: texto("tarefas.coluna.prazo"),
-      largura: 78,
+      largura: 70,
       render: (l) => (
         <span style={{ color: estaAtrasada(l) ? "var(--p-erro, #e81123)" : "var(--mb-text-3)", whiteSpace: "nowrap" }}>
           {l.prazo}
@@ -261,7 +261,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     {
       chave: "status",
       titulo: texto("tarefas.coluna.status"),
-      largura: 140,
+      largura: 134,
       comparar: (a, b) => a.status.localeCompare(b.status),
       render: (l) => (
         <Badge tom={TOM_STATUS[l.status]} bolinha tamanho="sm">
@@ -272,7 +272,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     {
       chave: "prioridade",
       titulo: texto("tarefas.coluna.prioridade"),
-      largura: 88,
+      largura: 99,
       comparar: (a, b) => a.prioridade.localeCompare(b.prioridade),
       render: (l) => (
         <span style={{ color: "var(--mb-text-2)", whiteSpace: "nowrap" }}>{texto(CHAVE_PRIORIDADE[l.prioridade])}</span>
@@ -286,7 +286,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     colunas.push({
       chave: "acoes",
       titulo: "",
-      largura: 44,
+      largura: 56,
       alinhar: "direita",
       render: (l) => {
         const itens: MenuItem[] = [];
@@ -385,6 +385,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 16, alignItems: "start" }}>
         <Card>
           <Table
+            larguraMinima={801}
             rotulo={texto("tarefas.titulo")}
             colunas={colunas}
             linhas={daPagina}
