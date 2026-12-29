@@ -650,7 +650,7 @@ const TEXTOS = {
     en: "{n} objectives · {media}% average progress · {risco} at risk",
     es: "{n} objetivos · progreso medio {media}% · {risco} en riesgo",
   },
-  "okrs.novo": { pt: "Novo OKR", en: "New OKR", es: "Nuevo OKR" },
+  "okrs.novo": { pt: "Novo objetivo", en: "New objective", es: "Nuevo objetivo" },
   "okrs.acoes": { pt: "Ações dos OKRs", en: "OKR actions", es: "Acciones de OKR" },
   "okrs.exportar": { pt: "Exportar CSV", en: "Export CSV", es: "Exportar CSV" },
   "okrs.historico": { pt: "Ver trimestres anteriores", en: "See past quarters", es: "Ver trimestres anteriores" },
@@ -669,6 +669,13 @@ const TEXTOS = {
   "okrs.kpi.objetivos": { pt: "Objetivos ativos", en: "Active objectives", es: "Objetivos activos" },
   "okrs.kpi.resultados": { pt: "Resultados-chave", en: "Key results", es: "Resultados clave" },
   "okrs.kpi.media": { pt: "Progresso médio", en: "Average progress", es: "Progreso medio" },
+  "okrs.checkin.titulo": { pt: "Check-in da semana", en: "Weekly check-in", es: "Check-in de la semana" },
+  "okrs.checkin.resumo": {
+    pt: "{atualizados} de {total} resultados-chave atualizados. Faltam os check-ins de {pendentes}.",
+    en: "{atualizados} of {total} key results updated. Still missing check-ins from {pendentes}.",
+    es: "{atualizados} de {total} resultados clave actualizados. Faltan los check-ins de {pendentes}.",
+  },
+  "okrs.checkin.fazer": { pt: "Fazer check-in", en: "Check in", es: "Hacer check-in" },
   "okrs.kpi.risco": { pt: "Em risco", en: "At risk", es: "En riesgo" },
   "okrs.resultadosChave": {
     pt: "{n} resultados-chave",
