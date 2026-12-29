@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro } from "@monitorboard/ui-kit";
+import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { formatarMoeda } from "./formato";
@@ -108,71 +108,18 @@ const IconeMais = () => (
   </svg>
 );
 
-/**
- * Receita e despesa ao longo dos meses, em linhas, como a referência: receita
- * em linha cheia com ponto em cada mês, despesa em linha tracejada. O eixo
- * mostra cinco marcas e o mês embaixo, para o card não virar tabela.
- */
+/** Receita e despesa ao longo dos meses, em linhas: é o `GraficoLinhas` do kit. */
 function GraficoReceitaDespesa({ meses }: { meses: MesFinanceiro[] }) {
-  const altura = 170;
-  const largura = 720;
-  const margemEsq = 44;
-  const margemDir = 18;
-  const topoPlot = 8;
-  const larguraPlot = largura - margemEsq - margemDir;
-  const maximo = Math.max(...meses.map((m) => Math.max(m.receita, m.despesa)), 1);
-  const topo = Math.ceil(maximo / 20000) * 20000;
-  const x = (i: number) => margemEsq + (meses.length === 1 ? larguraPlot / 2 : (i / (meses.length - 1)) * larguraPlot);
-  const y = (valor: number) => altura - (valor / topo) * (altura - topoPlot);
-  const caminho = (campo: "receita" | "despesa") =>
-    meses.map((m, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(m[campo]).toFixed(1)}`).join(" ");
-  const marcas = [0, 0.25, 0.5, 0.75, 1].map((fracao) => Math.round(topo * (1 - fracao)));
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", gap: 14, fontSize: 12, color: "var(--mb-text-2)" }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <span style={{ width: 9, height: 9, borderRadius: 2, background: "var(--mb-accent)" }} aria-hidden="true" />
-          {texto("financeiro.legenda.receita")}
-        </span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <span style={{ width: 9, height: 9, borderRadius: 2, background: CINZA }} aria-hidden="true" />
-          {texto("financeiro.legenda.despesa")}
-        </span>
-      </div>
-
-      <svg
-        width="100%"
-        viewBox={`0 0 ${largura} ${altura + 24}`}
-        role="img"
-        aria-label={texto("financeiro.grafico.titulo")}
-        style={{ maxWidth: "100%" }}
-      >
-        {marcas.map((valor, i) => {
-          const linhaY = topoPlot + ((altura - topoPlot) / 4) * i;
-          return (
-            <g key={valor}>
-              <line x1={margemEsq} x2={largura} y1={linhaY} y2={linhaY} stroke="var(--mb-border)" strokeWidth={1} />
-              <text x={margemEsq - 10} y={linhaY + 4} textAnchor="end" fontSize={11} fill="var(--mb-text-3)">
-                {Math.round(valor / 1000)}k
-              </text>
-            </g>
-          );
-        })}
-
-        <path d={caminho("despesa")} fill="none" stroke={CINZA} strokeWidth={1.8} strokeDasharray="4 4" />
-        <path d={caminho("receita")} fill="none" stroke="var(--mb-accent)" strokeWidth={2} />
-
-        {meses.map((m, i) => (
-          <g key={m.rotulo}>
-            <circle cx={x(i)} cy={y(m.receita)} r={3.2} fill="var(--mb-surface)" stroke="var(--mb-accent)" strokeWidth={2} />
-            <text x={x(i)} y={altura + 16} textAnchor="middle" fontSize={11} fill="var(--mb-text-3)">
-              {m.rotulo}
-            </text>
-          </g>
-        ))}
-      </svg>
-    </div>
+    <GraficoLinhas
+      rotulo={texto("financeiro.grafico.titulo")}
+      rotulos={meses.map((m) => m.rotulo)}
+      series={[
+        { nome: texto("financeiro.legenda.receita"), valores: meses.map((m) => m.receita), cor: "var(--mb-accent)" },
+        { nome: texto("financeiro.legenda.despesa"), valores: meses.map((m) => m.despesa), cor: CINZA, tracejada: true },
+      ]}
+      formatarEixo={(valor) => `${Math.round(valor / 1000)}k`}
+    />
   );
 }
 
