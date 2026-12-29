@@ -3,6 +3,7 @@
 //! The domain states the ports; this crate provides the adapter, the pool and the
 //! migration runner the process calls once on boot.
 
+pub mod calendar;
 pub mod invites;
 pub mod people;
 pub mod postgres;
@@ -10,6 +11,7 @@ pub mod projects;
 pub mod tasks;
 pub mod users;
 
+pub use calendar::CalendarStore;
 pub use invites::InviteStore;
 pub use people::PeopleStore;
 pub use postgres::{Database, MigrateError};

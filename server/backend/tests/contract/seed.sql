@@ -5,6 +5,8 @@
 --   psql "$DATABASE_URL" -f tests/contract/seed.sql
 
 DELETE FROM "Activity";
+DELETE FROM "Notification";
+DELETE FROM "CalendarEvent";
 DELETE FROM "Task";
 DELETE FROM "Project";
 DELETE FROM "User";
@@ -40,3 +42,17 @@ SELECT
     '66666666-6666-4666-8666-666666666666',
     CURRENT_TIMESTAMP
 FROM generate_series(1, 12) AS n;
+
+-- Um evento de calendário: o criador é o owner e a participante é a employee, então
+-- cada um vê o mesmo evento por um caminho diferente (criador e participante).
+INSERT INTO "CalendarEvent"
+    ("id", "title", "description", "date", "time", "endTime", "color", "type", "creatorId", "createdAt", "updatedAt")
+VALUES
+    ('77777777-7777-4777-8777-777777777777', 'Reunião Contrato', 'Pauta do contrato',
+     '2026-12-29', '10:00', '11:00', 'var(--blue)', 'meeting',
+     '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+INSERT INTO "CalendarEventAttendee" ("id", "eventId", "userId")
+VALUES
+    ('88888888-8888-4888-8888-888888888888', '77777777-7777-4777-8777-777777777777',
+     '44444444-4444-4444-8444-444444444444');
