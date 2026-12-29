@@ -36,7 +36,7 @@ describe("Calendario — cabeçalho e navegação", () => {
     render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
 
     expect(screen.getByText("Hoje · 30 de dezembro")).toBeInTheDocument();
-    expect(screen.getByText("1 eventos")).toBeInTheDocument();
+    expect(screen.getByText("1 evento")).toBeInTheDocument();
     expect(screen.getAllByText("Revisão do plano").length).toBeGreaterThan(1);
     expect(screen.getByText("10:00 · Reunião")).toBeInTheDocument();
   });
