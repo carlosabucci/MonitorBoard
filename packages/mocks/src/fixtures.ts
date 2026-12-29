@@ -28,14 +28,13 @@ export const usuarioDemo = {
 };
 
 export const membros = [
-  { id: "u-001", name: "Ana Ribeiro", initials: "AR", role: "Owner", roleBg: "#efe9ff", roleColor: "#5b3df5", dept: "Produto", status: "online" as const, avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)" },
-  { id: "u-002", name: "Bruno Salles", initials: "BS", role: "Tech Lead", roleBg: "#e6f4ff", roleColor: "#0b62d6", dept: "Engenharia", status: "online" as const, avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)" },
-  { id: "u-003", name: "Carla Nunes", initials: "CN", role: "Designer", roleBg: "#ffe9f2", roleColor: "#c11574", dept: "Design", status: "away" as const, avatarGradient: "linear-gradient(135deg,#f857a6,#ff5858)" },
-  { id: "u-004", name: "Diego Matos", initials: "DM", role: "Backend", roleBg: "#e7f8ef", roleColor: "#0a7d4f", dept: "Engenharia", status: "online" as const, avatarGradient: "linear-gradient(135deg,#11998e,#38ef7d)" },
-  { id: "u-005", name: "Elisa Prado", initials: "EP", role: "People", roleBg: "#fff4e5", roleColor: "#b25e09", dept: "Pessoas", status: "offline" as const, avatarGradient: "linear-gradient(135deg,#f2994a,#f2c94c)" },
-  { id: "u-006", name: "Felipe Souza", initials: "FS", role: "Frontend", roleBg: "#eef0ff", roleColor: "#3b3bd6", dept: "Engenharia", status: "online" as const, avatarGradient: "linear-gradient(135deg,#4b6cb7,#182848)" },
-  { id: "u-007", name: "Gabi Lima", initials: "GL", role: "QA", roleBg: "#fdeaf1", roleColor: "#a0104f", dept: "Engenharia", status: "online" as const, avatarGradient: "linear-gradient(135deg,#ee9ca7,#ffdde1)" },
-  { id: "u-008", name: "Hugo Alves", initials: "HA", role: "Financeiro", roleBg: "#e9f7f1", roleColor: "#086b46", dept: "Financeiro", status: "offline" as const, avatarGradient: "linear-gradient(135deg,#43cea2,#185a9d)" },
+  { id: "u-001", name: "Ana Ribeiro", initials: "AR", role: "Product Designer", roleBg: "#efe9ff", roleColor: "#5b3df5", dept: "Design", acesso: "admin", ultimoLogin: "hoje 09:02", status: "online" as const, avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)" },
+  { id: "u-002", name: "Diego Prado", initials: "DP", role: "Dev sênior", roleBg: "#e7f8ef", roleColor: "#0a7d4f", dept: "Engenharia", acesso: "admin", ultimoLogin: "hoje 08:41", status: "online" as const, avatarGradient: "linear-gradient(135deg,#11998e,#38ef7d)" },
+  { id: "u-003", name: "Carla Nunes", initials: "CN", role: "Analista financeiro", roleBg: "#ffe9f2", roleColor: "#c11574", dept: "Financeiro", acesso: "financeiro", ultimoLogin: "ontem", status: "online" as const, avatarGradient: "linear-gradient(135deg,#f857a6,#ff5858)" },
+  { id: "u-004", name: "Marina Alves", initials: "MA", role: "Product Manager", roleBg: "#e6f4ff", roleColor: "#0b62d6", dept: "Produto", acesso: "manager", ultimoLogin: "hoje 07:55", status: "online" as const, avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)" },
+  { id: "u-005", name: "Bruno Salles", initials: "BS", role: "Dev pleno", roleBg: "#eef0ff", roleColor: "#3b3bd6", dept: "Engenharia", acesso: "membro", ultimoLogin: "ontem", status: "online" as const, avatarGradient: "linear-gradient(135deg,#4b6cb7,#182848)" },
+  { id: "u-006", name: "Rafael Lima", initials: "RL", role: "Tech lead", roleBg: "#fff4e5", roleColor: "#b25e09", dept: "Engenharia", acesso: "manager", ultimoLogin: "ontem", status: "away" as const, avatarGradient: "linear-gradient(135deg,#f2994a,#f2c94c)" },
+  { id: "u-007", name: "Luiza Ferraz", initials: "LF", role: "Suporte", roleBg: "#fdeaf1", roleColor: "#a0104f", dept: "Operações", acesso: "membro", ultimoLogin: "3 dias", status: "offline" as const, avatarGradient: "linear-gradient(135deg,#ee9ca7,#ffdde1)" },
 ];
 
 export const stats = {
