@@ -58,7 +58,7 @@ function token(sub) {
 const parte = (valor) => Buffer.from(JSON.stringify(valor)).toString('base64url');
 
 /** Chama uma das duas APIs. */
-async function chamar(base, metodo, caminho, { sub = DONO, corpo } = {}) {
+async function chamar(base, metodo, caminho, { sub = DONO, corpo, requestId = 'contrato-do-teste' } = {}) {
   const resposta = await fetch(`${base}${caminho}`, {
     method: metodo,
     headers: {
@@ -66,6 +66,9 @@ async function chamar(base, metodo, caminho, { sub = DONO, corpo } = {}) {
       authorization: `Bearer ${token(sub)}`,
       'x-user-id': sub,
       'x-role': PAPEIS[sub] ?? 'employee',
+      // Id de requisição fixo: as duas APIs ecoam o mesmo valor no cabeçalho e no corpo
+      // de erro, então o corpo comparado não difere só pelo id que cada uma cunhou.
+      'x-request-id': requestId,
       ...(corpo === undefined ? {} : { 'content-type': 'application/json' }),
     },
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
@@ -79,7 +82,7 @@ async function chamar(base, metodo, caminho, { sub = DONO, corpo } = {}) {
     json = texto;
   }
 
-  return { status: resposta.status, json };
+  return { status: resposta.status, json, headers: resposta.headers };
 }
 
 /** Envelope sem o `timestamp`, que é o instante de cada processo. */
@@ -1986,6 +1989,33 @@ async function main() {
     corpo: { title: 'x', assigneeIds: [] },
   });
   comparar('corpo inválido: mesmo status nas duas', corpoInvalidoNest.status, corpoInvalidoRust.status);
+
+  // #631: o id de requisição vai e volta igual nas duas APIs — cabeçalho da resposta e
+  // `requestId` no corpo de erro. Id curto demais é descartado e cada API gera o seu.
+  const idDoTeste = 'contrato-abc-123';
+  const ecoNest = await chamar(NEST, 'GET', '/users/00000000-0000-4000-8000-0000000000aa', {
+    sub: DONO,
+    requestId: idDoTeste,
+  });
+  const ecoRust = await chamar(RUST, 'GET', '/users/00000000-0000-4000-8000-0000000000aa', {
+    sub: DONO,
+    requestId: idDoTeste,
+  });
+  comparar('x-request-id no cabecalho (Nest)', ecoNest.headers.get('x-request-id'), idDoTeste);
+  comparar('x-request-id no cabecalho (Rust)', ecoRust.headers.get('x-request-id'), idDoTeste);
+  comparar('requestId no corpo de erro (Nest)', ecoNest.json?.requestId, idDoTeste);
+  comparar('requestId no corpo de erro (Rust)', ecoRust.json?.requestId, idDoTeste);
+
+  const curtoNest = await chamar(NEST, 'GET', '/users/00000000-0000-4000-8000-0000000000aa', {
+    sub: DONO,
+    requestId: 'curto',
+  });
+  const curtoRust = await chamar(RUST, 'GET', '/users/00000000-0000-4000-8000-0000000000aa', {
+    sub: DONO,
+    requestId: 'curto',
+  });
+  comparar('id curto descartado (Nest)', curtoNest.headers.get('x-request-id') === 'curto', false);
+  comparar('id curto descartado (Rust)', curtoRust.headers.get('x-request-id') === 'curto', false);
 
   console.log(`\ncontrato: ${checks} comparações, ${failures.length} falha(s)`);
   if (failures.length > 0) process.exit(1);
