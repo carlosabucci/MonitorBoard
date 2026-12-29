@@ -290,3 +290,53 @@ async fn an_access_token_is_not_a_temporary_token() {
     assert_eq!(erro, TwoFactorError::WrongEndpoint);
     assert_eq!(erro.to_string(), "Token inválido para este endpoint");
 }
+
+/// Com a chave ligada, o segredo vai cifrado para o banco e continua conferindo.
+#[tokio::test]
+async fn the_secret_goes_to_the_database_encrypted() {
+    let chave = std::sync::Arc::new(
+        monitorboard_auth::secrets::TotpKey::from_env_value(&"k".repeat(32)).unwrap(),
+    );
+    let (contas, servico) = com_conta().await;
+    let servico = servico.with_totp_key(chave);
+
+    let setup = servico.setup_two_factor("u1", "Inserth").await.unwrap();
+    let guardado = contas.conta("u1").two_factor_secret.clone().unwrap();
+
+    assert!(
+        guardado.starts_with("enc:v1:"),
+        "segredo guardado cifrado: {guardado}"
+    );
+    assert!(!guardado.contains(&setup.secret), "sem o segredo em claro");
+
+    // O código do segredo continua ligando o 2FA, porque a leitura abre o valor.
+    servico
+        .enable_two_factor("u1", &codigo(&setup.secret), None, agora())
+        .await
+        .unwrap();
+
+    assert!(contas.conta("u1").two_factor_enabled);
+}
+
+/// Chave diferente da que cifrou não abre: a conta responde como sem segredo.
+#[tokio::test]
+async fn another_key_cannot_open_the_stored_secret() {
+    let (contas, _base) = com_conta().await;
+    let chave = std::sync::Arc::new(
+        monitorboard_auth::secrets::TotpKey::from_env_value(&"k".repeat(32)).unwrap(),
+    );
+    let com_chave = servico(&contas).with_totp_key(std::sync::Arc::clone(&chave));
+
+    let setup = com_chave.setup_two_factor("u1", "Inserth").await.unwrap();
+
+    let outra = servico(&contas).with_totp_key(std::sync::Arc::new(
+        monitorboard_auth::secrets::TotpKey::from_env_value(&"z".repeat(32)).unwrap(),
+    ));
+
+    let erro = outra
+        .enable_two_factor("u1", &codigo(&setup.secret), None, agora())
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, TwoFactorError::NotStarted);
+}

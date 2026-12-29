@@ -74,6 +74,19 @@ impl AuthService {
         self
     }
 
+    /// Liga a chave que cifra o segredo TOTP no banco (`TOTP_ENC_KEY`).
+    #[must_use]
+    pub fn with_totp_key(mut self, chave: Arc<monitorboard_auth::secrets::TotpKey>) -> Self {
+        let sessions = SessionService::new(
+            Arc::clone(&self.users),
+            Arc::clone(&self.tokens),
+            Arc::clone(&self.refresh),
+        )
+        .with_totp_key(chave);
+        self.sessions = Arc::new(sessions);
+        self
+    }
+
     /// Define a base do link do e-mail de redefinição (`FRONTEND_URL`).
     #[must_use]
     pub fn with_frontend_url(mut self, url: String) -> Self {

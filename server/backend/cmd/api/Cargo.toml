@@ -15,6 +15,11 @@ contract-test = ["monitorboard-tasks/contract-test"]
 name = "monitorboard-api"
 path = "src/main.rs"
 
+# Migração manual do segredo TOTP; nunca roda na subida nem no deploy.
+[[bin]]
+name = "encrypt-totp"
+path = "src/bin/encrypt_totp.rs"
+
 [dependencies]
 monitorboard-auth.workspace = true
 monitorboard-mail.workspace = true

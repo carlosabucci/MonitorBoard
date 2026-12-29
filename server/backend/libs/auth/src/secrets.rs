@@ -97,9 +97,7 @@ impl TotpKey {
 
         let (nonce, cifrado) = bytes.split_at(12);
         let cifrador = ChaCha20Poly1305::new(&self.chave);
-        let claro = cifrador
-            .decrypt(Nonce::from_slice(nonce), cifrado)
-            .ok()?;
+        let claro = cifrador.decrypt(Nonce::from_slice(nonce), cifrado).ok()?;
 
         String::from_utf8(claro).ok()
     }
@@ -142,7 +140,10 @@ mod tests {
 
         assert!(guardado.starts_with(PREFIX), "{guardado}");
         assert!(!guardado.contains("JBSWY3DPEHPK3PXP"), "sem texto claro");
-        assert_eq!(chave.decrypt(&guardado).as_deref(), Some("JBSWY3DPEHPK3PXP"));
+        assert_eq!(
+            chave.decrypt(&guardado).as_deref(),
+            Some("JBSWY3DPEHPK3PXP")
+        );
     }
 
     #[test]
@@ -180,6 +181,10 @@ mod tests {
         let chave = chave();
 
         assert_eq!(chave.decrypt("enc:v1:nada-de-base64"), None);
-        assert_eq!(chave.decrypt("enc:v1:YWJj"), None, "curto demais para o nonce");
+        assert_eq!(
+            chave.decrypt("enc:v1:YWJj"),
+            None,
+            "curto demais para o nonce"
+        );
     }
 }

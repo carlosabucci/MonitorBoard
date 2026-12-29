@@ -113,6 +113,8 @@ pub struct SessionService {
     pub(crate) refresh: Arc<RefreshTokens>,
     /// A porta da redefinição de senha, ligada pela composição do processo.
     pub(crate) reset: Option<Arc<dyn monitorboard_domain::PasswordResetRepository>>,
+    /// A chave que cifra o segredo TOTP no banco, ligada pela composição do processo.
+    pub(crate) totp_key: Option<Arc<crate::secrets::TotpKey>>,
 }
 
 impl SessionService {
@@ -128,7 +130,15 @@ impl SessionService {
             tokens,
             refresh,
             reset: None,
+            totp_key: None,
         }
+    }
+
+    /// Liga a chave que cifra o segredo TOTP no banco.
+    #[must_use]
+    pub fn with_totp_key(mut self, chave: Arc<crate::secrets::TotpKey>) -> Self {
+        self.totp_key = Some(chave);
+        self
     }
 
     /// Liga a porta da redefinição de senha.
