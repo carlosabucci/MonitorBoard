@@ -51,6 +51,11 @@ pub fn require(user: &User, requirement: &Requirement) -> Result<(), ApiError> {
 fn refusal(error: AuthError) -> ApiError {
     match error {
         AuthError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
+        // O token temporário de 2FA tem mensagem própria no contrato: quem chega aqui
+        // com ele está usando a prova da primeira etapa como sessão.
+        AuthError::Token(monitorboard_auth::TokenError::Temporary2fa) => {
+            ApiError::unauthorized(monitorboard_auth::TokenError::Temporary2fa.to_string())
+        }
         other => ApiError::unauthorized(other.to_string()),
     }
 }

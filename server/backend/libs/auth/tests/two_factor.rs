@@ -288,6 +288,7 @@ async fn an_access_token_is_not_a_temporary_token() {
         .await
         .unwrap_err();
 
-    assert_eq!(erro, TwoFactorError::InvalidTempToken);
-    assert_eq!(erro.to_string(), "Token 2FA inválido ou expirado");
+    // O Nest separa os dois casos: token de outro tipo tem mensagem própria.
+    assert_eq!(erro, TwoFactorError::WrongEndpoint);
+    assert_eq!(erro.to_string(), "Token inválido para este endpoint");
 }
