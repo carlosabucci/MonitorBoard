@@ -24,7 +24,7 @@ describe("SettingsPage", () => {
     const salvar = vi.fn();
     render(<SettingsPage aoSalvar={salvar} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(screen.getByRole("button", { name: /Salvar/ }));
 
     await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1));
     expect(salvar.mock.calls[0][0]).toMatchObject({
@@ -40,7 +40,7 @@ describe("SettingsPage", () => {
     const salvar = vi.fn().mockRejectedValue(new Error("A API não respondeu"));
     render(<SettingsPage aoSalvar={salvar} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(screen.getByRole("button", { name: /Salvar/ }));
 
     const alerta = await screen.findByRole("alert");
     expect(alerta).toHaveTextContent("A API não respondeu");
@@ -134,7 +134,7 @@ describe("SettingsPage", () => {
     const nome = modal.getByLabelText(/Nome completo/);
     await userEvent.clear(nome);
     await userEvent.type(nome, "Ana Souza");
-    await userEvent.click(modal.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(modal.getByRole("button", { name: /Salvar/ }));
 
     await waitFor(() => expect(salvarPerfil).toHaveBeenCalledTimes(1));
     expect(salvarPerfil.mock.calls[0][0]).toEqual({ nome: "Ana Souza", departamento: "Produto" });
