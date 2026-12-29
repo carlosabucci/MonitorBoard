@@ -148,8 +148,9 @@ textarea.mb-field__input {
  * Campo da barra de filtros: 26px, a mesma altura das pílulas e do botão da
  * barra na referência. O campo de formulário continua com 34px.
  */
-.mb-field--sm .mb-field__caixa {
+.mb-field--sm .mb-field__control {
   height: 26px;
+  padding: 0 9px;
 }
 
 .mb-field--sm .mb-field__input {
