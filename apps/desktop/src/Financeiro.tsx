@@ -99,6 +99,24 @@ const IconeTresPontos = () => (
   </svg>
 );
 
+const IconeCalendario = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3.7" y="5.5" width="16.6" height="14.8" rx="4.4" />
+    <path d="M8.3 3.5v3.2M15.7 3.5v3.2M3.7 10.6h16.6" />
+    <circle cx="8.6" cy="14.7" r=".95" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="14.7" r=".95" fill="currentColor" stroke="none" />
+    <circle cx="15.4" cy="14.7" r=".95" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+const IconeEmpresa = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3.6" y="6.2" width="16.8" height="13" rx="4.6" />
+    <path d="M3.6 10.5h9.6c1.1 0 2 .9 2 2s-.9 2-2 2H3.6" />
+    <circle cx="16.2" cy="12.5" r="1.05" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 const IconeMais = () => (
   <svg viewBox="0 0 12 12" aria-hidden="true">
     <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -115,7 +133,8 @@ function GraficoReceitaDespesa({ meses }: { meses: MesFinanceiro[] }) {
         { nome: texto("financeiro.legenda.receita"), valores: meses.map((m) => m.receita), cor: "var(--mb-accent)" },
         { nome: texto("financeiro.legenda.despesa"), valores: meses.map((m) => m.despesa), cor: CINZA, tracejada: true },
       ]}
-      formatarEixo={(valor) => `${Math.round(valor / 1000)}k`}
+      topo={100000}
+      formatarEixo={(valor) => String(Math.round(valor / 1000))}
       legenda={false}
     />
   );
@@ -307,8 +326,8 @@ export function Financeiro({
       <BarraFiltros
         filtros={
           <>
-            <PilulaFiltro>{texto("financeiro.periodo")}</PilulaFiltro>
-            <PilulaFiltro>{texto("financeiro.filtro.empresa")}</PilulaFiltro>
+            <PilulaFiltro icone={<IconeCalendario />}>{texto("financeiro.periodo")}</PilulaFiltro>
+            <PilulaFiltro icone={<IconeEmpresa />}>{texto("financeiro.filtro.empresa")}</PilulaFiltro>
           </>
         }
         acoes={
@@ -336,11 +355,11 @@ export function Financeiro({
       {secao === "visao" ? (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
-            <CartaoNumero titulo={texto("financeiro.kpi.receita")} valor={brl(receita)} />
-            <CartaoNumero titulo={texto("financeiro.kpi.despesa")} valor={brl(despesa)} />
-            <CartaoNumero titulo={texto("financeiro.kpi.saldo")} valor={brl(lucro)} />
+            <CartaoNumero titulo={texto("financeiro.kpi.receita")} valor={brl(receita)} forma="abertas" />
+            <CartaoNumero titulo={texto("financeiro.kpi.despesa")} valor={brl(despesa)} forma="concluidas" />
+            <CartaoNumero titulo={texto("financeiro.kpi.saldo")} valor={brl(lucro)} forma="abertas" />
             {/* "A receber" não tem fonte no sistema: o número é o do mockup, rotulado. */}
-            <CartaoNumero titulo={texto("financeiro.kpi.aReceber")} valor={brl(9400)} nota={texto("financeiro.aReceber.demo")} />
+            <CartaoNumero titulo={texto("financeiro.kpi.aReceber")} valor={brl(9400)} nota={texto("financeiro.aReceber.demo")} forma="horas" />
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>

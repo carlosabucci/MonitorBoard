@@ -26,6 +26,8 @@ export type GraficoLinhasProps = {
   altura?: number;
   /** Converte o valor da marca do eixo no texto mostrado. */
   formatarEixo?: (valor: number) => string;
+  /** Topo do eixo. Sem ele, o topo é o maior valor arredondado para 4 marcas. */
+  topo?: number;
   /** Mostra a legenda das séries acima do desenho. */
   legenda?: boolean;
   style?: CSSProperties;
@@ -42,13 +44,14 @@ export function GraficoLinhas({
   rotulo,
   altura = 170,
   formatarEixo = (valor) => String(Math.round(valor)),
+  topo: topoFixo,
   legenda = true,
   style,
 }: GraficoLinhasProps) {
   const valores = series.flatMap((s) => s.valores);
   const maximo = Math.max(...valores, 1);
   // Topo múltiplo de 4 para as cinco marcas caírem em números redondos.
-  const topo = Math.max(Math.ceil(maximo / 4) * 4, 4);
+  const topo = Math.max(topoFixo ?? Math.ceil(maximo / 4) * 4, 4);
   const larguraPlot = LARGURA - MARGEM_ESQ - MARGEM_DIR;
   const x = (i: number) =>
     MARGEM_ESQ + (rotulos.length === 1 ? larguraPlot / 2 : (i / Math.max(rotulos.length - 1, 1)) * larguraPlot);

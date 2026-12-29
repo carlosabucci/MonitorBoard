@@ -20,7 +20,7 @@ import type { CSSProperties, ReactNode, RefObject } from "react";
  * janela é estreita, em vez de cortar o texto. Vale para todas as telas, Visão
  * geral incluída.
  */
-export const TITULO_CARTAO = "clamp(14px, 1.1vw, 15.5px)";
+export const TITULO_CARTAO = "14px";
 
 const T = {
   texto: "var(--p-texto, var(--mb-text))",
