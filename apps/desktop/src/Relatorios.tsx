@@ -3,7 +3,7 @@ import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, C
 
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
-import { formatarComFormato } from "./format";
+import { formatarComFormato, formatarNumero } from "./format";
 import type { DadosRelatorios, ProjetoRelatorio } from "./relatorios-dados";
 import { mocksAtivos } from "./mocks";
 
@@ -95,11 +95,11 @@ const DEMO: DadosRelatorios = {
   ],
   situacao: { concluidas: 62, emAndamento: 32, aFazer: 58, atrasadas: 9 },
   projetos: [
-    { id: "p-001", nome: "Redesign do app", dono: "Ana Ribeiro", iniciais: "AR", progresso: 82, prazo: "2026-12-28", status: "No prazo" },
-    { id: "p-002", nome: "API em Rust", dono: "Diego Prado", iniciais: "DP", progresso: 46, prazo: "2026-12-30", status: "Em risco" },
-    { id: "p-003", nome: "Onboarding", dono: "Marina Alves", iniciais: "MA", progresso: 91, prazo: "2026-12-22", status: "No prazo" },
-    { id: "p-004", nome: "Financeiro 2.0", dono: "Carla Nunes", iniciais: "CN", progresso: 34, prazo: "2027-01-15", status: "Atrasado" },
-    { id: "p-005", nome: "Contratação", dono: "Rafael Lima", iniciais: "RL", progresso: 58, prazo: "2027-01-20", status: "Em andamento" },
+    { id: "p-001", nome: "Redesign do app", dono: "Ana Ribeiro", iniciais: "AR", progresso: 82, prazo: "2026-12-28", status: "noPrazo" },
+    { id: "p-002", nome: "API em Rust", dono: "Diego Prado", iniciais: "DP", progresso: 46, prazo: "2026-12-30", status: "emRisco" },
+    { id: "p-003", nome: "Onboarding", dono: "Marina Alves", iniciais: "MA", progresso: 91, prazo: "2026-12-22", status: "noPrazo" },
+    { id: "p-004", nome: "Financeiro 2.0", dono: "Carla Nunes", iniciais: "CN", progresso: 34, prazo: "2027-01-15", status: "atrasado" },
+    { id: "p-005", nome: "Contratação", dono: "Rafael Lima", iniciais: "RL", progresso: 58, prazo: "2027-01-20", status: "emAndamento" },
   ],
   tempoMedioCiclo: 2.4,
   horasRegistradas: 1284,
@@ -135,7 +135,12 @@ const IconePasta = () => (
   </svg>
 );
 
-export function Relatorios(propriedades: DadosRelatorios) {
+export type RelatoriosProps = DadosRelatorios & {
+  /** O `Abrir quadro` do cartão de Projetos leva para a tela de Projetos. */
+  onAbrirQuadro?: () => void;
+};
+
+export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) {
   // No modo de demonstração a tela mostra o conjunto do mockup, rotulado: é o
   // mesmo caminho que a Caixa de entrada usa para o conteúdo de exemplo.
   const vazio = mocksAtivos();
@@ -241,10 +246,12 @@ export function Relatorios(propriedades: DadosRelatorios) {
       chave: "status",
       titulo: texto("relatorios.coluna.status"),
       largura: 120,
-      comparar: (a, b) => a.status.localeCompare(b.status),
+      comparar: (a, b) => texto(`relatorios.status.${a.status}`).localeCompare(texto(`relatorios.status.${b.status}`)),
+      // O tom vem do código do estado, e o texto da tradução: nada de regex em
+      // palavra portuguesa, que quebrava em inglês e espanhol.
       render: (l) => (
-        <Badge bolinha tom={/risco|atras/i.test(l.status) ? "warn" : "success"}>
-          {l.status}
+        <Badge bolinha tom={l.status === "emRisco" || l.status === "atrasado" ? "warn" : "success"}>
+          {texto(`relatorios.status.${l.status}`)}
         </Badge>
       ),
     },
@@ -304,7 +311,7 @@ export function Relatorios(propriedades: DadosRelatorios) {
         />
         <CartaoKpi
           titulo={texto("relatorios.kpi.horas")}
-          valor={horasRegistradas === null ? "" : `${new Intl.NumberFormat("pt-BR").format(horasRegistradas)} h`}
+          valor={horasRegistradas === null ? "" : `${formatarNumero(horasRegistradas)} h`}
           indisponivel={horasRegistradas === null}
           serie={demonstracao ? SERIE_HORAS : undefined}
         />
@@ -421,6 +428,7 @@ export function Relatorios(propriedades: DadosRelatorios) {
         acoes={
           <button
             type="button"
+            onClick={onAbrirQuadro}
             style={{ border: 0, background: "transparent", padding: 0, fontSize: 12.5, fontWeight: 500, color: "var(--mb-accent)", cursor: "pointer" }}
           >
             {texto("relatorios.projetos.abrir")}
