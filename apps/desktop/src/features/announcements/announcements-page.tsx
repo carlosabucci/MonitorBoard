@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
+import { mocksAtivos } from "../../mocks";
 
 /**
  * Comunicados — a tela que antes era um cartão "em breve".
@@ -120,7 +121,7 @@ export function AnnouncementsPage({
     ? leituraMedia
     : comLeitura.length > 0
       ? Math.round(comLeitura.reduce((soma, c) => soma + c.leitura, 0) / comLeitura.length)
-      : publicados > 0 && import.meta.env.VITE_MOCKS === "1"
+      : publicados > 0 && mocksAtivos()
         ? 90
         : null;
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Avatar, BarraFiltros, Button, CabecalhoFaixa, CartaoPainel, Field, IconButton, Menu, Modal, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
+import { mocksAtivos } from "../../mocks";
 
 /**
  * Inbox — a caixa de entrada refeita com os primitivos do kit.
@@ -121,7 +122,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
    * com os dois lados, então as respostas abaixo são de demonstração e a tela
    * diz isso ao pé da conversa.
    */
-  const conversaDemo = Boolean(import.meta.env.VITE_MOCKS);
+  const conversaDemo = mocksAtivos();
   const conversa = useMemo(() => {
     if (!selecionada) return [];
     const dele = selecionada.corpo.split("\n\n").map((p) => ({ eu: false, texto: p, quando: selecionada.quando }));
