@@ -63,3 +63,22 @@ describe("Table", () => {
     expect(screen.getByRole("table", { name: "Tarefas" })).toHaveAttribute("aria-busy", "true");
   });
 });
+
+describe("Table — nome pela legenda", () => {
+  it("a tabela tem `caption` com o rótulo, e a legenda fica oculta na tela", () => {
+    const { container } = render(
+      <Table
+        colunas={[{ chave: "nome", titulo: "Nome", render: (l: { id: string; nome: string }) => l.nome }]}
+        linhas={[{ id: "1", nome: "Ana" }]}
+        chave={(l) => l.id}
+        rotulo="Tarefas"
+      />,
+    );
+    const legenda = container.querySelector("caption");
+    expect(legenda).toHaveTextContent("Tarefas");
+    expect(legenda).toHaveClass("mb-table__legenda");
+    // O nome acessível continua o mesmo, agora vindo do caption.
+    expect(screen.getByRole("table", { name: "Tarefas" })).toBeInTheDocument();
+    expect(screen.getByRole("table")).not.toHaveAttribute("aria-label");
+  });
+});
