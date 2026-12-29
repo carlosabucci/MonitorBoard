@@ -276,6 +276,18 @@ button, input, select, textarea { font-family: inherit; }
   letter-spacing: -0.01em;
   cursor: pointer;
 }
+/* O item de navegação é um <button> (#170): sem o reset do navegador ele vem
+   com borda, fundo e texto centralizado próprios, e o desenho do mockup muda.
+   As medidas continuam as da regra acima. */
+.sidebar .nav-link {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  appearance: none;
+}
+
 .sidebar .nav-link:hover { background: rgba(255,255,255,0.06); color: #ffffff; transform: none; }
 .sidebar .nav-link.active { background: linear-gradient(180deg, rgba(255,255,255,0.155), rgba(255,255,255,0.11)); color: #ffffff; font-weight: 500; letter-spacing: -0.01em; box-shadow: none; }
 .sidebar .nav-link-label { position: relative; top: -1px; }
