@@ -519,7 +519,11 @@ fn two_factor_error(error: &TwoFactorError) -> ApiError {
     match error {
         TwoFactorError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
         // O motivo (configuração do servidor) fica no log, não na resposta.
-        TwoFactorError::MissingKey => ApiError::unavailable("2FA indisponível"),
+        TwoFactorError::MissingKey => {
+            tracing::error!("TOTP_ENC_KEY ausente: 2FA indisponível nesta instância");
+
+            ApiError::unavailable("2FA indisponível")
+        }
         TwoFactorError::NotFound => {
             ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
         }
