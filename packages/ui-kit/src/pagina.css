@@ -10,12 +10,7 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  /*
-   * 8px abaixo do cabeçalho: medido contra os mockups, a faixa seguinte começa
-   * 15px depois da barra de título na referência e começava em 7px aqui. É o
-   * que fazia as telas ficarem de 7 a 10px acima do desenho.
-   */
-  margin: 0 0 8px;
+  margin: 0;
   background: var(--p-fundo, var(--mb-surface));
   transition:
     background-color 120ms linear,
