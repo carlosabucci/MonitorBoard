@@ -47,6 +47,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let config = Config::from_env()?;
     init_tracing(config.environment)?;
 
+    if let Err(problema) = exigir_segredos(&|nome| std::env::var(nome).ok()) {
+        tracing::error!("subida recusada: {problema}");
+
+        return Err(problema.into());
+    }
+
     let storage = storage(config.migrate).await;
     let state = SystemService::new(Arc::clone(&storage.probe), build_info());
     let app = build_router(&config, state, storage);
@@ -228,6 +234,42 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         okr,
         feedback,
         notifications,
+    }
+}
+
+/// As variáveis que a subida exige, com o mínimo que o `env.ts` do Nest também exige.
+const OBRIGATORIAS: [(&str, usize); 3] = [
+    ("JWT_SECRET", 32),
+    ("JWT_REFRESH_SECRET", 32),
+    ("COMPANY_INVITE_CODE", 12),
+];
+
+/// Diz o que falta ou está curto entre os segredos obrigatórios.
+///
+/// `ler` é o ambiente; receber a leitura de fora deixa o teste rodar sem tocar no
+/// processo, onde variável é global e o teste paralelo atrapalha.
+///
+/// # Errors
+///
+/// Returns the list of problems, one per variable, joined for the log and the exit.
+fn exigir_segredos(ler: &dyn Fn(&str) -> Option<String>) -> Result<(), String> {
+    let mut problemas = Vec::new();
+
+    for (nome, minimo) in OBRIGATORIAS {
+        match ler(nome) {
+            Some(valor) if valor.trim().chars().count() >= minimo => {}
+            Some(valor) => problemas.push(format!(
+                "{nome} tem {} caracteres, o mínimo é {minimo}",
+                valor.trim().chars().count()
+            )),
+            None => problemas.push(format!("{nome} não está definida")),
+        }
+    }
+
+    if problemas.is_empty() {
+        Ok(())
+    } else {
+        Err(problemas.join("; "))
     }
 }
 
@@ -492,6 +534,62 @@ async fn shutdown_signal() {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+    /// O ambiente de teste: as três obrigatórias com tamanho suficiente.
+    fn ambiente_completo(nome: &str) -> Option<String> {
+        match nome {
+            "JWT_SECRET" => Some("x".repeat(32)),
+            "JWT_REFRESH_SECRET" => Some("y".repeat(32)),
+            "COMPANY_INVITE_CODE" => Some("convite-2026".to_owned()),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn the_startup_refuses_without_each_required_secret() {
+        assert_eq!(exigir_segredos(&ambiente_completo), Ok(()));
+
+        for nome in ["JWT_SECRET", "JWT_REFRESH_SECRET", "COMPANY_INVITE_CODE"] {
+            let erro = exigir_segredos(&|procurado| {
+                if procurado == nome {
+                    None
+                } else {
+                    ambiente_completo(procurado)
+                }
+            })
+            .unwrap_err();
+
+            assert!(erro.contains(nome), "{erro}");
+            assert!(erro.contains("não está definida"), "{erro}");
+        }
+    }
+
+    #[test]
+    fn the_startup_refuses_a_secret_shorter_than_the_nest_accepts() {
+        let erro = exigir_segredos(&|nome| {
+            if nome == "JWT_SECRET" {
+                Some("curto".to_owned())
+            } else {
+                ambiente_completo(nome)
+            }
+        })
+        .unwrap_err();
+
+        assert!(erro.contains("JWT_SECRET"), "{erro}");
+        assert!(erro.contains("o mínimo é 32"), "{erro}");
+
+        // Espaço em volta não conta como caractere.
+        assert!(
+            exigir_segredos(&|nome| {
+                if nome == "COMPANY_INVITE_CODE" {
+                    Some("   convite-2026   ".to_owned())
+                } else {
+                    ambiente_completo(nome)
+                }
+            })
+            .is_ok()
+        );
+    }
+
     use axum::body::Body;
     use axum::http::{Request, StatusCode, header};
     use http_body_util::BodyExt;
@@ -501,7 +599,7 @@ mod tests {
     use std::sync::Arc;
     use tower::ServiceExt;
 
-    use super::{Storage, build_info, build_router};
+    use super::{Storage, build_info, build_router, exigir_segredos};
     use monitorboard_config::Config;
 
     /// O processo sem banco: health responde `not_configured` e as rotas de dados não sobem.
