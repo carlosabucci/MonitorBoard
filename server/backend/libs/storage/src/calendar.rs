@@ -383,6 +383,76 @@ impl CalendarRepository for CalendarStore {
         })
     }
 
+    fn cancel_event(
+        &self,
+        event_id: &str,
+        notification: CalendarNotification,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<(), CalendarStoreError>> + Send + '_>> {
+        let event_id = event_id.to_owned();
+
+        Box::pin(async move {
+            // Uma transação para as três escritas: apagar as notificações antigas, criar a
+            // de cancelamento e fazer o soft delete. Fora dela, uma falha no meio deixaria
+            // o evento removido sem o aviso de cancelamento (#466).
+            let mut transacao = self
+                .pool
+                .begin()
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            sqlx::query(r#"DELETE FROM "Notification" WHERE "calendarEventId" = $1"#)
+                .bind(&event_id)
+                .execute(&mut *transacao)
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            if !notification.user_ids.is_empty() {
+                sqlx::query(
+                    r#"INSERT INTO "Notification"
+                           ("id", "userId", "title", "body", "icon", "iconBg", "iconColor",
+                            "calendarEventId", "type", "isNew", "createdAt")
+                       SELECT gen_random_uuid()::text, destino, $2, $3, $4, $5, $6, $7, 'calendar', true, $8
+                       FROM unnest($1::text[]) AS destino"#,
+                )
+                .bind(&notification.user_ids)
+                .bind(&notification.title)
+                .bind(&notification.body)
+                .bind(&notification.icon)
+                .bind(&notification.icon_bg)
+                .bind(&notification.icon_color)
+                .bind(&notification.event_id)
+                .bind(now)
+                .execute(&mut *transacao)
+                .await
+                .map_err(|error| unavailable(&error))?;
+            }
+
+            let resultado = sqlx::query(
+                r#"UPDATE "CalendarEvent"
+                   SET "deletedAt" = $2,
+                       "updatedAt" = $2
+                   WHERE "id" = $1 AND "deletedAt" IS NULL"#,
+            )
+            .bind(&event_id)
+            .bind(now)
+            .execute(&mut *transacao)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            if resultado.rows_affected() == 0 {
+                return Err(CalendarStoreError::NotFound);
+            }
+
+            transacao
+                .commit()
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            Ok(())
+        })
+    }
+
     fn record_activity(
         &self,
         activity: CalendarActivity,

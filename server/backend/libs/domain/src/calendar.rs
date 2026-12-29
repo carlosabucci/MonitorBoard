@@ -240,6 +240,16 @@ pub trait CalendarRepository: Send + Sync {
         event_id: &str,
     ) -> Pin<Box<dyn Future<Output = Result<(), CalendarStoreError>> + Send + '_>>;
 
+    /// Cancela o evento numa transação só: apaga as notificações antigas, grava a de
+    /// cancelamento para os destinatários e faz o soft delete. Fora de uma transação, uma
+    /// falha no meio deixaria o evento removido sem o aviso (#466).
+    fn cancel_event(
+        &self,
+        event_id: &str,
+        notification: CalendarNotification,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<(), CalendarStoreError>> + Send + '_>>;
+
     /// Grava a linha de atividade da criação.
     fn record_activity(
         &self,
