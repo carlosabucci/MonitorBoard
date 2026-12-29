@@ -29,6 +29,8 @@ pub struct AuthService {
     reset: Option<Arc<dyn monitorboard_domain::PasswordResetRepository>>,
     /// A chave do segredo TOTP, quando o processo a tem.
     totp_key: Option<Arc<monitorboard_auth::secrets::TotpKey>>,
+    /// A tabela de sessões por dispositivo, quando o processo a tem.
+    devices: Option<Arc<dyn monitorboard_domain::SessionRepository>>,
 }
 
 impl AuthService {
@@ -58,6 +60,7 @@ impl AuthService {
             refresh,
             reset: None,
             totp_key: None,
+            devices: None,
         }
     }
 
@@ -80,6 +83,10 @@ impl AuthService {
             sessions = sessions.with_totp_key(Arc::clone(chave));
         }
 
+        if let Some(devices) = self.devices.as_ref() {
+            sessions = sessions.with_devices(Arc::clone(devices));
+        }
+
         self.sessions = Arc::new(sessions);
     }
 
@@ -93,6 +100,17 @@ impl AuthService {
         reset: Arc<dyn monitorboard_domain::PasswordResetRepository>,
     ) -> Self {
         self.reset = Some(reset);
+        self.remontar();
+        self
+    }
+
+    /// Liga a tabela de sessões por dispositivo.
+    #[must_use]
+    pub fn with_devices(
+        mut self,
+        devices: Arc<dyn monitorboard_domain::SessionRepository>,
+    ) -> Self {
+        self.devices = Some(devices);
         self.remontar();
         self
     }
