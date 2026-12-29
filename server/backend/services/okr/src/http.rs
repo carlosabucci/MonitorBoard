@@ -75,12 +75,17 @@ async fn find(
     State(service): State<OkrService>,
     CurrentUser(user): CurrentUser,
     Path(id): Path<String>,
-) -> Result<ApiResponse<Option<OkrResponse>>, ApiError> {
+) -> Result<ApiResponse<Value>, ApiError> {
     require(&user, &Requirement::none())?;
 
     let okr = service.find(&id).await.map_err(|erro| okr_error(&erro))?;
 
-    Ok(ApiResponse::new(okr.as_ref().map(OkrResponse::from)))
+    // O `TransformInterceptor` do Nest troca o `null` do `findUnique` por `{}`:
+    // é isso que o app recebe quando o id não existe.
+    Ok(ApiResponse::new(match okr {
+        Some(okr) => serde_json::to_value(OkrResponse::from(&okr)).unwrap_or_default(),
+        None => serde_json::json!({}),
+    }))
 }
 
 async fn create(

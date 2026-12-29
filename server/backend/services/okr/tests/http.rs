@@ -361,7 +361,7 @@ async fn the_list_answers_the_okr_fields() {
 }
 
 #[tokio::test]
-async fn the_detail_is_null_when_the_okr_does_not_exist() {
+async fn the_detail_is_an_empty_object_when_the_okr_does_not_exist() {
     let (app, tokens) = app(Okrs::com(vec![okr_amostra(40)]));
     let autorizacao = token(&tokens, DONO);
 
@@ -387,7 +387,7 @@ async fn the_detail_is_null_when_the_okr_does_not_exist() {
     .await;
 
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["data"], serde_json::Value::Null);
+    assert_eq!(body["data"], serde_json::json!({}));
 }
 
 #[tokio::test]
