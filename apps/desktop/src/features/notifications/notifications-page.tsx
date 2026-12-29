@@ -70,6 +70,14 @@ const IconeTresPontos = () => (
   </svg>
 );
 
+/** O check dentro do círculo que a referência põe no "Marcar todas como lidas". */
+const IconeCheckCirculo = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="m8.4 12.2 2.3 2.3 4.7-4.9" />
+  </svg>
+);
+
 export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: NotificacoesProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [lidasLocal, setLidasLocal] = useState<Set<string>>(
@@ -144,6 +152,7 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
           <Button
             tamanho="sm"
             variante="secundaria"
+            icone={<IconeCheckCirculo />}
             onClick={() => {
               setLidasLocal(new Set(notificacoes.map((n) => n.id)));
               aoMarcarTodas?.();
@@ -182,9 +191,25 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
               </div>
             </CartaoPainel>
           ) : (
-            grupos.map(({ grupo, itens }) => (
-              <CartaoPainel key={grupo} titulo={grupo.toUpperCase()}>
-                <div style={{ display: "flex", flexDirection: "column", marginTop: 4 }}>
+            // A referência usa um cartão só, com "HOJE" e "ONTEM" como rótulos
+            // dentro dele: dois cartões separados mudavam a altura da lista.
+            <CartaoPainel>
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                {grupos.map(({ grupo, itens }, indice) => (
+                <div key={grupo} style={{ display: "flex", flexDirection: "column" }}>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                      color: "var(--mb-text-3)",
+                      paddingTop: indice === 0 ? 0 : 18,
+                      paddingBottom: 6,
+                    }}
+                  >
+                    {grupo.toUpperCase()}
+                  </span>
                   {itens.map((n) => {
                     const lida = lidasLocal.has(n.id);
                     return (
@@ -223,8 +248,9 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
                     );
                   })}
                 </div>
-              </CartaoPainel>
-            ))
+                ))}
+              </div>
+            </CartaoPainel>
           )}
         </div>
 
