@@ -283,7 +283,7 @@ export function Financeiro({
 
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <style>{`
         .mb-fin-alerta { color: #b54708; }
         [data-mb-tema="escuro"] .mb-fin-alerta { color: #e8913a; }
