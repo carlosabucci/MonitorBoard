@@ -1,18 +1,32 @@
 import { useMemo, useState } from "react";
-import { Button, Card, IconButton, Menu } from "@monitorboard/ui-kit";
+import {
+  Avatar,
+  Badge,
+  BarraFiltros,
+  BarraProgresso,
+  Button,
+  CabecalhoPagina,
+  CartaoNumero,
+  CartaoPainel,
+  IconButton,
+  Menu,
+} from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
- * OKRs — a tela de metas refeita com os primitivos do kit.
+ * OKR — refeita fiel a `docs/design/mockups/okr.html`.
  *
- * Antes: uma lista de cartões com barra em gradiente e a cor vindo de um campo
- * `colorClass` do banco. Agora: um cartão por objetivo, com o progresso como
- * número grande, a barra sóbria e os resultados-chave abaixo — que é o que
- * transforma uma meta em algo verificável.
+ * A referência mostra os filtros do trimestre no topo, quatro cartões de número
+ * (objetivos ativos, resultados-chave, progresso médio, em risco), a lista de
+ * objetivos com os resultados-chave dentro e, à direita, o progresso do
+ * trimestre por objetivo.
+ *
+ * Os cartões de número não têm faísca: o usuário decidiu cartão sem gráfico nas
+ * telas novas (variação 2 da Visão geral).
  *
  * O modelo da API ainda não devolve resultados-chave (só título, descrição e
  * progresso). A tela já os recebe por prop, e a ligação com os dados entra na
- * issue #286.
+ * issue #286 — sem eles, o objetivo mostra só o progresso.
  */
 
 export type EstadoOkr = "andamento" | "risco" | "concluido";
@@ -22,6 +36,12 @@ export type ResultadoChave = {
   rotulo: string;
   atual: number;
   alvo: number;
+  /**
+   * Progresso do resultado-chave, de 0 a 100. Vem pronto quando o dado existe:
+   * meta que diminui (tempo de ciclo, por exemplo) não dá para medir com
+   * `atual / alvo` — 2,4 contra meta 2,0 daria 120% em vez de 64%.
+   */
+  progresso?: number;
 };
 
 export type ObjetivoOkr = {
@@ -41,61 +61,7 @@ export type OkrsProps = {
   aoCriar?: () => void;
 };
 
-const OBJETIVOS_DEMO: ObjetivoOkr[] = [
-  {
-    id: "o1",
-    titulo: "Entregar o app de campo em produção",
-    descricao: "Primeira operação rodando no aplicativo, sem planilha paralela.",
-    trimestre: "Q4 2026",
-    dono: "Rafael Nunes",
-    progresso: 72,
-    estado: "andamento",
-    resultados: [
-      { id: "k1", rotulo: "Equipes usando o app por semana", atual: 6, alvo: 10 },
-      { id: "k2", rotulo: "Sincronizações sem erro", atual: 94, alvo: 98 },
-      { id: "k3", rotulo: "Equipes treinadas", atual: 3, alvo: 4 },
-    ],
-  },
-  {
-    id: "o2",
-    titulo: "Fechar o ano com margem acima de 30%",
-    descricao: "Receita crescente sem aumentar o time na mesma proporção.",
-    trimestre: "Q4 2026",
-    dono: "Marina Prado",
-    progresso: 88,
-    estado: "andamento",
-    resultados: [
-      { id: "k4", rotulo: "Margem do trimestre", atual: 36, alvo: 34 },
-      { id: "k5", rotulo: "Contratos renovados", atual: 7, alvo: 8 },
-    ],
-  },
-  {
-    id: "o3",
-    titulo: "Reduzir o tempo de resposta ao cliente",
-    descricao: "Primeira resposta em até quatro horas úteis, em todos os canais.",
-    trimestre: "Q4 2026",
-    dono: "Bia Ferraz",
-    progresso: 41,
-    estado: "risco",
-    resultados: [
-      { id: "k6", rotulo: "Primeira resposta em 4 h", atual: 58, alvo: 90 },
-      { id: "k7", rotulo: "Chamados respondidos no mesmo dia", atual: 78, alvo: 95 },
-    ],
-  },
-  {
-    id: "o4",
-    titulo: "Publicar o novo painel de gestão",
-    descricao: "Substituir as planilhas de acompanhamento pelo painel do produto.",
-    trimestre: "Q1 2027",
-    dono: "Lucas Campos",
-    progresso: 100,
-    estado: "concluido",
-    resultados: [
-      { id: "k8", rotulo: "Telas migradas", atual: 16, alvo: 16 },
-      { id: "k9", rotulo: "Planilhas desativadas", atual: 5, alvo: 5 },
-    ],
-  },
-];
+
 
 const CHAVE_ESTADO: Record<EstadoOkr, ChaveSemVariaveis> = {
   andamento: "okrs.estado.andamento",
@@ -123,7 +89,7 @@ const IconeMais = () => (
   </svg>
 );
 
-export function Okrs({ objetivos = OBJETIVOS_DEMO, trimestreAtual = "Q4 2026", aoCriar }: OkrsProps) {
+export function Okrs({ objetivos = [], trimestreAtual, aoCriar }: OkrsProps) {
   const [trimestre, setTrimestre] = useState<string>("todos");
 
   const trimestres = useMemo(() => {
@@ -142,120 +108,133 @@ export function Okrs({ objetivos = OBJETIVOS_DEMO, trimestreAtual = "Q4 2026", a
     : 0;
   const emRisco = objetivos.filter((o) => o.estado === "risco").length;
 
+  const totalResultados = visiveis.reduce((soma, o) => soma + (o.resultados?.length ?? 0), 0);
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0 }}>{texto("okrs.titulo")}</h1>
-          <div style={{ marginTop: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            {texto("okrs.resumo", "pt", { n: visiveis.length, media, risco: emRisco })}
-          </div>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-            {texto("okrs.novo")}
-          </Button>
-          <Menu
-            rotulo={texto("okrs.acoes")}
-            itens={[
-              { rotulo: texto("okrs.exportar"), onSelect: () => undefined },
-              { rotulo: texto("okrs.historico"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("okrs.acoes")} icone={<IconeTresPontos />} />}
-          />
-        </div>
+      <CabecalhoPagina
+        titulo={texto("okrs.titulo")}
+        subtitulo={trimestreAtual ? texto("okrs.trimestreAtual", undefined, { trimestre: trimestreAtual }) : texto("okrs.todos")}
+        acoes={
+          <>
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("okrs.novo")}
+            </Button>
+            <Menu
+              rotulo={texto("okrs.acoes")}
+              itens={[
+                { rotulo: texto("okrs.exportar"), onSelect: () => undefined },
+                { rotulo: texto("okrs.historico"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("okrs.acoes")} icone={<IconeTresPontos />} />}
+            />
+          </>
+        }
+      />
+
+      <BarraFiltros
+        filtros={
+          <>
+            <Button tamanho="sm" variante={trimestre === "todos" ? "primaria" : "secundaria"} onClick={() => setTrimestre("todos")}>
+              {texto("okrs.filtro.todos")}
+            </Button>
+            {trimestres.map((t) => (
+              <Button key={t} tamanho="sm" variante={trimestre === t ? "primaria" : "secundaria"} onClick={() => setTrimestre(t)}>
+                {t}
+                {t === trimestreAtual ? ` · ${texto("okrs.atual")}` : ""}
+              </Button>
+            ))}
+          </>
+        }
+      />
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+        <CartaoNumero titulo={texto("okrs.kpi.objetivos")} valor={String(visiveis.length)} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("okrs.kpi.resultados")} valor={String(totalResultados)} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("okrs.kpi.media")} valor={`${media}%`} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("okrs.kpi.risco")} valor={String(emRisco)} variacao="sem-faisca" />
       </div>
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <Button tamanho="sm" variante={trimestre === "todos" ? "primaria" : "secundaria"} onClick={() => setTrimestre("todos")}>
-          {texto("okrs.filtro.todos")}
-        </Button>
-        {trimestres.map((t) => (
-          <Button
-            key={t}
-            tamanho="sm"
-            variante={trimestre === t ? "primaria" : "secundaria"}
-            onClick={() => setTrimestre(t)}
-          >
-            {t}
-            {t === trimestreAtual ? ` · ${texto("okrs.atual")}` : ""}
-          </Button>
-        ))}
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, alignItems: "start" }}>
-        {visiveis.length === 0 ? (
-          <div style={{ padding: "24px 0", fontSize: 13, color: "var(--mb-text-3)" }}>
-            {texto("okrs.vazio")}
-          </div>
-        ) : null}
-        {visiveis.map((o) => (
-          <Card
-            key={o.id}
-            titulo={o.titulo}
-            subtitulo={o.descricao}
-            acoes={
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--mb-text-3)" }}>
-                {o.trimestre}
-              </span>
-            }
-          >
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    fontSize: 12.5,
-                    color: "var(--mb-text-2)",
-                  }}
-                >
-                  <span style={{ width: 6, height: 6, borderRadius: 999, background: COR_ESTADO[o.estado] }} aria-hidden="true" />
-                  {texto(CHAVE_ESTADO[o.estado])} · {o.dono}
-                </span>
-                <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-                  {o.progresso}%
-                </span>
-              </div>
-
-              <div style={{ height: 6, borderRadius: 999, background: "rgba(128,128,128,0.18)", overflow: "hidden" }}>
-                <div
-                  style={{
-                    width: `${o.progresso}%`,
-                    height: "100%",
-                    borderRadius: 999,
-                    background: COR_ESTADO[o.estado],
-                  }}
-                />
-              </div>
-
-              {o.resultados?.length ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 9, marginTop: 2 }}>
-                  {o.resultados.map((r) => {
-                    const pct = Math.min(100, Math.round((r.atual / Math.max(1, r.alvo)) * 100));
-                    return (
-                      <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
-                          <span style={{ color: "var(--mb-text-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                            {r.rotulo}
-                          </span>
-                          <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>
-                            {r.atual}/{r.alvo}
-                          </span>
-                        </div>
-                        <div style={{ height: 3, borderRadius: 999, background: "rgba(128,128,128,0.16)", overflow: "hidden" }}>
-                          <div style={{ width: `${pct}%`, height: "100%", borderRadius: 999, background: "var(--mb-text-3)" }} />
-                        </div>
-                      </div>
-                    );
-                  })}
+      {visiveis.length === 0 ? (
+        <CartaoPainel>
+          <div style={{ padding: "20px 0", fontSize: 13, color: "var(--mb-text-3)" }}>{texto("okrs.vazio")}</div>
+        </CartaoPainel>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 16, alignItems: "start" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {visiveis.map((o) => (
+              <CartaoPainel
+                key={o.id}
+                titulo={o.titulo}
+                subtitulo={o.descricao}
+                acoes={
+                  <Badge tom={o.estado === "risco" ? "warn" : o.estado === "concluido" ? "neutral" : "success"} bolinha tamanho="sm">
+                    {`${o.progresso}%`}
+                  </Badge>
+                }
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 6 }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--p-suave, var(--mb-text-2))" }}>
+                    {o.dono && o.dono !== "—" ? <Avatar name={o.dono} size="xs" /> : null}
+                    {o.dono && o.dono !== "—" ? o.dono : texto("okrs.semDono")}
+                  </span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 12, color: "var(--mb-text-3)" }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                      <span style={{ width: 6, height: 6, borderRadius: 999, background: COR_ESTADO[o.estado] }} aria-hidden="true" />
+                      {texto(CHAVE_ESTADO[o.estado])}
+                    </span>
+                    {texto("okrs.resultadosChave", undefined, { n: o.resultados?.length ?? 0 })}
+                  </span>
                 </div>
-              ) : null}
+
+                <BarraProgresso pct={o.progresso} altura={6} mt={10} cor={COR_ESTADO[o.estado]} />
+
+                {o.resultados?.length ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 14 }}>
+                    {o.resultados.map((r) => {
+                      const pct = r.progresso ?? Math.min(100, Math.round((r.atual / Math.max(1, r.alvo)) * 100));
+                      return (
+                        <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
+                            <span style={{ color: "var(--mb-text-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {r.rotulo}
+                            </span>
+                            <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{pct}%</span>
+                          </div>
+                          <BarraProgresso pct={pct} altura={4} mt={0} cor="var(--p-verde, var(--mb-accent))" />
+                          <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>
+                            {texto("okrs.meta", undefined, { alvo: r.alvo, atual: r.atual })}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </CartaoPainel>
+            ))}
+          </div>
+
+          <CartaoPainel titulo={texto("okrs.progressoTrimestre")}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
+              {visiveis.map((o) => (
+                <div key={o.id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
+                    <span style={{ color: "var(--p-suave, var(--mb-text-2))", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {o.titulo}
+                    </span>
+                    <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-3)" }}>{o.progresso}%</span>
+                  </div>
+                  <BarraProgresso pct={o.progresso} altura={4} mt={0} cor={COR_ESTADO[o.estado]} />
+                </div>
+              ))}
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, paddingTop: 8, borderTop: "1px solid var(--mb-border)", fontSize: 12.5, fontWeight: 600 }}>
+                <span>{texto("okrs.kpi.media")}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{media}%</span>
+              </div>
             </div>
-          </Card>
-        ))}
-      </div>
+          </CartaoPainel>
+        </div>
+      )}
     </div>
   );
 }
