@@ -275,9 +275,11 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
         <div
           ref={caixaDoValor}
           style={{
-            fontSize: arranjoAprovado ? 13.5 : 17,
-            fontWeight: arranjoAprovado ? 600 : 500,
-            lineHeight: "20px",
+            // No mockup rótulo e valor têm o mesmo corpo (18px); o rótulo é
+            // 600 e o valor 400, logo abaixo.
+            fontSize: arranjoAprovado ? 18 : 17,
+            fontWeight: arranjoAprovado ? 400 : 500,
+            lineHeight: arranjoAprovado ? 1.2 : "20px",
             color: T.texto,
             marginTop: arranjoAprovado ? 4 : 0,
           }}
