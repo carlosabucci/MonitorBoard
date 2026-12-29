@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Avatar, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu } from "@monitorboard/ui-kit";
+import { Avatar, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -38,6 +38,8 @@ export type InboxProps = {
   aoResponder?: (mensagem: MensagemInbox) => void;
   /** Encaminhar ainda não existe: o botão fica desligado e diz por quê. */
   aoEncaminhar?: (mensagem: MensagemInbox) => void;
+  /** `POST /messages/read-all`; sem ele o botão fica desligado. */
+  aoMarcarTodasLidas?: () => void;
 };
 
 
@@ -72,7 +74,7 @@ const IconeEscrever = () => (
   </svg>
 );
 
-export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar }: InboxProps) {
+export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar, aoMarcarTodasLidas }: InboxProps) {
   const [pasta, setPasta] = useState<PastaInbox>(pastaInicial);
   const [aba, setAba] = useState<"todas" | "naoLidas" | "favoritas">("todas");
   const [resposta, setResposta] = useState("");
@@ -105,9 +107,6 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
         subtitulo={texto("inbox.resumoConversas", undefined, { naoLidas, conversas: mensagens.length })}
         acoes={
           <>
-            <Button variante="primaria" icone={<IconeEscrever />} onClick={aoEscrever}>
-              {texto("inbox.novaMensagem")}
-            </Button>
             <Menu
               rotulo={texto("inbox.acoes")}
               itens={[
@@ -123,20 +122,46 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
       <BarraFiltros
         filtros={
           <>
-            {PASTAS.map((p) => (
-              <Button
-                key={p}
-                tamanho="sm"
-                variante={pasta === p ? "primaria" : "secundaria"}
-                onClick={() => {
+            <Menu
+              rotulo={texto("inbox.todasAsCaixas")}
+              itens={PASTAS.map((p) => ({
+                rotulo: `${texto(CHAVE_PASTA[p])} (${contar(p)})`,
+                onSelect: () => {
                   setPasta(p);
                   setSelecionadaId(null);
-                }}
-              >
-                {texto(CHAVE_PASTA[p])}
-                <span style={{ marginLeft: 6, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{contar(p)}</span>
-              </Button>
-            ))}
+                },
+              }))}
+              gatilho={(props) => (
+                <span {...props} style={{ display: "inline-flex" }}>
+                  <PilulaFiltro>
+                    {pasta === "entrada" ? texto("inbox.todasAsCaixas") : texto(CHAVE_PASTA[pasta])}
+                  </PilulaFiltro>
+                </span>
+              )}
+            />
+            <PilulaFiltro
+              onClick={() => {
+                setPasta("entrada");
+                setAba(aba === "todas" ? "naoLidas" : "todas");
+              }}
+            >
+              {texto("inbox.filtros")}
+            </PilulaFiltro>
+          </>
+        }
+        acoes={
+          <>
+            <Button
+              variante="secundaria"
+              disabled={!aoMarcarTodasLidas}
+              onClick={aoMarcarTodasLidas}
+              title={aoMarcarTodasLidas ? undefined : "Ainda sem rota ligada para marcar todas como lidas."}
+            >
+              {texto("inbox.marcarTodasComoLidas")}
+            </Button>
+            <Button variante="primaria" icone={<IconeEscrever />} onClick={aoEscrever}>
+              {texto("inbox.novaMensagem")}
+            </Button>
           </>
         }
       />
@@ -144,12 +169,14 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
       <CartaoPainel>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 340px) minmax(0, 1fr)", gap: 0, margin: "-18px", minHeight: 560 }}>
           <div style={{ borderRight: "1px solid var(--mb-border)", display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", gap: 6, padding: "12px 14px", borderBottom: "1px solid var(--mb-border)" }}>
-              {abas.map((a) => (
-                <Button key={a.valor} tamanho="sm" variante={aba === a.valor ? "primaria" : "fantasma"} onClick={() => setAba(a.valor)}>
-                  {texto(a.chave)}
-                </Button>
-              ))}
+            <div style={{ padding: "11px 12px", borderBottom: "1px solid var(--mb-border)" }}>
+              <Segmentado
+                larguraCheia
+                rotulo={texto("inbox.abas")}
+                valor={aba}
+                aoMudar={setAba}
+                opcoes={abas.map((a) => ({ valor: a.valor, rotulo: texto(a.chave) }))}
+              />
             </div>
             <div style={{ display: "flex", flexDirection: "column", overflowY: "auto" }}>
               {daPasta.length === 0 ? (
@@ -168,7 +195,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                         gridTemplateColumns: "28px minmax(0, 1fr) auto",
                         alignItems: "start",
                         gap: 10,
-                        padding: "11px 14px",
+                        padding: "10px 13px",
                         border: "none",
                         borderBottom: "1px solid var(--mb-border)",
                         background: ativa ? "var(--p-inset, var(--mb-surface-2))" : "transparent",
@@ -179,17 +206,17 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                     >
                       <Avatar name={m.remetente} initials={m.iniciais} size="xs" />
                       <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: m.naoLida ? 600 : 500 }}>
+                        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: m.naoLida ? 600 : 500 }}>
                           {m.assunto}
                           {m.naoLida ? (
-                            <span style={{ width: 5, height: 5, borderRadius: 999, background: "var(--mb-accent)", flex: "0 0 auto" }} aria-hidden="true" />
+                            <span style={{ width: 6, height: 6, borderRadius: 999, background: "var(--mb-accent)", flex: "0 0 auto" }} aria-hidden="true" />
                           ) : null}
                         </span>
-                        <span style={{ fontSize: 12, color: "var(--mb-text-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span style={{ fontSize: 12.5, color: "var(--mb-text-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 1 }}>
                           {m.previa}
                         </span>
                       </span>
-                      <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{m.quando}</span>
+                      <span style={{ fontSize: 12, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{m.quando}</span>
                     </button>
                   );
                 })
