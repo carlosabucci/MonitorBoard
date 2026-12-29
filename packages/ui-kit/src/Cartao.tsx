@@ -232,12 +232,19 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
           <div
             style={{
               width: "fit-content",
-              fontSize: TITULO_CARTAO,
-              fontWeight: 500,
+              // O mockup usa o rótulo como protagonista do cartão: 18px/600 com
+              // sublinhado pontilhado de 2px (2px aceso, 3,5px apagado). O valor
+              // vem menor, logo abaixo.
+              fontSize: 18,
+              fontWeight: 600,
+              lineHeight: 1.2,
               color: T.texto,
               letterSpacing: "-0.005em",
-              borderBottom: `1px dotted ${T.pontilhado}`,
-              paddingBottom: 0,
+              paddingBottom: 1,
+              backgroundImage: `repeating-linear-gradient(to right, ${T.pontilhado} 0 2px, transparent 2px 5.5px)`,
+              backgroundRepeat: "repeat-x",
+              backgroundPosition: "0 100%",
+              backgroundSize: "100% 2px",
               whiteSpace: "nowrap",
             }}
           >
@@ -267,7 +274,13 @@ export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "pa
         )}
         <div
           ref={caixaDoValor}
-          style={{ fontSize: 17, fontWeight: 500, lineHeight: "20px", color: T.texto, marginTop: arranjoAprovado ? 4 : 0 }}
+          style={{
+            fontSize: arranjoAprovado ? 13.5 : 17,
+            fontWeight: arranjoAprovado ? 600 : 500,
+            lineHeight: "20px",
+            color: T.texto,
+            marginTop: arranjoAprovado ? 4 : 0,
+          }}
         >
           {valorExibido}
         </div>
