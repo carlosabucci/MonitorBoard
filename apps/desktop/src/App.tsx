@@ -3239,7 +3239,17 @@ export default function App() {
               )}
             </div>
             <div className={`page${page === "hiring" ? " active" : ""}`}>
-              {telaNova("hiring") ? <Recrutamento /> : <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />}
+              {telaNova("hiring") ? (
+                /*
+                 * Não existe módulo de contratação no backend (#419), então a
+                 * tela nova roda vazia: zero vagas, nenhum candidato e tempo de
+                 * fechamento indisponível. Candidato de exemplo aqui passaria
+                 * por dado real.
+                 */
+                <Recrutamento candidatos={[]} vagasAbertas={0} tempoFechamentoDias={null} />
+              ) : (
+                <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />
+              )}
             </div>
             <div className={`page${page === "pulse" ? " active" : ""}`}>
               {telaNova("pulse") ? (
