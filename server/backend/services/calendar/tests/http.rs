@@ -184,6 +184,23 @@ impl CalendarRepository for Eventos {
         Box::pin(async { Ok(()) })
     }
 
+    fn cancel_event(
+        &self,
+        event_id: &str,
+        notification: CalendarNotification,
+        _now: OffsetDateTime,
+    ) -> Resposta<()> {
+        // O mesmo efeito do store de verdade, numa chamada só: limpa, notifica e remove.
+        self.limpezas.lock().unwrap().push(event_id.to_owned());
+        self.notificacoes.lock().unwrap().push(notification);
+        self.linhas
+            .lock()
+            .unwrap()
+            .retain(|evento| evento.id != event_id);
+
+        Box::pin(async { Ok(()) })
+    }
+
     fn record_activity(&self, activity: CalendarActivity, _now: OffsetDateTime) -> Resposta<()> {
         self.atividades.lock().unwrap().push(activity);
 

@@ -1123,6 +1123,50 @@ async function main() {
     participanteRemoveRust.json,
   );
 
+  // #466: o aviso de cancelamento nascia e era apagado na linha seguinte, então ninguém
+  // ficava sabendo. Agora ele sobrevive à remoção, nas duas APIs.
+  const canceladoNest = await chamar(NEST, 'POST', '/calendar/events', {
+    sub: DONO,
+    corpo: {
+      title: 'Evento cancelado (Nest)',
+      date: '2026-12-31',
+      time: '08:00',
+      endTime: '09:00',
+      attendeeIds: [FUNCIONARIA],
+    },
+  });
+  const canceladoRust = await chamar(RUST, 'POST', '/calendar/events', {
+    sub: DONO,
+    corpo: {
+      title: 'Evento cancelado (Rust)',
+      date: '2026-12-31',
+      time: '08:00',
+      endTime: '09:00',
+      attendeeIds: [FUNCIONARIA],
+    },
+  });
+  comparar(
+    'POST /calendar/events para cancelar (status)',
+    canceladoNest.status,
+    canceladoRust.status,
+  );
+
+  await chamar(NEST, 'DELETE', `/calendar/events/${canceladoNest.json?.data?.id}`, { sub: DONO });
+  await chamar(RUST, 'DELETE', `/calendar/events/${canceladoRust.json?.data?.id}`, { sub: DONO });
+
+  const avisos = await chamar(NEST, 'GET', '/notifications', { sub: FUNCIONARIA });
+  const titulos = (avisos.json?.data ?? []).map((aviso) => aviso.title ?? '');
+  comparar(
+    'aviso de cancelamento do evento removido pelo Nest existe',
+    titulos.includes('🚫 Evento cancelado: Evento cancelado (Nest)'),
+    true,
+  );
+  comparar(
+    'aviso de cancelamento do evento removido pelo Rust existe',
+    titulos.includes('🚫 Evento cancelado: Evento cancelado (Rust)'),
+    true,
+  );
+
   compararResposta(
     'PATCH /calendar/events/:id que nao existe',
     await chamar(NEST, 'PATCH', '/calendar/events/00000000-0000-4000-8000-0000000000aa', {
