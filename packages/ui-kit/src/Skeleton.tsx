@@ -51,7 +51,7 @@ export function Skeleton({ width, height = 12, raio = 6, linhas = 1, rotulo = "C
       aria-busy="true"
       {...rest}
     >
-      <span className="mb-skeleton__sr">{rotulo}</span>
+      <span className="mb-oculto">{rotulo}</span>
       {barras}
     </span>
   );
