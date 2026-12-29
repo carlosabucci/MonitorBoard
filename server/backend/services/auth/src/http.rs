@@ -518,9 +518,8 @@ async fn verify_two_factor(
 fn two_factor_error(error: &TwoFactorError) -> ApiError {
     match error {
         TwoFactorError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
-        TwoFactorError::MissingKey => {
-            ApiError::unavailable("2FA indisponível: chave de criptografia ausente")
-        }
+        // O motivo (configuração do servidor) fica no log, não na resposta.
+        TwoFactorError::MissingKey => ApiError::unavailable("2FA indisponível"),
         TwoFactorError::NotFound => {
             ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
         }
