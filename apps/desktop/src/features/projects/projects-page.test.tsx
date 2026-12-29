@@ -78,7 +78,10 @@ describe("ProjectsPage — vazio", () => {
     render(<ProjectsPage projetos={projetos} aoCriar={() => undefined} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Concluídos" }));
-    expect(screen.getAllByText("Nenhum projeto neste filtro.").length).toBeGreaterThan(0);
+    // Um vazio por resultado: o cartão com o EmptyState. A tabela de baixo sai,
+    // senão a tela repete o mesmo "nenhum projeto" duas vezes.
+    expect(screen.getAllByText("Nenhum projeto neste filtro.")).toHaveLength(1);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     await userEvent.click(screen.getAllByRole("button", { name: "Ver todos" })[0]);
     expect(screen.getAllByText("Redesign do painel").length).toBeGreaterThan(0);
   });
