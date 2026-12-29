@@ -131,27 +131,39 @@ levam menos de um minuto e pegam o caso mais comum: deploy que sobe mas não con
 
 O app é Windows (NSIS/MSI), distribuído fora da loja, com updater assinado (#187, #188).
 
-```bash
-cd apps/desktop
-npm ci
-npm run tauri build          # gera o instalador e a assinatura
-```
-
-- A **chave privada do updater** não está no repositório: entra no build por variável de ambiente do
-  Tauri (`TAURI_SIGNING_PRIVATE_KEY`). Sem ela, o build sai, mas o updater do app instalado recusa a
-  atualização — assinatura que não confere é atualização recusada, e é assim que deve ser.
+- A **chave privada do updater** não está no repositório: entra no build por segredo do repositório
+  (`TAURI_SIGNING_PRIVATE_KEY` e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). Sem ela, o build sai, mas o
+  updater do app instalado recusa a atualização — assinatura que não confere é atualização recusada, e
+  é assim que deve ser.
 - O app instalado consulta `https://monitorboard-api.onrender.com/api/v1/updates/latest`, que serve
   `update-manifest.json`; o download sai de `/api/v1/updates/download/<plataforma>`.
 
 ### 2.1 Publicar uma versão
 
-1. Suba `version` em `apps/desktop/src-tauri/tauri.conf.json`.
-2. Rode `npm run tauri build`.
-3. Atualize `update-manifest.json`: `version`, `notes` (o que a pessoa lê antes de aceitar), `pub_date`,
-   `signature` e `url` do artefato novo.
-4. Suba o artefato para o local que a rota de download serve.
-5. Confira o manifesto publicado: `curl -s .../api/v1/updates/latest | jq .version` — tem que ser a
+O build assinado é do workflow **`Release`** (`.github/workflows/release.yml`): tag `v*` dispara o
+build no `windows-latest`, assina com a chave do repositório e publica o instalador, o `.sig` e o
+`latest.json` na release. O workflow **falha antes do build** se os dois segredos não existirem, e
+também falha se a tag não for igual ao `version` do `tauri.conf.json`.
+
+1. Suba `version` em `apps/desktop/src-tauri/tauri.conf.json` e entre com o PR na `main`.
+2. Crie a tag: `git tag v1.0.2 && git push origin v1.0.2`. É ela que dispara o build.
+3. Acompanhe o job `Build assinado (Windows)`. No resumo do run ficam o tamanho de cada artefato e a
+   entrada pronta do `update-manifest.json` (job `Entrada do manifesto do updater`).
+4. Commite essa entrada sobre `server/nest-api/src/modules/updates/update-manifest.json`.
+5. Copie o bundle do updater do release para
+   `server/nest-api/src/modules/updates/releases/MonitorBoard_<versão>.nsis.zip` — é o nome exato que a
+   rota de download procura.
+6. Confira o manifesto publicado: `curl -s .../api/v1/updates/latest | jq .version` — tem que ser a
    versão que você acabou de publicar.
+
+Sem tag, para testar o build sem publicar nada: rode o mesmo workflow em `workflow_dispatch` — ele
+builda e guarda os artefatos no run, sem criar release. Build local, quando precisar:
+
+```bash
+cd apps/desktop
+npm ci
+npm run tauri build          # gera o instalador e a assinatura (a chave vem do ambiente)
+```
 
 **O manifesto é a chave do canal.** Se ele aponta para uma versão que o app instalado já tem, o updater
 não oferece nada — é assim que se segura uma versão.
@@ -213,8 +225,11 @@ Escrito com honestidade, porque runbook que finge cobertura é pior que runbook 
   alguém rodar de ponta a ponta e marcar aqui a data.
 - **A config do Render não está versionada.** Enquanto estiver só no painel, ninguém consegue recriar o
   ambiente a partir do repositório. Um `render.yaml` (ou equivalente) resolveria.
-- **Não há deploy automatizado.** #187 e #188 tratam do build assinado e do canal; quando existir
-  workflow, este documento passa a apontar para ele em vez de descrever passos de painel.
+- **O build assinado está no workflow `Release` (§2.1), mas nunca rodou.** Não existe tag no
+  repositório: o primeiro `v*` é a primeira execução de verdade, e ela depende dos dois segredos de
+  assinatura estarem configurados. A instalação limpa em máquina virgem (#190) e os dois canais
+  (`stable`/`beta`, #188) continuam por fazer.
+- **Nenhum deploy automatizado da API.** O Render ainda é painel; #187/#188 não tocam nisso.
 - **A versão do manifesto está atrás da versão do app** (`update-manifest.json` em 1.0.0,
   `tauri.conf.json` em 1.0.1): hoje o updater não ofereceria atualização para quem está em 1.0.1.
   Anotado na #188.
