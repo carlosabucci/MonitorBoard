@@ -1,3 +1,4 @@
+import { CartaoNumero, cartaoPainel } from "@monitorboard/ui-kit";
 import { useState } from "react";
 import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
 import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
@@ -44,16 +45,6 @@ const T = {
   fundo: "var(--p-painel, #fbfbfc)",
 };
 
-const cartao: React.CSSProperties = {
-  background: "var(--p-painel, #fff)",
-  border: `1px solid ${T.linha}`,
-  borderRadius: 12,
-  padding: "18px 18px",
-  display: "flex",
-  flexDirection: "column",
-  minWidth: 0,
-};
-
 const rotulo: React.CSSProperties = {
   fontSize: 15,
   fontWeight: 600,
@@ -64,36 +55,6 @@ const rotulo: React.CSSProperties = {
 
 // As quatro faíscas foram desenhadas à mão com a forma do mockup: pequenas
 // oscilações, sem eixo nem marcador, só o traço.
-const FAISCAS = {
-  abertas: "M2 22 C6 20 7 13 11 13 C15 13 15 18 19 18 C23 18 24 11 28 11 C32 11 32 17 36 17 C40 17 41 9 45 9 C49 9 49 15 53 15 C57 15 58 7 62 7 C66 7 67 11 71 10 C76 9 81 4 90 3",
-  concluidas: "M2 18 C8 16 10 11 16 12 C22 13 24 18 30 17 C36 16 38 10 44 11 C50 12 52 17 58 16 C64 15 68 9 74 10 C80 11 84 8 90 7",
-  projetos: "M2 21 L26 21 L26 15 L50 15 L50 9 L74 9 L74 4 L90 4",
-  horas: "M2 15 C5 15 6 5 10 5 C14 5 14 21 18 21 C22 21 23 6 27 6 C31 6 31 20 35 20 C39 20 40 7 44 7 C48 7 48 19 52 19 C56 19 57 5 61 5 C65 5 66 13 71 13 C76 13 79 8 88 8",
-} as const;
-
-function Faisca({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
-  return (
-    <svg width="64" height="27" viewBox="0 0 92 26" preserveAspectRatio="none" fill="none" style={{ flex: "0 0 auto", position: "relative", top: 13 }}>
-      <path d={FAISCAS[forma]} stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function CartaoNumero({ titulo, valor, forma }: { titulo: string; valor: string; forma: keyof typeof FAISCAS }) {
-  return (
-    <div style={{ ...cartao, padding: "0 18px 0 23px", height: 79, flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <div style={{ minWidth: 0, flex: 1, position: "relative", top: -2 }}>
-        <div style={{
-          width: "fit-content", fontSize: 18.6, fontWeight: 500, color: T.texto, letterSpacing: "-0.005em",
-          borderBottom: "1px dotted var(--p-pontilhado, #cfcfd4)", paddingBottom: 0, whiteSpace: "nowrap",
-        }}>{titulo}</div>
-        <div style={{ fontSize: 17, fontWeight: 500, color: T.texto, marginTop: 4 }}>{valor}</div>
-      </div>
-      <Faisca forma={forma} />
-    </div>
-  );
-}
-
 function Etiqueta({ children, icone, contorno, seta }: {
   children: React.ReactNode; icone?: React.ReactNode; contorno?: boolean; seta?: boolean;
 }) {
@@ -235,7 +196,7 @@ export function Painel(_props: Record<string, unknown>) {
 
       {/* gráfico + resumo */}
       <div style={{ display: "grid", gridTemplateColumns: "2.05fr 1fr", gap: 12, minHeight: 312 }}>
-        <div style={cartao}>
+        <div style={cartaoPainel}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
               <div style={{ ...rotulo, fontSize: 16.6 }}>Tarefas concluídas ao longo do tempo</div>
@@ -255,7 +216,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={{ ...cartao, paddingTop: 15 }}>
+        <div style={{ ...cartaoPainel, paddingTop: 15 }}>
           <CardTitulo tamanho={14}>Resumo da semana</CardTitulo>
           <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
             {resumo.map(([k, v], i) => (
@@ -274,7 +235,7 @@ export function Painel(_props: Record<string, unknown>) {
 
       {/* projetos + prazos + equipe */}
       <div style={{ display: "grid", gridTemplateColumns: "1.02fr 1fr 1fr", gap: 13, minHeight: 326 }}>
-        <div style={cartao}>
+        <div style={cartaoPainel}>
           <CardTitulo acao={<span style={{ fontSize: 12, color: T.verde }}>Ver todos</span>}>Tarefas por projeto</CardTitulo>
           <ListaComBarra
             variante="projetos"
@@ -282,7 +243,7 @@ export function Painel(_props: Record<string, unknown>) {
           />
         </div>
 
-        <div style={cartao}>
+        <div style={cartaoPainel}>
           <div style={rotulo}>Próximos prazos</div>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 10 }}>
             {prazos.map(p => (
@@ -300,7 +261,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={cartao}>
+        <div style={cartaoPainel}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
             <span style={rotulo}>Equipe</span>
             <span style={{ fontSize: 12, color: T.fraco }}>5 de 8 online</span>
@@ -328,7 +289,7 @@ export function Painel(_props: Record<string, unknown>) {
 
       {/* recentes + carga */}
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13, alignItems: "start" }}>
-        <div style={{ ...cartao, paddingTop: 10, paddingBottom: 27 }}>
+        <div style={{ ...cartaoPainel, paddingTop: 10, paddingBottom: 27 }}>
           <CardTitulo tamanho={14} acao={<span style={{ fontSize: 12, color: T.verde }}>Ver todas</span>}>Tarefas recentes</CardTitulo>
           <div style={{ marginTop: 16 }}>
             <TabelaGrade
@@ -374,7 +335,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={{ ...cartao, paddingTop: 18, paddingBottom: 8 }}>
+        <div style={{ ...cartaoPainel, paddingTop: 18, paddingBottom: 8 }}>
           <CardTitulo acao={<span style={{ fontSize: 11, color: T.fraco }}>esta semana</span>} style={{ alignItems: "baseline", gap: 8, justifyContent: "flex-start" }}>Carga da equipe</CardTitulo>
           <ListaComBarra
             variante="carga"

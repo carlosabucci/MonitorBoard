@@ -1,0 +1,247 @@
+import type { CSSProperties, ReactNode } from "react";
+
+/**
+ * Cartões do design aprovado, como primitivo do kit.
+ *
+ * Antes isto vivia numa cópia dentro do app (`features/painel/cartoes.tsx`), e
+ * cada tela nova repetia o markup. Aqui é o único lugar: a Visão geral, os
+ * Relatórios, a Contratação e o que vier depois usam o mesmo componente.
+ *
+ * Os tokens do app (`--p-*`) vêm primeiro, com o token do kit como reserva: é o
+ * que mantém a Visão geral aprovada pixel a pixel e, ao mesmo tempo, deixa o
+ * cartão funcionar fora do app (catálogo do kit, teste isolado).
+ */
+
+/**
+ * Corpo do título do cartão de número. Desceu de 18.6 para no máximo 15.5 para
+ * o título mais longo do produto ("Tempo médio de fechamento") caber em uma
+ * linha na largura de quatro cartões; o `clamp` encolhe um pouco mais quando a
+ * janela é estreita, em vez de cortar o texto. Vale para todas as telas, Visão
+ * geral incluída.
+ */
+export const TITULO_CARTAO = "clamp(14px, 1.1vw, 15.5px)";
+
+const T = {
+  texto: "var(--p-texto, var(--mb-text))",
+  linha: "var(--p-linha, var(--mb-border))",
+  verde: "var(--p-verde, var(--mb-accent))",
+  suave: "var(--p-suave, var(--mb-text-2))",
+  fraco: "var(--p-fraco, var(--mb-text-3))",
+  pontilhado: "var(--p-pontilhado, var(--mb-border-strong))",
+};
+
+export const cartaoPainel: CSSProperties = {
+  background: "var(--p-painel, var(--mb-surface))",
+  border: `1px solid ${T.linha}`,
+  borderRadius: 12,
+  padding: "18px 18px",
+  display: "flex",
+  flexDirection: "column",
+  minWidth: 0,
+};
+
+export type CartaoPainelProps = {
+  titulo?: ReactNode;
+  subtitulo?: ReactNode;
+  acoes?: ReactNode;
+  children?: ReactNode;
+  style?: CSSProperties;
+};
+
+/** Superfície de painel: título, subtítulo, ações no canto e o conteúdo. */
+export function CartaoPainel({ titulo, subtitulo, acoes, children, style }: CartaoPainelProps) {
+  return (
+    <div style={{ ...cartaoPainel, ...style }}>
+      {(titulo || acoes) && (
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+          <div>
+            {titulo ? (
+              <div style={{ fontSize: 15, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>{titulo}</div>
+            ) : null}
+            {subtitulo ? <div style={{ fontSize: 12, color: T.suave, marginTop: 3 }}>{subtitulo}</div> : null}
+          </div>
+          {acoes ? <div style={{ display: "flex", alignItems: "center", gap: 6 }}>{acoes}</div> : null}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** Sparkline a partir de números reais. Sem série, não desenha nada. */
+export function FaiscaSerie({ valores, cor = T.verde }: { valores: number[]; cor?: string }) {
+  if (valores.length < 2) return null;
+  const largura = 92;
+  const altura = 26;
+  const max = Math.max(...valores, 1);
+  const min = Math.min(...valores, 0);
+  const faixa = max - min || 1;
+  const pontos = valores.map((v, i) => {
+    const x = (i / (valores.length - 1)) * largura;
+    const y = altura - ((v - min) / faixa) * altura;
+    return [x, y] as const;
+  });
+  const caminho = pontos.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+
+  return (
+    <svg
+      width="64"
+      height="27"
+      viewBox={`0 0 ${largura} ${altura}`}
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+      style={{ flex: "0 0 auto", position: "relative", top: 13 }}
+    >
+      <path d={caminho} stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+/**
+ * Formas decorativas da Visão geral aprovada. São as mesmas curvas do mockup,
+ * mantidas aqui para o cartão da Visão geral continuar idêntico; série de dado
+ * real usa `serie`, não a forma.
+ */
+export const FAISCAS = {
+  abertas: "M2 22 C6 20 7 13 11 13 C15 13 15 18 19 18 C23 18 24 11 28 11 C32 11 32 17 36 17 C40 17 41 9 45 9 C49 9 49 15 53 15 C57 15 58 7 62 7 C66 7 67 11 71 10 C76 9 81 4 90 3",
+  concluidas: "M2 18 C8 16 10 11 16 12 C22 13 24 18 30 17 C36 16 38 10 44 11 C50 12 52 17 58 16 C64 15 68 9 74 10 C80 11 84 8 90 7",
+  projetos: "M2 21 L26 21 L26 15 L50 15 L50 9 L74 9 L74 4 L90 4",
+  horas: "M2 15 C5 15 6 5 10 5 C14 5 14 21 18 21 C22 21 23 6 27 6 C31 6 31 20 35 20 C39 20 40 7 44 7 C48 7 48 19 52 19 C56 19 57 5 61 5 C65 5 66 13 71 13 C76 13 79 8 88 8",
+} as const;
+
+/** Faísca decorativa (sem dado): a curva do mockup. */
+export function FaiscaForma({ forma, cor = "var(--p-faisca, #8f8f95)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
+  return (
+    <svg width="64" height="27" viewBox="0 0 92 26" preserveAspectRatio="none" fill="none" aria-hidden="true" style={{ flex: "0 0 auto", position: "relative", top: 13 }}>
+      <path d={FAISCAS[forma]} stroke={cor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export type CartaoNumeroProps = {
+  titulo: string;
+  valor: ReactNode;
+  /** Legenda pequena no rodapé do cartão. Não empurra título nem valor. */
+  nota?: string;
+  /** Série real para a faísca. Sem série, sem faísca. */
+  serie?: number[];
+  /** Faísca decorativa do mockup (a Visão geral usa esta). */
+  forma?: keyof typeof FAISCAS;
+  /**
+   * Variações do mesmo cartão. `padrao` é o da Visão geral; as outras trocam o
+   * que acompanha o número, sem mexer na caixa do título nem na altura.
+   */
+  variacao?: "padrao" | "sem-faisca" | "serie" | "delta" | "nota" | "barra";
+  /** Variação percentual para `variacao="delta"`. */
+  delta?: number;
+};
+
+/**
+ * Cartão de número da Visão geral: 79px de altura, título com sublinhado
+ * pontilhado, valor abaixo e a faísca à direita.
+ *
+ * A caixa do título tem altura fixa de duas linhas: cartão com título de uma
+ * linha e cartão com título de duas linhas ficam com o valor na mesma altura.
+ */
+export function CartaoNumero({ titulo, valor, nota, serie, forma, variacao = "padrao", delta }: CartaoNumeroProps) {
+  // A Visão geral aprovada usa a faísca decorativa (`forma`) e mantém o arranjo
+  // original, pixel a pixel. Cartão com série de dado real usa a caixa de altura
+  // fixa, que mantém o valor na mesma altura mesmo com título de duas linhas.
+  const arranjoAprovado = forma !== undefined && variacao === "padrao";
+
+  return (
+    <div
+      style={{
+        ...cartaoPainel,
+        padding: "0 18px 0 23px",
+        height: 79,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        position: "relative",
+      }}
+    >
+      <div
+        style={
+          arranjoAprovado
+            ? { minWidth: 0, flex: 1, position: "relative", top: -2 }
+            : { minWidth: 0, flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", height: "100%" }
+        }
+      >
+        {arranjoAprovado ? (
+          <div
+            style={{
+              width: "fit-content",
+              fontSize: TITULO_CARTAO,
+              fontWeight: 500,
+              color: T.texto,
+              letterSpacing: "-0.005em",
+              borderBottom: `1px dotted ${T.pontilhado}`,
+              paddingBottom: 0,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {titulo}
+          </div>
+        ) : (
+          <div style={{ flex: "0 0 38px", display: "flex", alignItems: "center", overflow: "hidden" }}>
+            <span
+              style={{
+                display: "inline-block",
+                maxWidth: "100%",
+                // Um corpo só em todos os cartões, inclusive na Visão geral: é o
+                // que faz "Tempo médio de fechamento" caber em uma linha.
+                fontSize: TITULO_CARTAO,
+                fontWeight: 500,
+                lineHeight: "18px",
+                whiteSpace: "nowrap",
+                color: T.texto,
+                letterSpacing: "-0.005em",
+                borderBottom: `1px dotted ${T.pontilhado}`,
+                paddingBottom: 1,
+              }}
+            >
+              {titulo}
+            </span>
+          </div>
+        )}
+        <div style={{ fontSize: 17, fontWeight: 500, lineHeight: "20px", color: T.texto, marginTop: arranjoAprovado ? 4 : 0 }}>
+          {valor}
+        </div>
+      </div>
+      {variacao === "serie" && serie && serie.length > 1 ? <FaiscaSerie valores={serie} /> : null}
+      {variacao === "padrao" && !serie && forma ? <FaiscaForma forma={forma} /> : null}
+      {variacao === "delta" && typeof delta === "number" ? (
+        <span
+          style={{
+            alignSelf: "flex-end",
+            marginBottom: 18,
+            fontSize: 12.5,
+            fontWeight: 600,
+            color: delta >= 0 ? "var(--p-verde, var(--mb-accent))" : "var(--mb-danger)",
+          }}
+        >
+          {delta >= 0 ? "+" : ""}
+          {delta}%
+        </span>
+      ) : null}
+      {variacao === "barra" && typeof delta === "number" ? (
+        <span style={{ alignSelf: "flex-end", marginBottom: 16, width: 90 }}>
+          <span style={{ display: "block", height: 6, borderRadius: 999, background: "var(--p-trilho, var(--mb-surface-3))" }}>
+            <span
+              style={{
+                display: "block",
+                height: 6,
+                borderRadius: 999,
+                width: `${Math.max(2, Math.min(100, delta))}%`,
+                background: "var(--p-verde, var(--mb-accent))",
+              }}
+            />
+          </span>
+        </span>
+      ) : null}
+      {nota ? <span style={{ position: "absolute", right: 18, bottom: 5, fontSize: 10.5, color: T.fraco }}>{nota}</span> : null}
+    </div>
+  );
+}
