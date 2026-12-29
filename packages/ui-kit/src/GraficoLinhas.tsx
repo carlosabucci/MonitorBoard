@@ -89,7 +89,7 @@ export function GraficoLinhas({
           );
         })}
 
-        {series.map((serie) => (
+        {series.map((serie, indice) => (
           <path
             key={serie.nome}
             d={caminho(serie)}
@@ -97,6 +97,11 @@ export function GraficoLinhas({
             stroke={serie.cor}
             strokeWidth={serie.tracejada ? 1.8 : 2}
             strokeDasharray={serie.tracejada ? "4 4" : undefined}
+            /* #53: a linha se desenha; a tracejada entra por fade, um pouco
+               depois, para não competir com o traço que está andando. */
+            pathLength={serie.tracejada ? undefined : 1}
+            className={serie.tracejada ? "mb-traco-fade" : "mb-traco-desenho"}
+            style={{ animationDelay: `${indice * 90}ms` }}
           />
         ))}
 
@@ -109,6 +114,8 @@ export function GraficoLinhas({
             fill="var(--p-painel, var(--mb-surface))"
             stroke={series[0].cor}
             strokeWidth={2}
+            className="mb-traco-fade"
+            style={{ animationDelay: "520ms" }}
           />
         ))}
 
