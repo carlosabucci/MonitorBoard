@@ -34,6 +34,8 @@ if (import.meta.env.DEV) {
 
 
 import { canAccessPage, filterNavLinks } from "./permissions";
+import { Menu } from "@monitorboard/ui-kit";
+import { EditProfileModal } from "./features/settings/edit-profile-modal";
 import { AuthScreen } from "./AuthScreen";
 import { PageCalendar } from "./PageCalendar";
 import { PageFinances } from "./PageFinances";
@@ -2307,6 +2309,18 @@ export default function App() {
   const [avatarPhoto, setAvatarPhoto] = useState<string | null>(
     () => localStorage.getItem("inserth:avatarPhoto")
   );
+  // Editar perfil e trocar foto moram no avatar do canto: o mockup da tela de
+  // Configurações não tem bloco de perfil, então a entrada é aqui.
+  const [editandoPerfil, setEditandoPerfil] = useState(false);
+  const fotoDoPerfilRef = useRef<HTMLInputElement>(null);
+  function escolherFotoDoPerfil(e: React.ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    if (!arquivo) return;
+    const leitor = new FileReader();
+    leitor.onload = (ev) => handleAvatarPhoto(typeof ev.target?.result === "string" ? ev.target.result : null);
+    leitor.readAsDataURL(arquivo);
+    e.target.value = "";
+  }
   // ref para aceder ao user.id dentro de callbacks sem stale closure
   const userRef = useRef<User | null>(null);
   const handleAvatarPhoto = useCallback((url: string | null) => {
@@ -3271,6 +3285,16 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       <div className="bg-canvas">{[1,2,3,4,5].map(i => <div key={i} className="bg-blob" />)}</div>
 
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
+      {user ? (
+        <EditProfileModal
+          aberto={editandoPerfil}
+          aoFechar={() => setEditandoPerfil(false)}
+          nome={user.name}
+          departamento={user.dept ?? ""}
+          email={user.email}
+          aoSalvar={handleSalvarPerfil}
+        />
+      ) : null}
       <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} />
       <ForwardModal
         aberto={encaminhando !== null}
@@ -3367,10 +3391,35 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             </div>
 
             <div className="user-pill">
-              <div style={{ position: "relative", flexShrink: 0 }}>
-                <div className="user-av" style={{ background: user.avatarGradient }}>
-                  {avatarPhoto ? <img src={avatarPhoto} alt="" /> : user.initials}
-                </div>
+              <div style={{ flexShrink: 0 }}>
+                <Menu
+                  rotulo="Opções da conta"
+                  lado="cima"
+                  itens={[
+                    { rotulo: "Editar perfil", onSelect: () => setEditandoPerfil(true) },
+                    { rotulo: "Trocar foto", onSelect: () => fotoDoPerfilRef.current?.click() },
+                    ...(avatarPhoto ? [{ rotulo: "Remover foto", onSelect: () => handleAvatarPhoto(null) }] : []),
+                  ]}
+                  gatilho={(props) => (
+                    <button
+                      {...props}
+                      className="user-av user-av--acao"
+                      style={{ background: user.avatarGradient }}
+                      aria-label="Opções da conta"
+                      title="Opções da conta"
+                    >
+                      {avatarPhoto ? <img src={avatarPhoto} alt="" /> : user.initials}
+                    </button>
+                  )}
+                />
+                <input
+                  ref={fotoDoPerfilRef}
+                  type="file"
+                  accept="image/*"
+                  aria-label="Escolher foto do perfil"
+                  style={{ display: "none" }}
+                  onChange={escolherFotoDoPerfil}
+                />
               </div>
               <div className="user-info">
                 <div className="user-name">{user.name}</div>
