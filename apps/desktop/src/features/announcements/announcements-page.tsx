@@ -106,7 +106,7 @@ export function AnnouncementsPage({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("comunicados.titulo")}
         subtitulo={texto("comunicados.resumoPublicados", undefined, { p: publicados, a: agendados })}

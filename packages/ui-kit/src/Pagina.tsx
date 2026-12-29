@@ -1,3 +1,4 @@
+import { CabecalhoFaixa } from "./CabecalhoFaixa";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import "./pagina.css";
@@ -74,29 +75,13 @@ export type CabecalhoPaginaProps = {
 export function CabecalhoPagina({ titulo, subtitulo, acoes }: CabecalhoPaginaProps) {
   const { referencia, grudado } = useCabecalhoGrudado();
 
+  // Todas as telas abrem com a mesma faixa do mockup. O cabeçalho antigo (título
+  // de 24px solto sobre o conteúdo) não existe mais: quem chama `CabecalhoPagina`
+  // recebe a faixa com o ícone, o título de 16px e o resumo de 14px. A classe do
+  // cabeçalho fica no contêiner para a rolagem continuar podendo marcá-lo.
   return (
-    // Título e resumo na mesma linha, na linha de base: é o desenho da referência
-    // ("Contratação  6 em processo · 3 vagas abertas"). Antes o resumo caía numa
-    // segunda linha e empurrava a barra de filtros e os cartões para baixo.
-    <div
-      ref={referencia}
-      className={`mb-cabecalho${grudado ? " mb-cabecalho--grudado" : ""}`}
-      /*
-       * 41px de altura mínima: é a altura do cabeçalho na referência. Tela cujas
-       * ações são botões pequenos ficava com 32px e puxava a barra de filtros
-       * 8px para cima (Tarefas e Relatórios contra o mockup).
-       */
-      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, minHeight: 41 }}
-    >
-      <div style={{ display: "flex", alignItems: "baseline", gap: 12, minWidth: 0, flexWrap: "wrap" }}>
-        <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", margin: 0, color: "var(--p-texto, var(--mb-text))" }}>
-          {titulo}
-        </h1>
-        {subtitulo ? (
-          <div style={{ fontSize: 13, color: "var(--p-suave, var(--mb-text-2))" }}>{subtitulo}</div>
-        ) : null}
-      </div>
-      {acoes ? <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "0 0 auto" }}>{acoes}</div> : null}
+    <div ref={referencia} className={`mb-cabecalho${grudado ? " mb-cabecalho--grudado" : ""}`}>
+      <CabecalhoFaixa titulo={titulo} meta={subtitulo} acoes={acoes} />
     </div>
   );
 }
