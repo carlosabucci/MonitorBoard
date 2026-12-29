@@ -2811,6 +2811,16 @@ function rotuloTrimestre(trimestre: string, ano: number): string {
   return meses ? `${meses} ${ano}` : `${trimestre} ${ano}`.trim();
 }
 
+/** "2026-12-28" vira "28 dez 2026", sem passar por fuso: a data é do calendário. */
+function prazoDoProjeto(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const [ano, mes, dia] = iso.split("T")[0].split("-");
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const indice = Number(mes) - 1;
+  if (!ano || Number.isNaN(indice) || !MESES[indice]) return "—";
+  return `${dia} ${MESES[indice]} ${ano}`;
+}
+
 /** "2026-12-26T18:20" vira "26 dez · 18:20", como o mockup escreve. */
 function quandoDoComunicado(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -2927,12 +2937,18 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           cliente: p.status || "—",
           progresso: p.progress,
           status: statusProjeto(p.status),
-          prazo: dia(p.deadline),
+          prazo: prazoDoProjeto(p.deadline),
           equipe: p.team ?? [],
+          dono: (p as unknown as { owner?: string }).owner,
+          // As fixtures trazem a contagem do mockup; sem ela, conta as tarefas reais.
           tarefas:
-            doProjeto.length > 0
+            (() => {
+              const contagem = (p as unknown as { tasks?: { done: number; total: number } }).tasks;
+              return contagem ? { feitas: contagem.done, total: contagem.total } : undefined;
+            })() ??
+            (doProjeto.length > 0
               ? { feitas: doProjeto.filter((t) => t.done || t.status === "done").length, total: doProjeto.length }
-              : undefined,
+              : undefined),
         };
       }) as ProjetoItem[],
       membros: team.map((m) => ({
