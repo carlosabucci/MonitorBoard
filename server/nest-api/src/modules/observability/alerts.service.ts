@@ -105,8 +105,9 @@ export class AlertsService {
   }
 
   private podeAvisar(regra: string, agora: number, cooldownMs: number): boolean {
-    const ultimo = this.ultimoAviso.get(regra) ?? 0;
-    if (agora - ultimo < cooldownMs) return false;
+    const ultimo = this.ultimoAviso.get(regra);
+    // `undefined` é "nunca avisou": comparar com 0 faria o primeiro aviso esperar o cooldown inteiro.
+    if (ultimo !== undefined && agora - ultimo < cooldownMs) return false;
 
     this.ultimoAviso.set(regra, agora);
     return true;
