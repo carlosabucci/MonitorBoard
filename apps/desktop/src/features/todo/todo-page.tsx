@@ -348,7 +348,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
           <>
             <Menu
               rotulo={texto("tarefas.filtros")}
-              itens={pilulas.map((p) => ({ rotulo: texto(p.chave), onSelect: () => { setFiltro(p.valor); setPagina(0); } }))}
+              itens={pilulas.map((p) => ({ rotulo: texto(p.chave), onSelect: () => setFiltro(p.valor) }))}
               gatilho={(props) => (
                 <button
                   {...props}
