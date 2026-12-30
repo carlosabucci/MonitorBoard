@@ -472,6 +472,10 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
             production,
             security::headers,
         ))
+        .layer(axum::middleware::from_fn_with_state(
+            monitorboard_http::body::limite_do_ambiente(&|nome| std::env::var(nome).ok()),
+            monitorboard_http::body::limitar,
+        ))
         .layer(axum::middleware::from_fn(request_id::layer))
 }
 
@@ -795,6 +799,58 @@ mod tests {
             .unwrap();
 
         assert_eq!(id.len(), 36);
+    }
+
+    #[tokio::test]
+    async fn a_body_over_the_limit_answers_413_in_the_error_body() {
+        let grande = "x".repeat(monitorboard_http::body::LIMITE_PADRAO + 1);
+
+        let response = app()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/announcements")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(grande))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&bytes).unwrap();
+
+        assert_eq!(
+            body["message"],
+            Value::from("Corpo da requisição maior que o limite de 1,0 MB.")
+        );
+        assert!(
+            body.get("statusCode").is_none(),
+            "o corpo de erro é só a mensagem, como o resto da API (ADR 0006)"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_body_under_the_limit_still_reaches_the_router() {
+        let response = app()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/announcements")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"title":"x","body":"y"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(
+            response.status(),
+            StatusCode::NOT_FOUND,
+            "sem banco a rota não é montada: o corpo pequeno passa pela camada"
+        );
     }
 
     #[tokio::test]

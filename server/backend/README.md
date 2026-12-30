@@ -71,6 +71,7 @@ Rodam no workflow `Rust` do CI.
 | `tasks` leitura: listagem, filtro, paginação e recorte por cargo | feito (#19 fatia 3) |
 | `tasks` escrita: `POST`, `PATCH`, `DELETE`, validação e atividade | feito (#19 fatia 4) |
 | `announcements`: lista, detalhe, publicação, edição e remoção | feito (#317) |
+| teto de corpo explícito, com `413` no corpo de erro da API | feito (#838): `BODY_LIMIT`, padrão 1 MB |
 | contrato Nest ↔ Rust no CI | feito (#19 fatia 5): job `Contrato (Nest × Rust)` compara as duas no mesmo Postgres |
 | auth e RBAC | falta (#20) |
 | demais domínios | falta (#150 a #161) |
