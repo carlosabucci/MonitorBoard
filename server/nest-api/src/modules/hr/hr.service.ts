@@ -112,8 +112,13 @@ export class HrService {
    * continua lendo `candidates`. A tradução fica aqui, num lugar só.
    */
   private comoVagaDaApi<T extends { candidateCount: number }>(vaga: T) {
-    const { candidateCount, ...resto } = vaga;
-    return { ...resto, candidates: candidateCount };
+    // O campo é renomeado **no lugar**: espalhar e acrescentar no fim mudaria a
+    // ordem das chaves, e o contrato compara o corpo serializado das duas APIs.
+    const saida: Record<string, unknown> = {};
+    for (const [chave, valor] of Object.entries(vaga)) {
+      saida[chave === 'candidateCount' ? 'candidates' : chave] = valor;
+    }
+    return saida;
   }
 
   async getHiringRoles() {
