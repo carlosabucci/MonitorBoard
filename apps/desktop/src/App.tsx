@@ -2765,6 +2765,21 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       return `${String(d.getDate()).padStart(2, "0")} ${MESES[d.getMonth()]}`;
     };
 
+    // A situação vem pronta do servidor desde o #727; o texto de `status` é o
+    // legado e só entra quando não há situação.
+    const situacaoDoProjeto = (situacao: string | undefined): ProjetoItem["status"] | null => {
+      switch ((situacao || "").toLowerCase()) {
+        case "todo": return "aFazer";
+        case "in_progress": return "emAndamento";
+        case "in_review": return "emRevisao";
+        case "late": return "atrasado";
+        case "paused": return "pausado";
+        case "done": return "concluido";
+        case "cancelled": return "cancelado";
+        default: return null;
+      }
+    };
+
     const statusProjeto = (status: string): ProjetoItem["status"] => {
       const t = (status || "").toLowerCase();
       if (t.includes("conclu") || t.includes("done") || t.includes("complet")) return "concluido";
@@ -2813,7 +2828,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           nome: p.name,
           cliente: p.status || "—",
           progresso: p.progress,
-          status: statusProjeto(p.status),
+          status: situacaoDoProjeto(p.situation) ?? statusProjeto(p.status),
           prazo: prazoDoProjeto(p.deadline),
           prazoCurto: prazoDoProjeto(p.deadline, false),
           equipe: p.team ?? [],
