@@ -1,4 +1,4 @@
-import { CabecalhoFaixa } from "./CabecalhoFaixa";
+import { CabecalhoFaixa } from "../CabecalhoFaixa";
 import type { ButtonHTMLAttributes, CSSProperties } from "react";
 import { forwardRef, useEffect, useRef, useState } from "react";
 import "./pagina.css";

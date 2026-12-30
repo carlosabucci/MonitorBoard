@@ -1,4 +1,4 @@
-import { BarraProgresso } from "./BarraProgresso";
+import { BarraProgresso } from "../BarraProgresso";
 
 export type ItemComBarra = { nome: string; pct: number; legenda?: string; cor?: string; /** Número exibido à direita, quando ele não é o da barra (12 votos, barra em 100%). */ valor?: string };
 
