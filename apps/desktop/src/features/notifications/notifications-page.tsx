@@ -78,6 +78,46 @@ const IconeCheckCirculo = () => (
   </svg>
 );
 
+/**
+ * Os glifos da referência para a caixa da notificação. A API manda um nome
+ * ("bell", "task", "message"...), não o desenho: sem este mapa o nome aparecia
+ * como texto dentro de um quadrado de 28px, que na tela vira um traço colorido.
+ */
+const GLIFOS: Record<string, string> = {
+  bell: '<path d="M12 4.2a4.6 4.6 0 0 0-4.6 4.6c0 4-1.4 5.6-1.4 5.6h12s-1.4-1.6-1.4-5.6A4.6 4.6 0 0 0 12 4.2Z"/><path d="M10.3 17.8a1.9 1.9 0 0 0 3.4 0"/>',
+  task: '<rect x="3.7" y="3.7" width="16.6" height="16.6" rx="5.2"/><path d="m8.5 12.1 2.4 2.4 4.6-5"/>',
+  check: '<rect x="3.7" y="3.7" width="16.6" height="16.6" rx="5.2"/><path d="m8.5 12.1 2.4 2.4 4.6-5"/>',
+  message: '<rect x="3.7" y="5.5" width="16.6" height="12.2" rx="4.4"/><path d="M8.8 17.7v2.7l3.5-2.7"/>',
+  chat: '<rect x="3.7" y="5.5" width="16.6" height="12.2" rx="4.4"/><path d="M8.8 17.7v2.7l3.5-2.7"/>',
+  user: '<circle cx="9.7" cy="8.5" r="3.5"/><path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7"/><path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5"/>',
+  team: '<circle cx="9.7" cy="8.5" r="3.5"/><path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7"/><path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5"/>',
+  calendar: '<rect x="3.7" y="5.5" width="16.6" height="14.8" rx="4.4"/><path d="M8.3 3.5v3.2M15.7 3.5v3.2M3.7 10.6h16.6"/>',
+  money: '<rect x="3.6" y="6.2" width="16.8" height="13" rx="4.6"/><path d="M3.6 10.5h9.6c1.1 0 2 .9 2 2s-.9 2-2 2H3.6"/>',
+  target: '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/>',
+  briefcase: '<rect x="3.5" y="7.6" width="17" height="12.4" rx="4"/><path d="M9.1 7.6V6.5c0-1.2 1-2.1 2.1-2.1h1.6c1.2 0 2.1.9 2.1 2.1v1.1"/><path d="M3.5 12.9h17"/>',
+};
+
+const GLIFO_PADRAO = GLIFOS.message;
+
+const IconeNotificacao = ({ nome }: { nome?: string }) => {
+  const chave = (nome ?? "").toLowerCase().trim();
+  const corpo = GLIFOS[chave] ?? GLIFO_PADRAO;
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: corpo }}
+    />
+  );
+};
+
 export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: NotificacoesProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [lidasLocal, setLidasLocal] = useState<Set<string>>(
@@ -227,17 +267,20 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
                       >
                         <span
                           style={{
-                            width: 26,
-                            height: 26,
+                            width: 28,
+                            height: 28,
                             borderRadius: 8,
                             display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            background: "var(--p-inset, var(--mb-surface-2))",
+                            flex: "0 0 28px",
+                            background: lida ? "var(--p-inset, var(--mb-surface-2))" : "var(--mb-accent-tint)",
+                            border: lida ? "1px solid var(--mb-border)" : "1px solid transparent",
+                            color: lida ? "var(--mb-text-2)" : "var(--mb-accent-ink)",
                           }}
                           aria-hidden="true"
                         >
-                          <span style={{ fontSize: 12, lineHeight: 1, color: n.cor ?? COR_TIPO[n.tipo] }}>{n.icone ?? "•"}</span>
+                          <IconeNotificacao nome={n.icone} />
                         </span>
                         <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                           <span style={{ fontSize: 13, fontWeight: lida ? 450 : 600 }}>{n.titulo}</span>
