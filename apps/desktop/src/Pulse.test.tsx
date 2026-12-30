@@ -4,11 +4,16 @@
  * demonstração só existe quando a tela roda com o conteúdo de referência.
  */
 import "@testing-library/jest-dom/vitest";
+import type { ReactElement } from "react";
+import { ToastProvider } from "@monitorboard/ui-kit";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Pulse } from "./Pulse";
 import { montarPulse } from "./pulse-dados";
 import type { PulseData } from "./api";
+
+/** A tela usa `useToast`: monta com o provider, como o shell. */
+const renderTela = (ui: ReactElement) => render(<ToastProvider>{ui}</ToastProvider>);
 
 const AGORA = new Date("2026-12-28T21:00:00-03:00");
 
@@ -36,7 +41,7 @@ const dados: PulseData = {
 
 describe("Pulse com dado real", () => {
   it("mostra os números e os kudos que vieram da API", () => {
-    render(<Pulse {...montarPulse(dados, AGORA)} />);
+    renderTela(<Pulse {...montarPulse(dados, AGORA)} />);
 
     expect(screen.getByText(/12 reconhecimentos no mês/)).toBeInTheDocument();
     expect(screen.getByText(/4 pessoas reconhecidas/)).toBeInTheDocument();
@@ -47,7 +52,7 @@ describe("Pulse com dado real", () => {
   });
 
   it("diz indisponível no que o banco não tem, em vez de inventar", () => {
-    render(<Pulse {...montarPulse(dados, AGORA)} />);
+    renderTela(<Pulse {...montarPulse(dados, AGORA)} />);
 
     // saúde, reações e categoria não têm fonte: três "indisponível" na tela.
     expect(screen.getAllByText("indisponível").length).toBeGreaterThanOrEqual(3);
@@ -56,13 +61,13 @@ describe("Pulse com dado real", () => {
   });
 
   it("não diz que é demonstração quando o dado é real", () => {
-    render(<Pulse {...montarPulse(dados, AGORA)} />);
+    renderTela(<Pulse {...montarPulse(dados, AGORA)} />);
 
     expect(screen.queryByText(/dados de demonstração/)).not.toBeInTheDocument();
   });
 
   it("sem kudos no mês a lista mostra o vazio, não exemplo", () => {
-    render(<Pulse {...montarPulse({ survey: null, kudos: [], agregados: undefined }, AGORA)} />);
+    renderTela(<Pulse {...montarPulse({ survey: null, kudos: [], agregados: undefined }, AGORA)} />);
 
     expect(screen.getByText(/Nenhum reconhecimento/)).toBeInTheDocument();
     expect(screen.queryByText("Ficou até tarde ajudando a fechar a migração do banco, sem ninguém pedir.")).not.toBeInTheDocument();
@@ -71,7 +76,7 @@ describe("Pulse com dado real", () => {
 
 describe("Pulse em demonstração", () => {
   it("avisa que o conteúdo é de exemplo", () => {
-    render(<Pulse />);
+    renderTela(<Pulse />);
 
     expect(screen.getByText(/dados de demonstração/)).toBeInTheDocument();
   });
