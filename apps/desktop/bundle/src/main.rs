@@ -13,7 +13,7 @@
 fn main() {
     monitorboard_shell::run(
         tauri::generate_context!(),
-        tauri::include_image!("../icons/32branco.png"),
+        tauri::include_image!("icons/32branco.png"),
         env!("CARGO_PKG_VERSION"),
     )
 }

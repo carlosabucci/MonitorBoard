@@ -18,6 +18,10 @@ edition = "2021"
 # Quem chama `.plugin(...)` continua sendo o casco.
 [dependencies]
 tauri = { version = "2", features = ["tray-icon", "devtools"] }
+# `serde_json` é do `tauri::generate_context!()`: o código que a macro gera
+# desserializa a configuração com `::serde_json`, então o pacote que expande a
+# macro precisa do crate (era o que o `src-tauri` fazia).
+serde_json = "1"
 monitorboard-shell = { path = "../crates/shell" }
 tauri-plugin-opener = "2"
 tauri-plugin-autostart = "2"
