@@ -153,6 +153,36 @@ test("todas as telas seguem a mesma régua de alinhamento", async ({ page }) => 
   expect(unicos, unicos.join("\n")).toEqual([]);
 });
 
+test("em 1280x720 nenhuma célula de tabela é cortada", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Navegação principal" })).toBeVisible({ timeout: 30_000 });
+
+  const problemas: string[] = [];
+  for (const tela of TELAS) {
+    await abrirTela(page, tela);
+    const achados = await page.evaluate(() => {
+      const pagina = document.querySelector(".page.active") as HTMLElement;
+      const cortadas: string[] = [];
+      const fora: string[] = [];
+      for (const celula of pagina.querySelectorAll<HTMLElement>(".mb-table__td")) {
+        const r = celula.getBoundingClientRect();
+        for (const botao of celula.querySelectorAll("button")) {
+          const b = botao.getBoundingClientRect();
+          if (b.right > r.right - 1 || b.left < r.left - 1) fora.push((celula.textContent ?? "").trim().slice(0, 24));
+        }
+        if ((celula.textContent ?? "").trim() && celula.scrollWidth > celula.clientWidth + 2) {
+          cortadas.push(`${(celula.textContent ?? "").trim().slice(0, 24)}`);
+        }
+      }
+      return { cortadas: [...new Set(cortadas)], fora: [...new Set(fora)] };
+    });
+    for (const c of achados.cortadas) problemas.push(`${tela}: célula cortada "${c}"`);
+    for (const f of achados.fora) problemas.push(`${tela}: botão fora da célula "${f}"`);
+  }
+  expect(problemas, problemas.join("\n")).toEqual([]);
+});
+
 test("em 1280x720 nenhuma tela estoura na horizontal", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");

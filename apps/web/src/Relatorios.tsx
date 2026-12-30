@@ -464,7 +464,7 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
         {projetos.length === 0 ? (
           <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("relatorios.indisponivel")}</span>
         ) : (
-          <Table rotulo={texto("relatorios.projetos.titulo")} colunas={colunasProjetos} linhas={projetos} chave={(l) => l.id} />
+          <Table larguraMinima={1273} rotulo={texto("relatorios.projetos.titulo")} colunas={colunasProjetos} linhas={projetos} chave={(l) => l.id} />
         )}
       </CartaoPainel>
     </div>

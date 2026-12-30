@@ -460,7 +460,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       <div style={grade("split3", "start")}>
         <Card>
           <Table
-            larguraMinima={801}
+            larguraMinima={831}
             rotulo={texto("tarefas.titulo")}
             colunas={colunas}
             linhas={daPagina}

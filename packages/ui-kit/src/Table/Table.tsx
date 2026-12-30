@@ -175,6 +175,24 @@ export function Table<T>({
       .filter(Boolean)
       .join(" ");
 
+  /**
+   * Largura mínima da tabela: a soma do que cada coluna pede.
+   *
+   * Com `table-layout: fixed` a tabela encolhe junto com a janela e as colunas
+   * comprimem até cortar o texto — em 1280x720 "Ana Ribeiro" virava "Ana
+   * Ribei…" e o selo do time cortava "Engenharia". Abaixo da soma das larguras
+   * a tabela mantém o tamanho e a área de rolagem rola na horizontal: perder a
+   * coluna é pior que rolar para vê-la.
+   *
+   * Coluna em porcentagem não declara largura em px, então entra com um piso
+   * (110px), que é o que cabe um nome com avatar ou um selo de duas palavras.
+   */
+  const PISO_COLUNA = 110;
+  const larguraPedida = colunas.reduce(
+    (total, coluna) => total + (typeof coluna.largura === "number" ? coluna.largura : PISO_COLUNA),
+    selecionavel ? 52 : 0,
+  );
+
   const estiloColuna = (coluna: Coluna<T>): CSSProperties =>
     coluna.tipo === "acoes"
       ? { width: LARGURA_ACOES, textAlign: "center" }
@@ -199,7 +217,7 @@ export function Table<T>({
         <table
           className="mb-table__tabela"
           aria-busy={carregando || undefined}
-          style={larguraMinima ? { minWidth: larguraMinima } : undefined}
+          style={{ minWidth: Math.max(larguraMinima ?? 0, larguraPedida) }}
         >
           {/* `caption` em vez de `aria-label`: é o nome da tabela no padrão do
               HTML, o leitor de tela anuncia ao entrar nela e a marcação diz de
