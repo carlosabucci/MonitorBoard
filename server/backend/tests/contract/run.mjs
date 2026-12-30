@@ -1036,6 +1036,67 @@ async function main() {
     semTimestamp(removeComunicadoRust.json),
   );
 
+  console.log('\nCargos');
+  // A lista é `@Public()` no Nest e pública no Rust: o mesmo corpo, sem id nem data.
+  compararResposta(
+    'GET /roles',
+    await chamar(NEST, 'GET', '/roles', { sub: DONO }),
+    await chamar(RUST, 'GET', '/roles', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /roles/:roleName/permissions',
+    await chamar(NEST, 'GET', '/roles/senior_dev/permissions', { sub: DONO }),
+    await chamar(RUST, 'GET', '/roles/senior_dev/permissions', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /roles/:roleName/permissions de um cargo que nao existe',
+    await chamar(NEST, 'GET', '/roles/nao-existe/permissions', { sub: DONO }),
+    await chamar(RUST, 'GET', '/roles/nao-existe/permissions', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /roles/:roleName/check/:permission que passa',
+    await chamar(NEST, 'GET', '/roles/admin/check/manage:roles', { sub: DONO }),
+    await chamar(RUST, 'GET', '/roles/admin/check/manage:roles', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /roles/:roleName/check/:permission que nao passa',
+    await chamar(NEST, 'GET', '/roles/employee/check/manage:users', { sub: DONO }),
+    await chamar(RUST, 'GET', '/roles/employee/check/manage:users', { sub: DONO }),
+  );
+
+  console.log('\nAtividade');
+  // As duas APIs leem o mesmo banco, e o bloco dos comunicados ja escreveu atividade:
+  // o que se compara e a ordem e a forma, porque `time` depende do relogio de cada uma.
+  const atividadeNest = await chamar(NEST, 'GET', '/activity', { sub: DONO });
+  const atividadeRust = await chamar(RUST, 'GET', '/activity', { sub: DONO });
+  comparar('GET /activity (status)', atividadeNest.status, atividadeRust.status);
+  comparar(
+    'GET /activity (textos, na ordem)',
+    (atividadeNest.json?.data ?? []).map((linha) => linha.text),
+    (atividadeRust.json?.data ?? []).map((linha) => linha.text),
+  );
+  comparar(
+    'GET /activity (forma da primeira linha)',
+    semInstaveis((atividadeNest.json?.data ?? [])[0] ?? null),
+    semInstaveis((atividadeRust.json?.data ?? [])[0] ?? null),
+  );
+
+  const duasNest = await chamar(NEST, 'GET', '/activity?limit=2', { sub: DONO });
+  const duasRust = await chamar(RUST, 'GET', '/activity?limit=2', { sub: DONO });
+  comparar('GET /activity?limit=2 (status)', duasNest.status, duasRust.status);
+  comparar(
+    'GET /activity?limit=2 (quantas linhas)',
+    (duasNest.json?.data ?? []).length,
+    (duasRust.json?.data ?? []).length,
+  );
+
+  // Divergencia 22: os dois respondem 400 com a mesma mensagem.
+  compararResposta(
+    'GET /activity?limit=abc',
+    await chamar(NEST, 'GET', '/activity?limit=abc', { sub: DONO }),
+    await chamar(RUST, 'GET', '/activity?limit=abc', { sub: DONO }),
+  );
+
   console.log('\nFinanças');
   compararResposta(
     'GET /finances/overview',
