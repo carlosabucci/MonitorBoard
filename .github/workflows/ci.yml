@@ -75,8 +75,23 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Build
         run: npm run build
-      - name: Testes
-        run: npm test
+      - name: Testes e cobertura
+        # Gate de cobertura da #168, na rampa: o piso é o medido hoje
+        # (linhas 17%, funções 13%, branches 14%), não os 70% do alvo — piso
+        # acima do medido só deixa a fila vermelha. O piso sobe junto com o
+        # teste, e o número do run sai no resumo do job.
+        run: |
+          set -o pipefail
+          npm run test:cov 2>&1 | tee /tmp/cobertura-api.txt
+          {
+            echo "### Cobertura da API"
+            echo ""
+            echo "Piso do gate: linhas 17%, statements 17%, funções 12%, branches 14% (rampa da #168; alvo 70%)."
+            echo ""
+            echo '```'
+            sed -n '/^File /,/^$/p' /tmp/cobertura-api.txt | tail -20
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   licenca:
     name: Licença
