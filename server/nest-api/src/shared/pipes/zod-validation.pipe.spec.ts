@@ -36,10 +36,18 @@ describe('parseInput — corpo de requisição dentro do serviço', () => {
 describe('ZodValidationPipe — borda', () => {
   const metadata = { type: 'body' } as any;
 
-  it('recusa na borda com a lista de campo: motivo', () => {
+  it('recusa na borda com campo: motivo numa mensagem só', () => {
     const pipe = new ZodValidationPipe(z.object({ email: z.string().email() }));
 
-    expect(() => pipe.transform({ email: 'nao-e-email' }, metadata)).toThrow(BadRequestException);
+    let mensagem = '';
+    try {
+      pipe.transform({ email: 'nao-e-email' }, metadata);
+    } catch (erro) {
+      mensagem = ((erro as BadRequestException).getResponse() as { message: string }).message;
+    }
+
+    expect(typeof mensagem).toBe('string');
+    expect(mensagem).toContain('email: ');
   });
 
   it('JSON quebrado responde JSON inválido', () => {
