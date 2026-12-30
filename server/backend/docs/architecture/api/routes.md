@@ -89,6 +89,15 @@ initials, avatarGradient}` ou `null` quando a conta saiu. `time` é o texto rela
 | GET | `/api/v1/roles/:roleName/permissions` | `{success, timestamp, data: Cargo}`, e `data: {}` quando o cargo não existe; exige sessão |
 | GET | `/api/v1/roles/:roleName/check/:permission` | `{success, timestamp, data: {roleName, permission, allowed}}`; exige sessão |
 
+## Estatísticas
+
+| Método | Rota | Corpo |
+|---|---|---|
+| GET | `/api/v1/stats` | `{success, timestamp, data: {inbox, inboxUnread, todo, todoPending, notifications, onlineNow, onlineTotal}}`; exige sessão |
+
+Os sete contadores saem de um SELECT só (mensagens, tarefas, notificações e pessoas), e a rota entra
+na família de leitura cara do limite de requisição (#838), junto de `/reports`.
+
 ## Time
 
 | Método | Rota | Corpo |
