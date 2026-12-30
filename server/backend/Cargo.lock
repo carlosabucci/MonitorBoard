@@ -1350,11 +1350,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "monitorboard-activity"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
+]
+
+[[package]]
+name = "monitorboard-announcements"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "monitorboard-api"
 version = "0.1.0"
 dependencies = [
  "axum",
  "http-body-util",
+ "monitorboard-activity",
+ "monitorboard-announcements",
  "monitorboard-auth",
  "monitorboard-auth-service",
  "monitorboard-calendar",
@@ -1371,6 +1407,7 @@ dependencies = [
  "monitorboard-okr",
  "monitorboard-projects",
  "monitorboard-reports",
+ "monitorboard-roles",
  "monitorboard-storage",
  "monitorboard-system",
  "monitorboard-tasks",
@@ -1646,6 +1683,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "monitorboard-roles"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "monitorboard-storage"
 version = "0.1.0"
 dependencies = [
@@ -1655,6 +1709,7 @@ dependencies = [
  "time",
  "tokio",
  "tracing",
+ "uuid",
 ]
 
 [[package]]

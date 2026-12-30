@@ -10,6 +10,8 @@ use axum::Router;
 use axum::extract::Request;
 use axum::http::{HeaderName, HeaderValue, Method, header};
 use axum::response::{IntoResponse, Response};
+use monitorboard_activity::{ActivityService, ActivityState};
+use monitorboard_announcements::{AnnouncementService, AnnouncementsState};
 use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
 use monitorboard_auth_service::AuthService;
 use monitorboard_calendar::{CalendarService, CalendarState};
@@ -26,9 +28,11 @@ use monitorboard_observability::{init as init_tracing, trace_layer};
 use monitorboard_okr::{OkrService, OkrState};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
+use monitorboard_roles::RolesState;
 use monitorboard_storage::{
-    CalendarStore, Database, FeedbackStore, FinanceStore, HrStore, InviteStore, NotificationStore,
-    OkrStore, PeopleStore, ProjectStore, ReportStore, TaskStore, UserStore,
+    ActivityStore, AnnouncementStore, CalendarStore, Database, FeedbackStore, FinanceStore,
+    HrStore, InviteStore, NotificationStore, OkrStore, PeopleStore, ProjectStore, ReportStore,
+    TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -102,6 +106,10 @@ struct Storage {
     feedback: Option<FeedbackState>,
     /// The notifications module, mounted with the session service: ele exige sessão.
     notifications: Option<NotificationsState>,
+    /// O módulo de comunicados, montado com o serviço de sessão: ele exige sessão.
+    announcements: Option<AnnouncementsState>,
+    /// O feed de atividade, montado com o serviço de sessão: ele exige sessão.
+    activity: Option<ActivityState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -128,6 +136,8 @@ async fn storage(migrate: bool) -> Storage {
             okr: None,
             feedback: None,
             notifications: None,
+            announcements: None,
+            activity: None,
         };
     };
 
@@ -213,6 +223,20 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    let activity = auth.as_ref().map(|servico| {
+        ActivityState::new(
+            ActivityService::new(Arc::new(ActivityStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
+    let announcements = auth.as_ref().map(|servico| {
+        AnnouncementsState::new(
+            AnnouncementService::new(Arc::new(AnnouncementStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
     let notifications = auth.as_ref().map(|servico| {
         NotificationsState::new(
             NotificationService::new(Arc::new(NotificationStore::new(database.pool().clone()))),
@@ -234,6 +258,8 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         okr,
         feedback,
         notifications,
+        announcements,
+        activity,
     }
 }
 
@@ -395,10 +421,18 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         okr,
         feedback,
         notifications,
+        announcements,
+        activity,
         ..
     } = storage;
 
     let production = config.environment == Environment::Production;
+
+    // A lista de cargos precisa do autenticador para as outras duas rotas; sem ele só
+    // a pública sobe, como o `@Public()` do Nest.
+    let roles = auth
+        .as_ref()
+        .map(|servico| RolesState::new(servico.authenticator.clone()));
 
     let mut api = monitorboard_system::http::router(state);
     if let Some(tasks) = tasks {
@@ -437,6 +471,17 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     if let Some(notifications) = notifications {
         api = api.merge(monitorboard_notifications::router(notifications));
     }
+    if let Some(announcements) = announcements {
+        api = api.merge(monitorboard_announcements::router(announcements));
+    }
+    if let Some(activity) = activity {
+        api = api.merge(monitorboard_activity::router(activity));
+    }
+    // A lista de cargos é pública no Nest; sem autenticador só ela sobe.
+    match roles {
+        Some(roles) => api = api.merge(monitorboard_roles::router(roles)),
+        None => api = api.merge(monitorboard_roles::router_publico()),
+    }
 
     Router::new()
         .nest("/api/v1", api)
@@ -456,7 +501,26 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
             production,
             security::headers,
         ))
+        .layer(axum::middleware::from_fn_with_state(
+            monitorboard_http::body::limite_do_ambiente(&|nome| std::env::var(nome).ok()),
+            monitorboard_http::body::limitar,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            familias_de_limite(),
+            monitorboard_http::ratelimit::limitar_por_familia,
+        ))
         .layer(axum::middleware::from_fn(request_id::layer))
+}
+
+/// O contador de requisições do processo e as famílias do #838.
+///
+/// Os números vêm do ambiente, com o spec como padrão; o CI e o bench sobem o teto por
+/// `RATE_LIMIT_*` em vez de mandar cabeçalho de bypass, que viraria porta aberta.
+fn familias_de_limite() -> monitorboard_http::ratelimit::FamiliasDeLimite {
+    monitorboard_http::ratelimit::FamiliasDeLimite::new(
+        Arc::new(monitorboard_http::ratelimit::RateLimiter::new()),
+        monitorboard_http::ratelimit::Familias::do_ambiente(&|nome| std::env::var(nome).ok()),
+    )
 }
 
 /// CORS with the same rules the `NestJS` API applies today.
@@ -644,6 +708,8 @@ mod tests {
             okr: None,
             feedback: None,
             notifications: None,
+            announcements: None,
+            activity: None,
         }
     }
 
@@ -778,6 +844,58 @@ mod tests {
             .unwrap();
 
         assert_eq!(id.len(), 36);
+    }
+
+    #[tokio::test]
+    async fn a_body_over_the_limit_answers_413_in_the_error_body() {
+        let grande = "x".repeat(monitorboard_http::body::LIMITE_PADRAO + 1);
+
+        let response = app()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/announcements")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(grande))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&bytes).unwrap();
+
+        assert_eq!(
+            body["message"],
+            Value::from("Corpo da requisição maior que o limite de 1,0 MB.")
+        );
+        assert!(
+            body.get("statusCode").is_none(),
+            "o corpo de erro é só a mensagem, como o resto da API (ADR 0006)"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_body_under_the_limit_still_reaches_the_router() {
+        let response = app()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/v1/announcements")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"title":"x","body":"y"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(
+            response.status(),
+            StatusCode::NOT_FOUND,
+            "sem banco a rota não é montada: o corpo pequeno passa pela camada"
+        );
     }
 
     #[tokio::test]

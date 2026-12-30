@@ -40,5 +40,44 @@ Escrita de tarefa:
 - Corpo inválido responde `500`, como o Nest hoje: está em
   [`docs/contract-divergences.md`](../../contract-divergences.md), item 1.
 
+## Atividade
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/api/v1/activity?limit` | `{success, timestamp, data: Atividade[]}`, da mais recente para a mais antiga; exige sessão |
+
+`Atividade` é `{id, text, boldParts, dotColor, time, createdAt, user}`, com `user` = `{id, name,
+initials, avatarGradient}` ou `null` quando a conta saiu. `time` é o texto relativo do Nest
+("Há 5 min", "Há 3h", "Há 3 dias"), e `limit` (padrão 20) que não é inteiro responde `400
+"limit precisa ser um número inteiro"` — o Nest respondia `500` até esta fatia (divergência 22).
+
+## Cargos
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/api/v1/roles` | `{success, timestamp, data: Cargo[]}` — os 21 cargos, sem exigir sessão (`@Public()` no Nest) |
+| GET | `/api/v1/roles/:roleName/permissions` | `{success, timestamp, data: Cargo}`, e `data: {}` quando o cargo não existe; exige sessão |
+| GET | `/api/v1/roles/:roleName/check/:permission` | `{success, timestamp, data: {roleName, permission, allowed}}`; exige sessão |
+
+`Cargo` é `{key, label, color, permissions}`; o `owner` responde `permissions: ["*"]`, como o
+`ROLE_PERMISSIONS` do Nest. A matriz vem de `libs/domain/src/role.rs` — não há tabela nem
+repositório no caminho, e cargo ou permissão fora da lista dá `allowed: false`.
+
+## Comunicados
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/api/v1/announcements` | `{success, timestamp, data: Comunicado[]}`, fixados primeiro e depois os mais recentes |
+| GET | `/api/v1/announcements/:id` | `{success, timestamp, data: Comunicado}`, e `data: {}` quando o id não existe |
+| POST | `/api/v1/announcements` | `201` com o comunicado criado; exige `create:announcement` |
+| PATCH | `/api/v1/announcements/:id` | `200` com o comunicado; exige `create:announcement`; `404` quando o id não existe |
+| DELETE | `/api/v1/announcements/:id` | `200 {message: "Comunicado removido"}`; exige `delete:any`; `404` quando o id não existe |
+
+Corpo do `POST`: `title` (1..300), `body` (pelo menos 1 caractere), `tag` (padrão `Update`),
+`tagBg` (padrão `var(--blue-tint)`), `tagColor` (padrão `var(--blue)`) e `pinned` (padrão `false`).
+Chave fora dessa lista é ignorada, como no `z.object()` sem `.strict()` do Nest. `PATCH` aceita os
+mesmos campos, todos opcionais. A publicação grava também a linha de `Activity`
+(`publicou o comunicado {título}`), que é o que a tela de atividade lê.
+
 As 118 rotas do NestJS entram por domínio, uma issue cada (#150 a #161), com o contrato
 de cada uma em `packages/contracts` (#90).

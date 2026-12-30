@@ -10,6 +10,8 @@ publish = false
 license-file = "../../LICENSE"
 
 [workspace.dependencies]
+monitorboard-activity = { path = "services/activity" }
+monitorboard-announcements = { path = "services/announcements" }
 monitorboard-auth = { path = "libs/auth" }
 monitorboard-auth-service = { path = "services/auth" }
 monitorboard-calendar = { path = "services/calendar" }
@@ -26,6 +28,7 @@ monitorboard-notifications = { path = "services/notifications" }
 monitorboard-okr = { path = "services/okr" }
 monitorboard-projects = { path = "services/projects" }
 monitorboard-reports = { path = "services/reports" }
+monitorboard-roles = { path = "services/roles" }
 monitorboard-storage = { path = "libs/storage" }
 monitorboard-system = { path = "services/system" }
 monitorboard-tasks = { path = "services/tasks" }
