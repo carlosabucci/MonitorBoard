@@ -4,7 +4,7 @@ import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
 import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
 import { Button, IconeMais, IconeAtualizar } from "./ui/Button";
 import { texto } from "./i18n";
-import { formatarComFormato } from "./format";
+import { formatarComFormato, formatarIntervalo } from "./format";
 
 // glifos miúdos do cabeçalho
 function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" }) {
@@ -148,12 +148,14 @@ const rotuloStatus = (status: string): string => {
   return texto("painel.status.emAndamento");
 };
 
+// O prazo é data ISO, não "28 dez": a string pronta ficava em português com o
+// app em inglês. Quem formata é o format.ts, no idioma ativo.
 const recentes = [
-  { feito: false, titulo: "Revisar tokens do ui-kit", projeto: "Redesign do app", ini: "AR", dono: "Ana Ribeiro", prazo: "28 dez", status: "Em andamento" },
-  { feito: false, titulo: "Migrar auth para Rust", projeto: "API em Rust", ini: "DP", dono: "Diego Prado", prazo: "30 dez", status: "Em andamento" },
-  { feito: false, titulo: "Fechar folha de dezembro", projeto: "Financeiro 2.0", ini: "CN", dono: "Carla Nunes", prazo: "29 dez", status: "Atrasada" },
-  { feito: true, titulo: "Escrever ADR do monorepo", projeto: "API em Rust", ini: "RL", dono: "Rafael Lima", prazo: "27 dez", status: "Concluída" },
-  { feito: false, titulo: "Testar i18n em espanhol", projeto: "Redesign do app", ini: "MA", dono: "Marina Alves", prazo: "02 jan", status: "A fazer" },
+  { feito: false, titulo: "Revisar tokens do ui-kit", projeto: "Redesign do app", ini: "AR", dono: "Ana Ribeiro", prazo: "2026-12-28", status: "Em andamento" },
+  { feito: false, titulo: "Migrar auth para Rust", projeto: "API em Rust", ini: "DP", dono: "Diego Prado", prazo: "2026-12-30", status: "Em andamento" },
+  { feito: false, titulo: "Fechar folha de dezembro", projeto: "Financeiro 2.0", ini: "CN", dono: "Carla Nunes", prazo: "2026-12-29", status: "Atrasada" },
+  { feito: true, titulo: "Escrever ADR do monorepo", projeto: "API em Rust", ini: "RL", dono: "Rafael Lima", prazo: "2026-12-27", status: "Concluída" },
+  { feito: false, titulo: "Testar i18n em espanhol", projeto: "Redesign do app", ini: "MA", dono: "Marina Alves", prazo: "2027-01-02", status: "A fazer" },
 ];
 
 const carga = [
@@ -166,7 +168,9 @@ const carga = [
 
 
 export function Painel(_props: Record<string, unknown>) {
-  const [periodo] = useState("Dez 21 – 27, 2026");
+  // A semana da referência, em data de verdade: o literal "Dez 21 – 27, 2026"
+  // aparecia assim também em inglês e espanhol.
+  const [periodo] = useState(() => formatarIntervalo("2026-12-21T12:00:00", "2026-12-27T12:00:00"));
   const resumo = [
     [texto("painel.resumo.criadas"), "74"], [texto("painel.resumo.concluidas"), "62"],
     [texto("painel.resumo.reabertas"), "3"], [texto("painel.resumo.atrasadas"), "9"],
@@ -357,7 +361,7 @@ export function Painel(_props: Record<string, unknown>) {
                   <i style={{ width: 22, height: 22, borderRadius: 999, background: "var(--p-avatar, #f4f4f5)", color: "var(--p-avatar-texto, #55555b)", fontSize: 10, fontStyle: "normal", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600 }}>{t.ini}</i>
                   {t.dono}
                 </span>
-                <span style={{ color: T.suave, fontSize: 13.5 }}>{t.prazo}</span>
+                <span style={{ color: T.suave, fontSize: 13.5 }}>{formatarComFormato(`${t.prazo}T12:00:00`, { day: "2-digit", month: "short" })}</span>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 6, height: 20,
                   fontSize: 13, fontWeight: 500, padding: "0 8px", borderRadius: 8, justifySelf: "start",
