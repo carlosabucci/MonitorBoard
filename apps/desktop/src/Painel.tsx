@@ -182,7 +182,7 @@ export function Painel(_props: Record<string, unknown>) {
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       {/* O divisor do cabeçalho vai de ponta a ponta do painel, como no mockup;
           por isso a linha fica no invólucro e o conteúdo mantém o recuo. */}
-      <div style={{ margin: "0 -22px 0 -21px", background: "var(--p-btn, #fff)", borderBottom: `1px solid ${T.linha}` }}>
+      <header style={{ margin: "0 -22px 0 -21px", background: "var(--p-btn, #fff)", borderBottom: `1px solid ${T.linha}` }}>
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
         minHeight: 56, padding: "0 22px 0 21px",
@@ -194,7 +194,7 @@ export function Painel(_props: Record<string, unknown>) {
             <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
             <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
           </svg>
-          <span style={{ fontSize: 16, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>{texto("nav.visaoGeral")}</span>
+          <h1 tabIndex={-1} style={{ margin: 0, fontSize: 16, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>{texto("nav.visaoGeral")}</h1>
           <span style={{ fontSize: 14, color: T.suave }}>{texto("painel.atualizado", undefined, { hora: "07:55" })}</span>
         </div>
         {/* No mockup o ⋯ é um botão redondo de 32px com borda, não texto solto. */}
@@ -215,7 +215,7 @@ export function Painel(_props: Record<string, unknown>) {
           </svg>
         </button>
       </div>
-      </div>
+      </header>
 
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <Etiqueta icone={<Icon nome="calendario" />} seta>{periodo}</Etiqueta>
@@ -256,7 +256,7 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={{ ...cartaoPainel, paddingTop: 15 }}>
+        <aside aria-label={texto("painel.resumo.titulo")} style={{ ...cartaoPainel, paddingTop: 15 }}>
           <CardTitulo tamanho={14}>{texto("painel.resumo.titulo")}</CardTitulo>
           <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
             {resumo.map(([k, v], i) => (
@@ -270,7 +270,7 @@ export function Painel(_props: Record<string, unknown>) {
               </div>
             ))}
           </div>
-        </div>
+        </aside>
       </div>
 
       {/* projetos + prazos + equipe */}
@@ -385,13 +385,13 @@ export function Painel(_props: Record<string, unknown>) {
           </div>
         </div>
 
-        <div style={{ ...cartaoPainel, paddingTop: 16, paddingBottom: 16 }}>
+        <aside aria-label={texto("painel.carga.titulo")} style={{ ...cartaoPainel, paddingTop: 16, paddingBottom: 16 }}>
           <CardTitulo acao={<span style={{ fontSize: 12.5, color: T.fraco }}>{texto("painel.carga.nota")}</span>} style={{ alignItems: "baseline", gap: 8, justifyContent: "flex-start" }}>{texto("painel.carga.titulo")}</CardTitulo>
           <ListaComBarra
             variante="carga"
             itens={carga.map(c => ({ nome: c.nome, pct: c.pct, cor: c.cor, legenda: texto("painel.carga.legenda", undefined, { n: c.tarefas }) }))}
           />
-        </div>
+        </aside>
       </div>
     </div>
   );
