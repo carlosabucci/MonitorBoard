@@ -338,15 +338,15 @@ button, input, select, textarea { font-family: inherit; }
 .sidebar .nav-count {
   margin-left: auto;
   background: transparent;
-  color: #c2c2c6;
-  font-size: 16px;
+  color: #b5b5b5;
+  font-size: 14px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   padding: 0;
   position: relative;
   top: -1px;
 }
-.sidebar .nav-link.active .nav-count { color: #e8e8ea; }
+.sidebar .nav-link.active .nav-count { color: #e8e8ea; background: transparent; }
 
 .sidebar .sidebar-bottom {
   padding: 0 14px 6px;
