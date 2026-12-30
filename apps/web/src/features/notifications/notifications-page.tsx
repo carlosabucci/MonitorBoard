@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, Segmentado } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, Segmentado, grade } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 
 /**
@@ -200,7 +200,7 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 325px", gap: 16, alignItems: "start" }}>
+      <div style={grade("split", "start")}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {configurando ? (
             <CartaoPainel titulo={texto("notificacoes.prefs.titulo")} subtitulo={texto("notificacoes.prefs.nota")}>

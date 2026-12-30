@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Badge, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
+import { Badge, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import "./feedback.css";
 import type { Coluna } from "@monitorboard/ui-kit";
@@ -300,7 +300,7 @@ export function Feedback({
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+      <div style={grade("k4")}>
         <CartaoNumero titulo={texto("feedback.kpi.abertos")} valor={String(abertos)} forma="feedback-abertos" variacao="compacto" />
         <CartaoNumero titulo={texto("feedback.kpi.resolvidos")} valor={String(demonstracao ? 9 : resolvidosNoMes)} forma="feedback-resolvidos" variacao="compacto" />
         <CartaoNumero
@@ -319,7 +319,7 @@ export function Feedback({
         />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.05fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+      <div style={grade("split", "start")}>
         <CartaoPainel
           titulo={texto("feedback.lista.titulo")}
           acoes={

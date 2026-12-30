@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
+import { Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { idiomaEmUso, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { textoPlural } from "./lib/i18n-plural";
@@ -553,7 +553,7 @@ export function Calendario({
           </div>
         </Card>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16, alignItems: "start" }}>
+          <div style={grade("k3", "start")}>
           <CartaoPainel
             titulo={tituloDoDia()}
             subtitulo={textoPlural("contagem.eventosNoDia", idiomaEmUso(), doDia.length)}

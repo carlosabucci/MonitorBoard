@@ -403,7 +403,7 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
           <FaiscaSerie valores={serie} cor={corFaisca} />
         </span>
       ) : null}
-      {(variacao === "padrao" || variacao === "compacto") && !serie && forma ? (
+      {(variacao === "padrao" || variacao === "compacto") && !serie && forma && !nota ? (
         // `.kpi .spark{position:absolute;right:18px;bottom:15px}` no mockup: fora do
         // fluxo, para o rótulo de 18px usar a largura inteira do cartão.
         <span style={{ position: "absolute", right: RECUO_CARTAO.x, bottom: RECUO_CARTAO.y, display: "inline-flex" }}>
@@ -439,7 +439,13 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
           </span>
         </span>
       ) : null}
-      {nota ? <span style={{ position: "absolute", right: 18, bottom: 5, fontSize: 10.5, color: T.fraco }}>{nota}</span> : null}
+      {/* A nota ocupa o canto da faísca: as duas no mesmo ponto é o que deixava
+          "demonstração" escrita por cima do traço, ilegível. Cartão com nota
+          troca a faísca decorativa pela legenda; com série de dado real, a nota
+          continua no canto inferior e a série fica onde sempre esteve. */}
+      {nota ? (
+        <span style={{ position: "absolute", right: 18, bottom: 5, fontSize: 10.5, color: T.fraco, maxWidth: `calc(100% - ${RECUO_CARTAO.x * 2}px)`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nota}</span>
+      ) : null}
     </div>
   );
 }

@@ -36,7 +36,7 @@ import {
 } from "./features/atualizacao/novidades";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
-import { Button, Field, Shimmer, logoPreto, logoBranco, useToast } from "@monitorboard/ui-kit";
+import { Button, Field, Shimmer, logoPreto, logoBranco, useToast, grade } from "@monitorboard/ui-kit";
 
 
 
@@ -71,7 +71,7 @@ import type { Comunicado } from "./features/announcements/announcements-page";
 import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
-import { definirIdiomaAtivo, formatarComFormato, mesAno } from "./lib/format";
+import { definirIdiomaAtivo, formatarComFormato, formatarRelativo, mesAno } from "./lib/format";
 import { prazoDoProjeto } from "./lib/prazo";
 import { mocksAtivos } from "./mocks";
 import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
@@ -139,7 +139,7 @@ function EsqueletoTela() {
         <div style={barra(240, 26)} />
         <div style={barra(120, 32, { borderRadius: 8 })} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+      <div style={grade("k4")}>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} style={{ ...barra("100%", 79), borderRadius: 12 }} />
         ))}
@@ -1868,9 +1868,12 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         iniciais: m.initials,
         cargo: m.role,
         departamento: m.dept,
-        papel: (m as unknown as { acesso?: PapelEquipe }).acesso ?? papelEquipe(m.role),
+        // Ordem: cargo interno da API, papel da demonstração, e só então o
+        // rótulo. Antes o `acesso` era lido por cast e o zod já tinha
+        // descartado o campo, então a tela caía sempre no rótulo.
+        papel: papelEquipe(m.roleName ?? m.acesso ?? m.role),
         email: m.email ?? "",
-        ultimoAcesso: (m as unknown as { ultimoLogin?: string }).ultimoLogin ?? (m.status === "online" ? "agora" : "—"),
+        ultimoAcesso: m.ultimoLogin ?? (m.lastLoginAt ? formatarRelativo(m.lastLoginAt) : m.status === "online" ? "agora" : "—"),
         online: m.status === "online",
         situacao: "ativo",
         // O tempo de casa sai do cadastro. Sem ele, o número não entra.
@@ -2513,7 +2516,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                           <span style={{ flex: 1 }} />
                           <Shimmer width={132} height={34} rounded="md" decorativo />
                         </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+                        <div style={grade("k4")}>
                           {[0, 1, 2, 3].map((i) => (
                             <Shimmer key={i} height={102} rounded="lg" decorativo />
                           ))}

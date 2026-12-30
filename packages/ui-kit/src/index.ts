@@ -75,6 +75,9 @@ export type { RoscaProps, FatiaRosca } from "./Rosca";
 export { ColunaKanban, CartaoKanban } from "./Kanban";
 export type { ColunaKanbanProps, CartaoKanbanProps } from "./Kanban";
 
+export { Grade, grade } from "./Grade";
+export type { GradeProps, GradeVariante } from "./Grade";
+
 export { CartaoPainel, CartaoNumero, FaiscaSerie, FaiscaForma, FAISCAS, cartaoPainel } from "./Cartao";
 export type { CartaoPainelProps, CartaoNumeroProps } from "./Cartao";
 export type { CardProps } from "./Card";
