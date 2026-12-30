@@ -47,6 +47,8 @@ test("quando a gravação falha, o cartão volta e a pessoa é avisada", async (
   const cartao = page.locator(".mb-kanban-cartao").filter({ hasText: "Backend júnior (Rust)" }).first();
   await expect(cartao).toBeVisible({ timeout: 20_000 });
 
+  const triagem = page.locator("section", { has: page.getByRole("heading", { name: /triagem/i }) }).first();
+
   // O servidor recusa a gravação.
   await page.route("**/hr/hiring/*", (rota) =>
     rota.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ message: "falhou" }) }),
@@ -56,8 +58,9 @@ test("quando a gravação falha, o cartão volta e a pessoa é avisada", async (
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowRight");
 
-  // O cartão volta para a coluna de origem e o aviso aparece.
+  // O cartão volta para a coluna de origem e o aviso aparece. A vaga existe
+  // duas vezes nos dados de demonstração, então o que prova o retorno é a
+  // contagem na coluna de origem, não o texto sumir da tela.
   await expect(page.getByText(/não foi possível mudar a etapa/i)).toBeVisible({ timeout: 20_000 });
-  const entrevista = page.locator("section", { has: page.getByRole("heading", { name: /entrevista/i }) }).first();
-  await expect(entrevista.getByText("Backend júnior (Rust)")).toHaveCount(0, { timeout: 20_000 });
+  await expect(triagem.getByText("Backend júnior (Rust)")).toHaveCount(1, { timeout: 20_000 });
 });
