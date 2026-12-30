@@ -19,6 +19,9 @@ on:
       - 'server/nest-api/Dockerfile'
       - 'server/nest-api/package.json'
       - 'server/nest-api/package-lock.json'
+      - 'server/backend/cmd/api/Dockerfile'
+      - 'server/backend/Cargo.toml'
+      - 'server/backend/Cargo.lock'
       - '.github/workflows/seguranca-imagens.yml'
   schedule:
     - cron: "0 9 * * 3"
