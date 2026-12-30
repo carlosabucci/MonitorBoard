@@ -1404,14 +1404,24 @@ const TEXTOS = {
   "comum.tentarDeNovo": { pt: "Tentar de novo", en: "Try again", es: "Intentar de nuevo" },
   "comum.carregando": { pt: "Carregando…", en: "Loading…", es: "Cargando…" },
   "comum.semConexao": {
-    pt: "Sem conexão com a internet. O que já estava na tela continua aí.",
-    en: "No internet connection. What was already on screen is still there.",
-    es: "Sin conexión a internet. Lo que ya estaba en pantalla sigue ahí.",
+    pt: "Sem conexão com a internet.",
+    en: "No internet connection.",
+    es: "Sin conexión a internet.",
   },
   "comum.apiLenta": {
-    pt: "A API demorou demais para responder. O que já estava na tela continua aí.",
-    en: "The API took too long to answer. What was already on screen is still there.",
-    es: "La API tardó demasiado en responder. Lo que ya estaba en pantalla sigue ahí.",
+    pt: "A API demorou demais para responder.",
+    en: "The API took too long to answer.",
+    es: "La API tardó demasiado en responder.",
+  },
+  /**
+   * Segunda frase do aviso, separada da primeira porque só é verdade quando
+   * havia conteúdo na tela (#169). Antes ela vinha dentro das três mensagens e
+   * aparecia até na tela vazia, prometendo algo que não estava ali.
+   */
+  "comum.aviso.conteudoMantido": {
+    pt: "O que já estava na tela continua aí.",
+    en: "What was already on screen is still there.",
+    es: "Lo que ya estaba en pantalla sigue ahí.",
   },
   "tarefas.naoCarregou": {
     pt: "Não foi possível carregar as tarefas.",
@@ -1424,9 +1434,9 @@ const TEXTOS = {
     es: "No fue posible cargar esta pantalla ahora.",
   },
   "comum.apiIndisponivel": {
-    pt: "Não foi possível carregar tudo agora. O que já estava na tela continua aí.",
-    en: "Could not load everything right now. What was already on screen is still there.",
-    es: "No fue posible cargar todo ahora. Lo que ya estaba en pantalla sigue ahí.",
+    pt: "Não foi possível carregar tudo agora.",
+    en: "Could not load everything right now.",
+    es: "No fue posible cargar todo ahora.",
   },
   "financeiro.semApi": {
     pt: "Não foi possível carregar o financeiro agora. Os números aparecem quando a API responder.",
