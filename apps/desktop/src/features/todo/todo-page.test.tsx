@@ -7,6 +7,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
+import { ToastProvider } from "@monitorboard/ui-kit";
 import { describe, expect, it, vi } from "vitest";
 import { TodoPage, type TarefaItem } from "./todo-page";
 
@@ -21,10 +23,13 @@ async function acaoDaLinha(titulo: string, acao: "Concluir" | "Reabrir" | "Exclu
   return screen.findByRole("menuitem", { name: acao });
 }
 
+/** As telas usam `useToast`, que precisa do provider do kit. */
+const renderTela = (ui: ReactElement) => render(<ToastProvider>{ui}</ToastProvider>);
+
 describe("TodoPage — ações", () => {
   it("concluir chama a ação com a tarefa certa", async () => {
     const concluir = vi.fn().mockResolvedValue(undefined);
-    render(<TodoPage tarefas={tarefas} aoConcluir={concluir} />);
+    renderTela(<TodoPage tarefas={tarefas} aoConcluir={concluir} />);
 
     await userEvent.click(await acaoDaLinha("Revisar proposta", "Concluir"));
 
@@ -34,7 +39,7 @@ describe("TodoPage — ações", () => {
 
   it("tarefa concluída mostra Reabrir, não Concluir", async () => {
     const reabrir = vi.fn().mockResolvedValue(undefined);
-    render(<TodoPage tarefas={tarefas} aoReabrir={reabrir} />);
+    renderTela(<TodoPage tarefas={tarefas} aoReabrir={reabrir} />);
 
     expect(screen.queryByRole("button", { name: /Ações da tarefa Revisar proposta/ })).toBeInTheDocument();
     await userEvent.click(await acaoDaLinha("Fechar contrato", "Reabrir"));
@@ -45,7 +50,7 @@ describe("TodoPage — ações", () => {
 
   it("excluir pede confirmação antes de chamar", async () => {
     const excluir = vi.fn().mockResolvedValue(undefined);
-    render(<TodoPage tarefas={tarefas} aoExcluir={excluir} />);
+    renderTela(<TodoPage tarefas={tarefas} aoExcluir={excluir} />);
 
     await userEvent.click(await acaoDaLinha("Revisar proposta", "Excluir"));
     expect(excluir).not.toHaveBeenCalled();
@@ -60,7 +65,7 @@ describe("TodoPage — ações", () => {
 
   it("erro de quem executa aparece na tela", async () => {
     const concluir = vi.fn().mockRejectedValue(new Error("Sem permissão"));
-    render(<TodoPage tarefas={tarefas} aoConcluir={concluir} />);
+    renderTela(<TodoPage tarefas={tarefas} aoConcluir={concluir} />);
 
     await userEvent.click(await acaoDaLinha("Revisar proposta", "Concluir"));
 
@@ -68,7 +73,7 @@ describe("TodoPage — ações", () => {
   });
 
   it("sem as ações, a coluna de ações não aparece", () => {
-    render(<TodoPage tarefas={tarefas} />);
+    renderTela(<TodoPage tarefas={tarefas} />);
     expect(screen.queryByRole("button", { name: /Ações da tarefa/ })).not.toBeInTheDocument();
   });
 });
