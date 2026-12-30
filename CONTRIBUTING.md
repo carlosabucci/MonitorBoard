@@ -120,8 +120,13 @@ tudo como erro deixa a fila vermelha para todo mundo, inclusive para os PRs já 
 **A regra da rampa**: nenhuma regra do Biome vira bloqueante antes de chegar a zero, e o commit que
 zerou fica citado aqui. Hoje: **0 de 42 regras bloqueantes** — a rampa está no começo.
 
+**`npm run lint` roda as três de uma vez** (`scripts/lint.mjs`), com papéis explícitos: o ESLint do app
+é gate (reprova), o da API e o Biome são relatório (mostram o número e seguem). Antes cada um só rodava
+se a pessoa lembrasse do comando certo.
+
 ```bash
 npm ci                      # na raiz: instala só o Biome
+npm run lint                # as três de uma vez: app (gate), api e Biome (relatório)
 npm run qualidade           # relatório por regra (não falha por violação)
 npm run qualidade -- --top 10
 npm run formatar            # biome format --write . — formata o repositório inteiro
@@ -133,20 +138,20 @@ Config: `biome.json` na raiz. Aspas duplas, largura 100, `recommended` mais as r
 `noSvgWithoutTitle` como aviso), e `unsafeParameterDecoratorsEnabled` porque a API NestJS usa decorator
 de parâmetro — sem isso o Biome não parseia 15 controllers.
 
-Estado de 29/12/2026 (42 regras, 3196 diagnósticos em 288 arquivos):
+Estado de 30/12/2026 (42 regras, 3340 diagnósticos em 349 arquivos):
 
 | regra | total |
 | --- | --- |
-| `lint/style/noDescendingSpecificity` | 862 |
-| `lint/a11y/useButtonType` | 405 |
+| `lint/style/noDescendingSpecificity` | 863 |
+| `lint/a11y/useButtonType` | 397 |
 | `lint/a11y/useValidAnchor` | 372 |
-| `lint/a11y/noSvgWithoutTitle` | 330 |
-| `format` | 250 |
-| `lint/suspicious/noExplicitAny` | 177 |
-| `assist/source/organizeImports` | 161 |
-| `lint/style/useImportType` | 95 |
-| `lint/a11y/noStaticElementInteractions` | 82 |
-| `lint/a11y/useKeyWithClickEvents` | 67 |
+| `lint/a11y/noSvgWithoutTitle` | 327 |
+| `format` | 309 |
+| `lint/suspicious/noExplicitAny` | 219 |
+| `assist/source/organizeImports` | 176 |
+| `lint/style/useImportType` | 107 |
+| `lint/a11y/noStaticElementInteractions` | 78 |
+| `lint/complexity/noExcessiveCognitiveComplexity` | 69 |
 
 Ordem da rampa: **Biome** (formatação e correções seguras) → regras de tipo do `typescript-eslint` →
 `sonarjs`/`unicorn`/`jsx-a11y`. Cada grupo vira gate quando zera.
