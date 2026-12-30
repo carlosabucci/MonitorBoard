@@ -190,6 +190,15 @@ export class HrService {
           data: { candidateId: candidato.id, to: 'screening', byId: autorId, at: agora },
         });
 
+        // O contador da vaga é o que a tela mostra hoje ("4 candidatos") enquanto
+        // ela não lê a lista. Sem esta linha, candidato novo entra e o número no
+        // cartão continua o de antes — e a contagem só voltaria a bater no dia em
+        // que virar derivada.
+        await tx.hiringRole.update({
+          where: { id: vagaId },
+          data: { candidateCount: { increment: 1 } },
+        });
+
         return candidato;
       });
     } catch (erro) {
