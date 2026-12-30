@@ -24,6 +24,7 @@ pub mod project;
 pub mod report;
 pub mod role;
 pub mod session;
+pub mod stats;
 pub mod task;
 pub mod task_input;
 pub mod team;
@@ -89,6 +90,7 @@ pub use task_input::{
     CompletedAtChange, DEFAULT_TAG, DEFAULT_TAG_CLASS, TaskChanges, TaskDraft, TaskInputError,
     TaskUpdate, sanitize, uuid_like,
 };
+pub use stats::{Dashboard, StatsRepository, StatsStoreError};
 pub use team::{
     CommentAuthor, NewPersonComment, PersonComment, Presence, TeamMember, TeamRepository,
     TeamStats, TeamStoreError,
