@@ -26,12 +26,14 @@ export class NotificationsController {
 
   @Patch('read-all')
   @ApiOperation({ summary: 'Marcar todas como lidas' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { message: { type: 'string' } } } })
   markAllRead(@CurrentUser('id') uid: string) {
     return this.notificationsService.markAllRead(uid);
   }
 
   @Patch(':id/read')
   @ApiOperation({ summary: 'Marcar notificação como lida' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { message: { type: 'string' } } } })
   markRead(@Param('id') id: string, @CurrentUser('id') uid: string) {
     return this.notificationsService.markRead(id, uid);
   }
