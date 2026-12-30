@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Button, ConteudoDaPagina, IconButton, Menu, Skeleton, useToast } from "@monitorboard/ui-kit";
 import type { MenuItem } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
-import { ApiError, hrApi, usersApi, type HrNote, type Task } from "../../api";
+import { ApiError, comentariosApi, hrApi, usersApi, type ComentarioDaPessoa, type HrNote, type Task } from "../../api";
 import { useExportarCsv } from "../../use-exportar";
 import { formatarComFormato } from "../../lib/format";
 import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
@@ -217,6 +217,51 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
       vivo = false;
     };
   }, [membro.id, tentativa]);
+
+  // Comentários da linha do tempo (#918). A rota é da própria pessoa, então a
+  // carga mora aqui, como as notas de RH — a tela não precisa saber disso.
+  const [comentarios, setComentarios] = useState<ComentarioDaPessoa[]>([]);
+  const [comentario, setComentario] = useState("");
+  const [enviandoComentario, setEnviandoComentario] = useState(false);
+  const [erroComentario, setErroComentario] = useState("");
+  useEffect(() => {
+    let vivo = true;
+    setComentarios([]);
+    setComentario("");
+    setErroComentario("");
+    comentariosApi
+      .listar(membro.id)
+      .then((lista) => {
+        if (vivo) setComentarios(Array.isArray(lista) ? lista : []);
+      })
+      .catch(() => {
+        // Sem comentários a tela continua útil: a caixa de escrever fica, e o
+        // erro de leitura não vira uma tela de erro por cima da pessoa.
+        if (vivo) setComentarios([]);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [membro.id]);
+
+  async function enviarComentario(evento: React.FormEvent) {
+    evento.preventDefault();
+    const limpo = comentario.trim();
+    if (!limpo || enviandoComentario) return;
+
+    setEnviandoComentario(true);
+    setErroComentario("");
+    try {
+      const criado = await comentariosApi.comentar(membro.id, limpo);
+      // A API devolve o comentário criado: entra na lista sem recarregar a página.
+      setComentarios((atual) => [criado, ...atual]);
+      setComentario("");
+    } catch {
+      setErroComentario(texto("pessoa.comentario.erro"));
+    } finally {
+      setEnviandoComentario(false);
+    }
+  }
 
   async function copiarEmail() {
     if (!membro.email) return;
@@ -474,6 +519,96 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
 
           <h2 style={{ fontSize: 15, fontWeight: 600, margin: "0 0 10px" }}>{texto("pessoa.linhaDoTempo")}</h2>
           <div style={{ border: "1px solid var(--mb-border)", borderRadius: 14, background: "var(--mb-surface)", padding: 18 }}>
+            {/* A caixa de comentário da referência (`.comment`), acima da linha
+                do tempo: é o que a pessoa abre a página para fazer (#918). */}
+            <form onSubmit={(e) => void enviarComentario(e)} style={{ border: "1px solid var(--mb-border)", borderRadius: 14, overflow: "hidden", marginBottom: 14 }}>
+              <textarea
+                aria-label={texto("pessoa.comentario.campo")}
+                placeholder={texto("pessoa.comentario.placeholder")}
+                value={comentario}
+                onChange={(e) => setComentario(e.target.value)}
+                rows={2}
+                style={{
+                  width: "100%",
+                  border: 0,
+                  outline: "none",
+                  resize: "vertical",
+                  padding: "13px 14px",
+                  font: "inherit",
+                  fontSize: 14,
+                  color: "var(--mb-text)",
+                  background: "transparent",
+                }}
+              />
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  borderTop: "1px solid var(--mb-border)",
+                  background: "var(--mb-surface-2)",
+                  padding: "9px 14px",
+                }}
+              >
+                <span style={{ marginLeft: "auto" }}>
+                  <Button
+                    variante="primaria"
+                    tamanho="sm"
+                    type="submit"
+                    carregando={enviandoComentario}
+                    disabled={!comentario.trim()}
+                  >
+                    {texto("pessoa.comentario.enviar")}
+                  </Button>
+                </span>
+              </div>
+            </form>
+            {/* A dica fica **abaixo** da caixa, como na referência (`.hint` em
+                `docs/design/mockups/detalhe.html`), e não dentro da barra de
+                ferramentas (#918). */}
+            <p style={{ margin: "0 0 12px", fontSize: 12.5, color: "var(--mb-text-3)" }}>
+              {texto("pessoa.comentario.dica")}
+            </p>
+            {erroComentario ? (
+              <p role="alert" style={{ margin: "0 0 12px", fontSize: 12.5, color: "var(--mb-danger, #d13b3b)" }}>
+                {erroComentario}
+              </p>
+            ) : null}
+
+            {comentarios.length > 0 ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 12 }}>
+                {comentarios.map((c) => (
+                  <div key={c.id} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        flex: "0 0 auto",
+                        width: 28,
+                        height: 28,
+                        borderRadius: "50%",
+                        background: c.author.avatarGradient,
+                        color: "#fff",
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        display: "grid",
+                        placeItems: "center",
+                      }}
+                    >
+                      {c.author.initials}
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>
+                        <strong style={{ color: "var(--mb-text)", fontWeight: 600 }}>{c.author.name}</strong>
+                        {" · "}
+                        {formatarComFormato(new Date(c.createdAt), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                      </div>
+                      <div style={{ fontSize: 14, color: "var(--mb-text)", whiteSpace: "pre-wrap" }}>{c.body}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
             {gruposDaTimeline.length === 0 ? (
               <span style={{ fontSize: 14, color: "var(--mb-text-2)" }}>{texto("pessoa.linhaDoTempo.vazio")}</span>
             ) : (

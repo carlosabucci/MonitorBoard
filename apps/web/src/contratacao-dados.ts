@@ -1,4 +1,4 @@
-import type { EtapaVaga, PeriodoRemuneracao, TipoDeContrato, VagaContratacao } from "./api";
+import type { EtapaVaga, ModeloTrabalho, PeriodoRemuneracao, Senioridade, TipoDeContrato, VagaContratacao } from "./api";
 import type { Candidato, Etapa } from "./Recrutamento";
 import { textoPlural } from "./lib/i18n-plural";
 import { idiomaEmUso, texto } from "@monitorboard/i18n";
@@ -85,6 +85,31 @@ export function formatarRemuneracao(vaga: VagaContratacao): string | undefined {
   return `${faixa} ${texto(ROTULO_DO_PERIODO[periodoRemuneracao])}`;
 }
 
+/**
+ * Onde a pessoa trabalha (#954). Presencial e híbrido levam a cidade junto: o
+ * modelo sozinho não diz onde, e é isso que quem lê o cartão procura.
+ */
+const ROTULO_DO_MODELO: Record<ModeloTrabalho, "contratacao.modelo.remoto" | "contratacao.modelo.hibrido" | "contratacao.modelo.presencial"> = {
+  remoto: "contratacao.modelo.remoto",
+  hibrido: "contratacao.modelo.hibrido",
+  presencial: "contratacao.modelo.presencial",
+};
+
+const ROTULO_DA_SENIORIDADE: Record<Senioridade, "contratacao.senioridade.estagio" | "contratacao.senioridade.junior" | "contratacao.senioridade.pleno" | "contratacao.senioridade.senior" | "contratacao.senioridade.especialista"> = {
+  estagio: "contratacao.senioridade.estagio",
+  junior: "contratacao.senioridade.junior",
+  pleno: "contratacao.senioridade.pleno",
+  senior: "contratacao.senioridade.senior",
+  especialista: "contratacao.senioridade.especialista",
+};
+
+/** "Híbrido · Londrina", "Remoto", "Presencial · Curitiba". */
+function modeloDaVaga(vaga: VagaContratacao): string | undefined {
+  if (!vaga.modeloTrabalho) return undefined;
+  const modelo = texto(ROTULO_DO_MODELO[vaga.modeloTrabalho]);
+  return vaga.cidade ? `${modelo} · ${vaga.cidade}` : modelo;
+}
+
 /** "BR · SP": o país e a região da vaga, quando existem. */
 function lugarDaVaga(vaga: VagaContratacao): string | undefined {
   const partes = [vaga.pais, vaga.regiao].filter((parte): parte is string => Boolean(parte));
@@ -128,6 +153,8 @@ export function montarContratacao(vagas: VagaContratacao[]): DadosContratacao {
     const remuneracao = formatarRemuneracao(vaga);
     const contrato = vaga.tipoContrato ? texto(ROTULO_DO_CONTRATO[vaga.tipoContrato]) : undefined;
     const lugar = lugarDaVaga(vaga);
+    const modelo = modeloDaVaga(vaga);
+    const senioridade = vaga.senioridade ? texto(ROTULO_DA_SENIORIDADE[vaga.senioridade]) : undefined;
 
     candidatos.push({
       id: vaga.id,
@@ -139,7 +166,9 @@ export function montarContratacao(vagas: VagaContratacao[]): DadosContratacao {
       ]
         .filter(Boolean)
         .join(" · "),
-      tags: [vaga.dept, contrato, lugar, rotuloDaUrgencia(vaga.urgency)].filter((tag): tag is string => Boolean(tag)),
+      tags: [vaga.dept, contrato, modelo, lugar, senioridade, rotuloDaUrgencia(vaga.urgency)].filter(
+        (tag): tag is string => Boolean(tag),
+      ),
       link: vaga.linkVaga ? { href: vaga.linkVaga, rotulo: texto("contratacao.vaga.verAnuncio") } : undefined,
       // A vaga não tem dono no schema: o avatar só aparece quando houver.
       donoNome: "",
