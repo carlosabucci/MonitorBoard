@@ -2427,6 +2427,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 atividades={dadosReaisDeListas.atividadesEquipe}
                 aoConvidar={() => setConviteAberto(true)}
                 aoVerProjeto={() => setPage("projects")}
+                // Editar a função de outra pessoa é de quem gerencia a equipe.
+                // A API aceita qualquer autenticado (`PATCH /users/:id`), então o
+                // recorte de cargo mora aqui até a #315 (permissão por ação).
+                podeEditarFuncao={["owner", "admin", "manager", "hr"].includes(user?.roleName ?? "")}
               />
             </Pagina>
             <Pagina nome={texto("nav.projetos")} ativa={page === "projects"} visitada={visitadas.has("projects")}>

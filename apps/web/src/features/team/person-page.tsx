@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Button, ConteudoDaPagina, Menu, Skeleton, useToast } from "@monitorboard/ui-kit";
+import { Button, ConteudoDaPagina, IconButton, Menu, Skeleton, useToast } from "@monitorboard/ui-kit";
 import type { MenuItem } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
-import { ApiError, hrApi, type HrNote, type Task } from "../../api";
+import { ApiError, hrApi, usersApi, type HrNote, type Task } from "../../api";
 import { useExportarCsv } from "../../use-exportar";
 import { formatarComFormato } from "../../lib/format";
 import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
 import type { MembroEquipe } from "./team-page";
+import { FuncaoModal, NotaModal } from "./pessoa-modais";
 
 /**
  * Página da pessoa, fiel a `docs/design/mockups/detalhe.html`.
@@ -53,6 +54,12 @@ export type PessoaProps = {
   aoProximo?: () => void;
   /** Leva para a tela de Projetos. Sem ele o botão não aparece. */
   aoVerProjeto?: (id: string) => void;
+  /**
+   * Abre o menu "Editar função" no bloco de função. Vem de quem gerencia a
+   * equipe: a rota (`PATCH /users/:id`) aceita qualquer autenticado, então o
+   * recorte de cargo é da tela, e sem ele o menu não aparece.
+   */
+  podeEditarFuncao?: boolean;
 };
 
 const mesmoDia = (a: Date, b: Date) =>
@@ -68,6 +75,27 @@ function rotuloDoDia(iso: string | undefined, hoje: Date): string | null {
   ontem.setDate(ontem.getDate() - 1);
   if (mesmoDia(data, ontem)) return texto("pessoa.tempo.ontem");
   return formatarComFormato(data, { day: "2-digit", month: "short" });
+}
+
+/** O ⋯ do bloco de contato, como no `detalhe.html`. */
+function IconeTresPontos() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="5" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="19" cy="12" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** O lápis dos blocos de função, carga e notas. */
+function IconeLapis() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4.2 19.8h3.6L19 8.6a2.4 2.4 0 0 0-3.4-3.4L4.2 16.2Z" />
+      <path d="m14.6 6.2 3.2 3.2" />
+    </svg>
+  );
 }
 
 /** Seta do pager do cabeçalho, como no `detalhe.html`. */
@@ -111,7 +139,7 @@ type EstadoNotas =
   | { situacao: "erro" }
   | { situacao: "pronto"; notas: HrNote[] };
 
-export function PersonPage({ membro, tarefas, projetos = [], atividades = [], aoVoltar, aoAnterior, aoProximo, aoVerProjeto }: PessoaProps) {
+export function PersonPage({ membro, tarefas, projetos = [], atividades = [], aoVoltar, aoAnterior, aoProximo, aoVerProjeto, podeEditarFuncao = false }: PessoaProps) {
   const exportar = useExportarCsv();
   const { show } = useToast();
 
@@ -200,6 +228,34 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
     }
   }
 
+  // ── Menus de seção (`detalhe.html`) ────────────────────────────────────────
+  // Cada bloco da coluna da direita tem um ⋯/lápis na referência. Só entra menu
+  // onde existe gravação: contato (copiar), função (`PATCH /users/:id`) e notas
+  // (`POST /hr/notes`). "Carga de trabalho" fica sem menu porque não tem fonte.
+  const [notaAberta, setNotaAberta] = useState(false);
+  const [funcaoAberta, setFuncaoAberta] = useState(false);
+  // O departamento salvo na hora vale mais que o da lista até a tela recarregar.
+  const [departamentoSalvo, setDepartamentoSalvo] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setDepartamentoSalvo(undefined);
+    setNotaAberta(false);
+    setFuncaoAberta(false);
+  }, [membro.id]);
+  const departamentoAtual = departamentoSalvo ?? membro.departamento;
+
+  async function salvarNota(nota: { titulo: string; texto: string }) {
+    await hrApi.createNote(membro.id, nota.titulo, nota.texto);
+    show({ title: texto("pessoa.nota.criada") });
+    // Recarrega o bloco: a nota nova tem de aparecer sem recarregar a tela toda.
+    setTentativa((n) => n + 1);
+  }
+
+  async function salvarFuncao(novoDepartamento: string) {
+    await usersApi.updateProfile(membro.id, { dept: novoDepartamento });
+    setDepartamentoSalvo(novoDepartamento);
+    show({ title: texto("pessoa.funcao.salva") });
+  }
+
   const acoes: MenuItem[] = [];
   if (membro.email) {
     acoes.push({ rotulo: texto("pessoa.copiarEmail"), onSelect: () => void copiarEmail() });
@@ -233,10 +289,29 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
     </div>
   );
 
-  const bloco = (titulo: string, corpo: ReactNode) => (
+  /**
+   * Um bloco da coluna da direita. `acoes` vazio ou ausente desenha o bloco sem
+   * menu — e o botão não aparece, em vez de aparecer e não fazer nada.
+   */
+  const bloco = (titulo: string, corpo: ReactNode, acoesDoBloco?: MenuItem[], glifo: "menu" | "lapis" = "lapis") => (
     <div style={{ marginBottom: 20 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 7 }}>
         <span style={{ fontSize: 14, fontWeight: 600 }}>{titulo}</span>
+        {acoesDoBloco && acoesDoBloco.length > 0 ? (
+          <Menu
+            rotulo={`${texto("pessoa.secao.acoes")} — ${titulo}`}
+            itens={acoesDoBloco}
+            alinhamento="fim"
+            gatilho={(props) => (
+              <IconButton
+                {...props}
+                rotulo={`${texto("pessoa.secao.acoes")} — ${titulo}`}
+                tamanhoIcone={16}
+                icone={glifo === "menu" ? <IconeTresPontos /> : <IconeLapis />}
+              />
+            )}
+          />
+        ) : null}
       </div>
       <div style={{ fontSize: 14, color: "var(--mb-text-2)", lineHeight: 1.55 }}>{corpo}</div>
     </div>
@@ -459,13 +534,16 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
               {linhaContato(texto("pessoa.contato.situacao"), texto(CHAVE_SITUACAO[membro.situacao]))}
               {linhaContato(texto("pessoa.contato.ultimoAcesso"), membro.ultimoAcesso)}
             </div>,
+            membro.email ? [{ rotulo: texto("pessoa.copiarEmail"), onSelect: () => void copiarEmail() }] : undefined,
+            "menu",
           )}
           {bloco(
             texto("pessoa.funcao.titulo"),
             <div style={{ display: "flex", flexDirection: "column" }}>
               {linhaContato(texto("pessoa.funcao.cargo"), membro.cargo?.trim() ? membro.cargo : texto("pessoa.indisponivel"))}
-              {linhaContato(texto("pessoa.funcao.departamento"), membro.departamento?.trim() ? membro.departamento : texto("pessoa.indisponivel"))}
+              {linhaContato(texto("pessoa.funcao.departamento"), departamentoAtual?.trim() ? departamentoAtual : texto("pessoa.indisponivel"))}
             </div>,
+            podeEditarFuncao ? [{ rotulo: texto("pessoa.funcao.editar"), onSelect: () => setFuncaoAberta(true) }] : undefined,
           )}
           {membro.carga === undefined
             ? null
@@ -503,9 +581,20 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
                 ))}
               </div>
             ),
+            notas.situacao === "pronto"
+              ? [{ rotulo: texto("pessoa.notas.adicionar"), onSelect: () => setNotaAberta(true) }]
+              : undefined,
           )}
         </aside>
       </div>
+
+      <NotaModal aberto={notaAberta} aoFechar={() => setNotaAberta(false)} aoSalvar={salvarNota} />
+      <FuncaoModal
+        aberto={funcaoAberta}
+        aoFechar={() => setFuncaoAberta(false)}
+        departamentoAtual={departamentoAtual ?? ""}
+        aoSalvar={salvarFuncao}
+      />
     </ConteudoDaPagina>
   );
 }
