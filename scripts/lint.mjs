@@ -136,6 +136,18 @@ export function resumoDaRampa(nomeadas, comDiagnostico, biomeComProblemas = fals
   return `Rampa (#219): ${emZero.length} de ${total} regra(s) nomeada(s) em zero — ${lista}.`;
 }
 
+/**
+ * A linha da rampa a partir da saída crua do Biome (#780).
+ *
+ * "Não disse que está limpo" cobre os dois jeitos de não dar para confiar na
+ * rampa: Biome com problema (cabeçalho que o parser não reconheceu) e Biome
+ * cuja saída não trouxe nem resumo (comando que nem rodou). Só "sem problemas"
+ * libera a contagem — o erro caro é anunciar "tudo em zero", não o contrário.
+ */
+export function rampaDaSaida(saidaBiome, nomeadas = regrasNomeadasNaConfig()) {
+  return resumoDaRampa(nomeadas, regrasComDiagnostico(saidaBiome), lerResumo(saidaBiome) !== "sem problemas");
+}
+
 function rodar(etapa) {
   const [bin, ...args] = etapa.comando;
   const resultado = spawnSync(bin, args, { cwd: join(RAIZ, etapa.pasta), encoding: "utf8" });
@@ -156,17 +168,7 @@ function main() {
   console.log("");
   console.log("Gate: app (ESLint). Relatório: api e Biome — a rampa da #219 só bloqueia regra zerada.");
   const biome = resultados.find((r) => r.nome.startsWith("repo"));
-  // "Não disse que está limpo" cobre os dois jeitos de não dar para confiar na
-  // rampa: Biome com problema (cabeçalho não reconhecido) e Biome cuja saída
-  // não trouxe nem resumo (comando que nem rodou). Só "sem problemas" libera a
-  // contagem (#780).
-  const rampa = biome
-    ? resumoDaRampa(
-        regrasNomeadasNaConfig(),
-        regrasComDiagnostico(biome.saida),
-        lerResumo(biome.saida) !== "sem problemas",
-      )
-    : null;
+  const rampa = biome ? rampaDaSaida(biome.saida) : null;
   if (rampa) console.log(rampa);
   console.log("Detalhe por regra: `npm run qualidade`.");
 

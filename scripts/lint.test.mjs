@@ -5,6 +5,7 @@ import {
   biomeIndicaProblemas,
   contagemBiome,
   lerResumo,
+  rampaDaSaida,
   regrasComDiagnostico,
   regrasNomeadasNaConfig,
   resumoDaRampa,
@@ -108,4 +109,17 @@ test("saída do Biome que não trouxe nem resumo também não anuncia rampa", ()
   const linha = resumoDaRampa(nomeadas, regrasComDiagnostico(""), lerResumo("") !== "sem problemas");
   assert.match(linha, /não deu para ler as regras do Biome/u);
   assert.doesNotMatch(linha, /de \d+ regra\(s\) nomeada\(s\) em zero/u);
+});
+
+test("a ligação da saída do Biome com a rampa é a testada, não só a conta", () => {
+  const nomeadas = ["lint/a11y/useButtonType", "lint/correctness/noUnusedImports"];
+  // Saída limpa: conta de verdade, todas em zero.
+  assert.match(rampaDaSaida("Checked 349 files in 1.2s. No fixes applied.", nomeadas), /2 de 2 regra\(s\) nomeada\(s\) em zero/u);
+  // Regra aparecendo: sai da conta.
+  assert.match(
+    rampaDaSaida("x.tsx:1:1 lint/a11y/useButtonType ━━━\nFound 1 errors.", nomeadas),
+    /1 de 2 regra\(s\) nomeada\(s\) em zero — correctness\/noUnusedImports/u,
+  );
+  // Problema sem cabeçalho reconhecido: não anuncia rampa.
+  assert.match(rampaDaSaida("Found 1764 errors.", nomeadas), /não deu para ler as regras do Biome/u);
 });
