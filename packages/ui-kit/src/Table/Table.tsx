@@ -11,7 +11,17 @@ export type Coluna<T> = {
   comparar?: (a: T, b: T) => number;
   largura?: number | string;
   alinhar?: Alinhamento;
+  /**
+   * `acoes` marca a coluna do menu de cada linha (o ⋯). Ela recebe largura
+   * própria (44px, o botão mais o respiro) e não corta o conteúdo: a largura
+   * que a tela passava (30, 36) era menor que o botão, então o ícone saía
+   * cortado e a célula ainda desenhava reticências ao lado dele.
+   */
+  tipo?: "acoes";
 };
+
+/** Largura da coluna de ações: 28 do IconButton + 8 de respiro de cada lado. */
+export const LARGURA_ACOES = 44;
 
 export type Ordenacao = { chave: string; direcao: "asc" | "desc" };
 
@@ -157,12 +167,21 @@ export function Table<T>({
   const ehNumero = (coluna: Coluna<T>) => coluna.alinhar === "direita";
 
   const classeColuna = (coluna: Coluna<T>) =>
-    ["mb-table__celula", ehNumero(coluna) ? "mb-table__celula--numero" : ""].filter(Boolean).join(" ");
+    [
+      "mb-table__celula",
+      ehNumero(coluna) ? "mb-table__celula--numero" : "",
+      coluna.tipo === "acoes" ? "mb-table__celula--acoes" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
 
-  const estiloColuna = (coluna: Coluna<T>): CSSProperties => ({
-    width: coluna.largura,
-    textAlign: coluna.alinhar === "direita" ? "right" : coluna.alinhar === "centro" ? "center" : "left",
-  });
+  const estiloColuna = (coluna: Coluna<T>): CSSProperties =>
+    coluna.tipo === "acoes"
+      ? { width: LARGURA_ACOES, textAlign: "center" }
+      : {
+          width: coluna.largura,
+          textAlign: coluna.alinhar === "direita" ? "right" : coluna.alinhar === "centro" ? "center" : "left",
+        };
 
   return (
     <div

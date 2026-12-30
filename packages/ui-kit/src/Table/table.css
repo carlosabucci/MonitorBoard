@@ -119,6 +119,14 @@
   text-overflow: ellipsis;
 }
 
+/* Coluna de ações (⋯): a célula não corta o botão nem desenha reticências. */
+.mb-table__td.mb-table__celula--acoes,
+.mb-table__th.mb-table__celula--acoes {
+  padding: 0 4px;
+  overflow: visible;
+  text-overflow: clip;
+}
+
 .mb-table__tr:last-child .mb-table__td {
   border-bottom: 0;
 }
