@@ -39,7 +39,16 @@ import { texto, type ChaveSemVariaveis } from "../../i18n";
  * "Atrasado" e "Em andamento". O atraso era dobrado em "Em risco" e o cartão
  * dizia "Em dia", palavra que a referência não usa em lugar nenhum.
  */
-export type StatusProjeto = "emDia" | "emAndamento" | "emRisco" | "atrasado" | "pausado" | "concluido";
+export type StatusProjeto =
+  | "aFazer"
+  | "emAndamento"
+  | "emRevisao"
+  | "emDia"
+  | "emRisco"
+  | "atrasado"
+  | "pausado"
+  | "concluido"
+  | "cancelado";
 
 export type ProjetoItem = {
   id: string;
@@ -67,6 +76,9 @@ export type ProjetosProps = {
 };
 
 const CHAVE_STATUS: Record<StatusProjeto, ChaveSemVariaveis> = {
+  aFazer: "statusProjeto.aFazer",
+  emRevisao: "statusProjeto.emRevisao",
+  cancelado: "statusProjeto.cancelado",
   emDia: "statusProjeto.emDia",
   emAndamento: "statusProjeto.emAndamento",
   emRisco: "statusProjeto.emRisco",
@@ -76,6 +88,9 @@ const CHAVE_STATUS: Record<StatusProjeto, ChaveSemVariaveis> = {
 };
 
 const TOM_STATUS: Record<StatusProjeto, "neutral" | "success" | "warn" | "danger"> = {
+  aFazer: "neutral",
+  emRevisao: "warn",
+  cancelado: "neutral",
   emDia: "success",
   emAndamento: "neutral",
   emRisco: "warn",
@@ -85,6 +100,9 @@ const TOM_STATUS: Record<StatusProjeto, "neutral" | "success" | "warn" | "danger
 };
 
 const COR_BARRA: Record<StatusProjeto, string> = {
+  aFazer: "var(--p-fraco, var(--mb-text-3))",
+  emRevisao: "var(--p-aviso, #b45309)",
+  cancelado: "var(--p-fraco, var(--mb-text-3))",
   emDia: "var(--p-verde, var(--mb-accent))",
   emAndamento: "var(--p-suave, #6e6e73)",
   emRisco: "var(--p-aviso, #b45309)",
@@ -161,17 +179,23 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
   );
 
   const ativos = projetos.filter((p) => p.status !== "concluido" && p.status !== "pausado").length;
-  const emRisco = projetos.filter((p) => p.status === "emRisco").length;
+  const emRevisao = projetos.filter((p) => p.status === "emRevisao").length;
 
   const donos = useMemo(
     () => [...new Set(projetos.map((p) => p.dono).filter((d): d is string => Boolean(d)))].sort((a, b) => a.localeCompare(b, "pt-BR")),
     [projetos],
   );
 
+  // As situações que a API entrega desde o #727: a fazer, em andamento, em
+  // revisão, no prazo, em risco, atrasado, pausado, concluído e cancelado.
   const pilulas: { valor: Filtro; chave: ChaveSemVariaveis }[] = [
     { valor: "todos", chave: "projetos.filtro.todos" },
+    { valor: "aFazer", chave: "projetos.filtro.aFazer" },
+    { valor: "emAndamento", chave: "projetos.filtro.emAndamento" },
+    { valor: "emRevisao", chave: "projetos.filtro.emRevisao" },
     { valor: "emDia", chave: "projetos.filtro.emDia" },
     { valor: "emRisco", chave: "projetos.filtro.emRisco" },
+    { valor: "atrasado", chave: "projetos.filtro.atrasado" },
     { valor: "pausado", chave: "projetos.filtro.pausado" },
     { valor: "concluido", chave: "projetos.filtro.concluido" },
   ];
@@ -285,7 +309,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("projetos.titulo")}
-        subtitulo={texto("projetos.resumo", undefined, { ativos, risco: emRisco })}
+        subtitulo={texto("projetos.resumo", undefined, { ativos, revisao: emRevisao })}
         acoes={
           <Menu
             rotulo={texto("projetos.acoes")}

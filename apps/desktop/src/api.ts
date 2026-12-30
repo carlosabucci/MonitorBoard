@@ -156,6 +156,10 @@ export interface ProjectMember {
 export interface ProjectFull {
   id: string; name: string; description?: string; color: string;
   progress: number; status: string; statusLabel?: string;
+  /** Situação derivada pela API (#727): todo, in_progress, in_review, late, paused, done, cancelled. */
+  situation?: string;
+  /** Contagem de tarefas do projeto, do servidor (#727). */
+  tasks?: { total: number; done: number; review: number };
   deadline: string | null; startDate?: string | null;
   team: string[]; teamFull: ProjectMember[];
   taskCount: number; statusBg: string; statusColor: string;
