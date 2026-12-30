@@ -70,6 +70,7 @@ import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import type { AtividadeDaPessoa } from "./features/team/person-page";
 import { InviteModal } from "./features/team/invite-modal";
 import { ROLE_DE_PAPEL } from "./features/team/papeis";
+import { ImportarModal, type AlvoDaImportacao } from "./features/importar/importar-modal";
 import type { ObjetivoOkr } from "./Okrs";
 
 import type { Comunicado } from "./features/announcements/announcements-page";
@@ -1080,6 +1081,8 @@ export default function App() {
     show({ title: texto("gestao.remover.feito", undefined, { nome: membro.nome }) });
     await recarregarPainel();
   };
+  /** Qual importação está aberta (#871): pessoas, tarefas, ou nenhuma. */
+  const [importarAlvo, setImportarAlvo] = useState<AlvoDaImportacao | null>(null);
   // Pessoa que a tela de Equipe abre: vem do "Abrir" da Gestão (#877).
   const [pessoaParaAbrir, setPessoaParaAbrir] = useState<string | undefined>(undefined);
   // Compositor da caixa de entrada (#381).
@@ -2347,6 +2350,17 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         }}
       />
       <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} />
+
+      <ImportarModal
+        aberto={importarAlvo !== null}
+        alvo={importarAlvo ?? "team"}
+        aoFechar={() => setImportarAlvo(null)}
+        aoConcluir={() => {
+          // O lote pode ter criado gente ou tarefa: a tela recarrega o painel,
+          // que é de onde as duas listas saem.
+          void recarregarPainel();
+        }}
+      />
       <ForwardModal
         aberto={encaminhando !== null}
         aoFechar={() => setEncaminhando(null)}
@@ -2508,6 +2522,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               <TodoPage
                 tarefas={dadosReaisDoPainel.tarefasTela}
                 aoCriar={() => setNovaTarefaAberta(true)}
+                aoImportar={() => setImportarAlvo("tasks")}
                 aoConcluir={handleConcluirTarefa}
                 aoReabrir={handleReabrirTarefa}
                 aoExcluir={handleExcluirTarefa}
@@ -2534,6 +2549,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 projetos={dadosReaisDeListas.projetos}
                 atividades={dadosReaisDeListas.atividadesEquipe}
                 aoConvidar={() => setConviteAberto(true)}
+                aoImportar={() => setImportarAlvo("team")}
                 aoVerProjeto={() => setPage("projects")}
                 // Editar a função de outra pessoa é de quem gerencia a equipe.
                 // A API aceita qualquer autenticado (`PATCH /users/:id`), então o

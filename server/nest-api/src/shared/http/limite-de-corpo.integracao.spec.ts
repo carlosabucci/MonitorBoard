@@ -65,8 +65,8 @@ async function subirApi(limiteDoAmbiente: string | undefined): Promise<{
   // O `AppModule` valida o ambiente quando é **importado**: o
   // `ConfigModule.forRoot({ validate })` roda na decoração do módulo, não no
   // boot. Import no topo do arquivo roda antes de qualquer `beforeAll`, então o
-  // ambiente tem de estar no lugar antes deste `require`.
-  const { AppModule } = require('../../app.module') as typeof import('../../app.module');
+  // ambiente tem de estar no lugar antes deste import dinâmico.
+  const { AppModule } = (await import('../../app.module')) as typeof import('../../app.module');
 
   const modulo = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PrismaService)

@@ -52,6 +52,8 @@ export type TarefaItem = {
 export type TarefasProps = {
   tarefas?: TarefaItem[];
   aoCriar?: () => void;
+  /** Importação de CSV (#871): abre o modal de importação de tarefas. */
+  aoImportar?: () => void;
   /** Nome de quem está logado: alimenta o filtro "Minhas". */
   nomeDoUsuario?: string;
   /** Concluir / reabrir / excluir. Sem eles, a coluna de ações não aparece. */
@@ -122,7 +124,7 @@ function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: number }) {
   );
 }
 
-export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExcluir, nomeDoUsuario, falha = false, aoTentarDeNovo }: TarefasProps) {
+export function TodoPage({ tarefas = [], aoCriar, aoImportar, aoConcluir, aoReabrir, aoExcluir, nomeDoUsuario, falha = false, aoTentarDeNovo }: TarefasProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
   // A página guarda junto a chave do filtro: quando o filtro ou a busca mudam, a
@@ -399,6 +401,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
             rotulo={texto("tarefas.acoes")}
             itens={[
               { rotulo: texto("tarefas.exportarCsv"), onSelect: exportarTarefas },
+              { rotulo: texto("importar.abrir"), onSelect: () => aoImportar?.() },
               { rotulo: texto("tarefas.arquivarConcluidas"), onSelect: () => undefined },
             ]}
             gatilho={(props) => <IconButton {...props} rotulo={texto("tarefas.acoes")} icone={<IconeTresPontos />} />}
