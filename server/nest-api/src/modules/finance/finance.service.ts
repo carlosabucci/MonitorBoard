@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
+import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 // ─── VALIDATION SCHEMAS ───────────────────────────────────────────────────────
 
@@ -85,7 +86,7 @@ export class FinanceService {
 
   // ── TRANSACTIONS (paginated + filtered) ────────────────────────────────────
   async getTransactions(rawFilter: Record<string, any>) {
-    const f = TransactionFilterSchema.parse({
+    const f = parseInput(TransactionFilterSchema, {
       ...rawFilter,
       page:  rawFilter.page  ? +rawFilter.page  : 1,
       limit: rawFilter.limit ? +rawFilter.limit : 20,
@@ -120,7 +121,7 @@ export class FinanceService {
 
   // ── CREATE TRANSACTION ─────────────────────────────────────────────────────
   async createTransaction(dto: any, createdById: string) {
-    const data = TransactionSchema.parse(dto);
+    const data = parseInput(TransactionSchema, dto);
     const tx = await this.prisma.financeTransaction.create({
       data: {
         ...data,
@@ -136,7 +137,7 @@ export class FinanceService {
     const existing = await this.prisma.financeTransaction.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Transação não encontrada');
 
-    const data = TransactionSchema.partial().parse(dto);
+    const data = parseInput(TransactionSchema.partial(), dto);
     const tx = await this.prisma.financeTransaction.update({
       where: { id },
       data:  { ...data, ...(data.date ? { date: data.date } : {}) } as any,

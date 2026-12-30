@@ -6,6 +6,7 @@ import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/p
 import { RoleName } from '../../shared/types/role.types';
 import { z } from 'zod';
 import { EventsBusService } from '../events/events.service';
+import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 /** Teto do JSON de preferências: 16 KB, o mesmo do Rust (`MAX_PREFERENCES`). */
 const MAX_PREFERENCES_BYTES = 16 * 1024;
@@ -70,7 +71,7 @@ export class UsersService {
 
   async update(id: string, dto: any, actorId: string, ip: string) {
     await this.findOne(id);
-    const data = UpdateUserSchema.parse(dto);
+    const data = parseInput(UpdateUserSchema, dto);
     if (data.name) {
       const p = data.name.trim().split(' ');
       (data as any).initials = p.length >= 2
@@ -94,7 +95,7 @@ export class UsersService {
 
   async assignRole(id: string, dto: any, actorId: string, ip: string) {
     const user   = await this.findOne(id);
-    const parsed = UpdateRoleSchema.parse(dto);
+    const parsed = parseInput(UpdateRoleSchema, dto);
 
     if (id === actorId) throw new ForbiddenException('Não pode alterar o próprio cargo');
 

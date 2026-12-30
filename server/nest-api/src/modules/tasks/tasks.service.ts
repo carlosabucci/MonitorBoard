@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { PrismaService } from '../../config/prisma.module';
 import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/paginate';
 import { z } from 'zod';
+import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 const sanitizeHtml = (str: string) =>
   str.replace(/[<&>]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[char] || char));
@@ -57,7 +58,7 @@ export class TasksService {
   }
 
   async create(dto: any, creatorId: string) {
-    const data = CreateTaskSchema.parse(dto);
+    const data = parseInput(CreateTaskSchema, dto);
 
     const creatorUser = await this.prisma.user.findUnique({
       where: { id: creatorId }, select: { name: true },
@@ -94,7 +95,7 @@ export class TasksService {
     const isOwner = task.creatorId === userId || task.assigneeId === userId;
     if (!isAdmin && !isOwner) throw new ForbiddenException('Sem permissão para editar esta tarefa');
 
-    const data = UpdateTaskSchema.parse(dto);
+    const data = parseInput(UpdateTaskSchema, dto);
     if (data.done === true)  data.status = 'done';
     if (data.done === false && data.status === 'done') data.status = 'todo';
 

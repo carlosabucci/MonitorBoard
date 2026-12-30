@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
+import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 const CreateProjectSchema = z.object({
   name:        z.string().min(1).max(200),
@@ -57,7 +58,7 @@ export class ProjectsService {
   }
 
   async create(dto: any, creatorId: string) {
-    const data = CreateProjectSchema.parse(dto);
+    const data = parseInput(CreateProjectSchema, dto);
     const { memberIds, ...rest } = data;
     const project = await this.prisma.project.create({
       data: {
@@ -77,7 +78,7 @@ export class ProjectsService {
 
   async update(id: string, dto: any) {
     await this.findOne(id);
-    const data = UpdateProjectSchema.parse(dto);
+    const data = parseInput(UpdateProjectSchema, dto);
     const { memberIds, ...rest } = data as any;
     return this.prisma.project.update({
       where: { id },
