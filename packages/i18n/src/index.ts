@@ -916,6 +916,12 @@ const TEXTOS = {
     en: "No project in progress with this person.",
     es: "Ningún proyecto en curso con esta persona.",
   },
+  "pessoa.comentario.campo": { pt: "Comentário", en: "Comment", es: "Comentario" },
+  "pessoa.comentario.placeholder": { pt: "Deixar um comentário…", en: "Leave a comment…", es: "Dejar un comentario…" },
+  "pessoa.comentario.dica": { pt: "Só você e o time veem este comentário.", en: "Only you and the team see this comment.", es: "Solo tú y el equipo ven este comentario." },
+  "pessoa.comentario.enviar": { pt: "Comentar", en: "Comment", es: "Comentar" },
+  "pessoa.comentario.erro": { pt: "Não foi possível comentar agora.", en: "Could not comment right now.", es: "No fue posible comentar ahora." },
+  "pessoa.comentario.vazio": { pt: "Nenhum comentário ainda.", en: "No comments yet.", es: "Todavía no hay comentarios." },
   "pessoa.linhaDoTempo": { pt: "Linha do tempo", en: "Timeline", es: "Línea de tiempo" },
   "pessoa.linhaDoTempo.vazio": {
     pt: "Nenhuma atividade registrada.",

@@ -1,5 +1,11 @@
 name: Rust
 
+# O gatilho NÃO usa `paths`: com filtro de gatilho, o check não aparece nas PRs
+# que não tocam nesta área, e um check obrigatório que não aparece deixa o PR
+# travado esperando para sempre (#216). Aqui o workflow roda sempre, e um job
+# barato decide se o teste pesado roda — o check aparece como "skipped", que a
+# proteção de branch aceita. Mesmo desenho do `tauri.yml`.
+
 on:
   push:
     branches: [main]
@@ -8,9 +14,6 @@ on:
       - '.github/workflows/rust.yml'
   pull_request:
     branches: [main]
-    paths:
-      - 'server/backend/**'
-      - '.github/workflows/rust.yml'
   workflow_dispatch:
 
 concurrency:
@@ -18,7 +21,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mudancas:
+    name: A API mudou?
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.filtro.outputs.api }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Precisa do histórico para comparar com a base do PR.
+          fetch-depth: 0
+
+      - name: Filtrar os caminhos que importam para a API Rust
+        id: filtro
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CABECA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          # Push sem base (primeiro commit do branch, ou histórico reescrito):
+          # roda, porque não dá para saber o que mudou.
+          if [ -z "${BASE:-}" ] || [ "${BASE}" = "0000000000000000000000000000000000000000" ]; then
+            echo "sem base para comparar: roda"
+            echo "api=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "$BASE" "$CABECA" | grep -qE '^(server/backend/|\.github/workflows/rust\.yml)'; then
+            echo "api=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "api=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "arquivos que casam com o filtro:"
+          git diff --name-only "$BASE" "$CABECA" | grep -E '^(server/backend/|\.github/workflows/rust\.yml)' || true
+
   api:
+    needs: mudancas
+    if: needs.mudancas.outputs.api == 'true'
     name: API (Rust + axum)
     runs-on: ubuntu-latest
     defaults:
