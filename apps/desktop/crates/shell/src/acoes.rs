@@ -71,6 +71,46 @@ pub fn evento_da_acao(acao: Acao) -> Option<&'static str> {
     }
 }
 
+/// Papel do atalho, como a preferência guarda: é ele que diz **o que** a
+/// combinação faz, para que um atalho escolhido pela pessoa (que não está na
+/// tabela dos padrões) continue tendo ação.
+pub fn acao_do_papel(papel: &str) -> Option<Acao> {
+    match papel {
+        "alternar-janela" => Some(Acao::AlternarJanela),
+        "nova-tarefa" => Some(Acao::NovaTarefa),
+        "paleta" => Some(Acao::Paleta),
+        _ => None,
+    }
+}
+
+/// Modificadores que um atalho global precisa ter. Sem um deles, a combinação
+/// engole uma tecla do sistema inteiro — é o que a pessoa não espera.
+const MODIFICADORES: [&str; 5] = ["CmdOrCtrl", "Ctrl", "Alt", "Shift", "Super"];
+
+/// Confere se o texto é um atalho que dá para registrar.
+///
+/// A validação mora aqui, e não no comando, porque é regra do casco: o comando
+/// só confere argumento de webview (ADR 0010).
+pub fn validar_atalho(atalho: &str) -> Result<(), String> {
+    let limpo = atalho.trim();
+    if limpo.is_empty() {
+        return Err("atalho vazio".to_string());
+    }
+    let tem_modificador = limpo
+        .split('+')
+        .any(|parte| MODIFICADORES.contains(&parte.trim()));
+    if !tem_modificador {
+        return Err(format!(
+            "atalho sem modificador ({limpo}): use Ctrl, Alt, Shift ou Super"
+        ));
+    }
+    // A última parte é a tecla em si: `Ctrl+Shift+` não registra nada.
+    if limpo.ends_with('+') {
+        return Err(format!("atalho sem tecla no fim ({limpo})"));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -126,6 +166,34 @@ mod testes {
         assert_eq!(evento_da_acao(Acao::Abrir), None);
         assert_eq!(evento_da_acao(Acao::AlternarJanela), None);
         assert_eq!(evento_da_acao(Acao::Sair), None);
+    }
+
+    #[test]
+    fn todo_papel_conhecido_tem_acao() {
+        for papel in ["alternar-janela", "nova-tarefa", "paleta"] {
+            assert!(acao_do_papel(papel).is_some(), "papel sem ação: {papel}");
+        }
+        assert_eq!(acao_do_papel("outra-coisa"), None);
+    }
+
+    #[test]
+    fn atalho_valido_passa() {
+        assert!(validar_atalho("CmdOrCtrl+Shift+M").is_ok());
+        assert!(validar_atalho("Alt+F9").is_ok());
+    }
+
+    #[test]
+    fn atalho_sem_modificador_e_recusado() {
+        // Roubar uma tecla solta do sistema inteiro é o que não pode.
+        assert!(validar_atalho("F9").is_err());
+        assert!(validar_atalho("K").is_err());
+    }
+
+    #[test]
+    fn atalho_vazio_ou_incompleto_e_recusado() {
+        assert!(validar_atalho("").is_err());
+        assert!(validar_atalho("   ").is_err());
+        assert!(validar_atalho("Ctrl+Shift+").is_err());
     }
 
     #[test]
