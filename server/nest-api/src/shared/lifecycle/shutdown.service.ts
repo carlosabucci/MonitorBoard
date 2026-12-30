@@ -19,6 +19,11 @@ import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
  * O passo 3 tem teto: processo que não morre é pior do que requisição cortada —
  * sem teto, um handler travado segura o deploy inteiro.
  */
+function lerTeto(bruto: string | undefined): number {
+  const valor = Number(bruto ?? 10_000);
+  return Number.isFinite(valor) && valor > 0 ? valor : 10_000;
+}
+
 @Injectable()
 export class ShutdownService implements OnApplicationShutdown {
   private readonly logger = new Logger('Shutdown');
@@ -32,7 +37,10 @@ export class ShutdownService implements OnApplicationShutdown {
    * de propósito: parâmetro tipado como `number` faz o Nest tentar resolver
    * `Number` como provider e o módulo não sobe. O teste sobrescreve direto.
    */
-  tetoMs = Number(process.env.SHUTDOWN_TIMEOUT_MS ?? 10_000);
+  // `Number("abc")` é NaN, e um teto NaN faz o `setTimeout` disparar na hora:
+  // a drenagem virava zero e o processo morria com requisição em voo. Valor
+  // inválido cai no padrão em vez de encurtar o desligamento.
+  tetoMs = lerTeto(process.env.SHUTDOWN_TIMEOUT_MS);
 
   /** Verdadeiro a partir do primeiro sinal: é o que o `/health/ready` consulta. */
   get desligandoAgora(): boolean {
