@@ -60,11 +60,12 @@ async fn list(
     require(&user, &Requirement::none())?;
 
     let projetos = service.list().await.map_err(|erro| project_error(&erro))?;
+    let agora = OffsetDateTime::now_utc();
 
     Ok(ApiResponse::new(
         projetos
             .iter()
-            .map(ProjectCardResponse::from)
+            .map(|projeto| ProjectCardResponse::new(projeto, agora))
             .collect::<Vec<_>>(),
     ))
 }
