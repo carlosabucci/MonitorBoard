@@ -326,6 +326,14 @@
    baixo do conteúdo e a tabela recebe a largura toda. Acima de 1544px nada
    muda (em 1600 a tabela continua com os mesmos 834px).
    ──────────────────────────────────────────────────────────────────────────── */
+/* Controle nativo (seta do campo numérico, calendário, barra de rolagem)
+   segue o tema do sistema, não o do app: no escuro a setinha do campo de horas
+   aparecia como uma caixa branca. `color-scheme` diz ao navegador em que tema
+   ele está. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 @media (max-width: 1544px) {
   :root {
     --mb-grade-split: minmax(0, 1fr);

@@ -248,7 +248,7 @@ export function Recrutamento({
                 },
                 { rotulo: texto("contratacao.exportarCandidatos"), icone: <IconeDownload />, onSelect: exportarCandidatos },
               ]}
-              gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.maisOpcoes")} icone={<IconeTresPontos />} />}
             />
             {/* O mockup não tem botão visível na faixa: as duas ações moram no ⋯. */}
             {aoCriarVaga ? (
