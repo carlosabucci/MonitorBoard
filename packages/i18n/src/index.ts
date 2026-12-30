@@ -1412,6 +1412,11 @@ const TEXTOS = {
     en: "Could not load the tasks.",
     es: "No se pudieron cargar las tareas.",
   },
+  "comum.telaIndisponivel": {
+    pt: "Não foi possível carregar esta tela agora.",
+    en: "Could not load this screen right now.",
+    es: "No fue posible cargar esta pantalla ahora.",
+  },
   "comum.apiIndisponivel": {
     pt: "Não foi possível carregar tudo agora. O que já estava na tela continua aí.",
     en: "Could not load everything right now. What was already on screen is still there.",
