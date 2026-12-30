@@ -82,14 +82,21 @@ macro_rules! destinatario {
 }
 
 /// A caixa de entrada: as diretas para a pessoa e os avisos dos outros.
+///
+/// As tres consultas trazem os dois recortes de pessoa, mesmo quando a tela nao usa um
+/// deles: o `FromRow` exige a coluna presente, e `Option<T>` aceita nulo, nao ausencia.
+/// Sem o `LEFT JOIN` do destinatario aqui, a caixa de entrada respondia 503.
 const INBOX: &str = concat!(
     r#"SELECT "#,
     mensagem!("m."),
     ", ",
     remetente!(),
+    ", ",
+    destinatario!(),
     r#"
     FROM "Message" m
     JOIN "User" u ON u."id" = m."senderId"
+    LEFT JOIN "User" r ON r."id" = m."recipientId"
     WHERE (m."recipientId" = $1 AND m."deletedAt" IS NULL)
        OR (m."isBroadcast" AND m."deletedAt" IS NULL AND m."senderId" <> $1)
     ORDER BY m."createdAt" DESC
@@ -101,9 +108,12 @@ const ENVIADAS: &str = concat!(
     r#"SELECT "#,
     mensagem!("m."),
     ", ",
+    remetente!(),
+    ", ",
     destinatario!(),
     r#"
     FROM "Message" m
+    LEFT JOIN "User" u ON u."id" = m."senderId"
     LEFT JOIN "User" r ON r."id" = m."recipientId"
     WHERE m."senderId" = $1 AND m."senderDeleted" = false
     ORDER BY m."createdAt" DESC
