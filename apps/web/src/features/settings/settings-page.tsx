@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
-import { Button, CabecalhoPagina, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, Field, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import "./configuracoes.css";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { EditProfileModal } from "./edit-profile-modal";
@@ -256,24 +256,22 @@ const IconeSalvar = () => (
   </svg>
 );
 
-function Campo({ valor, aoMudar, tipo = "text" }: { valor: string; aoMudar: (v: string) => void; tipo?: string }) {
+function Campo({
+  rotulo,
+  valor,
+  aoMudar,
+  tipo = "text",
+}: {
+  /** Título da linha: é o rótulo visível, então o do campo fica só para leitor de tela. */
+  rotulo: string;
+  valor: string;
+  aoMudar: (v: string) => void;
+  tipo?: string;
+}) {
   return (
-    <input
-      type={tipo}
-      value={valor}
-      onChange={(e) => aoMudar(e.target.value)}
-      style={{
-        width: 260,
-        height: 32,
-        padding: "0 10px",
-        borderRadius: 8,
-        border: "1px solid var(--p-linha, var(--mb-border))",
-        background: "var(--p-painel, var(--mb-surface))",
-        color: "var(--mb-text)",
-        fontSize: 13,
-        fontFamily: "inherit",
-      }}
-    />
+    <div style={{ width: 260 }}>
+      <Field rotulo={rotulo} rotuloOculto type={tipo} value={valor} onChange={(e) => aoMudar(e.target.value)} />
+    </div>
   );
 }
 
@@ -745,19 +743,19 @@ export function SettingsPage({
               colunaFixa
               titulo={texto("preferencias.conta.nome")}
               descricao={texto("preferencias.conta.nomeNota")}
-              direita={<Campo valor={formConta.nome} aoMudar={(v) => setFormConta((f) => ({ ...f, nome: v }))} />}
+              direita={<Campo rotulo={texto("preferencias.conta.nome")} valor={formConta.nome} aoMudar={(v) => setFormConta((f) => ({ ...f, nome: v }))} />}
             />
             <Linha
               colunaFixa
               titulo={texto("preferencias.conta.email")}
               descricao={texto("preferencias.conta.emailNota")}
-              direita={<Campo valor={formConta.email} aoMudar={(v) => setFormConta((f) => ({ ...f, email: v }))} tipo="email" />}
+              direita={<Campo rotulo={texto("preferencias.conta.email")} valor={formConta.email} aoMudar={(v) => setFormConta((f) => ({ ...f, email: v }))} tipo="email" />}
             />
             <Linha
               colunaFixa
               titulo={texto("preferencias.conta.cargo")}
               descricao={texto("preferencias.conta.cargoNota")}
-              direita={<Campo valor={formConta.cargo} aoMudar={(v) => setFormConta((f) => ({ ...f, cargo: v }))} />}
+              direita={<Campo rotulo={texto("preferencias.conta.cargo")} valor={formConta.cargo} aoMudar={(v) => setFormConta((f) => ({ ...f, cargo: v }))} />}
             />
             <Linha
               colunaFixa
@@ -780,7 +778,7 @@ export function SettingsPage({
               colunaFixa
               titulo={texto("preferencias.conta.fuso")}
               descricao={texto("preferencias.conta.fusoNota")}
-              direita={<Campo valor="America/Sao_Paulo (GMT-3)" aoMudar={() => undefined} />}
+              direita={<Campo rotulo={texto("preferencias.conta.fuso")} valor="America/Sao_Paulo (GMT-3)" aoMudar={() => undefined} />}
             />
             <Linha
               colunaFixa
@@ -802,7 +800,7 @@ export function SettingsPage({
               colunaFixa
               titulo={texto("preferencias.conta.formatoData")}
               descricao={texto("preferencias.conta.formatoDataNota")}
-              direita={<Campo valor="28 dez 2026" aoMudar={() => undefined} />}
+              direita={<Campo rotulo={texto("preferencias.conta.formatoData")} valor="28 dez 2026" aoMudar={() => undefined} />}
             />
             <Linha
               colunaFixa
