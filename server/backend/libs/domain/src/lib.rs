@@ -41,8 +41,8 @@ pub use finance::{
 };
 pub use health::{DatabaseProbe, Health, HealthStatus, NoDatabase, ProbeState};
 pub use hr::{
-    HiringRole, HiringRoleChange, HiringStage, HrNote, HrNoteView, HrPerson, HrRepository,
-    HrStoreError, Kudos, KudosView, NewHiringRole, NewHrNote, PulseSurvey,
+    HiringRole, HiringRoleChange, HiringStage, HrAudit, HrNote, HrNoteView, HrPerson, HrRepository,
+    HrStoreError, Kudos, KudosView, MIN_RESPONDENTES_PULSE, NewHiringRole, NewHrNote, PulseSurvey,
 };
 pub use invite::{
     InviteRecord, InviteRepository, InviteStats, InviteStatus, InviteStoreError, InviteUser,

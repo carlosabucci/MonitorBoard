@@ -21,6 +21,8 @@ const HiringRoleSchema = z.object({
   open:         z.boolean().default(true),
 });
 
+const MIN_RESPONDENTES_PULSE = 3;
+
 @Injectable()
 export class HrService {
   constructor(private readonly prisma: PrismaService) {}
@@ -47,7 +49,22 @@ export class HrService {
     const note = await this.prisma.hrNote.findUnique({ where: { id } });
     if (!note) throw new NotFoundException('Nota não encontrada');
     if (note.authorId !== requesterId) throw new ForbiddenException('Apenas o autor pode remover');
-    await this.prisma.hrNote.delete({ where: { id } });
+    // Nota de RH é o dado mais sensível do sistema: a remoção deixa rastro em
+    // `AuditLog`, com quem apagou, de quem era e o título (#158 §7). O corpo da
+    // nota não vai para a auditoria. As duas escritas vão na mesma transação:
+    // nota não pode sumir sem rastro, nem o rastro ficar sem a remoção.
+    await this.prisma.$transaction([
+      this.prisma.hrNote.delete({ where: { id } }),
+      this.prisma.auditLog.create({
+        data: {
+          userId:     requesterId,
+          action:     'hr_note_delete',
+          resource:   'HrNote',
+          resourceId: id,
+          oldValue:   { subjectId: note.subjectId, title: note.title },
+        },
+      }),
+    ]);
     return { message: 'Nota removida' };
   }
 
@@ -128,8 +145,20 @@ export class HrService {
       return { id: t.id, nome: pessoa?.name ?? '—', iniciais: pessoa?.initials ?? '', kudos: t.total };
     });
 
+    // Pulse é anônimo por desenho: com menos de três respondentes o número
+    // identifica quem respondeu, então ele não sai (#158 §7). O que identifica a
+    // pesquisa — semana, ano, quantos responderam — continua.
+    const publica = (survey?.responseCount ?? 0) >= MIN_RESPONDENTES_PULSE;
+    const pesquisa = survey === null ? null : {
+      ...survey,
+      satisfaction: publica ? survey.satisfaction : null,
+      workload:     publica ? survey.workload     : null,
+      recognition:  publica ? survey.recognition  : null,
+      alignment:    publica ? survey.alignment    : null,
+    };
+
     return {
-      survey,
+      survey: pesquisa,
       kudos,
       agregados: {
         /** Kudos dados no mês corrente. */
@@ -140,8 +169,9 @@ export class HrService {
         pessoasTotal,
         /** Top 5 de quem mais recebeu kudo no mês. */
         topReconhecidos,
-        /** Saúde do time = satisfação da última pesquisa (0–100). Sem pesquisa: null. */
-        saude: survey?.satisfaction ?? null,
+        /** Saúde do time = satisfação da última pesquisa (0–100). Sem pesquisa, ou
+         * com respondentes de menos, é null. */
+        saude: publica ? (survey?.satisfaction ?? null) : null,
         /** Kudos não têm categoria no schema: null em vez de categoria inventada. */
         categoriasMes: null,
         /** Não existe tabela de reação a kudo: null. */
