@@ -1,0 +1,30 @@
+# HTTPS local com domínio único (#835).
+#
+# Sobe junto com o ambiente (`docker compose -f server/compose.yml --profile dev up -d`)
+# e serve o app em `https://monitorboard.localhost`, com a API no mesmo domínio,
+# em `/api/*`. Mesma origem para o app e para a API: cookie `Secure`, HSTS e o
+# fluxo do Tauri passam a poder ser testados em desenvolvimento.
+#
+# Mora em `server/` e não na raiz porque a raiz tem lista branca (regra R10 do
+# `check-structure`) e infraestrutura mora junto dos serviços.
+
+{
+	# CA interna do Caddy: certificado para `*.localhost` sem instalar nada e
+	# sem domínio público. A CA raiz fica no volume `caddy_dados`.
+	local_certs
+}
+
+monitorboard.localhost {
+	encode zstd gzip
+
+	# `/api/*` vai inteira para o Nest, que já responde em `/api/v1/...`.
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	# O resto é a UI servida pelo Vite (hot reload por WebSocket, que o
+	# `reverse_proxy` encaminha por padrão).
+	handle {
+		reverse_proxy web:1573
+	}
+}

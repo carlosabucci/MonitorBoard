@@ -137,6 +137,9 @@ export default defineConfig(async () => {
       port: process.env.PORT ? parseInt(process.env.PORT) : 1573,
       strictPort: false,
       host: "0.0.0.0",
+      // Atrás do Caddy (#835) o app é acessado por `monitorboard.localhost`;
+      // sem isso o Vite recusa o Host que não conhece.
+      allowedHosts: ["monitorboard.localhost"],
 
       fs: {
         // A UI mora em apps/web e o kit em packages/: o servidor de dev

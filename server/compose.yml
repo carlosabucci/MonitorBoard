@@ -74,7 +74,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-inserth}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-inserth_db}?schema=public
       REDIS_HOST: redis
       REDIS_PORT: '6379'
-      ALLOW_SERVERS: localhost:1573,localhost:5173,127.0.0.1:1573
+      ALLOW_SERVERS: localhost:1573,localhost:5173,127.0.0.1:1573,https://monitorboard.localhost
       # A drenagem do desligamento limpo (#841) precisa caber no prazo que o
       # Docker dá antes de matar o processo.
       SHUTDOWN_TIMEOUT_MS: '10000'
@@ -112,6 +112,26 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # HTTPS local com domínio único (#835): o app e a API na mesma origem.
+  caddy:
+    profiles: ['dev']
+    image: caddy:2-alpine
+    ports:
+      - '443:443'
+      - '80:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_started
+    restart: unless-stopped
+
 volumes:
   postgres_dados:
   redis_dados:
+  caddy_dados:
+  caddy_config:
