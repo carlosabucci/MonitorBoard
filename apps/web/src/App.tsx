@@ -29,7 +29,7 @@ import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
-import { Button, Field, Shimmer, logoPreto, logoBranco } from "@monitorboard/ui-kit";
+import { Button, Field, Shimmer, logoPreto, logoBranco, useToast } from "@monitorboard/ui-kit";
 
 
 
@@ -998,6 +998,7 @@ export default function App() {
   /** Muda para refazer a busca quando a pessoa clica em "Tentar de novo". */
   const [tentativaFinanceiro, setTentativaFinanceiro] = useState(0);
   /** Contratação: as vagas do servidor viram os cartões do quadro (#472). */
+  const { show } = useToast();
   const [contratacao, setContratacao] = useState<DadosContratacao | null>(null);
   const [contratacaoEstado, setContratacaoEstado] = useState<"carregando" | "pronto" | "indisponivel" | "sem_acesso">("carregando");
   const [tentativaContratacao, setTentativaContratacao] = useState(0);
@@ -1421,6 +1422,9 @@ export default function App() {
         );
       })
       .catch(() => {
+        // O cartão volta para onde o servidor diz que ele está, e a pessoa
+        // precisa saber por quê: sem isso o cartão "desfaz" sozinho.
+        show({ title: texto("contratacao.etapaNaoGravada"), tone: "danger" });
         setContratacaoEstado("carregando");
         setTentativaContratacao((n) => n + 1);
       });
@@ -2444,8 +2448,16 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             <Pagina nome={texto("nav.contratacao")} ativa={page === "hiring"} visitada={visitadas.has("hiring")}>
               {mocksAtivos() ? (
                 // Modo de demonstração do dev server: a tela mostra a referência
-                // cheia, com o rótulo na faixa.
-                <Recrutamento />
+                // cheia, com o rótulo na faixa — mas recebe as mesmas props do
+                // caminho real. Sem elas o quadro ficava sem `aoMover` e o
+                // cartão não arrastava justamente no modo em que o dono revisa
+                // a tela (#472).
+                <Recrutamento
+                  candidatos={contratacao?.candidatos}
+                  vagasAbertas={contratacao?.vagasAbertas}
+                  tempoFechamentoDias={null}
+                  aoMover={handleMoverVaga}
+                />
               ) : contratacaoEstado === "pronto" && contratacao ? (
                 <Recrutamento
                   candidatos={contratacao.candidatos}

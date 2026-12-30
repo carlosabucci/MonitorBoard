@@ -250,6 +250,7 @@ const TEXTOS = {
   "contratacao.vagas": { pt: "{n} vagas abertas", en: "{n} open roles", es: "{n} vacantes abiertas" },
   "contratacao.recrutadores": { pt: "Todos os recrutadores", en: "All recruiters", es: "Todos los reclutadores" },
   "contratacao.exportar": { pt: "Exportar", en: "Export", es: "Exportar" },
+  "contratacao.etapaNaoGravada": { pt: "Não foi possível mudar a etapa da vaga", en: "Could not change the role stage", es: "No se pudo cambiar la etapa de la vacante" },
   "contratacao.exportarCandidatos": { pt: "Exportar candidatos", en: "Export candidates", es: "Exportar candidatos" },
   "contratacao.novaVaga": { pt: "Nova vaga", en: "New role", es: "Nueva vacante" },
   "contratacao.candidatosAtivos": { pt: "Candidatos ativos", en: "Active candidates", es: "Candidatos activos" },

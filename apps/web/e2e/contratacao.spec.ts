@@ -18,10 +18,40 @@ test("o quadro lê as vagas e mover o cartão grava a etapa", async ({ page }) =
   const cartao = page.getByText("Backend júnior (Rust)").first();
   await expect(cartao).toBeVisible({ timeout: 20_000 });
 
+  // A coluna de origem é a de triagem: conta antes de mover.
+  const triagem = page.locator("section", { has: page.getByRole("heading", { name: /triagem/i }) }).first();
+  const antes = await triagem.getByText("Backend júnior (Rust)").count();
+  expect(antes).toBe(1);
+
   // Teclado é o mesmo caminho do arrastar, sem mouse.
   await cartao.focus();
   await page.keyboard.press("ArrowRight");
 
-  // Continua na tela, agora na coluna seguinte: a etapa foi gravada e relida.
-  await expect(page.getByText("Backend júnior (Rust)").first()).toBeVisible({ timeout: 20_000 });
+  // O cartão saiu da coluna de origem e continua na tela: a etapa foi gravada
+  // e relida do servidor, não só movida no estado local.
+  await expect(triagem.getByText("Backend júnior (Rust)")).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.getByText("Backend júnior (Rust)")).toHaveCount(1);
+});
+
+test("quando a gravação falha, o cartão volta e a pessoa é avisada", async ({ page }) => {
+  await page.goto("/");
+  const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
+  await expect(navegacao).toBeVisible({ timeout: 30_000 });
+  await navegacao.getByRole("button", { name: /contrata/i }).click();
+
+  const cartao = page.getByText("Backend júnior (Rust)").first();
+  await expect(cartao).toBeVisible({ timeout: 20_000 });
+
+  // O servidor recusa a gravação.
+  await page.route("**/hr/hiring/*", (rota) =>
+    rota.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ message: "falhou" }) }),
+  );
+
+  await cartao.focus();
+  await page.keyboard.press("ArrowRight");
+
+  // O cartão volta para a coluna de origem e o aviso aparece.
+  await expect(page.getByText(/não foi possível mudar a etapa/i)).toBeVisible({ timeout: 20_000 });
+  const entrevista = page.locator("section", { has: page.getByRole("heading", { name: /entrevista/i }) }).first();
+  await expect(entrevista.getByText("Backend júnior (Rust)")).toHaveCount(0, { timeout: 20_000 });
 });

@@ -1,5 +1,7 @@
 import type { EtapaVaga, VagaContratacao } from "./api";
 import type { Candidato, Etapa } from "./Recrutamento";
+import { textoPlural } from "./lib/i18n-plural";
+import { idiomaEmUso } from "@monitorboard/i18n";
 
 /**
  * Traduz as vagas da API para os cartões do quadro de Contratação (#472).
@@ -57,7 +59,7 @@ export function montarContratacao(vagas: VagaContratacao[]): DadosContratacao {
       etapa,
       // O servidor não guarda modalidade nem data da próxima entrevista: o
       // cartão mostra o que existe (quantos candidatos e a área), nada além.
-      meta: `${vaga.candidates} ${vaga.candidates === 1 ? "candidato" : "candidatos"} · ${vaga.dept}`,
+      meta: `${textoPlural("contratacao.candidatosDaVaga", idiomaEmUso(), vaga.candidates)} · ${vaga.dept}`,
       tags: [vaga.dept, vaga.urgency].filter((tag) => Boolean(tag)),
       // A vaga não tem dono no schema: o avatar só aparece quando houver.
       donoNome: "",
