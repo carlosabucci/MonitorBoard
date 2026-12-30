@@ -437,21 +437,21 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       <Modal
         aberto={confirmando !== null}
         onFechar={() => setConfirmando(null)}
-        titulo="Excluir projeto"
-        descricao={confirmando ? `"${confirmando.nome}" sai da lista para todo mundo.` : undefined}
+        titulo={texto("projetos.excluir.titulo")}
+        descricao={confirmando ? texto("projetos.excluir.descricao", undefined, { nome: confirmando.nome }) : undefined}
         tamanho="sm"
         acoes={
           <>
             <Button variante="fantasma" onClick={() => setConfirmando(null)}>
-              Cancelar
+              {texto("comum.cancelar")}
             </Button>
             <Button variante="primaria" carregando={excluindo} onClick={() => void excluirConfirmado()}>
-              Excluir
+              {texto("comum.excluir")}
             </Button>
           </>
         }
       >
-        <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>As tarefas do projeto ficam sem projeto.</p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>{texto("projetos.excluir.consequencia")}</p>
       </Modal>
     </div>
   );

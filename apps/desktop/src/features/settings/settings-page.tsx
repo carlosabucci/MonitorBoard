@@ -1224,7 +1224,7 @@ export function SettingsPage({
             ) : null}
             {atualizacao?.verificado && !atualizacao.disponivel && !atualizacao.verificando && !atualizacao.erro ? (
               <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--mb-text-2)" }}>
-                Você está usando a versão mais recente.
+                {texto("preferencias.atualizacao.atualizado")}
               </p>
             ) : null}
           </Bloco>

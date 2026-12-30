@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
+import { texto } from "../../i18n";
 
 /**
  * Excluir conta, na tela nova de Preferências.
@@ -36,7 +37,7 @@ export function DeleteAccountModal({ aberto, aoFechar, aoExcluirConta }: DeleteA
     try {
       await aoExcluirConta();
     } catch (e) {
-      setErro(e instanceof Error && e.message ? e.message : "Não foi possível excluir a conta.");
+      setErro(e instanceof Error && e.message ? e.message : texto("preferencias.excluirConta.erro"));
       setExcluindo(false);
     }
   }
@@ -45,8 +46,8 @@ export function DeleteAccountModal({ aberto, aoFechar, aoExcluirConta }: DeleteA
     <Modal
       aberto={aberto}
       onFechar={fechar}
-      titulo="Excluir conta"
-      descricao="Isto apaga sua conta e seus dados. Não dá para desfazer."
+      titulo={texto("preferencias.excluirConta.titulo")}
+      descricao={texto("preferencias.excluirConta.descricao")}
       tamanho="sm"
       /* Clique fora não fecha: apagar conta não pode sair de um clique
          distraído. O Esc continua fechando — é a saída do teclado. */
@@ -54,7 +55,7 @@ export function DeleteAccountModal({ aberto, aoFechar, aoExcluirConta }: DeleteA
       acoes={
         <>
           <Button variante="fantasma" onClick={fechar}>
-            Cancelar
+            {texto("comum.cancelar")}
           </Button>
           <Button
             variante="primaria"
@@ -62,17 +63,17 @@ export function DeleteAccountModal({ aberto, aoFechar, aoExcluirConta }: DeleteA
             disabled={confirmacao.trim().toUpperCase() !== PALAVRA}
             onClick={() => void excluir()}
           >
-            Excluir conta
+            {texto("preferencias.excluirConta.acao")}
           </Button>
         </>
       }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
-          Para confirmar, digite <strong>{PALAVRA}</strong> no campo abaixo.
+          {texto("preferencias.excluirConta.confirmacao", undefined, { palavra: PALAVRA })}
         </p>
         <Field
-          rotulo="Confirmação"
+          rotulo={texto("preferencias.excluirConta.campo")}
           value={confirmacao}
           onChange={(e) => setConfirmacao(e.target.value)}
           erro={erro ?? undefined}

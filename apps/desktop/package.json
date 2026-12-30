@@ -12,6 +12,8 @@
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest",
+    "i18n:scan": "node scripts/i18n-scan.mjs",
+    "test:scripts": "node --test scripts/*.test.mjs",
     "test:cov": "vitest run --coverage",
     "dev:mock": "VITE_MOCKS=1 vite"
   },

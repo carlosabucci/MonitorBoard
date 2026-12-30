@@ -12,6 +12,7 @@ import {
   formatarNumero,
   formatarPercentual,
   formatarRelativo,
+  simboloMoeda,
 } from "./format";
 
 /** O Intl usa espaço não separável em alguns locales; o teste compara espaço comum. */
@@ -122,6 +123,14 @@ describe("formatarIntervalo", () => {
 
   it("data inválida vira travessão", () => {
     expect(formatarIntervalo("nao é data", fim)).toBe("—");
+  });
+});
+
+describe("simboloMoeda", () => {
+  it("devolve só o símbolo, no idioma ativo", () => {
+    expect(simboloMoeda("pt")).toBe("R$");
+    expect(simboloMoeda("en")).toBe("R$");
+    expect(simboloMoeda("es")).toBe("R$");
   });
 });
 
