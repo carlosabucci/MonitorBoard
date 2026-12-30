@@ -475,6 +475,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
         <CartaoPainel titulo={texto("projetos.todos")} subtitulo={texto("projetos.total", undefined, { visiveis: visiveis.length, total: projetos.length })}>
           <div style={{ marginTop: 8 }}>
             <Table
+            larguraMinima={1273}
               rotulo={texto("projetos.todos")}
               colunas={colunas}
               linhas={visiveis}

@@ -491,7 +491,7 @@ export function Financeiro({
               </button>
             }
           >
-            <Table rotulo={texto("financeiro.lancamentos.titulo")} colunas={colunasLancamentos} linhas={lancamentos} chave={(l) => l.id} />
+            <Table larguraMinima={1273} rotulo={texto("financeiro.lancamentos.titulo")} colunas={colunasLancamentos} linhas={lancamentos} chave={(l) => l.id} />
           </CartaoPainel>
         </>
       ) : null}
