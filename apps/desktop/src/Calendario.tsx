@@ -217,10 +217,17 @@ export function Calendario({
 
   const primeiroDia = useMemo(() => new Date(`${mesVisivel}-01T12:00:00`), [mesVisivel]);
   const inicioGrade = useMemo(() => segundaDa(primeiroDia), [primeiroDia]);
-  const diasDaGrade = useMemo(
-    () => Array.from({ length: 42 }, (_, i) => somarDias(inicioGrade, i)),
-    [inicioGrade],
-  );
+  /**
+   * Só as semanas que têm dia do mês: dezembro de 2026 cabe em cinco, e a
+   * referência não desenha a sexta. Antes eram 42 células fixas, o que deixava
+   * uma semana inteira do mês seguinte na grade.
+   */
+  const diasDaGrade = useMemo(() => {
+    const diasNoMes = new Date(primeiroDia.getFullYear(), primeiroDia.getMonth() + 1, 0).getDate();
+    const recuo = Math.round((primeiroDia.getTime() - inicioGrade.getTime()) / 86_400_000);
+    const semanas = Math.ceil((recuo + diasNoMes) / 7);
+    return Array.from({ length: semanas * 7 }, (_, i) => somarDias(inicioGrade, i));
+  }, [inicioGrade, primeiroDia]);
 
   const doDia = porDia.get(diaSelecionado) ?? [];
   const eventosDoMes = eventosVisiveis.filter((e) => e.data.startsWith(mesVisivel));
@@ -397,7 +404,7 @@ export function Calendario({
                     minHeight: 100,
                     padding: "6px 7px 7px",
                     borderRight: i % 7 === 6 ? "none" : "1px solid var(--mb-border)",
-                    borderBottom: i >= 35 ? "none" : "1px solid var(--mb-border)",
+                    borderBottom: i >= diasDaGrade.length - 7 ? "none" : "1px solid var(--mb-border)",
                     background: !doMes || selecionado ? "var(--mb-surface-2)" : "transparent",
                     cursor: "pointer",
                     display: "flex",
