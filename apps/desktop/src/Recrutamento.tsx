@@ -1,5 +1,6 @@
-import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
-import { texto } from "./i18n";
+import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban, useToast } from "@monitorboard/ui-kit";
+import { downloadConfiavel, exportarCsv } from "./csv";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 import { mocksAtivos } from "./mocks";
 
 
@@ -113,6 +114,13 @@ function SeloEtapa({ texto: rotulo, etapa }: { texto: string; etapa: Etapa }) {
   );
 }
 
+const CHAVE_ETAPA: Record<Etapa, ChaveSemVariaveis> = {
+  triagem: "contratacao.etapa.triagem",
+  entrevista: "contratacao.etapa.entrevista",
+  proposta: "contratacao.etapa.proposta",
+  contratado: "contratacao.etapa.contratado",
+};
+
 const IconeTresPontos = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <circle cx="5" cy="12" r="1.7" />
@@ -146,6 +154,7 @@ export function Recrutamento({
   vagasAbertas,
   tempoFechamentoDias,
 }: RecrutamentoProps) {
+  const { show } = useToast();
   // Demonstração só no modo de demonstração do dev server: sem API e sem
   // `VITE_MOCKS`, a tela nasce vazia. Produção não abre com candidato de exemplo.
   const demonstracao = candidatos === undefined && mocksAtivos();
@@ -161,6 +170,26 @@ export function Recrutamento({
   const candidatosAtivos = demonstracao ? 26 : lista.length;
   const emEntrevista = demonstracao ? 2 : lista.filter((c) => c.etapa === "entrevista").length;
   const propostas = demonstracao ? 1 : lista.filter((c) => c.etapa === "proposta").length;
+
+  // O arquivo leva o recorte da tela: o filtro de etapa e a busca valem aqui.
+  function exportarCandidatos() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
+    const arquivo = exportarCsv(
+      texto("contratacao.titulo"),
+      [
+        { titulo: texto("contratacao.coluna.vaga"), valor: (c: Candidato) => c.vaga },
+        { titulo: texto("contratacao.coluna.etapa"), valor: (c: Candidato) => texto(CHAVE_ETAPA[c.etapa]) },
+        { titulo: texto("contratacao.coluna.dono"), valor: (c: Candidato) => c.donoNome },
+        { titulo: texto("contratacao.coluna.status"), valor: (c: Candidato) => c.status },
+        { titulo: texto("contratacao.coluna.contexto"), valor: (c: Candidato) => c.meta },
+      ],
+      lista,
+    );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "0 22px 12px 21px" }}>
@@ -178,7 +207,7 @@ export function Recrutamento({
             rotulo={texto("contratacao.titulo")}
             itens={[
               { rotulo: texto("contratacao.convidar"), icone: <IconePessoaMais />, onSelect: () => undefined },
-              { rotulo: texto("contratacao.exportarCandidatos"), icone: <IconeDownload />, onSelect: () => undefined },
+              { rotulo: texto("contratacao.exportarCandidatos"), icone: <IconeDownload />, onSelect: exportarCandidatos },
             ]}
             gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
           />

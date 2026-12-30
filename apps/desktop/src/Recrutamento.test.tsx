@@ -1,6 +1,11 @@
+import type { ReactElement } from "react";
+import { ToastProvider } from "@monitorboard/ui-kit";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Recrutamento } from "./Recrutamento";
+
+/** A tela usa `useToast`: monta com o provider, como o shell. */
+const renderTela = (ui: ReactElement) => render(<ToastProvider>{ui}</ToastProvider>);
 
 /**
  * Contratação não tem backend (é a #419). O conteúdo da referência só pode
@@ -13,7 +18,7 @@ describe("Recrutamento", () => {
   });
 
   it("sem API e sem modo de demonstração, a tela nasce vazia", () => {
-    render(<Recrutamento />);
+    renderTela(<Recrutamento />);
 
     expect(screen.queryByText(/dados de demonstração/)).not.toBeInTheDocument();
     expect(screen.queryByText("Backend júnior (Rust)")).not.toBeInTheDocument();
@@ -24,7 +29,7 @@ describe("Recrutamento", () => {
 
   it("com VITE_MOCKS, mostra o conteúdo da referência e o rótulo", () => {
     vi.stubEnv("VITE_MOCKS", "1");
-    render(<Recrutamento />);
+    renderTela(<Recrutamento />);
 
     expect(screen.getByText(/dados de demonstração/)).toBeInTheDocument();
     // A mesma vaga aparece em duas etapas no conteúdo da referência.
@@ -32,7 +37,7 @@ describe("Recrutamento", () => {
   });
 
   it("com candidatos da API, mostra os candidatos e nada de demonstração", () => {
-    render(
+    renderTela(
       <Recrutamento
         candidatos={[
           {
