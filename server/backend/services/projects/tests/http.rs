@@ -414,7 +414,11 @@ async fn the_list_answers_the_card_fields_the_screen_reads() {
     assert_eq!(cartao["_count"]["tasks"], serde_json::json!(3));
     assert_eq!(cartao["team"], serde_json::json!(["DO"]));
     assert_eq!(cartao["teamFull"][0]["initials"], serde_json::json!("DO"));
-    assert_eq!(cartao["deadline"], serde_json::json!("12 de jan."));
+    assert_eq!(
+        cartao["deadline"],
+        serde_json::json!("2027-01-12T12:00:00.000Z"),
+        "o cartao manda o instante em ISO: quem formata e a tela"
+    );
     assert_eq!(cartao["statusBg"], serde_json::json!("var(--blue-tint)"));
     assert_eq!(cartao["statusColor"], serde_json::json!("var(--blue)"));
     assert_eq!(cartao["members"][0]["role"], serde_json::json!("owner"));

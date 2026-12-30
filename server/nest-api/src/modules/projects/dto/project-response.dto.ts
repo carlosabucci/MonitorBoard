@@ -30,8 +30,8 @@ export class ContagemDeTarefasDoProjetoDto {
 /**
  * O projeto como `GET /projects` devolve.
  *
- * `deadline` sai já formatado para a tela ("28 de dez."), e `team` são as
- * iniciais — os dois vêm prontos do servidor, não são data crua.
+ * `deadline` sai em ISO: quem formata para o idioma de quem usa é a tela.
+ * `team` são as iniciais, essas sim vêm prontas do servidor.
  */
 export class ProjetoRespostaDto {
   @ApiProperty()
@@ -65,7 +65,7 @@ export class ProjetoRespostaDto {
   @ApiProperty({ type: ContagemDeTarefasDoProjetoDto, required: false })
   tasks?: ContagemDeTarefasDoProjetoDto;
 
-  @ApiProperty({ nullable: true, example: '28 de dez.', description: 'Já formatado para a tela.' })
+  @ApiProperty({ nullable: true, example: '2026-12-28T00:00:00.000Z', description: 'Instante em ISO: a tela formata.' })
   deadline: string | null;
 
   @ApiProperty({ required: false, nullable: true })

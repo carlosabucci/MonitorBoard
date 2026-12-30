@@ -263,25 +263,6 @@ fn deadline(valor: &Value) -> Result<OffsetDateTime, ProjectError> {
         .map_err(|_erro| ProjectError::Invalid("Data invalida"))
 }
 
-/// O prazo como o Nest devolve na lista: `12 de jan.`.
-///
-/// É texto de interface nascendo na API, contra a regra de i18n do CONTRIBUTING.
-/// Fica igual ao Nest enquanto o app ler esse campo; a divergência está registrada
-/// em `docs/contract-divergences.md`.
-#[must_use]
-pub fn deadline_label(prazo: OffsetDateTime) -> String {
-    const MESES: [&str; 12] = [
-        "jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.",
-        "dez.",
-    ];
-
-    let dia = prazo.day();
-    let mes = usize::from(u8::from(prazo.month()));
-    let nome = MESES.get(mes.saturating_sub(1)).copied().unwrap_or("");
-
-    format!("{dia} de {nome}")
-}
-
 /// As iniciais dos membros, na ordem em que entraram: o `team` do cartão.
 #[must_use]
 pub fn team(members: &[ProjectMember]) -> Vec<String> {
@@ -307,7 +288,7 @@ mod tests {
     use serde_json::json;
     use time::macros::datetime;
 
-    use super::{ProjectError, deadline_label, new_project, project_change};
+    use super::{ProjectError, new_project, project_change};
 
     #[test]
     fn a_new_project_defaults_the_colour_and_the_owner() {
@@ -327,14 +308,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn the_deadline_is_the_pt_br_label_the_app_reads() {
-        assert_eq!(
-            deadline_label(datetime!(2027-01-12 12:00 UTC)),
-            "12 de jan."
-        );
-        assert_eq!(deadline_label(datetime!(2026-12-03 12:00 UTC)), "3 de dez.");
-    }
+
 
     #[test]
     fn an_out_of_range_progress_is_refused() {

@@ -51,6 +51,20 @@ function diaDoPrazo(data: Date): string {
  * decide o que o app pinta: cancelado, concluído, pausado, atrasado, em revisão, em
  * andamento, a fazer.
  */
+/**
+ * O prazo do projeto em ISO.
+ *
+ * Antes, o servidor devolvia este campo já formatado para a tela ("28 de dez."),
+ * e a tela — que formata sozinha, no idioma de quem usa — não conseguia
+ * interpretar o texto: todo prazo aparecia como "—" e o relatório contava zero
+ * projetos no prazo. Formatar data é trabalho da tela; a API manda o instante.
+ */
+export function prazoEmIso(prazo: Date | string | null): string | null {
+  if (!prazo) return null;
+  const data = new Date(prazo);
+  return Number.isNaN(data.getTime()) ? null : data.toISOString();
+}
+
 export function situacaoDoProjeto(
   projeto: { status: string; progress: number; deadline: Date | string | null },
   tarefas: { done: number; review: number },
@@ -105,7 +119,7 @@ export class ProjectsService {
         team:       p.members.map(m => m.user.initials),
         teamFull:   p.members.map(m => m.user),
         taskCount:  p._count.tasks,
-        deadline:   p.deadline ? new Date(p.deadline).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : null,
+        deadline:   prazoEmIso(p.deadline),
         statusBg:   'var(--blue-tint)',
         statusColor: 'var(--blue)',
         // O cartão e o resumo da tela precisam separar o que terminou do que está

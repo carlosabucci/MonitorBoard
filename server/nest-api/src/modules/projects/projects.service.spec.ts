@@ -1,4 +1,4 @@
-import { situacaoDoProjeto } from './projects.service';
+import { prazoEmIso, situacaoDoProjeto } from './projects.service';
 
 /**
  * A situação do cartão é derivada, e a ordem das regras é o contrato: ela é a
@@ -46,5 +46,22 @@ describe('situacaoDoProjeto', () => {
     expect(
       situacaoDoProjeto(comPrazo, { done: 1, review: 0 }, new Date('2026-12-30T03:30:00.000Z')),
     ).toBe('late');
+  });
+});
+
+describe('prazo do projeto (#886)', () => {
+  // O prazo já saiu formatado daqui ("28 de dez.") e a tela, que formata
+  // sozinha, mostrava "—" em todo projeto: ela espera um instante, não texto.
+  it('devolve o instante em ISO, que é o que a tela sabe formatar', () => {
+    expect(prazoEmIso(new Date('2026-12-28T00:00:00.000Z'))).toBe('2026-12-28T00:00:00.000Z');
+    expect(prazoEmIso('2026-12-28T00:00:00.000Z')).toBe('2026-12-28T00:00:00.000Z');
+  });
+
+  it('sem prazo é null, não string vazia', () => {
+    expect(prazoEmIso(null)).toBeNull();
+  });
+
+  it('prazo inválido vira null em vez de "Invalid Date" na tela', () => {
+    expect(prazoEmIso('28 de dez.')).toBeNull();
   });
 });

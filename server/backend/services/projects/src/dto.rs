@@ -5,7 +5,7 @@ use monitorboard_http::time::iso8601;
 use serde::Serialize;
 use time::OffsetDateTime;
 
-use crate::service::{deadline_label, team};
+use crate::service::team;
 
 /// Um projeto na lista, com os campos que o cartão monta.
 #[derive(Debug, Clone, Serialize)]
@@ -198,7 +198,7 @@ impl ProjectCardResponse {
             color: projeto.color.clone(),
             status: projeto.status.as_str(),
             status_label: projeto.status_label.clone(),
-            deadline: projeto.deadline.map(deadline_label),
+            deadline: projeto.deadline.map(iso8601),
             start_date: projeto.start_date.map(iso8601),
             created_at: projeto.created_at.map(iso8601),
             updated_at: projeto.updated_at.map(iso8601),
