@@ -701,6 +701,7 @@ const TEXTOS = {
   "okrs.exportar": { pt: "Exportar CSV", en: "Export CSV", es: "Exportar CSV" },
   "okrs.historico": { pt: "Ver trimestres anteriores", en: "See past quarters", es: "Ver trimestres anteriores" },
   "okrs.filtro.todos": { pt: "Todos", en: "All", es: "Todos" },
+  "okrs.trimestre": { pt: "Trimestre", en: "Quarter", es: "Trimestre" },
   "okrs.escopo": { pt: "Escopo", en: "Scope", es: "Alcance" },
   "okrs.escopo.empresa": { pt: "Toda a empresa", en: "Whole company", es: "Toda la empresa" },
   "okrs.escopo.time": { pt: "Meu time", en: "My team", es: "Mi equipo" },
