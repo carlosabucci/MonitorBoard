@@ -42,6 +42,11 @@ pub struct RecipientResponse {
     /// Gradiente do avatar.
     #[serde(rename = "avatarGradient")]
     pub avatar_gradient: String,
+    /// Cargo.
+    #[serde(rename = "roleName")]
+    pub role_name: String,
+    /// Área.
+    pub dept: String,
 }
 
 /// Uma linha da caixa de entrada.
@@ -242,5 +247,7 @@ fn recipient_response(recipient: &MessageRecipient) -> RecipientResponse {
         name: recipient.name.clone(),
         initials: recipient.initials.clone(),
         avatar_gradient: recipient.avatar_gradient.clone(),
+        role_name: recipient.role_name.clone(),
+        dept: recipient.dept.clone(),
     }
 }

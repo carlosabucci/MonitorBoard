@@ -138,6 +138,18 @@ impl HrRepository for Rh {
             urgency: nova.urgency,
             urgency_color: nova.urgency_color,
             open: nova.open,
+            link_vaga: nova.link_vaga,
+            pais: nova.pais,
+            regiao: nova.regiao,
+            tipo_contrato: nova.tipo_contrato,
+            modelo_trabalho: nova.modelo_trabalho,
+            cidade: nova.cidade,
+            senioridade: nova.senioridade,
+            requisitos: nova.requisitos,
+            remuneracao_min: nova.remuneracao_min,
+            remuneracao_max: nova.remuneracao_max,
+            moeda: nova.moeda,
+            periodo_remuneracao: nova.periodo_remuneracao,
             created_at: now,
             updated_at: now,
         };
@@ -167,6 +179,27 @@ impl HrRepository for Rh {
         }
         if let Some(candidates) = change.candidates {
             vaga.candidates = candidates;
+        }
+        if let Some(pais) = change.pais {
+            vaga.pais = Some(pais);
+        }
+        if let Some(tipo_contrato) = change.tipo_contrato {
+            vaga.tipo_contrato = Some(tipo_contrato);
+        }
+        if let Some(requisitos) = change.requisitos {
+            vaga.requisitos = requisitos;
+        }
+        if let Some(remuneracao_min) = change.remuneracao_min {
+            vaga.remuneracao_min = Some(remuneracao_min);
+        }
+        if let Some(remuneracao_max) = change.remuneracao_max {
+            vaga.remuneracao_max = Some(remuneracao_max);
+        }
+        if let Some(moeda) = change.moeda {
+            vaga.moeda = Some(moeda);
+        }
+        if let Some(periodo_remuneracao) = change.periodo_remuneracao {
+            vaga.periodo_remuneracao = Some(periodo_remuneracao);
         }
         vaga.updated_at = now;
 

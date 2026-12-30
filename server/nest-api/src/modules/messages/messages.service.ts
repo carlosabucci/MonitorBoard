@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { parseInput } from '../../shared/pipes/zod-validation.pipe';
+import { AvisoSchema, MensagemSchema, type Aviso, type Mensagem } from './dto/message.schema';
 import { PrismaService } from '../../config/prisma.module';
 
 const SENDER_SELECT = {
@@ -75,7 +77,9 @@ export class MessagesService {
   }
 
   // ── Enviar mensagem direta ────────────────────────────────────────────────
-  async send(senderId: string, dto: { recipientId: string; subject: string; body: string }) {
+  async send(senderId: string, corpo: unknown) {
+    const dto: Mensagem = parseInput(MensagemSchema, corpo);
+
     const recipient = await this.prisma.user.findUnique({ where: { id: dto.recipientId } });
     if (!recipient) throw new NotFoundException('Destinatário não encontrado');
 
@@ -83,7 +87,7 @@ export class MessagesService {
       data: {
         senderId,
         recipientId: dto.recipientId,
-        subject:     dto.subject,
+        subject:     dto.subject ?? '',
         body:        dto.body,
         isBroadcast: false,
       },
@@ -95,13 +99,17 @@ export class MessagesService {
   }
 
   // ── Broadcast (owner/admin) ───────────────────────────────────────────────
-  async broadcast(senderId: string, dto: { subject: string; body: string }) {
+  async broadcast(senderId: string, corpo: unknown) {
+    const dto: Aviso = parseInput(AvisoSchema, corpo);
+    // Assunto é opcional no schema e obrigatório na coluna: o vazio é o que o Rust grava.
+    const assunto = dto.subject ?? '';
+
     // Cria um único registro de broadcast — visível a todos via flag isBroadcast
     const msg = await this.prisma.message.create({
       data: {
         senderId,
         recipientId: null,
-        subject:     dto.subject,
+        subject:     assunto,
         body:        dto.body,
         isBroadcast: true,
       },
@@ -118,7 +126,7 @@ export class MessagesService {
       await this.prisma.notification.createMany({
         data: users.map(u => ({
           userId:    u.id,
-          title:     `📢 ${dto.subject}`,
+          title:     `📢 ${assunto}`,
           body:      dto.body.slice(0, 200),
           type:      'system' as any,
           icon:      'zap',
