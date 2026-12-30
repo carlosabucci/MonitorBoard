@@ -3,7 +3,9 @@
  * Latência das duas APIs no mesmo banco, para o critério de p95 da #152.
  *
  * Roda depois do teste de contrato, com as duas APIs no ar e o mesmo seed. Dispara
- * `GET /tasks` e `GET /users` em cada uma, em sequência, e imprime p50, p95 e p99.
+ * `GET /tasks`, `GET /users` e `GET /auth/me` em cada uma, em sequência, e imprime
+ * p50, p95 e p99. `/auth/me` é o caminho de sessão: extractor, banco e serialização,
+ * sem agregado nenhum no meio (#502).
  * É informativo: não falha o job, porque o número depende do runner do CI. O que
  * vale é a comparação entre as duas no mesmo minuto e na mesma máquina.
  *
@@ -104,7 +106,7 @@ async function main() {
   console.log(`\nlatência: ${REPETICOES} requisições por rota, ${AQUECIMENTO} de aquecimento`);
   console.log('rota              API     p50        p95        p99        min        max');
 
-  for (const caminho of ['/tasks?limit=20', '/users?limit=20']) {
+  for (const caminho of ['/tasks?limit=20', '/users?limit=20', '/auth/me']) {
     for (const [nome, base] of [
       ['NestJS', NEST],
       ['Rust', RUST],
