@@ -11,7 +11,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { avaliar, formatarBytes, hoje, medirApp } from "./bench.mjs";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import {
+  avaliar,
+  bytesDeTexto,
+  compararComUltimo,
+  formatarBytes,
+  hoje,
+  lerUltimoRelatorio,
+  medirApp,
+  MARGEM_CRESCIMENTO,
+} from "./bench.mjs";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 const requisitos = JSON.parse(readFileSync(join(RAIZ, "docs/requisitos.json"), "utf8"));
@@ -81,4 +92,59 @@ test("medirApp devolve null quando não há build", () => {
 
 test("hoje é data em UTC", () => {
   assert.equal(hoje(new Date("2026-12-30T23:30:00-03:00")), "2026-12-31");
+});
+
+test("bytesDeTexto é o inverso do formatarBytes", () => {
+  assert.equal(bytesDeTexto("999 B"), 999);
+  assert.equal(bytesDeTexto("1,0 kB"), 1000);
+  assert.equal(bytesDeTexto("769,7 kB"), 769_700);
+  assert.equal(bytesDeTexto("1,50 MB"), 1_500_000);
+  assert.equal(bytesDeTexto("não medido"), null);
+  assert.equal(bytesDeTexto("—"), null);
+});
+
+test("lerUltimoRelatorio pega o anterior mais recente, nunca o de hoje", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bench-"));
+  try {
+    writeFileSync(join(dir, "app-2026-12-01.md"), "| Bundle JS | 520,0 kB | 500,0 kB | ok |\n");
+    writeFileSync(join(dir, "app-2026-12-20.md"), "| Bundle JS | 520,0 kB | 505,0 kB | ok |\n");
+    writeFileSync(join(dir, "app-2026-12-30.md"), "| Bundle JS | 520,0 kB | 1,0 MB | **estourou** |\n");
+
+    const ultimo = lerUltimoRelatorio(dir, "2026-12-30");
+    assert.equal(ultimo.data, "2026-12-20");
+    assert.equal(ultimo.medidas["Bundle JS"], 505_000);
+
+    assert.equal(lerUltimoRelatorio(dir, "2026-12-01"), null);
+    assert.equal(lerUltimoRelatorio(join(dir, "nao-existe"), "2026-12-30"), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("compararComUltimo só acusa crescimento acima da margem", () => {
+  const ultimo = { data: "2026-12-20", medidas: { "Bundle JS": 500_000, "Bundle CSS": 50_000 } };
+  const linhas = [
+    { titulo: "Bundle JS", medido: 504_000 }, // +4 kB: abaixo de 2% e abaixo de 10 kB
+    { titulo: "Bundle CSS", medido: 60_000 }, // +10 kB: passa dos dois
+    { titulo: "Maior chunk", medido: 1 }, // não estava no relatório antigo
+    { titulo: "Sem medida", medido: null },
+  ];
+
+  const comparacao = compararComUltimo(linhas, ultimo);
+  assert.equal(comparacao.length, 2);
+  const js = comparacao.find((c) => c.titulo === "Bundle JS");
+  const css = comparacao.find((c) => c.titulo === "Bundle CSS");
+  assert.equal(js.cresceu, false);
+  assert.equal(js.limite, 10_000);
+  assert.equal(css.cresceu, true);
+  assert.equal(css.diferenca, 10_000);
+
+  assert.deepEqual(compararComUltimo(linhas, null), []);
+});
+
+test("a margem é pequena o bastante para pegar regressão de 1% numa meta de 900 kB", () => {
+  // O caso real da #806: 4,1 kB a mais num bundle de ~900 kB passa da margem?
+  // Não — e é de propósito: quem pega isso é a meta, não a margem. A margem
+  // existe para o número registrado não envelhecer em silêncio.
+  assert.equal(Math.round(900_000 * MARGEM_CRESCIMENTO), 18_000);
 });
