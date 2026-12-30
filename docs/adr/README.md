@@ -19,4 +19,6 @@ Formato pronto para copiar: [TEMPLATE.md](TEMPLATE.md).
 - [0011 — a UI em apps/web, o casco em apps/desktop](0011-app-web-separado-do-casco.md): uma fronteira, um repositório.
 - [0012 — metas numéricas medidas no CI](0012-metas-numericas.md): o número vive no JSON, a explicação no documento, e um teste impede que os dois divirjam.
 - [0013 — proxy local com Caddy e domínio único](0013-proxy-local-caddy.md): HTTPS em dev, app e API na mesma origem.
+- [0014 — S3, SQS e Lambda locais com MiniStack](0014-s3-sqs-lambda-locais.md): endpoint falso só em desenvolvimento.
+
 Escreva um ADR quando: muda contrato entre app e API, escolhe biblioteca estrutural, define padrão que todas as telas vão seguir, ou decide não fazer algo que já foi pedido.

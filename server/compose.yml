@@ -128,6 +128,32 @@ services:
         condition: service_healthy
       web:
         condition: service_started
+  # S3, SQS e Lambda locais (#834). Um container, uma porta: o emulador responde
+  # os três serviços na 4566 e aceita qualquer credencial (a assinatura só é
+  # conferida com `AUTH=true`). O `docker.sock` entra porque o executor de Lambda
+  # roda a função em container.
+  ministack:
+    profiles: ['dev']
+    image: ministackorg/ministack:1.6.4
+    ports:
+      - '4566:4566'
+    environment:
+      PERSIST_STATE: '1'
+      LAMBDA_EXECUTOR: docker
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ministack_dados:/tmp/ministack-state
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4566/_ministack/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
 volumes:
@@ -135,3 +161,4 @@ volumes:
   redis_dados:
   caddy_dados:
   caddy_config:
+  ministack_dados:

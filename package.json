@@ -16,6 +16,7 @@
     "test:app": "npm --prefix apps/web run test",
     "test:all": "npm --prefix server/nest-api test && npm --prefix apps/web run test",
     "changelog": "node scripts/changelog.mjs",
+    "aws:local": "node scripts/aws-local.mjs",
     "perf:seed": "node server/perf/seed.mjs",
     "perf:limpar": "node server/perf/seed.mjs --limpar",
     "perf:fumaca": "k6 run server/perf/k6/fumaca.js",

@@ -47,6 +47,7 @@ espera os `healthcheck` ficarem saudáveis antes de imprimir as URLs.
 
 ---
 
+<<<<<<< HEAD
 ### HTTPS local com domínio único (#835)
 
 Com o perfil `dev` no ar, o Caddy serve o ambiente em `https://monitorboard.localhost`: `/api/*` vai
@@ -64,6 +65,24 @@ curl -k https://monitorboard.localhost/api/v1/health   # 200 antes de confiar na
   `https://monitorboard.localhost:8443`; a origem em `ALLOW_SERVERS` passa a incluir a porta.
 - **Limpar**: `docker compose -f server/compose.yml down` derruba os containers e mantém o volume;
   `down -v` apaga também o certificado e a CA, e a próxima subida gera outra.
+=======
+### S3, SQS e Lambda locais (#834)
+
+O MiniStack sobe no perfil `dev` e responde os três serviços na 4566. O backend aponta para ele com
+`AWS_ENDPOINT_URL` (veja `server/backend/.env.example`); em produção a variável não existe.
+
+```bash
+docker compose -f server/compose.yml --profile dev up -d ministack
+npm run aws:local          # cria o bucket e a fila (rodar de novo não duplica)
+npm run aws:local -- --verificar
+```
+
+- **Ver a fila**: `curl -s "http://localhost:4566/000000000000/monitorboard-mail?Action=GetQueueAttributes&AttributeName.1=ApproximateNumberOfMessages"`.
+- **Publicar uma mensagem de teste**: `curl -s -X POST http://localhost:4566/ -d "Action=SendMessage&QueueUrl=http://localhost:4566/000000000000/monitorboard-mail&MessageBody=oi"`.
+- **Saúde do emulador**: `curl -s http://localhost:4566/_ministack/health`.
+- **Limpar**: `npm run aws:local -- --limpar` apaga bucket e fila; `docker compose -f server/compose.yml down -v` apaga também o volume de estado.
+- **Lambda**: ainda não há função para subir. O `mailer` é um binário local (`cargo run -p monitorboard-mailer -- lambdas/mailer/events/verify-email.json`); o handler e o produtor da fila entram com o auth (#20).
+>>>>>>> db192f4 (🐳 chore(dev): MiniStack local para S3, SQS e Lambda (#834))
 
 ## 1. Deploy da API (Nest hoje, Rust depois)
 
