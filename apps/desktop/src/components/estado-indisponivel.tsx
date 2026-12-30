@@ -38,3 +38,4 @@ export function EstadoIndisponivel({ mensagem, aoTentarDeNovo }: EstadoIndisponi
     </span>
   );
 }
+

@@ -28,6 +28,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
+import { mensagemDoAviso } from "./components/mensagem-do-aviso";
 import { Skeleton } from "@monitorboard/ui-kit";
 
 
@@ -2150,17 +2151,6 @@ export default function App() {
   }, []);
 
   // ── Restaurar sessão salva ("Lembrar de mim") ────────────────────────────
-  /**
-   * A mensagem do aviso muda com o tipo de falha: "sem conexão" quando o
-   * aparelho está offline, "demorou demais" quando estourou o tempo, e a frase
-   * genérica no resto. Antes as três diziam a mesma coisa (#169).
-   */
-  const mensagemDaFalha = useCallback((tipo: ApiErrorKind) => {
-    if (tipo === "offline") return texto("comum.semConexao");
-    if (tipo === "timeout") return texto("comum.apiLenta");
-    return texto("comum.apiIndisponivel");
-  }, []);
-
   /** Carrega (ou recarrega) as buscas de fundo e registra o que falhou. */
   const carregarDadosDeFundo = useCallback((acessoAoFeedback: "checar" | "liberado") => {
     const geracao = ++geracaoDeFundo.current;
@@ -3324,7 +3314,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             {falhasDeFundo.calendario || falhasDeFundo.caixa ? (
               <div style={{ padding: "12px 22px 0" }}>
                 <EstadoIndisponivel
-                  mensagem={mensagemDaFalha((falhasDeFundo.calendario ?? falhasDeFundo.caixa) as ApiErrorKind)}
+                  mensagem={mensagemDoAviso([falhasDeFundo.calendario, falhasDeFundo.caixa]) ?? texto("comum.apiIndisponivel")}
                   aoTentarDeNovo={() => carregarDadosDeFundo("checar")}
                 />
               </div>
