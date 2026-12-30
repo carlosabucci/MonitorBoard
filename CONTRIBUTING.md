@@ -213,6 +213,20 @@ resumo do job. O job `Rust (Cargo.lock)` faz o mesmo para `apps/desktop/Cargo.lo
 `server/backend/Cargo.lock` com `cargo audit` — dependência de Rust não aparece em `npm audit`. É **relatório**: quem bloqueia dependência nova é o `Vulnerabilidade em dependência nova`
 (dependency-review).
 
+**Exceção de Rust (#856)**: o `cargo audit` roda com `--deny warnings`, e o que não tem correção
+publicada entra em `apps/desktop/.cargo/audit.toml` ou `server/backend/.cargo/audit.toml`, com motivo e
+data de revisão no comentário. Continua relatório: o job só falha se a auditoria não rodar.
+
+**Imagem e SBOM (#856)**: o workflow `Segurança da imagem` constrói a imagem da API, roda o Trivy nela
+(HIGH e CRITICAL com correção disponível) e no repositório, e guarda o SBOM CycloneDX como artefato do
+run. Também é relatório até a lista zerar; aí o `exit-code` da varredura da imagem vira `1`.
+
+```bash
+docker build -t monitorboard-api:ci server/nest-api
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image \
+  --severity HIGH,CRITICAL --ignore-unfixed monitorboard-api:ci
+```
+
 Estado de 30/12/2026 (`npm run auditoria`):
 
 | pacote | produção | desenvolvimento |

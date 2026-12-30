@@ -1,0 +1,17 @@
+# Exceções do `cargo audit` (#856).
+#
+# Só entra aqui o aviso que **não tem correção** publicada ou que não se aplica
+# a este código. Cada exceção leva motivo e data de revisão: sem isso a lista
+# vira o lugar onde o aviso desaparece sem ninguém decidir nada.
+#
+# Formato (o arquivo é lido pelo `cargo audit` rodando da raiz deste crate):
+#
+#   [advisories]
+#   ignore = [
+#     "RUSTSEC-0000-0000", # motivo em uma linha; revisar em 2027-01-31
+#   ]
+#
+# Hoje não há exceção: os avisos abertos estão no resumo do job `Rust
+# (Cargo.lock)` do `auditoria.yml`, com a correção que existe para cada um.
+[advisories]
+ignore = []
