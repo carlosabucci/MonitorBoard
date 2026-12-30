@@ -1,8 +1,8 @@
-import { CabecalhoFaixa, CartaoNumero, cartaoPainel } from "@monitorboard/ui-kit";
+import { Button, CabecalhoFaixa, CartaoNumero, cartaoPainel } from "@monitorboard/ui-kit";
 import { useState } from "react";
 import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
 import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
-import { Button, IconeMais, IconeAtualizar } from "./ui/Button";
+import { IconeMais, IconeAtualizar } from "./ui/Button";
 import { texto } from "@monitorboard/i18n";
 import { formatarComFormato, formatarIntervalo } from "./lib/format";
 
@@ -167,7 +167,27 @@ const carga = [
 
 
 
-export function Painel(_props: Record<string, unknown>) {
+/** O que o cabeçalho precisa do app: recarregar a tela e abrir o modal de tarefa. */
+export type PainelProps = {
+  aoAtualizar?: () => void | Promise<unknown>;
+  aoNovaTarefa?: () => void;
+  [chave: string]: unknown;
+};
+
+export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
+  const [atualizando, setAtualizando] = useState(false);
+
+  // O botão mostra o que está acontecendo: desabilita enquanto a busca roda e
+  // volta ao normal mesmo se ela falhar (o aviso de falha é da tela).
+  const atualizar = async () => {
+    if (!aoAtualizar || atualizando) return;
+    setAtualizando(true);
+    try {
+      await aoAtualizar();
+    } finally {
+      setAtualizando(false);
+    }
+  };
   // A semana da referência, em data de verdade: o literal "Dez 21 – 27, 2026"
   // aparecia assim também em inglês e espanhol.
   const [periodo] = useState(() => formatarIntervalo("2026-12-21T12:00:00", "2026-12-27T12:00:00"));
@@ -204,8 +224,21 @@ export function Painel(_props: Record<string, unknown>) {
                 <circle cx="19" cy="12" r="1.7" />
               </svg>
             </button>
-            <Button variante="secundario" icone={<IconeAtualizar cor="var(--p-suave, #6e6e73)" />}>{texto("painel.atualizar")}</Button>
-            <Button variante="primario" icone={<IconeMais />}>{texto("painel.novaTarefa")}</Button>
+            {aoAtualizar ? (
+              <Button
+                variante="secundaria"
+                icone={<IconeAtualizar cor="var(--p-suave, #6e6e73)" />}
+                onClick={() => void atualizar()}
+                carregando={atualizando}
+              >
+                {texto("painel.atualizar")}
+              </Button>
+            ) : null}
+            {aoNovaTarefa ? (
+              <Button variante="primaria" icone={<IconeMais />} onClick={() => aoNovaTarefa()}>
+                {texto("painel.novaTarefa")}
+              </Button>
+            ) : null}
           </>
         }
         filtros={
