@@ -126,7 +126,13 @@ export function Modal({
     >
       <div
         ref={cartaoRef}
-        className={`mb-modal mb-modal--${tamanho}`}
+        // `mb-ui` porque o modal abre num portal, fora da árvore do app: sem a
+        // classe, as regras do kit presas a ela não valem aqui dentro. Era o
+        // caso do anel de foco do campo — o input desenhava o contorno nativo
+        // do navegador por dentro do halo do Field, dois contornos no mesmo
+        // foco, e o nativo ainda aparecia cortado quando o campo encostava na
+        // borda. Com a classe, vale a mesma regra do resto do app.
+        className={`mb-modal mb-modal--${tamanho} mb-ui`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={idTitulo}
