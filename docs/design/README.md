@@ -32,6 +32,7 @@ Estas são as que sobraram depois da passagem de fidelidade nas 16 telas, e nenh
 - **Item "Exportar XLSX" do Financeiro** e **botão solto de Exportar nas telas antigas**: os dois esperam decisão (ver #271).
 - **Itens de menu ⋯ sem dado por trás** (Histórico, Atualizar automaticamente, Fuso, Atividade, Preferências): ver #272.
 
-- **Rótulo de demonstração do Pulse.** A tela mostra números de exemplo do ciclo de eNPS, mas o rótulo depende do kudos de `/hr/pulse`, que ela não exibe: com a API de pé o rótulo nunca aparece. Decidir entre marcar sempre como demonstração (segue o mockup) ou levar os kudos para a tela. O inventário completo está em `dados-por-tela.md`.
+- **Kudos voltam para a tela de Pulse?** O componente de reconhecimentos tem dado real de `/hr/pulse` e hoje só aparece no catálogo de componentes; o mockup aprovado de Pulse é a tela de eNPS, então trazer os kudos é desenho novo. O rótulo de demonstração do eNPS já foi corrigido (sai sempre na tela e no nome do arquivo). O inventário completo está em `dados-por-tela.md`.
+- **Integrações de Configurações mostram `CANAIS_DEMO` sem aviso.** É demonstração por falta de backend (#404), e ainda não diz isso na tela.
 
 `design-system.md` traz as regras dos primitivos, `uso-dos-primitivos.md` mostra cada um em uso e `dados-por-tela.md` diz de onde vem o dado de cada bloco.
