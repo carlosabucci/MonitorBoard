@@ -128,6 +128,15 @@ export const FAISCAS = {
     "M1.0 21.6 C5.4 21.6 5.4 21.6 9.9 21.6 C14.3 21.6 14.3 12.0 18.7 12.0 C23.1 12.0 23.1 12.0 27.6 12.0 C32.0 12.0 32.0 12.0 36.4 12.0 C40.9 12.0 40.9 2.4 45.3 2.4 C49.7 2.4 49.7 2.4 54.1 2.4 C58.6 2.4 58.6 2.4 63.0 2.4",
   horas:
     "M1.0 17.8 C5.4 17.8 5.4 21.6 9.9 21.6 C14.3 21.6 14.3 13.9 18.7 13.9 C23.1 13.9 23.1 17.8 27.6 17.8 C32.0 17.8 32.0 10.1 36.4 10.1 C40.9 10.1 40.9 13.9 45.3 13.9 C49.7 13.9 49.7 6.2 54.1 6.2 C58.6 6.2 58.6 2.4 63.0 2.4",
+  // Os três traços apagados dos cartões de Tarefas, copiados de
+  // `docs/design/mockups/tasks.html` (o quarto cartão, "Concluídas na semana",
+  // usa `concluidas`, que é o mesmo path do mockup).
+  tarefasAFazer:
+    "M1.0 21.6 C5.4 21.6 5.4 12.0 9.9 12.0 C14.3 12.0 14.3 21.6 18.7 21.6 C23.1 21.6 23.1 2.4 27.6 2.4 C32.0 2.4 32.0 12.0 36.4 12.0 C40.9 12.0 40.9 12.0 45.3 12.0 C49.7 12.0 49.7 2.4 54.1 2.4 C58.6 2.4 58.6 2.4 63.0 2.4",
+  tarefasEmAndamento:
+    "M1.0 21.6 C5.4 21.6 5.4 12.0 9.9 12.0 C14.3 12.0 14.3 12.0 18.7 12.0 C23.1 12.0 23.1 2.4 27.6 2.4 C32.0 2.4 32.0 2.4 36.4 2.4 C40.9 2.4 40.9 12.0 45.3 12.0 C49.7 12.0 49.7 2.4 54.1 2.4 C58.6 2.4 58.6 2.4 63.0 2.4",
+  tarefasEmRevisao:
+    "M1.0 21.6 C5.4 21.6 5.4 12.0 9.9 12.0 C14.3 12.0 14.3 12.0 18.7 12.0 C23.1 12.0 23.1 2.4 27.6 2.4 C32.0 2.4 32.0 12.0 36.4 12.0 C40.9 12.0 40.9 2.4 45.3 2.4 C49.7 2.4 49.7 2.4 54.1 2.4 C58.6 2.4 58.6 2.4 63.0 2.4",
   // Os quatro traços do Feedback, copiados de `docs/design/mockups/feedback.html`.
   "feedback-abertos":
     "M1.0 2.4 C6.2 2.4 6.2 12.0 11.3 12.0 C16.5 12.0 16.5 12.0 21.7 12.0 C26.8 12.0 26.8 21.6 32.0 21.6 C37.2 21.6 37.2 21.6 42.3 21.6 C47.5 21.6 47.5 21.6 52.7 21.6 C57.8 21.6 57.8 21.6 63.0 21.6",
@@ -148,7 +157,16 @@ export const FAISCAS = {
 } as const;
 
 /** Faísca decorativa (sem dado): o traço do mockup, no mesmo viewBox. */
-const FAISCAS_APAGADAS: Array<keyof typeof FAISCAS> = ["projetos", "horas", "reta", "degrau", "feedback-abertos"];
+const FAISCAS_APAGADAS: Array<keyof typeof FAISCAS> = [
+  "projetos",
+  "horas",
+  "reta",
+  "degrau",
+  "feedback-abertos",
+  "tarefasAFazer",
+  "tarefasEmAndamento",
+  "tarefasEmRevisao",
+];
 
 export function FaiscaForma({ forma, cor = "var(--p-faisca, #8a8a8a)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
