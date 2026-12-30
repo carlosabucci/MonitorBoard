@@ -12,6 +12,7 @@ use axum::http::{HeaderName, HeaderValue, Method, header};
 use axum::response::{IntoResponse, Response};
 use monitorboard_activity::{ActivityService, ActivityState};
 use monitorboard_announcements::{AnnouncementService, AnnouncementsState};
+use monitorboard_audit::{AuditService, AuditState};
 use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
 use monitorboard_auth_service::AuthService;
 use monitorboard_calendar::{CalendarService, CalendarState};
@@ -31,9 +32,9 @@ use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_roles::RolesState;
 use monitorboard_storage::{
-    ActivityStore, AnnouncementStore, CalendarStore, Database, FeedbackStore, FinanceStore,
-    HrStore, InviteStore, MessageStore, NotificationStore, OkrStore, PeopleStore, ProjectStore,
-    ReportStore, TaskStore, UserStore,
+    ActivityStore, AnnouncementStore, AuditStore, CalendarStore, Database, FeedbackStore,
+    FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore, OkrStore, PeopleStore,
+    ProjectStore, ReportStore, TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -113,6 +114,8 @@ struct Storage {
     activity: Option<ActivityState>,
     /// O módulo de mensagens, montado com o serviço de sessão: ele exige sessão.
     messages: Option<MessagesState>,
+    /// O módulo de auditoria, montado com o serviço de sessão: ele exige sessão.
+    audit: Option<AuditState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -142,6 +145,7 @@ async fn storage(migrate: bool) -> Storage {
             announcements: None,
             activity: None,
             messages: None,
+            audit: None,
         };
     };
 
@@ -164,6 +168,9 @@ async fn storage(migrate: bool) -> Storage {
 ///
 /// Separado de [`storage`] porque a montagem é uma linha por módulo, e a leitura do
 /// ambiente e das migrations não precisa caber no mesmo corpo.
+// A raiz de composição é uma linha por módulo de propósito: o tamanho é a lista de
+// módulos, não regra de negócio. Quebrar em funções esconderia essa lista.
+#[allow(clippy::too_many_lines)]
 fn montar_sobre_o_banco(database: Database) -> Storage {
     let tasks = TasksService::new(Arc::new(TaskStore::new(database.pool().clone())));
     let users = Arc::new(UserStore::new(database.pool().clone()));
@@ -227,6 +234,13 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    let audit = auth.as_ref().map(|servico| {
+        AuditState::new(
+            AuditService::new(Arc::new(AuditStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
     let messages = auth.as_ref().map(|servico| {
         MessagesState::new(
             MessageService::new(Arc::new(MessageStore::new(database.pool().clone()))),
@@ -272,6 +286,7 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         announcements,
         activity,
         messages,
+        audit,
     }
 }
 
@@ -419,6 +434,8 @@ async fn apply_migrations(
 }
 
 /// Mounts the services, the contract layers and the 404 of the contract.
+// Mesma razão do `montar_sobre_o_banco`: o corpo é a lista de routers montados.
+#[allow(clippy::too_many_lines)]
 fn build_router(config: &Config, state: SystemService, storage: Storage) -> Router {
     let Storage {
         tasks,
@@ -436,6 +453,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         announcements,
         activity,
         messages,
+        audit,
         ..
     } = storage;
 
@@ -492,6 +510,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(messages) = messages {
         api = api.merge(monitorboard_messages::router(messages));
+    }
+    if let Some(audit) = audit {
+        api = api.merge(monitorboard_audit::router(audit));
     }
     // A lista de cargos é pública no Nest; sem autenticador só ela sobe.
     match roles {
@@ -727,6 +748,7 @@ mod tests {
             announcements: None,
             activity: None,
             messages: None,
+            audit: None,
         }
     }
 

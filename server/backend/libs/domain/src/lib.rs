@@ -6,6 +6,7 @@
 pub mod activity;
 pub mod actor;
 pub mod announcement;
+pub mod audit;
 pub mod build;
 pub mod calendar;
 pub mod feedback;
@@ -32,6 +33,9 @@ pub use actor::{Actor, TaskScope};
 pub use announcement::{
     Announcement, AnnouncementChange, AnnouncementRepository, AnnouncementStoreError,
     NewAnnouncement,
+};
+pub use audit::{
+    AuditPage, AuditQuery, AuditRecord, AuditRepository, AuditStoreError, AuditSummary, AuditUser,
 };
 pub use build::BuildInfo;
 pub use calendar::{
