@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 import { useRovingTabIndex } from "@monitorboard/a11y";
-import { Badge } from "./Badge";
+import { Badge } from "../Badge";
 import "./tabs.css";
 
 export type Aba = {
