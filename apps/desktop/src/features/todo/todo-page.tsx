@@ -458,10 +458,10 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
-        <CartaoNumero titulo={texto("tarefas.filtro.todo")} valor={String(contar("todo"))} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("tarefas.filtro.emAndamento")} valor={String(contar("emAndamento"))} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("tarefas.filtro.emAnalise")} valor={String(contar("emAnalise"))} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("tarefas.kpi.concluidasSemana")} valor={String(concluidasSemana)} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("tarefas.filtro.todo")} valor={String(contar("todo"))} forma="tarefasAFazer" />
+        <CartaoNumero titulo={texto("tarefas.filtro.emAndamento")} valor={String(contar("emAndamento"))} forma="tarefasEmAndamento" />
+        <CartaoNumero titulo={texto("tarefas.filtro.emAnalise")} valor={String(contar("emAnalise"))} forma="tarefasEmRevisao" />
+        <CartaoNumero titulo={texto("tarefas.kpi.concluidasSemana")} valor={String(concluidasSemana)} forma="concluidas" />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 16, alignItems: "start" }}>
