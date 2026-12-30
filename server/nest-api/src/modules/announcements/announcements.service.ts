@@ -40,6 +40,8 @@ export class AnnouncementsService {
   }
 
   async remove(id: string) {
+    const exists = await this.findOne(id);
+    if (!exists) throw new NotFoundException('Comunicado não encontrado');
     await this.prisma.announcement.delete({ where: { id } });
     return { message: 'Comunicado removido' };
   }

@@ -4,6 +4,7 @@
 //! states the rules and the ports, the edge provides the adapters.
 
 pub mod actor;
+pub mod announcement;
 pub mod build;
 pub mod calendar;
 pub mod feedback;
@@ -25,6 +26,10 @@ pub mod task_input;
 pub mod user;
 
 pub use actor::{Actor, TaskScope};
+pub use announcement::{
+    Announcement, AnnouncementChange, AnnouncementRepository, AnnouncementStoreError,
+    NewAnnouncement,
+};
 pub use build::BuildInfo;
 pub use calendar::{
     CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarNotification,

@@ -1350,11 +1350,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "monitorboard-announcements"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "monitorboard-api"
 version = "0.1.0"
 dependencies = [
  "axum",
  "http-body-util",
+ "monitorboard-announcements",
  "monitorboard-auth",
  "monitorboard-auth-service",
  "monitorboard-calendar",
@@ -1655,6 +1673,7 @@ dependencies = [
  "time",
  "tokio",
  "tracing",
+ "uuid",
 ]
 
 [[package]]
