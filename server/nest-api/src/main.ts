@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, VersioningType, Logger } from '@nestjs/common';
+import { json, urlencoded } from 'express';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
@@ -11,6 +12,7 @@ import { AllExceptionsFilter as HttpExceptionsFilter } from './shared/filters/ht
 import { TransformInterceptor } from './shared/interceptors/transform.interceptor';
 import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
 import { requestIdMiddleware } from './shared/middleware/request-id.middleware';
+import { limiteEmBytes, limiteLegivel, responderCorpoGrandeDemais } from './shared/http/body-limits';
 import { MailService } from './shared/mail/mail.service';
 
 // ─── Parser de ALLOW_SERVERS ─────────────────────────────────────────────────
@@ -42,9 +44,14 @@ function parseAllowedServers(raw: string, isProd: boolean): string[] {
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
+  // `bodyParser: false` porque o limite de corpo passa a ser explícito (#838):
+  // os parsers são registrados logo abaixo, com teto vindo do ambiente. Com o
+  // parser padrão do Nest o limite seria o de fábrica do body-parser (100 kB),
+  // por acidente e não por decisão.
   const app = await NestFactory.create(AppModule, {
     logger:     ['error', 'warn', 'log'],
     bufferLogs: false,
+    bodyParser: false,
   });
 
   // Confia no cabeçalho X-Forwarded-For de um único nível de proxy (dev ou load-balancer).
@@ -121,6 +128,24 @@ async function bootstrap() {
   // ─── Middlewares ───────────────────────────────────────────────────────────
   // Primeiro de todos: o resto da cadeia (e o log) roda com o id da requisição no contexto.
   app.use(requestIdMiddleware);
+
+  // ─── Limite de corpo (#838) ────────────────────────────────────────────────
+  // O teto vale para JSON e formulário. Valor inválido no ambiente cai no padrão
+  // de 1 MB em vez de desligar o limite — configuração errada não pode abrir a
+  // porta para um corpo de qualquer tamanho.
+  const limiteDeCorpo = limiteEmBytes(config.get<string>('BODY_LIMIT'));
+  if (limiteDeCorpo === null) {
+    logger.warn('BODY_LIMIT inválido; usando o padrão de 1 MB');
+  }
+  const tetoDeCorpo = limiteDeCorpo ?? limiteEmBytes('1mb')!;
+
+  app.use(json({ limit: tetoDeCorpo }));
+  app.use(urlencoded({ extended: true, limit: tetoDeCorpo }));
+  // Depois dos parsers e antes das rotas: é o ponto da cadeia que enxerga o erro
+  // que nasce dentro do parser.
+  app.use(responderCorpoGrandeDemais(tetoDeCorpo));
+  logger.log(`📦  Limite de corpo: ${limiteLegivel(tetoDeCorpo)}`);
+
   app.use(compression());
   app.use(cookieParser());
 
