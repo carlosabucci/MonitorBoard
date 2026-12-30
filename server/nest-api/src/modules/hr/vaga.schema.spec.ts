@@ -172,7 +172,15 @@ describe('campos da vaga (#952)', () => {
   it('recusa mais de 12 requisitos e requisito acima de 80 caracteres', () => {
     const treze = Array.from({ length: 13 }, (_, i) => `requisito ${i}`);
     expect(erros({ ...base, requisitos: treze }).requisitos).toContain('12 requisitos');
-    expect(erros({ ...base, requisitos: ['a'.repeat(81)] }).requisitos).toContain('80 caracteres');
+
+    // O item com problema é reportado no caminho dele (`requisitos.0`), não no
+    // campo inteiro: é esse caminho que o app usa para marcar o item na tela.
+    const itemLongo = erros({ ...base, requisitos: ['a'.repeat(81)] });
+    const mensagensDoItem = Object.entries(itemLongo)
+      .filter(([campo]) => campo.startsWith('requisitos'))
+      .map(([, mensagem]) => mensagem)
+      .join(' | ');
+    expect(mensagensDoItem).toContain('80 caracteres');
   });
 
   it('tira requisito repetido, mantendo a ordem digitada', () => {
