@@ -106,7 +106,7 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
-    "coverageReporters": ["text-summary", "lcov", "json-summary"],
+    "coverageReporters": ["text", "lcov", "json-summary"],
     "coverageThreshold": {
       "global": {
         "lines": 17,
