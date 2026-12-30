@@ -4,7 +4,7 @@
  * coisas.
  */
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Calendario, type EventoCalendario } from "./Calendario";
@@ -141,5 +141,67 @@ describe("Calendario — teclado na grade do mês (#170)", () => {
     fireEvent.keyDown(dia, { key: "Enter" });
     expect(container.querySelector('[data-dia="2026-12-30"]')).toHaveAttribute("aria-pressed", "true");
     expect(container.querySelector('[data-dia="2026-12-29"]')).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("Calendario — teclado na visão de semana (#170)", () => {
+  const montar = async () => {
+    const resultado = render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
+    await userEvent.click(screen.getByRole("button", { name: "Semana" }));
+    return resultado;
+  };
+
+  it("cada dia da semana é um botão e só o escolhido entra na ordem do Tab", async () => {
+    const { container } = await montar();
+    const celulas = [...container.querySelectorAll<HTMLElement>("[data-dia]")];
+    expect(celulas).toHaveLength(7);
+    expect(celulas.every((c) => c.getAttribute("role") === "button")).toBe(true);
+    expect(celulas.every((c) => c.hasAttribute("aria-label"))).toBe(true);
+
+    const selecionado = container.querySelector<HTMLElement>('[data-dia="2026-12-29"]')!;
+    expect(selecionado).toHaveAttribute("tabindex", "0");
+    expect(celulas.filter((c) => c.getAttribute("tabindex") === "0")).toHaveLength(1);
+  });
+
+  it("as setas andam um dia e Home/End vão às pontas da semana", async () => {
+    const { container } = await montar();
+    const dia = container.querySelector<HTMLElement>('[data-dia="2026-12-29"]')!;
+    dia.focus();
+
+    fireEvent.keyDown(dia, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(container.querySelector('[data-dia="2026-12-30"]'));
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(container.querySelector('[data-dia="2026-12-29"]'));
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Home" });
+    // A semana começa no domingo, como a fileira de dias do topo.
+    expect((document.activeElement as HTMLElement).dataset.dia).toBe("2026-12-27");
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "End" });
+    expect((document.activeElement as HTMLElement).dataset.dia).toBe("2027-01-02");
+  });
+
+  it("Enter escolhe o dia da semana que está com o foco", async () => {
+    const { container } = await montar();
+    const dia = container.querySelector<HTMLElement>('[data-dia="2026-12-31"]')!;
+    dia.focus();
+
+    fireEvent.keyDown(dia, { key: "Enter" });
+    expect(container.querySelector('[data-dia="2026-12-31"]')).toHaveAttribute("aria-pressed", "true");
+    expect(container.querySelector('[data-dia="2026-12-29"]')).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("Calendario — agenda como lista (#170)", () => {
+  it("a agenda é uma lista com um item por dia", async () => {
+    render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
+    await userEvent.click(screen.getByRole("button", { name: "Agenda" }));
+
+    const lista = screen.getByRole("list", { name: "Agenda" });
+    const itens = within(lista).getAllByRole("listitem");
+    expect(itens.length).toBeGreaterThan(0);
+    // Os eventos continuam dentro dos itens, agora como itens de lista.
+    expect(within(lista).getByText("Revisão do plano")).toBeInTheDocument();
   });
 });
