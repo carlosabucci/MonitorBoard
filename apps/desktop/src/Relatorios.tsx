@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, Rosca, GraficoLinhas } from "@monitorboard/ui-kit";
+import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, Rosca, GraficoLinhas, useToast } from "@monitorboard/ui-kit";
+import { downloadConfiavel, exportarCsv } from "./csv";
 
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 import { formatarComFormato, formatarNumero } from "./format";
-import type { DadosRelatorios, ProjetoRelatorio } from "./relatorios-dados";
+import type { DadosRelatorios, ProjetoRelatorio, StatusProjetoRelatorio } from "./relatorios-dados";
 import { mocksAtivos } from "./mocks";
 
 /**
@@ -140,7 +141,15 @@ export type RelatoriosProps = DadosRelatorios & {
   onAbrirQuadro?: () => void;
 };
 
+const CHAVE_STATUS_RELATORIO: Record<StatusProjetoRelatorio, ChaveSemVariaveis> = {
+  noPrazo: "relatorios.status.noPrazo",
+  emRisco: "relatorios.status.emRisco",
+  atrasado: "relatorios.status.atrasado",
+  emAndamento: "relatorios.status.emAndamento",
+};
+
 export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) {
+  const { show } = useToast();
   // No modo de demonstração a tela mostra o conjunto do mockup, rotulado: é o
   // mesmo caminho que a Caixa de entrada usa para o conteúdo de exemplo.
   const vazio = mocksAtivos();
@@ -258,6 +267,26 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
     },
   ];
 
+  // O arquivo leva a tabela de projetos do relatório, com o status traduzido.
+  function exportarProjetos() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
+    const arquivo = exportarCsv(
+      texto("relatorios.titulo"),
+      [
+        { titulo: texto("relatorios.coluna.projeto"), valor: (p: ProjetoRelatorio) => p.nome },
+        { titulo: texto("relatorios.coluna.dono"), valor: (p: ProjetoRelatorio) => p.dono },
+        { titulo: texto("relatorios.coluna.progresso"), valor: (p: ProjetoRelatorio) => `${p.progresso}%` },
+        { titulo: texto("relatorios.coluna.prazo"), valor: (p: ProjetoRelatorio) => p.prazo },
+        { titulo: texto("relatorios.coluna.status"), valor: (p: ProjetoRelatorio) => texto(CHAVE_STATUS_RELATORIO[p.status]) },
+      ],
+      projetos,
+    );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
@@ -269,7 +298,7 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
           <Menu
               rotulo={texto("relatorios.acoes")}
               itens={[
-                { rotulo: texto("relatorios.exportarCsv"), icone: <IconeDownload />, onSelect: () => undefined },
+                { rotulo: texto("relatorios.exportarCsv"), icone: <IconeDownload />, onSelect: exportarProjetos },
                 { rotulo: texto("relatorios.historico"), onSelect: () => undefined },
                 { rotulo: texto("relatorios.auto"), onSelect: () => undefined },
               ]}
