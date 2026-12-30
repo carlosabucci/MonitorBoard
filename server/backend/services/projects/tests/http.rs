@@ -109,6 +109,8 @@ impl ProjectRepository for Projetos {
             updated_at: Some(now),
             members,
             task_count: 0,
+            tasks_done: 0,
+            tasks_review: 0,
         };
 
         linhas.push(projeto.clone());
@@ -326,6 +328,8 @@ fn projeto(id: &str, nome: &str, tarefas: i64) -> Project {
             },
         }],
         task_count: tarefas,
+        tasks_done: 0,
+        tasks_review: 0,
     }
 }
 
@@ -414,6 +418,33 @@ async fn the_list_answers_the_card_fields_the_screen_reads() {
     assert_eq!(cartao["statusBg"], serde_json::json!("var(--blue-tint)"));
     assert_eq!(cartao["statusColor"], serde_json::json!("var(--blue)"));
     assert_eq!(cartao["members"][0]["role"], serde_json::json!("owner"));
+    assert_eq!(cartao["tasks"]["total"], serde_json::json!(3));
+    assert_eq!(cartao["tasks"]["done"], serde_json::json!(0));
+    assert_eq!(cartao["tasks"]["review"], serde_json::json!(0));
+    // Progresso 40 e prazo em 2027: já andou e não venceu.
+    assert_eq!(cartao["situation"], serde_json::json!("in_progress"));
+}
+
+#[tokio::test]
+async fn the_card_is_in_review_when_the_project_has_a_task_in_review() {
+    let mut com_revisao = projeto("p1", "Projeto Um", 3);
+    com_revisao.tasks_review = 2;
+    let (app, tokens) = app(Projetos::com(vec![com_revisao]));
+
+    let (status, body) = chamar(
+        app,
+        "GET",
+        "/projects",
+        None,
+        Some(&token(&tokens, FUNCIONARIA)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    let cartao = &body["data"][0];
+
+    assert_eq!(cartao["tasks"]["review"], serde_json::json!(2));
+    assert_eq!(cartao["situation"], serde_json::json!("in_review"));
 }
 
 #[tokio::test]

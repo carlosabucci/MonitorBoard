@@ -460,11 +460,46 @@ async function main() {
   );
 
 
+  // `status` não é campo do create: o zod do Nest é estrito e o Rust recusa chave fora
+  // do schema (`CREATE_KEYS`). Quem cria já em `review` usa o PATCH.
+  const comStatusNest = await chamar(NEST, 'POST', '/tasks', {
+    sub: DONO,
+    corpo: { title: 'Tarefa com status no create', status: 'review' },
+  });
+  const comStatusRust = await chamar(RUST, 'POST', '/tasks', {
+    sub: DONO,
+    corpo: { title: 'Tarefa com status no create', status: 'review' },
+  });
+  comparar(
+    'POST /tasks com status no create (400 nas duas)',
+    [comStatusNest.status, comStatusRust.status],
+    [400, 400],
+  );
+
   console.log('\nProjetos');
-  compararResposta(
-    'GET /projects',
-    await chamar(NEST, 'GET', '/projects', { sub: DONO }),
-    await chamar(RUST, 'GET', '/projects', { sub: DONO }),
+  const projetosNest = await chamar(NEST, 'GET', '/projects', { sub: DONO });
+  const projetosRust = await chamar(RUST, 'GET', '/projects', { sub: DONO });
+  compararResposta('GET /projects', projetosNest, projetosRust);
+
+  // A situação do cartão é derivada (estado, prazo, progresso e tarefas), não coluna.
+  // Sem checar o valor, dois `undefined` passariam como "iguais".
+  const SITUACOES = ['todo', 'in_progress', 'in_review', 'late', 'paused', 'done', 'cancelled'];
+  const situacoes = (resposta) => (resposta.json?.data ?? []).map((projeto) => projeto.situation);
+  comparar(
+    'GET /projects (a situação é um valor da lista, nas duas)',
+    [...situacoes(projetosNest), ...situacoes(projetosRust)].every((situacao) => SITUACOES.includes(situacao)),
+    true,
+  );
+  comparar('GET /projects (mesma situação nas duas)', situacoes(projetosNest), situacoes(projetosRust));
+  comparar(
+    'GET /projects (tarefas por estado batem com o taskCount)',
+    [...(projetosNest.json?.data ?? []), ...(projetosRust.json?.data ?? [])].every(
+      (projeto) =>
+        projeto.tasks?.total === projeto.taskCount &&
+        Number.isInteger(projeto.tasks?.done) &&
+        Number.isInteger(projeto.tasks?.review),
+    ),
+    true,
   );
   compararResposta(
     'GET /projects/:id',
@@ -495,6 +530,48 @@ async function main() {
     'POST /projects (membros: criador como owner)',
     projetoNest.json?.data?.members?.map((m) => m.role),
     projetoRust.json?.data?.members?.map((m) => m.role),
+  );
+
+  // Um projeto com tarefa em revisão tem que sair como `in_review` nas duas APIs:
+  // é a situação que a tela pinta e o resumo conta.
+  const revisaoNest = await chamar(NEST, 'POST', '/projects', {
+    sub: DONO,
+    corpo: { name: 'Projeto em revisão (Nest)' },
+  });
+  const revisaoRust = await chamar(RUST, 'POST', '/projects', {
+    sub: DONO,
+    corpo: { name: 'Projeto em revisão (Rust)' },
+  });
+  const idRevisaoNest = revisaoNest.json?.data?.id;
+  const idRevisaoRust = revisaoRust.json?.data?.id;
+  // A tarefa nasce `todo` e vai para `review` no PATCH: o `POST /tasks` do Nest é
+  // estrito e não aceita `status` (o do Rust aceita — divergência registrada à parte).
+  for (const [api, id] of [
+    [NEST, idRevisaoNest],
+    [RUST, idRevisaoRust],
+  ]) {
+    const criada = await chamar(api, 'POST', '/tasks', {
+      sub: DONO,
+      corpo: { title: 'Tarefa em revisão', projectId: id },
+    });
+    await chamar(api, 'PATCH', `/tasks/${criada.json?.data?.id}`, {
+      sub: DONO,
+      corpo: { status: 'review' },
+    });
+  }
+  const comRevisaoNest = await chamar(NEST, 'GET', '/projects', { sub: DONO });
+  const comRevisaoRust = await chamar(RUST, 'GET', '/projects', { sub: DONO });
+  const doProjeto = (resposta, id) =>
+    (resposta.json?.data ?? []).find((projeto) => projeto.id === id);
+  comparar(
+    'GET /projects (projeto com tarefa em revisão é in_review)',
+    [doProjeto(comRevisaoNest, idRevisaoNest)?.situation, doProjeto(comRevisaoRust, idRevisaoRust)?.situation],
+    ['in_review', 'in_review'],
+  );
+  comparar(
+    'GET /projects (contagem de tarefas em revisão)',
+    [doProjeto(comRevisaoNest, idRevisaoNest)?.tasks?.review, doProjeto(comRevisaoRust, idRevisaoRust)?.tasks?.review],
+    [1, 1],
   );
 
   const idProjetoNest = projetoNest.json?.data?.id;

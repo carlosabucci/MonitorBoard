@@ -42,7 +42,11 @@ const LISTAR_TODOS: &str = r#"SELECT
             JOIN "User" u ON u."id" = m."userId"
             WHERE m."projectId" = p."id"
         ), '[]'::json) AS members,
-        (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id") AS task_count
+        (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id") AS task_count,
+        (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id"
+            AND t."status"::text = 'done') AS tasks_done,
+        (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id"
+            AND t."status"::text = 'review') AS tasks_review
     FROM "Project" p
     WHERE p."deletedAt" IS NULL
     ORDER BY p."updatedAt" DESC"#;
@@ -74,7 +78,11 @@ const BUSCAR: &str = r#"SELECT
             JOIN "User" u ON u."id" = m."userId"
             WHERE m."projectId" = p."id"
         ), '[]'::json) AS members,
-        (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id") AS task_count
+        (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id") AS task_count,
+        (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id"
+            AND t."status"::text = 'done') AS tasks_done,
+        (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id"
+            AND t."status"::text = 'review') AS tasks_review
     FROM "Project" p
     WHERE p."id" = $1 AND p."deletedAt" IS NULL"#;
 
@@ -94,6 +102,8 @@ struct ProjectRow {
     updated_at: Option<PrimitiveDateTime>,
     members: Value,
     task_count: i64,
+    tasks_done: i64,
+    tasks_review: i64,
 }
 
 impl ProjectRow {
@@ -121,6 +131,8 @@ impl ProjectRow {
             updated_at: self.updated_at.map(PrimitiveDateTime::assume_utc),
             members,
             task_count: self.task_count,
+            tasks_done: self.tasks_done,
+            tasks_review: self.tasks_review,
         })
     }
 }
