@@ -70,7 +70,7 @@ src/pages/       a tela fina de cada rota
   fina em `pages/` (ADR 0008).
 - Quem confere as regras é `scripts/check-structure.mjs` (`npm run estrutura`), em CI pelo `estrutura.yml`.
 
-O casco segue a anatomia do `cadence-desktop` (ADR 0010): `bundle/` só empacota (manifesto, `tauri.conf.json`,
+O casco segue a anatomia da referência (ADR 0010): `bundle/` só empacota (manifesto, `tauri.conf.json`,
 ícones, capabilities) e `crates/shell` guarda `commands/` (entrada fina, que valida), `application/` (casos de uso
 e portas) e `adapters/` (store, keyring, http, notificação); `crates/domain` é Rust puro. A UI e o casco são
 pastas separadas no mesmo repositório (ADR 0011).
@@ -96,8 +96,8 @@ server/backend/
 ```
 
 O backend em Rust mora em `server/backend/` e o NestJS em `server/nest-api/`: a anatomia é a do
-backend do Cadence (`cmd/`, `services/`, `lambdas/`, `libs/`). A decisão está no
-[ADR 0002](../server/backend/docs/architecture/adr/0002-anatomia-cadence.md), com as bases no
+backend de referência (`cmd/`, `services/`, `lambdas/`, `libs/`). A decisão está no
+[ADR 0002](../server/backend/docs/architecture/adr/0002-anatomia.md), com as bases no
 [ADR 0001](../server/backend/docs/architecture/adr/0001-backend-em-rust.md).
 
 - Monolito modular com hexágono dentro de cada serviço: domínio não conhece axum, sqlx nem SMTP.

@@ -18,8 +18,8 @@ que já aparecem:
   coisa que impede a tela de chamar o Tauri, e ela é um lint;
 - **o `npm ci` do app instala o casco**: quem só mexe em CSS instala `@tauri-apps/cli`.
 
-No Cadence a separação é de repositório: `cadence-web` é a UI (roda no navegador e é
-reaproveitada como webview do desktop) e `cadence-desktop` é o casco, que embute o web num
+Na referência a separação é de repositório: um repositório é a UI (roda no navegador e é
+reaproveitada como webview do desktop) e outro é o casco, que embute o web num
 commit fixo. O dono pediu essa arquitetura aqui. O MonitorBoard é um repositório só
 (ADR 0002), então a separação é de **pasta**, não de repositório.
 
@@ -46,7 +46,7 @@ apps/desktop/      o casco: `bundle/` + `crates/{shell,domain}` (ADR 0010) e nad
 
 - **Manter a UI dentro de `apps/desktop`.** É o estado atual: a fronteira não existe, o dev
   server conhece o Rust e a regra 1 fica sem prova. Foi o que o dono pediu para mudar.
-- **Dois repositórios, como no Cadence.** É o desenho de lá, mas aqui o ADR 0002 decidiu um
+- **Dois repositórios, como na referência.** É o desenho de lá, mas aqui o ADR 0002 decidiu um
   repositório só e descartou submódulos; separar em dois repos traz de volta o problema de
   pin entre repositórios que o ADR 0006 já reconhece como caro.
 - **npm workspaces na raiz.** Descartado no ADR 0002: `npm --prefix` por projeto e pacotes

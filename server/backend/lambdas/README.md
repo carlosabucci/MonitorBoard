@@ -3,7 +3,7 @@
 Workers que rodam fora do processo HTTP, um por fila: recebem um job, decidem o
 que ele significa no domínio e entregam o resultado por um adapter na borda.
 
-É a mesma divisão do backend do Cadence: `services/` serve HTTP, `lambdas/` serve
+É a mesma divisão do backend de referência: `services/` serve HTTP, `lambdas/` serve
 fila, `libs/` é o que os dois compartilham.
 
 | lambda | o que faz | estado |

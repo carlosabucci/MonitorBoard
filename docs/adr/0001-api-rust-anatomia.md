@@ -7,9 +7,12 @@
 ## Contexto
 
 O `docs/architecture.md` já aponta a API de destino em Rust + axum, com a anatomia
-do backend do Cadence, e a #317 detalha dependências, SSE e TLS. Em 28/12 o dono
-pediu explicitamente a divisão: "separa o backend pra lambdas e services, como o
-backend do cadence mesmo", e pediu para adiantar.
+do backend de referência, e a #317 detalha dependências, SSE e TLS. Em 28/12 o dono
+pediu explicitamente a divisão: separar o backend em `lambdas` e `services`, como no
+backend de referência, e adiantar o trabalho.
+
+> A fala original trazia o nome do projeto de referência; ficou parafraseada aqui, sem
+> mudar o pedido.
 
 O repositório hoje tem uma API só, NestJS, em `server/backend/`, e é ela que o app
 consome. A migração é incremental: as duas convivem até o Rust passar nos mesmos
@@ -21,7 +24,7 @@ testes de contrato.
 
 A #317 e a #19 desenham a árvore dentro de `services/api/`. O repositório, porém,
 já usa `server/` como a área do backend (`server/backend`), e a anatomia interna é
-a do Cadence (que também vive em `server/backend`, com `cmd/`, `services/`,
+a da referência (que também vive em `server/backend`, com `cmd/`, `services/`,
 `lambdas/` e `libs/` na raiz do workspace Cargo). Duas pastas chamadas `services`
 (`server/api/services/<domínio>` e `services/api`) confundiriam mais do que
 ajudariam.

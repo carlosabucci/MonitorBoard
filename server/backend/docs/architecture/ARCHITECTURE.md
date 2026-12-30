@@ -1,7 +1,7 @@
 # Arquitetura do backend
 
 Um processo HTTP em Rust, com o trabalho de fila em lambdas e o que é comum em libs.
-A anatomia vem do backend do Cadence e está fixada no [ADR 0002](adr/0002-anatomia-cadence.md).
+A anatomia vem do backend de referência e está fixada no [ADR 0002](adr/0002-anatomia.md).
 
 ## Desenho
 

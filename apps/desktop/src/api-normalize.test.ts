@@ -66,7 +66,7 @@ describe("tarefasBrutas", () => {
         status: "done",
         assignee: { id: "u1", name: "Ana", initials: "AN", avatarGradient: "linear-gradient(1)" },
         creator: { id: "u2", name: "Bruno" },
-        project: { id: "p1", name: "Cadence" },
+        project: { id: "p1", name: "Operação" },
       },
     ]);
 
@@ -80,7 +80,7 @@ describe("tarefasBrutas", () => {
     expect(tarefa.assigneeName).toBe("Ana");
     expect(tarefa.creatorId).toBe("u2");
     expect(tarefa.projectId).toBe("p1");
-    expect(tarefa.projectName).toBe("Cadence");
+    expect(tarefa.projectName).toBe("Operação");
     // Prazo que existe vira data curta, não "Sem prazo".
     expect(tarefa.date).not.toBe("Sem prazo");
   });

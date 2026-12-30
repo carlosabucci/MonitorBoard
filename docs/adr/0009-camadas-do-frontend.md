@@ -7,7 +7,7 @@
 ## Contexto
 
 O dono pediu em 30/12/2026 que o frontend do MonitorBoard siga a mesma arquitetura do
-frontend do Cadence (`cadence-web`). O que existe hoje em `apps/desktop/src`:
+frontend de referência (a UI web do projeto irmão). O que existe hoje em `apps/desktop/src`:
 
 - **três gerações de arquivo na mesma pasta**: as telas novas por feature
   (`features/todo/todo-page.tsx`), as telas antigas em arquivo único (`PageFinances.tsx`,
@@ -23,8 +23,7 @@ frontend do Cadence (`cadence-web`). O que existe hoje em `apps/desktop/src`:
   `Recrutamento`, `Relatorios`), então dado de demonstração pode entrar em produção;
 - **`i18n.ts` com 1.743 linhas** dentro do app, sem pacote e sem chave tipada.
 
-No Cadence esse desenho já existe e é conferido por script (`scripts/check-structure.mjs`
-do `cadence-web`): cinco camadas, uma direção de dependência, e oito regras que reprovam o
+Na referência esse desenho já existe e é conferido por script: cinco camadas, uma direção de dependência, e oito regras que reprovam o
 PR. O ganho não é estético: a fronteira é o que permite testar a tela sem a janela nativa,
 trocar o cliente HTTP sem tocar em tela, e revisar uma mudança sabendo quais arquivos ela
 pode legitimamente alcançar.
@@ -81,8 +80,8 @@ para quem não tem culpa. O estado de cada regra está na tabela `REGRAS` do scr
   (ADR 0008): quem mexe em uma tela abre três pastas e um `App.css` de 4.568 linhas.
 - **Ligar as nove regras como gate de uma vez.** Reprovaria os PRs da fila por dívida que
   não é deles, e a saída seria desligar o gate na primeira semana.
-- **Copiar o `check-structure.mjs` do Cadence como está.** Ele nomeia os aliases
-  `@cadence/*`, a anatomia do `cadence-web` e as regras de crypto e E2EE, que aqui não
+- **Copiar o `check-structure.mjs` da referência como está.** Ele nomeia aliases
+  `@projeto/*`, a anatomia da referência e as regras de crypto e E2EE, que aqui não
   existem. O script daqui é escrito para este repositório, com as mesmas ideias.
 - **Deixar a regra só no `CLAUDE.md`.** Regra que depende de alguém lembrar na revisão é
   regra que cai no primeiro PR com pressa.
