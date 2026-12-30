@@ -5,9 +5,10 @@ name: E2E (Playwright)
 # (`VITE_MOCKS=1`, quem responde `/api` é o próprio dev server), então não
 # precisa de API no ar, banco nem conta — e por isso pode rodar em todo PR.
 #
-# O login e o arraste do quadro não entram aqui: no modo de demonstração o app
-# abre autenticado, e o quadro da Contratação ainda não tem arraste (cartões sem
-# `id`, colunas sem `aoReceber`). Ver `apps/web/e2e/fluxo-principal.spec.ts`.
+# O login não entra aqui: no modo de demonstração o app abre autenticado. Ele
+# tem job próprio (`login-real`), contra a API de verdade e o banco semeado —
+# é o único jeito de exercitar formulário, `/auth/login` e o primeiro `GET`
+# autenticado. O arraste do quadro tem teste em `contratacao.spec.ts`.
 
 on:
   pull_request:
@@ -15,12 +16,14 @@ on:
     paths:
       - 'apps/web/**'
       - 'packages/**'
+      - 'server/nest-api/**'
       - '.github/workflows/e2e.yml'
   push:
     branches: [main]
     paths:
       - 'apps/web/**'
       - 'packages/**'
+      - 'server/nest-api/**'
       - '.github/workflows/e2e.yml'
   workflow_dispatch:
 
@@ -58,6 +61,87 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-relatorio
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
+
+  # Login de verdade (#163): API Nest + Postgres semeado, sem demonstração.
+  # Fica num job separado do `fluxo` de propósito: este precisa de banco e de
+  # tempo de build da API, e não deve atrasar o outro quando só a UI mudou.
+  login-real:
+    name: Login real (API + banco)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: monitorboard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/monitorboard
+      # Os segredos que a API valida na subida (`src/config/env.ts`). Nenhum é
+      # segredo de verdade: só precisam do tamanho mínimo do schema. Ficam
+      # repetitivos de propósito — string aleatória aqui vira achado do gitleaks
+      # (`generic-api-key`) no próprio arquivo do workflow.
+      JWT_SECRET: e2e-e2e-e2e-e2e-e2e-e2e-e2e-e2e-e2e
+      JWT_REFRESH_SECRET: e2e2-e2e2-e2e2-e2e2-e2e2-e2e2-e2e2
+      UPDATER_SECRET: e2e-e2e-e2e-e2e-e2e
+      COMPANY_INVITE_CODE: e2e-2026-unico
+      TOTP_ENC_KEY: e2e-e2e-e2e-e2e-e2e-e2e-e2e-e2e-e2e
+      OBSERVABILITY_TOKEN: e2e-e2e-e2e-e2e-e2e
+      # A conta que o teste usa é a do seed; a senha vem daqui, nunca do código.
+      SEED_PASSWORD: senha-de-demonstracao
+      E2E_EMAIL: rafael@inserth.com
+      E2E_SENHA: senha-de-demonstracao
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependências do app
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Instalar o Chromium do Playwright
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Instalar dependências da API
+        working-directory: server/nest-api
+        run: npm ci
+
+      - name: Preparar o banco
+        working-directory: server/nest-api
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+          # O mesmo comando que o Compose e o job das metas usam.
+          npm run prisma:seed
+
+      - name: Construir a API
+        working-directory: server/nest-api
+        run: npm run build
+
+      - name: Rodar o login de verdade
+        working-directory: apps/web
+        run: npm run test:e2e:real
+
+      - name: Guardar o relatório quando falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-login-real
           path: |
             apps/web/playwright-report
             apps/web/test-results
