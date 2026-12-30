@@ -251,7 +251,8 @@ export function Financeiro({
           return <Badge tamanho="sm" tom="warn" bolinha>{texto("financeiro.status.agendado")}</Badge>;
         }
         return (
-          <Badge tamanho="sm" tom="success" bolinha>
+          // A referência tinge o "Recebido" (`.pill.acc`); "Pago" é neutro.
+          <Badge tamanho="sm" tom="success" variante={l.tipo === "entrada" ? "tingida" : "neutra"} bolinha>
             {l.tipo === "entrada" ? texto("financeiro.status.recebido") : texto("financeiro.status.pago")}
           </Badge>
         );
