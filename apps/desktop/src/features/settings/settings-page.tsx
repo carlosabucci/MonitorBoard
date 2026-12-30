@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { Button, CabecalhoPagina, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
+import "./configuracoes.css";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { EditProfileModal } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
@@ -198,21 +199,25 @@ function Interruptor({ ligado, aoMudar, rotulo }: { ligado: boolean; aoMudar: ()
         cursor: "pointer",
         position: "relative",
         flex: "0 0 auto",
-        transition: "background 120ms ease",
+        // classe com a transição de cor em 180ms, pelo token do kit
       }}
+      className="mb-config-interruptor"
     >
       <span
         style={{
           position: "absolute",
           top: 2,
-          left: ligado ? 16 : 2,
+          // `left` fixo e o movimento em `transform`: animar `left` obriga a
+          // recalcular layout a cada quadro (#149).
+          left: 2,
           width: 14,
           height: 14,
           borderRadius: 999,
           background: "#fff",
           boxShadow: "0 1px 2px rgba(0,0,0,0.25)",
-          transition: "left 120ms ease",
+          transform: ligado ? "translateX(14px)" : "none",
         }}
+        className="mb-config-botao"
       />
     </button>
   );
@@ -673,7 +678,11 @@ export function SettingsPage({
           })}
         </nav>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0, padding: "18px 20px 22px" }}>
+        <div
+          key={secao}
+          className="mb-config-secao"
+          style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0, padding: "18px 20px 22px" }}
+        >
         {secao === "conta" && (
           <Bloco titulo={texto("preferencias.secao.conta")} subtitulo={texto("preferencias.conta.nota")}>
             <Linha
