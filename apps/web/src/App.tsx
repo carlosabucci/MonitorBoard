@@ -1425,6 +1425,10 @@ export default function App() {
    * se o servidor recusar, volta para o que ele tem: cartão que anda sem gravar
    * é o estado que o produto não tem.
    */
+  // Vaga com a etapa em gravação (#890): o cartão anda na hora e fica apagado
+  // até o servidor responder. Sem isso o movimento parece feito e não está.
+  const [vagasSalvando, setVagasSalvando] = useState<string[]>([]);
+
   const handleMoverVaga = (id: string, etapa: Etapa) => {
     // Guarda a etapa de origem: se o servidor recusar, o cartão volta para ela
     // na hora, sem depender de uma nova leitura para desfazer o movimento.
@@ -1434,9 +1438,12 @@ export default function App() {
     setContratacao((atual) =>
       atual ? { ...atual, candidatos: atual.candidatos.map((c) => (c.id === id ? { ...c, etapa } : c)) } : atual,
     );
+    setVagasSalvando((atual) => (atual.includes(id) ? atual : [...atual, id]));
+    const encerrar = () => setVagasSalvando((atual) => atual.filter((x) => x !== id));
     hiringApi
       .updateStage(id, ETAPA_PARA_STAGE[etapa])
       .then((vaga) => {
+        encerrar();
         setContratacao((atual) =>
           atual
             ? {
@@ -1449,6 +1456,7 @@ export default function App() {
         );
       })
       .catch(() => {
+        encerrar();
         // O cartão volta para onde estava, e a pessoa precisa saber por quê:
         // sem isso o cartão "desfaz" sozinho ou fica parado onde não gravou.
         show({ title: texto("contratacao.etapaNaoGravada"), tone: "danger" });
@@ -2548,6 +2556,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   vagasAbertas={contratacao?.vagasAbertas}
                   tempoFechamentoDias={null}
                   aoMover={handleMoverVaga}
+                  vagasSalvando={vagasSalvando}
                 />
               ) : contratacaoEstado === "pronto" && contratacao ? (
                 <Recrutamento
@@ -2556,6 +2565,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   // Sem fonte para o tempo médio de fechamento: "—", não número inventado.
                   tempoFechamentoDias={null}
                   aoMover={handleMoverVaga}
+                  vagasSalvando={vagasSalvando}
                 />
               ) : (
                 <div
