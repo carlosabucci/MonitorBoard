@@ -13,7 +13,7 @@ import { DocumentBuilder, SwaggerModule, OpenAPIObject } from '@nestjs/swagger';
  * reprovam se perderem o schema; os outros ainda não entram, para o teste não
  * nascer vermelho. Cada PR que documenta um módulo acrescenta o nome aqui.
  */
-const MODULOS_COBERTOS = ['Tasks', 'Team', 'Notifications', 'Projects'];
+const MODULOS_COBERTOS = ['Tasks', 'Team', 'Notifications', 'Projects', 'Stats', 'Activity', 'Announcements', 'OKR', 'HR'];
 
 /**
  * `Auth` entra nesta lista quando as rotas que ainda usam `@ApiResponse` sem
