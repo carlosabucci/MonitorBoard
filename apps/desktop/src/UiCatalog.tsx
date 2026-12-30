@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Card, ColunaKanban, CartaoKanban, Field, IconButton, Menu, Modal, Table, duration, easing } from "@monitorboard/ui-kit";
+import { Avatar, AvatarGroup, Badge, Button, Card, ColunaKanban, CartaoKanban, EmptyState, Field, IconButton, Menu, Modal, Skeleton, Table, Tabs, Tooltip, duration, easing } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { Painel } from "./Painel";
 import { TodoPage } from "./features/todo/todo-page";
@@ -225,6 +225,37 @@ export function UiCatalog() {
   if (hash.includes("tela=feedback")) return <Previa><Feedback /></Previa>;
   if (hash.includes("tela=recrutamento")) return <Previa><Recrutamento /></Previa>;
   return <Catalogo />;
+}
+
+/** Abas controladas de fora: o exemplo guarda a aba ativa, como uma tela faria. */
+function TabsExemplo() {
+  const [aba, setAba] = useState("abertas");
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%" }}>
+      <Tabs
+        rotulo="Exemplo de abas"
+        value={aba}
+        onValueChange={setAba}
+        tabs={[
+          { value: "abertas", label: "Abertas", count: 12 },
+          { value: "concluidas", label: "Concluídas", count: 148 },
+          { value: "atrasadas", label: "Atrasadas", count: 3 },
+          { value: "arquivadas", label: "Arquivadas", desabilitada: true },
+        ]}
+      />
+      <Tabs
+        rotulo="Exemplo de abas em pílula"
+        variant="pill"
+        value={aba}
+        onValueChange={setAba}
+        tabs={[
+          { value: "abertas", label: "Abertas" },
+          { value: "concluidas", label: "Concluídas" },
+          { value: "atrasadas", label: "Atrasadas" },
+        ]}
+      />
+    </div>
+  );
 }
 
 function Catalogo() {
@@ -474,6 +505,71 @@ function Catalogo() {
         <IconButton rotulo="Adicionar" icone={<IconeMais2 />} />
         <IconButton rotulo="Fechar" icone={<IconeFechar />} tom="perigo" />
         <IconButton rotulo="Desabilitado" icone={<IconeMais />} disabled />
+      </Secao>
+
+      <Secao titulo="Badge" nota="pílula de estado · neutra e tingida · bolinha · contador">
+        <Badge>Em dia</Badge>
+        <Badge tom="success" bolinha>Concluída</Badge>
+        <Badge tom="warn" bolinha tamanho="sm">Em risco</Badge>
+        <Badge tom="danger" bolinha>Atrasada</Badge>
+        <Badge variante="tingida" tom="success">No prazo</Badge>
+        <Badge variante="tingida" tom="warn">Pedindo atenção</Badge>
+        <Badge contagem={3} rotulo="Etiquetas, mais 3">Etiquetas</Badge>
+      </Secao>
+
+      <Secao titulo="Avatar" nota="xs a lg · iniciais quando não há foto · presença · grupo com sobra">
+        <Avatar name="Ana Ribeiro" size="xs" />
+        <Avatar name="Diego Prado" size="sm" />
+        <Avatar name="Marina Alves" size="md" status="online" />
+        <Avatar name="Bruno Salles" size="lg" status="away" />
+        <AvatarGroup
+          nomes={["Ana Ribeiro", "Diego Prado", "Marina Alves", "Bruno Salles", "Carla Nunes"]}
+          max={3}
+          size="sm"
+        />
+      </Secao>
+
+      <Secao titulo="Skeleton" nota="uma linha, várias linhas e bloco · anuncia o carregamento para leitor de tela">
+        <Skeleton width={180} />
+        <Skeleton width={220} linhas={3} />
+        <Skeleton width={120} height={48} raio={12} />
+      </Secao>
+
+      <Secao titulo="EmptyState" nota="com ação e sem ação · sm vive dentro de cartão">
+        <EmptyState
+          titulo="Nenhum projeto ainda"
+          descricao="Crie o primeiro projeto para acompanhar tarefas, prazo e progresso."
+          acao={{ rotulo: "Criar projeto", aoClicar: () => undefined }}
+          tamanho="sm"
+        />
+        <EmptyState titulo="Nenhum resultado neste filtro" tamanho="sm" />
+      </Secao>
+
+      <Secao titulo="Tabs" nota="underline e pill · contador e aba desabilitada · setas do teclado">
+        <TabsExemplo />
+      </Secao>
+
+      <Secao titulo="Tooltip" nota="abre no hover e no foco; no print aparece o gatilho">
+        <Tooltip label="Tarefas que passaram para concluída desde o dia 1º">
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 18,
+              height: 18,
+              borderRadius: 999,
+              border: "1px solid var(--mb-border)",
+              background: "var(--mb-surface-2)",
+              fontSize: 10,
+              fontWeight: 700,
+              color: "var(--mb-text-3)",
+              cursor: "help",
+            }}
+          >
+            ?
+          </span>
+        </Tooltip>
       </Secao>
 
       <Secao titulo="Menu" nota="⋯ com mola, vidro, foco preso e setas do teclado">

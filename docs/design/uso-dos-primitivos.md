@@ -1,6 +1,8 @@
 # Design system v3 — como usar
 
-> **Versão 3** · dezembro/2026. Medidas, cores e tipografia ficam em
+> **Versão 3** · dezembro/2026. Os prints de cada primitivo, nos dois temas, saem do catálogo
+> (`#/ui`) por `docs/design/mockups/shoot-primitivos.mjs` — o comando está no cabeçalho do script.
+> Primitivo novo no catálogo entra no print do próximo run, sem print manual. Medidas, cores e tipografia ficam em
 > [`design-system.md`](./design-system.md); este documento é o **uso**: qual primitivo pegar,
 > quando não pegar, e qual token cada variante consome. Medida não se repete aqui.
 
@@ -35,6 +37,9 @@ Duas regras valem para tudo que vem abaixo:
 
 ## Button
 
+![Button no tema claro](screenshots/primitivos/button-claro.png)
+![Button no tema escuro](screenshots/primitivos/button-escuro.png)
+
 **Use** para a ação principal e as secundárias de um bloco. Uma tela tem **uma** `primaria`.
 **Não use** para navegação (isso é link) nem para ação de item de lista (isso é `Menu`).
 
@@ -53,6 +58,9 @@ Duas regras valem para tudo que vem abaixo:
 
 ## IconButton
 
+![IconButton no tema claro](screenshots/primitivos/iconbutton-claro.png)
+![IconButton no tema escuro](screenshots/primitivos/iconbutton-escuro.png)
+
 **Use** quando o ícone é óbvio no contexto (fechar, ⋯, ordenar).
 **Não use** para uma ação que o ícone não explica sozinho — nesse caso, `Button` com texto.
 
@@ -66,6 +74,9 @@ Duas regras valem para tudo que vem abaixo:
 - `tom="perigo"` pinta o hover de `--mb-danger`, para excluir e fechar.
 
 ## Badge
+
+![Badge no tema claro](screenshots/primitivos/badge-claro.png)
+![Badge no tema escuro](screenshots/primitivos/badge-escuro.png)
 
 **Use** para estado em texto: "Em dia", "Atrasado", "Pago", "Pendente".
 **Não use** como contador solto (isso é `Tabs` com `count`) nem como etiqueta colorida sem texto.
@@ -83,6 +94,9 @@ Duas regras valem para tudo que vem abaixo:
 
 ## Avatar e AvatarGroup
 
+![Avatar e AvatarGroup no tema claro](screenshots/primitivos/avatar-claro.png)
+![Avatar e AvatarGroup no tema escuro](screenshots/primitivos/avatar-escuro.png)
+
 **Use** para pessoa: autor, responsável, participante.
 **Não use** para empresa ou projeto — é pessoa, e as iniciais vêm do nome.
 
@@ -98,6 +112,9 @@ Duas regras valem para tudo que vem abaixo:
 - `AvatarGroup` mostra `max` e resume o resto em "+N".
 
 ## Card
+
+![Card no tema claro](screenshots/primitivos/card-claro.png)
+![Card no tema escuro](screenshots/primitivos/card-escuro.png)
 
 **Use** para agrupar conteúdo com moldura de 1px e raio 12.
 **Não use** `Card` dentro de `Card` (um nível só) nem para uma linha só de texto.
@@ -118,6 +135,9 @@ Duas regras valem para tudo que vem abaixo:
 
 ## Skeleton
 
+![Skeleton no tema claro](screenshots/primitivos/skeleton-claro.png)
+![Skeleton no tema escuro](screenshots/primitivos/skeleton-escuro.png)
+
 **Use** enquanto o dado não chegou, no formato do que vai chegar.
 **Não use** para espera de ação do usuário (isso é `Button carregando`) nem por mais de ~10 s
 (sinal de que algo está errado).
@@ -133,6 +153,9 @@ Duas regras valem para tudo que vem abaixo:
 - Respeita `prefers-reduced-motion`: sem brilho, fica o bloco estático.
 
 ## EmptyState
+
+![EmptyState no tema claro](screenshots/primitivos/emptystate-claro.png)
+![EmptyState no tema escuro](screenshots/primitivos/emptystate-escuro.png)
 
 **Use** quando não há dado: lista vazia, busca sem resultado, **falha de rede com ação de tentar de novo**.
 **Não use** para esconder erro que o usuário precisa ver (erro é `Badge`/`Toast` + `EmptyState` com ação).
@@ -157,6 +180,9 @@ Duas regras valem para tudo que vem abaixo:
 
 ## Tooltip
 
+![Tooltip no tema claro](screenshots/primitivos/tooltip-claro.png)
+![Tooltip no tema escuro](screenshots/primitivos/tooltip-escuro.png)
+
 **Use** para explicar ícone ou abreviar rótulo.
 **Não use** para informação essencial (não existe no toque) nem para texto longo.
 
@@ -170,6 +196,9 @@ Duas regras valem para tudo que vem abaixo:
 - `children` é **um** elemento: é ele que recebe o `aria-describedby`.
 
 ## Tabs
+
+![Tabs no tema claro](screenshots/primitivos/tabs-claro.png)
+![Tabs no tema escuro](screenshots/primitivos/tabs-escuro.png)
 
 **Use** para visões irmãs do mesmo assunto ("Abertas", "Concluídas").
 **Não use** para navegação entre telas (isso é rota) nem para mais de ~6 abas.
@@ -192,6 +221,13 @@ Duas regras valem para tudo que vem abaixo:
 - `count` vira `Badge` sm; `rotulo` nomeia o conjunto para o leitor de tela.
 
 ## Table
+
+![Table no tema claro](screenshots/primitivos/table-claro.png)
+![Table no tema escuro](screenshots/primitivos/table-escuro.png)
+![Table no tema claro](screenshots/primitivos/table-estados-claro.png)
+![Table no tema escuro](screenshots/primitivos/table-estados-escuro.png)
+![Table no tema claro](screenshots/primitivos/table-virtualizacao-claro.png)
+![Table no tema escuro](screenshots/primitivos/table-virtualizacao-escuro.png)
 
 **Use** para muitos registros com colunas comparáveis.
 **Não use** para menos de ~5 linhas (cartões bastam) nem para layout.
@@ -220,6 +256,9 @@ Duas regras valem para tudo que vem abaixo:
 
 ## Menu
 
+![Menu no tema claro](screenshots/primitivos/menu-claro.png)
+![Menu no tema escuro](screenshots/primitivos/menu-escuro.png)
+
 **Use** para as ações secundárias de um item ou de um cartão (o ⋯).
 **Não use** como menu de navegação do app (isso é a sidebar).
 
@@ -240,6 +279,9 @@ Duas regras valem para tudo que vem abaixo:
 - `perigo` fecha e apaga; confirmação é decisão de quem usa, com `Modal`.
 
 ## Modal
+
+![Modal no tema claro](screenshots/primitivos/modal-claro.png)
+![Modal no tema escuro](screenshots/primitivos/modal-escuro.png)
 
 **Use** para confirmação com consequência e para formulário curto.
 **Não use** para conteúdo longo (isso é rota) nem para empilhar modal em modal.
@@ -268,6 +310,11 @@ Duas regras valem para tudo que vem abaixo:
 
 ## Field
 
+![Field no tema claro](screenshots/primitivos/field-claro.png)
+![Field no tema escuro](screenshots/primitivos/field-escuro.png)
+![Field no tema claro](screenshots/primitivos/field-pequeno-claro.png)
+![Field no tema escuro](screenshots/primitivos/field-pequeno-escuro.png)
+
 **Use** para todo texto que a pessoa digita.
 **Não use** `input` solto: sem `Field` não há rótulo ligado, nem dica, nem erro anunciado.
 
@@ -289,6 +336,9 @@ Duas regras valem para tudo que vem abaixo:
 - `multilinha` vira `textarea` com a mesma moldura.
 
 ## Toast
+
+*Sem print: o toast só existe depois de uma ação (o `useToast().show` de uma tela). No catálogo ele
+aparece pelo botão que dispara, e o print mostraria o botão, não o toast.*
 
 **Use** para confirmar uma ação que acabou ("Tarefa criada") e para erro passageiro.
 **Não use** para erro que exige decisão (isso é `EmptyState` na tela ou `Modal`).
