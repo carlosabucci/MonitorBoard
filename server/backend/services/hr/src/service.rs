@@ -421,6 +421,19 @@ pub fn new_hiring(corpo: &Value) -> Result<NewHiringRole, HrError> {
 
     let campos = campos_da_vaga(objeto)?;
 
+    // País e contrato são obrigatórios no cadastro desde a #972: sem país a vaga não
+    // tem lista de contratos, e sem contrato a tela mostra "—" numa coluna que o
+    // recrutador usa para filtrar. Na edição continuam opcionais, porque o PATCH é
+    // parcial e manda só o que mudou.
+    let pais = campos
+        .pais
+        .clone()
+        .ok_or(HrError::Invalid("informe o país da vaga"))?;
+    let tipo_contrato = campos
+        .tipo_contrato
+        .clone()
+        .ok_or(HrError::Invalid("informe o tipo de contrato"))?;
+
     Ok(NewHiringRole {
         title: title.to_owned(),
         dept: dept.to_owned(),
@@ -432,9 +445,9 @@ pub fn new_hiring(corpo: &Value) -> Result<NewHiringRole, HrError> {
             .unwrap_or_else(|| DEFAULT_URGENCY_COLOR.to_owned()),
         open: objeto.get("open").and_then(Value::as_bool).unwrap_or(true),
         link_vaga: campos.link_vaga,
-        pais: campos.pais,
+        pais: Some(pais),
         regiao: campos.regiao,
-        tipo_contrato: campos.tipo_contrato,
+        tipo_contrato: Some(tipo_contrato),
         modelo_trabalho: campos.modelo_trabalho,
         cidade: campos.cidade,
         senioridade: campos.senioridade,
@@ -849,7 +862,13 @@ mod tests {
 
     #[test]
     fn a_hiring_role_defaults_the_stage_and_the_urgency() {
-        let nova = new_hiring(&json!({ "title": "Dev", "dept": "Engenharia" })).unwrap();
+        let nova = new_hiring(&json!({
+            "title": "Dev",
+            "dept": "Engenharia",
+            "pais": "BR",
+            "tipoContrato": "clt",
+        }))
+        .unwrap();
 
         assert_eq!(nova.stage.as_str(), "screening");
         assert_eq!(nova.urgency, "Normal");
@@ -920,6 +939,8 @@ mod tests {
             new_hiring(&json!({
                 "title": "Vaga",
                 "dept": "Engenharia",
+                "pais": "BR",
+                "tipoContrato": "clt",
                 "remuneracaoMin": 5000,
                 "periodoRemuneracao": "mes",
             })),
@@ -929,6 +950,8 @@ mod tests {
             new_hiring(&json!({
                 "title": "Vaga",
                 "dept": "Engenharia",
+                "pais": "BR",
+                "tipoContrato": "clt",
                 "remuneracaoMin": 5000,
                 "moeda": "BRL",
             })),
@@ -940,6 +963,8 @@ mod tests {
             new_hiring(&json!({
                 "title": "Vaga",
                 "dept": "Engenharia",
+                "pais": "BR",
+                "tipoContrato": "clt",
                 "remuneracaoMax": 5000,
                 "moeda": "BRL",
                 "periodoRemuneracao": "mes",
@@ -952,6 +977,8 @@ mod tests {
             new_hiring(&json!({
                 "title": "Vaga",
                 "dept": "Engenharia",
+                "pais": "BR",
+                "tipoContrato": "clt",
                 "remuneracaoMin": 8000,
                 "remuneracaoMax": 5000,
                 "moeda": "BRL",
@@ -960,19 +987,41 @@ mod tests {
             Err(HrError::Invalid("o máximo não pode ser menor que o mínimo"))
         );
         assert_eq!(
-            new_hiring(&json!({ "title": "Vaga", "dept": "Engenharia", "moeda": "BRL" })),
+            new_hiring(&json!({
+                "title": "Vaga",
+                "dept": "Engenharia",
+                "pais": "BR",
+                "tipoContrato": "clt",
+                "moeda": "BRL",
+            })),
             Err(HrError::Invalid("moeda sem valor não significa nada"))
         );
     }
 
     #[test]
-    fn a_role_without_currency_is_still_a_role() {
-        // Vaga cadastrada antes da #952 não tem país nem contrato: ausência é verdade,
-        // não erro. Só o par incoerente é recusado.
-        let nova = new_hiring(&json!({ "title": "Vaga", "dept": "Engenharia" })).unwrap();
+    fn a_role_needs_a_country_and_a_contract() {
+        // Desde a #972 a vaga nasce com país e contrato: é o país que decide a lista
+        // de contratos, e a coluna de contrato é filtro na tela.
+        assert_eq!(
+            new_hiring(&json!({ "title": "Vaga", "dept": "Engenharia" })),
+            Err(HrError::Invalid("informe o país da vaga"))
+        );
+        assert_eq!(
+            new_hiring(&json!({ "title": "Vaga", "dept": "Engenharia", "pais": "BR" })),
+            Err(HrError::Invalid("informe o tipo de contrato"))
+        );
 
-        assert!(nova.pais.is_none());
-        assert!(nova.tipo_contrato.is_none());
+        // O resto continua opcional: vaga remota, sem remuneração e sem requisitos.
+        let nova = new_hiring(&json!({
+            "title": "Vaga",
+            "dept": "Engenharia",
+            "pais": "BR",
+            "tipoContrato": "clt",
+        }))
+        .unwrap();
+
+        assert!(nova.link_vaga.is_none());
+        assert!(nova.remuneracao_min.is_none());
         assert_eq!(nova.requisitos, Vec::<String>::new());
     }
 
@@ -982,6 +1031,8 @@ mod tests {
             new_hiring(&json!({
                 "title": "Vaga",
                 "dept": "Engenharia",
+                "pais": "BR",
+                "tipoContrato": "clt",
                 "modeloTrabalho": "presencial",
             })),
             Err(HrError::Invalid(
@@ -992,6 +1043,8 @@ mod tests {
         let nova = new_hiring(&json!({
             "title": "Vaga",
             "dept": "Engenharia",
+            "pais": "BR",
+            "tipoContrato": "clt",
             "modeloTrabalho": "presencial",
             "cidade": "Londrina",
         }))
@@ -1006,6 +1059,8 @@ mod tests {
             new_hiring(&json!({
                 "title": "Vaga",
                 "dept": "Engenharia",
+                "pais": "BR",
+                "tipoContrato": "clt",
                 "linkVaga": "linkedin.com/vagas/1",
             })),
             Err(HrError::Invalid(
@@ -1016,6 +1071,8 @@ mod tests {
             new_hiring(&json!({
                 "title": "Vaga",
                 "dept": "Engenharia",
+                "pais": "BR",
+                "tipoContrato": "clt",
                 "linkVaga": "javascript:alert(1)",
             })),
             Err(HrError::Invalid(

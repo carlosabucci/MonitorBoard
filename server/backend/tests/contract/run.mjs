@@ -1998,6 +1998,27 @@ async function main() {
     [400, 400],
   );
 
+  // Cadastro sem país é recusado (#972): é o país que decide a lista de contratos,
+  // e sem ele a vaga nasce sem contrato e sem filtro na tela.
+  const vagaSemPaisNest = await chamar(NEST, 'POST', '/hr/hiring', {
+    sub: DONO,
+    corpo: { title: 'Vaga sem país', dept: 'Engenharia' },
+  });
+  const vagaSemPaisRust = await chamar(RUST, 'POST', '/hr/hiring', {
+    sub: DONO,
+    corpo: { title: 'Vaga sem país', dept: 'Engenharia' },
+  });
+  comparar(
+    'POST /hr/hiring sem país (status)',
+    vagaSemPaisNest.status,
+    vagaSemPaisRust.status,
+  );
+  comparar(
+    'POST /hr/hiring sem país (400 nas duas)',
+    [vagaSemPaisNest.status, vagaSemPaisRust.status],
+    [400, 400],
+  );
+
   // A edição passa pelas mesmas regras: faixa invertida é recusada no PATCH.
   const vagaFaixaInvertidaNest = await chamar(NEST, 'PATCH', `/hr/hiring/${vagaCompletaNest.json?.data?.id}`, {
     sub: DONO,
