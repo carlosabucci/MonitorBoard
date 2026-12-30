@@ -83,7 +83,7 @@ async fn find(
     // O `TransformInterceptor` do Nest troca o `null` do `findUnique` por `{}`:
     // é isso que o app recebe quando o id não existe.
     Ok(ApiResponse::new(match okr {
-        Some(okr) => OkrDetail::Encontrado(OkrResponse::from(&okr)),
+        Some(okr) => OkrDetail::Encontrado(Box::new(OkrResponse::from(&okr))),
         None => OkrDetail::Ausente(OkrAusente {}),
     }))
 }

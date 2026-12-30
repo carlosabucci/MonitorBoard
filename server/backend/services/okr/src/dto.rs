@@ -43,8 +43,9 @@ pub struct OkrResponse {
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 pub enum OkrDetail {
-    /// O OKR encontrado.
-    Encontrado(OkrResponse),
+    /// O OKR encontrado. Em caixa: o `OkrResponse` passou do limite que o
+    /// clippy aceita para variante de enum depois que o campo `scope` entrou.
+    Encontrado(Box<OkrResponse>),
     /// O id não existe: o interceptor devolve `{}`.
     Ausente(OkrAusente),
 }
