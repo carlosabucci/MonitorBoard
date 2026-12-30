@@ -5,11 +5,10 @@
 //! nulidade e indices. Roda quando `DATABASE_URL` esta definido; sem ele, o teste
 //! se declara pulado em vez de fingir que passou.
 //!
-//! Cobre as 17 tabelas que as migrations criam. Antes eram quatro, e "paridade" com
+//! Cobre as 17 tabelas que as migrations criam, `User` incluido. Antes eram quatro, e "paridade" com
 //! quatro de vinte e uma tabelas escondia o buraco: oito servicos liam tabelas que a
-//! migration do Rust nunca criava (ver o backfill das `0008` a `0016`). `User` continua
-//! sendo comparado so no recorte que a `0001` criou e a `0002` completou; fechar as
-//! colunas que faltam dela e a proxima fatia.
+//! migration do Rust nunca criava (ver o backfill das `0008` a `0016`). `User` tem a lista completa: a `0001`
+//! criou o recorte de tarefas e a `0002` trouxe as 24 colunas de sessao, perfil e conta.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -25,9 +24,33 @@ const EXPECTED_COLUMNS: &[(&str, &[Column])] = &[
         "User",
         &[
             ("id", "text", false),
+            ("email", "text", false),
+            ("passwordHash", "text", false),
             ("name", "text", false),
             ("initials", "text", false),
+            ("dept", "text", false),
             ("avatarGradient", "text", false),
+            ("avatarUrl", "text", true),
+            ("roleName", "USER-DEFINED", false),
+            ("status", "USER-DEFINED", false),
+            ("accountStatus", "USER-DEFINED", false),
+            ("failedLoginCount", "integer", false),
+            ("lastFailedLoginAt", "timestamp without time zone", true),
+            ("failedLoginResetAt", "timestamp without time zone", true),
+            ("twoFactorSecret", "text", true),
+            ("twoFactorEnabled", "boolean", false),
+            ("refreshToken", "text", true),
+            ("refreshTokenExp", "timestamp without time zone", true),
+            ("passwordResetToken", "text", true),
+            ("passwordResetExp", "timestamp without time zone", true),
+            ("emailVerifyToken", "text", true),
+            ("emailVerified", "boolean", false),
+            ("lastLoginAt", "timestamp without time zone", true),
+            ("lastLoginIp", "text", true),
+            ("preferences", "jsonb", true),
+            ("createdAt", "timestamp without time zone", false),
+            ("updatedAt", "timestamp without time zone", false),
+            ("deletedAt", "timestamp without time zone", true),
         ],
     ),
     (
@@ -323,6 +346,9 @@ const EXPECTED_INDEXES: &[&str] = &[
     "ProjectMember_userId_idx",
     "PulseSurvey_week_year_key",
     "Task_assigneeId_idx",
+    "User_accountStatus_idx",
+    "User_email_key",
+    "User_roleName_idx",
     "Task_priority_idx",
     "Task_status_completedAt_idx",
     "Task_status_idx",
