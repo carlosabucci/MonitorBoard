@@ -15,6 +15,7 @@
     "i18n:scan": "node scripts/i18n-scan.mjs",
     "test:scripts": "node --test scripts/*.test.mjs",
     "test:cov": "vitest run --coverage",
+    "test:e2e": "playwright test",
     "dev:mock": "VITE_MOCKS=1 vite"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
     "@tauri-apps/cli": "^2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",

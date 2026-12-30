@@ -1,0 +1,64 @@
+name: E2E (Playwright)
+
+# Fluxo principal no navegador de verdade (#163): abre o app, cria tarefa,
+# anda pelas telas e sai. Roda sobre os dados de demonstração
+# (`VITE_MOCKS=1`, quem responde `/api` é o próprio dev server), então não
+# precisa de API no ar, banco nem conta — e por isso pode rodar em todo PR.
+#
+# O login e o arraste do quadro não entram aqui: no modo de demonstração o app
+# abre autenticado, e o quadro da Contratação ainda não tem arraste (cartões sem
+# `id`, colunas sem `aoReceber`). Ver `apps/desktop/e2e/fluxo-principal.spec.ts`.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/desktop/**'
+      - 'packages/**'
+      - '.github/workflows/e2e.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/desktop/**'
+      - 'packages/**'
+      - '.github/workflows/e2e.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fluxo:
+    name: Fluxo principal (navegador)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar o Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Rodar o fluxo
+        run: npm run test:e2e
+
+      - name: Guardar o relatório quando falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-relatorio
+          path: |
+            apps/desktop/playwright-report
+            apps/desktop/test-results
+          retention-days: 7

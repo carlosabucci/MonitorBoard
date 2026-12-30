@@ -29,3 +29,7 @@ npm-debug.log*
 
 # Relatório de cobertura do vitest
 coverage
+
+# Playwright (#163)
+test-results
+playwright-report
