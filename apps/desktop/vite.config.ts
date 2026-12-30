@@ -145,12 +145,17 @@ export default defineConfig(async () => {
       // contar ramo de outra forma (medido 61,77% no CI, com os mesmos testes
       // que davam 81,91% no vitest 3). Não é cobertura perdida, é contagem
       // diferente — e o piso acompanha o medido, como manda a rampa.
+      //
+      // A #790 devolve o piso por teste, um degrau por vez: a primeira leva
+      // (exportar, renovação de token, caminho do arquivo e `normalizeTask`)
+      // levou o medido de 62,84% para 66,13%, então o piso sobe de 61 para 65.
+      // O alvo continua 80.
       coverage: {
         thresholds: {
           lines: 31,
           statements: 31,
           functions: 52,
-          branches: 61,
+          branches: 65,
         },
       },
     },
