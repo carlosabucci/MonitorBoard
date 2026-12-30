@@ -56,6 +56,13 @@ const CHAVE_TIPO: Record<TipoEvento, ChaveSemVariaveis> = {
   evento: "calendario.tipo.evento",
 };
 
+/** Horas de reunião, foco e tempo livre do mês, como na referência. Sem API. */
+const OCUPACAO_DEMO = [
+  { chave: "calendario.ocupacao.reunioes", horas: 42, pct: 62, destaque: true },
+  { chave: "calendario.ocupacao.foco", horas: 118, pct: 88, destaque: false },
+  { chave: "calendario.ocupacao.livre", horas: 36, pct: 26, destaque: false },
+] as const;
+
 const MESES = [
   "calendario.mes.1",
   "calendario.mes.2",
@@ -463,7 +470,7 @@ export function Calendario({
           </div>
         </Card>
 
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16, alignItems: "start" }}>
           <CartaoPainel
             titulo={tituloDoDia()}
             subtitulo={textoPlural("contagem.eventosNoDia", idiomaEmUso(), doDia.length)}
@@ -522,6 +529,41 @@ export function Calendario({
                 ))}
               </div>
             )}
+          </CartaoPainel>
+
+          {/* Ocupação da equipe: a referência mostra as horas de reunião, foco e
+              tempo livre do mês. Não existe API de ocupação no backend, então os
+              números são de demonstração e a tela diz isso, como nos convites da
+              Gestão. */}
+          <CartaoPainel
+            titulo={texto("calendario.ocupacao.titulo")}
+            subtitulo={texto(MESES[Number(mesVisivel.slice(5, 7)) - 1])}
+          >
+            <span style={{ display: "block", marginTop: 6, fontSize: 11.5, color: "var(--mb-text-3)" }}>
+              {texto("calendario.ocupacao.demo")}
+            </span>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
+              {OCUPACAO_DEMO.map((linha) => (
+                <div key={linha.chave} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
+                    <span style={{ fontSize: 12.5 }}>{texto(linha.chave)}</span>
+                    <span style={{ fontSize: 12, color: "var(--mb-text-3)", fontVariantNumeric: "tabular-nums" }}>
+                      {linha.horas} h
+                    </span>
+                  </span>
+                  <span style={{ height: 6, borderRadius: 99, background: "var(--p-trilho, var(--mb-surface-3))", overflow: "hidden" }}>
+                    <span
+                      style={{
+                        display: "block",
+                        height: "100%",
+                        width: `${linha.pct}%`,
+                        background: linha.destaque ? "var(--mb-accent)" : "var(--mb-text-3)",
+                      }}
+                    />
+                  </span>
+                </div>
+              ))}
+            </div>
           </CartaoPainel>
 
           <CartaoPainel titulo={texto("calendario.prazos.titulo")} subtitulo={texto("calendario.prazos.nota")}>
