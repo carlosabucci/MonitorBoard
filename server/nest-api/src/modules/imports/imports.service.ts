@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { hashPassword } from '../../shared/utils/bcrypt';
@@ -183,8 +184,8 @@ export class ImportsService {
       emails.length ? this.prisma.user.findMany({ where: { email: { in: emails } }, select: { id: true, email: true } }) : [],
     ]);
 
-    const projetoPorNome = new Map(projetos.map((p) => [p.name.toLowerCase(), p.id]));
-    const pessoaPorEmail = new Map(pessoas.map((p) => [p.email, p.id]));
+    const projetoPorNome = new Map<string, string>(projetos.map((p): [string, string] => [p.name.toLowerCase(), p.id]));
+    const pessoaPorEmail = new Map<string, string>(pessoas.map((p): [string, string] => [p.email, p.id]));
 
     const novas: typeof validas = [];
     const puladas: number[] = [];
