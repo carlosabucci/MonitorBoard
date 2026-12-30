@@ -20,7 +20,7 @@ import {
   ApiError,
   type ApiSession,
   type ApiErrorKind,
-  financeApi, feedbackApi, projectsApi, markAllNotificationsRead, hrApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
+  financeApi, feedbackApi, projectsApi, markAllNotificationsRead, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
   deleteAccount,
 } from "./api";
@@ -52,7 +52,6 @@ import type { ProjetoItem } from "./features/projects/projects-page";
 
 
 import { montarFinanceiro, type DadosFinanceiro } from "./financeiro-dados";
-import { montarPulse, type DadosPulse } from "./pulse-dados";
 import { montarRelatorios } from "./relatorios-dados";
 import type { EventoCalendario } from "./Calendario";
 import type { MensagemInbox } from "./features/inbox/inbox-page";
@@ -2051,9 +2050,6 @@ export default function App() {
   /** Muda para refazer a busca quando a pessoa clica em "Tentar de novo". */
   const [tentativaFinanceiro, setTentativaFinanceiro] = useState(0);
   /** Pulse com o que a API devolve: kudos e agregados reais, `null` onde não há fonte. */
-  const [pulse, setPulse] = useState<DadosPulse | null>(null);
-  const [pulseEstado, setPulseEstado] = useState<"carregando" | "pronto" | "indisponivel">("carregando");
-  const [tentativaPulse, setTentativaPulse] = useState(0);
   /**
    * Buscas que rodam em segundo plano depois do login (#169): calendário,
    * caixa de entrada e acesso ao feedback. Antes engoliam a falha com
@@ -2437,29 +2433,6 @@ export default function App() {
       vivo = false;
     };
   }, [authed, user?.roleName, tentativaFinanceiro]);
-
-  /**
-   * Pulse com dado real: `/hr/pulse` entrega os kudos do mês e os agregados.
-   * Quando a rota falha a tela diz que não deu para carregar, em vez de mostrar
-   * exemplo como se fosse dado da empresa.
-   */
-  useEffect(() => {
-    if (!authed) return;
-    let vivo = true;
-    hrApi
-      .getPulse()
-      .then((dados) => {
-        if (!vivo) return;
-        setPulse(montarPulse(dados));
-        setPulseEstado("pronto");
-      })
-      .catch(() => {
-        if (vivo) setPulseEstado("indisponivel");
-      });
-    return () => {
-      vivo = false;
-    };
-  }, [authed, tentativaPulse]);
 
   /** Marcar todas as mensagens como lidas: `POST /messages/read-all`, e recarrega a caixa. */
   const handleMarcarTodasMensagens = async () => {
@@ -3468,25 +3441,17 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             </Pagina>
             <Pagina nome={texto("nav.pulse")} ativa={page === "pulse"} visitada={visitadas.has("pulse")}>
               {telaNova("pulse") ? (
-                pulse ? (
-                  <Pulse demonstracao={!pulse} />
-                ) : (
-                  <div role="status" style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
-                    {pulseEstado === "indisponivel" ? (
-                      <EstadoIndisponivel
-                        mensagem={texto("pulse.semApi")}
-                        aoTentarDeNovo={() => {
-                          setPulseEstado("carregando");
-                          setTentativaPulse((n) => n + 1);
-                        }}
-                      />
-                    ) : (
-                      <span style={{ display: "block", padding: "8px 0" }}>
-                        <Skeleton linhas={3} height={14} rotulo={texto("comum.carregando")} />
-                      </span>
-                    )}
-                  </div>
-                )
+                /**
+                 * A tela nova de Pulse é o ciclo de eNPS, e não existe endpoint de
+                 * pesquisa no backend: os números são os da referência. Por isso
+                 * ela sai sempre rotulada como demonstração, e o arquivo exportado
+                 * leva o rótulo no nome (#286).
+                 *
+                 * Os kudos de `/hr/pulse` não aparecem nesta tela; o componente
+                 * (`Pulse.tsx`) e o montador (`pulse-dados.ts`) seguem no repo para
+                 * o dia em que o desenho tiver bloco de reconhecimentos.
+                 */
+                <Pulse />
               ) : (
                 <PagePulse team={team} activity={activity} tasks={tasks} />
               )}
