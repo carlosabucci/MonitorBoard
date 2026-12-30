@@ -1981,10 +1981,14 @@ async function main() {
     await chamar(NEST, 'DELETE', '/auth/sessions/bbbb9999-9999-4999-8999-bbbb99999999', { sub: MANAGER }),
     await chamar(RUST, 'DELETE', '/auth/sessions/bbbb9999-9999-4999-8999-bbbb99999999', { sub: MANAGER }),
   );
-  const depoisNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
-  const depoisRust = await chamar(RUST, 'GET', '/auth/sessions', { sub: MANAGER });
-  comparar('GET /auth/sessions (sobrou uma nas duas)', dispositivos(depoisNest), dispositivos(depoisRust));
-  comparar('GET /auth/sessions (a encerrada saiu)', dispositivos(depoisNest).length, 1);
+  const sessoesDepoisNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
+  const sessoesDepoisRust = await chamar(RUST, 'GET', '/auth/sessions', { sub: MANAGER });
+  comparar(
+    'GET /auth/sessions (sobrou uma nas duas)',
+    dispositivos(sessoesDepoisNest),
+    dispositivos(sessoesDepoisRust),
+  );
+  comparar('GET /auth/sessions (a encerrada saiu)', dispositivos(sessoesDepoisNest).length, 1);
 
   compararResposta(
     'DELETE /auth/sessions/all',

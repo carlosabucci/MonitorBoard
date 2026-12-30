@@ -170,12 +170,12 @@ INSERT INTO "Session"
     ("id", "userId", "refreshTokenHash", "expiresAt", "ip", "userAgent", "createdAt", "lastUsedAt")
 VALUES
     ('bbbb1111-1111-4111-8111-bbbb11111111', '33333333-3333-4333-8333-333333333333',
-     '$2b$10$contratoDeSessaoNaoEhHashDeVerdade111111111111111111', TIMESTAMP '2027-01-20 12:00:00',
+     '$2b$10$abcdefghijklmnopqrstuv0123456789ABCDEFGHIJKLMNOPQRSTU', TIMESTAMP '2027-01-20 12:00:00',
      '203.0.113.10',
      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
      TIMESTAMP '2026-12-29 09:00:00', TIMESTAMP '2026-12-29 15:00:00'),
     ('bbbb2222-2222-4222-8222-bbbb22222222', '33333333-3333-4333-8333-333333333333',
-     '$2b$10$contratoDeSessaoNaoEhHashDeVerdade222222222222222222', TIMESTAMP '2027-01-21 12:00:00',
+     '$2b$10$ZYXWVUTSRQPONMLKJIHGFE9876543210KJIHGFEDCBAZYXWVUTSRQ', TIMESTAMP '2027-01-21 12:00:00',
      '203.0.113.11',
      'Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0',
      TIMESTAMP '2026-12-28 08:00:00', NULL);
