@@ -25,6 +25,7 @@ monitorboard-http = { path = "libs/http" }
 monitorboard-hr = { path = "services/hr" }
 monitorboard-invites = { path = "services/invites" }
 monitorboard-mail = { path = "libs/mail" }
+monitorboard-objects = { path = "libs/objects" }
 monitorboard-observability = { path = "libs/observability" }
 monitorboard-messages = { path = "services/messages" }
 monitorboard-notifications = { path = "services/notifications" }
