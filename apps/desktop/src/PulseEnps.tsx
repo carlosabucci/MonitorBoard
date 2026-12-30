@@ -78,6 +78,37 @@ export type PulseProps = {
   demonstracao?: boolean;
 };
 
+/** Linha "rótulo … valor" da referência (`.rl`): fundo `--surface-2` nas ímpares. */
+function LinhaZebrada({
+  rotulo,
+  valor,
+  indice,
+  total = false,
+}: {
+  rotulo: string;
+  valor: string | number;
+  indice: number;
+  /** `.rl.total` da referência: fundo sempre, rótulo em peso 600. */
+  total?: boolean;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        padding: "7px 8px",
+        borderRadius: 6,
+        fontSize: 13.5,
+        background: total || indice % 2 === 0 ? "var(--mb-surface-2)" : undefined,
+      }}
+    >
+      <span style={{ color: total ? "var(--mb-text)" : "var(--mb-text-2)", fontWeight: total ? 600 : 400 }}>{rotulo}</span>
+      <span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums", fontWeight: total ? 600 : 500 }}>{valor}</span>
+    </div>
+  );
+}
+
 export function Pulse({ demonstracao = true }: PulseProps) {
   const ciclo = CICLO_DEMO;
   const perguntas = PERGUNTAS_DEMO;
@@ -165,31 +196,27 @@ export function Pulse({ demonstracao = true }: PulseProps) {
               { rotulo: texto("pulse.detratores"), valor: ciclo.detratores },
               { rotulo: texto("pulse.kpi.enps"), valor: ciclo.enps },
             ].map((linha, i, todas) => (
-              <div
+              <LinhaZebrada
                 key={linha.rotulo}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                  padding: "9px 10px",
-                  fontSize: 13,
-                  fontWeight: i === todas.length - 1 ? 600 : 400,
-                  color: i === todas.length - 1 ? "var(--mb-text)" : "var(--mb-text-2)",
-                  background: "var(--p-inset, var(--mb-surface-2))",
-                  borderRadius: i === todas.length - 1 ? 8 : 0,
-                }}
-              >
-                <span>{linha.rotulo}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{linha.valor}</span>
-              </div>
+                rotulo={linha.rotulo}
+                valor={linha.valor}
+                indice={i}
+                total={i === todas.length - 1}
+              />
             ))}
           </div>
         </CartaoPainel>
 
         <CartaoPainel
-          titulo={texto("pulse.comentarios.titulo")}
-          subtitulo={texto("pulse.comentarios.nota", undefined, { n: ciclo.comentarios })}
+          titulo={
+            // A referência escreve a contagem na mesma linha do título.
+            <span style={{ display: "inline-flex", alignItems: "baseline", gap: 8 }}>
+              {texto("pulse.comentarios.titulo")}
+              <span style={{ fontSize: 12.5, fontWeight: 400, color: "var(--mb-text-3)" }}>
+                {texto("pulse.comentarios.nota", undefined, { n: ciclo.comentarios })}
+              </span>
+            </span>
+          }
         >
           <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 12 }}>
             {comentarios.map((c) => (
@@ -235,11 +262,8 @@ export function Pulse({ demonstracao = true }: PulseProps) {
               { rotulo: texto("pulse.proximo.abre"), valor: "05 jan 2027" },
               { rotulo: texto("pulse.proximo.perguntas"), valor: texto("pulse.proximo.perguntasValor") },
               { rotulo: texto("pulse.proximo.anonimo"), valor: texto("pulse.sim") },
-            ].map((l) => (
-              <div key={l.rotulo} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "7px 0", fontSize: 13 }}>
-                <span style={{ color: "var(--mb-text-2)" }}>{l.rotulo}</span>
-                <span style={{ fontWeight: 500 }}>{l.valor}</span>
-              </div>
+            ].map((l, i) => (
+              <LinhaZebrada key={l.rotulo} rotulo={l.rotulo} valor={l.valor} indice={i} />
             ))}
           </div>
         </CartaoPainel>
@@ -250,23 +274,13 @@ export function Pulse({ demonstracao = true }: PulseProps) {
               { rotulo: texto("pulse.acao.carga"), pedidos: 3 },
               { rotulo: texto("pulse.acao.retro"), pedidos: 1 },
               { rotulo: texto("pulse.acao.prioridades"), pedidos: 2 },
-            ].map((a) => (
-              <div
+            ].map((a, i) => (
+              <LinhaZebrada
                 key={a.rotulo}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                  padding: "9px 10px",
-                  borderRadius: 8,
-                  background: "var(--p-inset, var(--mb-surface-2))",
-                  fontSize: 13,
-                }}
-              >
-                <span>{a.rotulo}</span>
-                <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{texto("pulse.pedidos", undefined, { n: a.pedidos })}</span>
-              </div>
+                rotulo={a.rotulo}
+                valor={texto("pulse.pedidos", undefined, { n: a.pedidos })}
+                indice={i}
+              />
             ))}
           </div>
         </CartaoPainel>
