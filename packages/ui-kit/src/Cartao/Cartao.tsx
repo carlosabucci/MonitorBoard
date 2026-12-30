@@ -284,11 +284,11 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
     <div
       style={{
         ...cartaoPainel,
-        padding: "15px 22px",
+        padding: "15px 18px",
         height: alturaDoCartao,
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
+        gap: 10,
         position: "relative",
       }}
     >
@@ -306,10 +306,13 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
               // O mockup usa o rótulo como protagonista do cartão: 18px/600 com
               // sublinhado pontilhado de 2px (2px aceso, 3,5px apagado). O valor
               // vem menor, logo abaixo.
-              fontSize: 18,
+              // 14px como na referência: é o que faz "Concluídas na semana"
+              // caber em uma linha ao lado da faísca, sem reservar duas.
+              fontSize: 14,
               fontWeight: 600,
-              lineHeight: 1.2,
+              lineHeight: 1.25,
               color: T.texto,
+              whiteSpace: "nowrap",
               paddingBottom: 1,
               backgroundImage: `repeating-linear-gradient(to right, ${T.pontilhado} 0 2px, transparent 2px 5.5px)`,
               backgroundRepeat: "repeat-x",

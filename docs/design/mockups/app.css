@@ -199,11 +199,11 @@ a{color:inherit}
 .card-link{margin-left:auto;font-size:13px;color:var(--accent);text-decoration:none;font-weight:500}
 
 /* KPI */
-.kpi{position:relative;padding:15px 22px 15px;border-radius:12px}
-.kpi .label{display:table;font-size:18px;line-height:1.2;font-weight:600;color:var(--text);
+.kpi{position:relative;padding:15px 18px 15px;border-radius:12px}
+.kpi .label{display:table;font-size:14px;line-height:1.25;font-weight:600;color:var(--text);white-space:nowrap;
   background-image:repeating-linear-gradient(to right,#c9c9c9 0 2px,transparent 2px 5.5px);
   background-repeat:repeat-x;background-position:0 100%;background-size:100% 2px;padding-bottom:1px}
-.kpi .value{display:inline-block;font-size:18px;line-height:1.2;font-weight:400;color:var(--text);margin-top:4px;
+.kpi .value{display:inline-block;font-size:16px;line-height:1.2;font-weight:400;color:var(--text);margin-top:4px;
   max-width:calc(100% - 74px);vertical-align:bottom}
 .kpi .delta{display:none}
 .ktip{position:absolute;left:16px;top:calc(100% + 7px);z-index:6;width:272px;background:var(--surface);
