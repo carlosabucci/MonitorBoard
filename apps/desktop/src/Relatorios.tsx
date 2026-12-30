@@ -348,6 +348,8 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
                 : []),
             ]}
             altura={215}
+            // A referência desenha quatro marcas aqui (60 · 40 · 20 · 0).
+            marcas={4}
             style={{ marginTop: 6 }}
           />
         </CartaoPainel>
