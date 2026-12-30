@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, Segmentado } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "../../i18n";
+import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 
 /**
  * Notificações — a tela refeita com os primitivos do kit.

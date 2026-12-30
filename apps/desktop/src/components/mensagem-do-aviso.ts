@@ -1,5 +1,5 @@
 import type { ApiErrorKind } from "../api";
-import { texto } from "../i18n";
+import { texto } from "@monitorboard/i18n";
 
 /**
  * A mensagem do aviso quando mais de uma busca falhou.

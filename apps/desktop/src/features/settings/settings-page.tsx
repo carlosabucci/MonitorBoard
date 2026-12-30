@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { Button, CabecalhoPagina, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import "./configuracoes.css";
-import { texto, type ChaveSemVariaveis } from "../../i18n";
+import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { EditProfileModal } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
 import { TwoFactorModal } from "./two-factor-modal";

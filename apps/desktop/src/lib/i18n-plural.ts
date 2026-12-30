@@ -10,7 +10,7 @@
  * proyecto"), é chave separada. Concordância automática em português e espanhol
  * erra em algum caso, e texto errado é pior que texto repetido.
  */
-import type { Idioma } from "../i18n";
+import type { Idioma } from "@monitorboard/i18n";
 
 /**
  * Formas de uma chave que conta.

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
 import { messagesApi } from "../../api";
-import { texto } from "../../i18n";
+import { texto } from "@monitorboard/i18n";
 
 /**
  * Compor mensagem, a partir da caixa de entrada.

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
-import { texto } from "../../i18n";
+import { texto } from "@monitorboard/i18n";
 
 /**
  * Verificação em duas etapas, na tela nova de Preferências.
