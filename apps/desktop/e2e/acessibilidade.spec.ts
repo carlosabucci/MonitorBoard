@@ -14,10 +14,8 @@ import baseline from "./acessibilidade-baseline.json" with { type: "json" };
  *
  * O baseline é `acessibilidade-baseline.json`, do lado deste arquivo.
  *
- * A tela de Feedback fica de fora: o axe trava nela (a chamada não responde
- * nem com prazo, e pendura o navegador do teste). É um problema real da tela —
- * alguma animação ou laço não assenta —, mas resolver isso é do #170/#171, não
- * deste teste; enquanto não for resolvido, ela não entra.
+ * A tela de Feedback entrou depois que o crash dela foi corrigido: enquanto a
+ * tela montava em branco, o axe não tinha o que analisar e pendurava o teste.
  */
 
 const TELAS = [
@@ -35,6 +33,7 @@ const TELAS = [
   "Gestão",
   "Notificações",
   "Comunicados",
+  "Feedback",
 ];
 
 type Baseline = Record<string, number>;
