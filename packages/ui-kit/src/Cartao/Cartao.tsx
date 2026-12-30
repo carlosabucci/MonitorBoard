@@ -390,13 +390,13 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
         </div>
       </div>
       {variacao === "serie" && serie && serie.length > 1 ? (
-        // `.kpi .spark{position:absolute;right:20px;bottom:13px}` no mockup.
+        // `.kpi .spark{position:absolute;right:18px;bottom:15px}` no mockup.
         <span style={{ position: "absolute", right: RECUO_CARTAO.x, bottom: RECUO_CARTAO.y, display: "inline-flex" }}>
           <FaiscaSerie valores={serie} cor={corFaisca} />
         </span>
       ) : null}
       {(variacao === "padrao" || variacao === "compacto") && !serie && forma ? (
-        // `.kpi .spark{position:absolute;right:20px;bottom:13px}` no mockup: fora do
+        // `.kpi .spark{position:absolute;right:18px;bottom:15px}` no mockup: fora do
         // fluxo, para o rótulo de 18px usar a largura inteira do cartão.
         <span style={{ position: "absolute", right: RECUO_CARTAO.x, bottom: RECUO_CARTAO.y, display: "inline-flex" }}>
           <FaiscaForma forma={forma} />
