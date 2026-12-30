@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -74,6 +75,13 @@ import { ShutdownModule } from './shared/lifecycle/shutdown.module';
     ShutdownModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    // `ThrottlerModule.forRoot` sozinho não limita nada: sem o guard registrado,
+    // os `@Throttle` dos controllers eram só decoração e não havia limite algum,
+    // login incluído. O guard global é o que transforma a configuração em
+    // limite de verdade.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule {}

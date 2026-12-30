@@ -97,15 +97,23 @@ export class AuthService {
       const count    = bloqueio.failedLoginCount ?? 0;
       const resetAt = new Date(Date.now() + LOCKOUT_MINUTES * 60_000);
 
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: {
-          failedLoginCount:   count + 1,
-          failedLoginResetAt: resetAt,
-          lastFailedLoginAt:  new Date(),
-          lastFailedLoginIp:  ip,
-        } as any,
-      }).catch(() => null);
+      // `lastFailedLoginIp` não existe no schema: o Prisma recusava o update
+      // inteiro e o `.catch(() => null)` escondia a falha, então
+      // `failedLoginCount` nunca subia e o bloqueio por tentativas nunca
+      // acontecia. Aqui ficam só os campos que existem, e erro de escrita é
+      // registrado em vez de engolido — perder o contador é perder o bloqueio.
+      try {
+        await this.prisma.user.update({
+          where: { id: user.id },
+          data: {
+            failedLoginCount:   count + 1,
+            failedLoginResetAt: resetAt,
+            lastFailedLoginAt:  new Date(),
+          },
+        });
+      } catch (erro) {
+        this.logger.error(`não foi possível registrar a tentativa falha de ${user.id}`, erro as Error);
+      }
 
       await this.prisma.auditLog.create({
         data: {
