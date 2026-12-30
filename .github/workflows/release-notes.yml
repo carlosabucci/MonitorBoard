@@ -65,7 +65,7 @@ jobs:
           cat notas.md
 
       - name: Guardar as notas como artefato
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: notas-${{ steps.gerar.outputs.versao }}
           path: notas.md
