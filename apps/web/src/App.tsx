@@ -1051,6 +1051,8 @@ export default function App() {
   const [novaTarefaAberta, setNovaTarefaAberta] = useState(false);
   // Convite de pessoa, aberto pelo botão da tela de equipe (#382).
   const [conviteAberto, setConviteAberto] = useState(false);
+  // Pessoa que a tela de Equipe abre: vem do "Abrir" da Gestão (#877).
+  const [pessoaParaAbrir, setPessoaParaAbrir] = useState<string | undefined>(undefined);
   // Compositor da caixa de entrada (#381).
   const [comporAberto, setComporAberto] = useState(false);
   const [respondendo, setRespondendo] = useState<MensagemInbox | null>(null);
@@ -2449,6 +2451,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 // A API aceita qualquer autenticado (`PATCH /users/:id`), então o
                 // recorte de cargo mora aqui até a #315 (permissão por ação).
                 podeEditarFuncao={["owner", "admin", "manager", "hr"].includes(user?.roleName ?? "")}
+                pessoaInicialId={pessoaParaAbrir}
               />
             </Pagina>
             <Pagina nome={texto("nav.projetos")} ativa={page === "projects"} visitada={visitadas.has("projects")}>
@@ -2614,7 +2617,17 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               )}
             </Pagina>
             <Pagina nome={texto("nav.gestao")} ativa={page === "management"} visitada={visitadas.has("management")}>
-              {<Gestao membros={dadosReaisDeListas.membros} convites={dadosReaisDeConvites} />}
+              {(
+                <Gestao
+                  membros={dadosReaisDeListas.membros}
+                  convites={dadosReaisDeConvites}
+                  // "Abrir" no menu da linha leva para a pessoa, na tela de Equipe (#877).
+                  aoAbrirPessoa={(membro) => {
+                    setPessoaParaAbrir(membro.id);
+                    setPage("team");
+                  }}
+                />
+              )}
             </Pagina>
             <Pagina nome={texto("nav.feedback")} ativa={page === "feedback"} visitada={visitadas.has("feedback")}>
               {<TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} />}

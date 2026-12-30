@@ -47,6 +47,8 @@ export type GestaoProps = {
   aoConvidar?: () => void;
   aoRevogarAtivos?: () => void;
   aoLimparExpirados?: () => void;
+  /** Abre a pessoa na tela de Equipe. Sem ele, "Abrir" fica desligado. */
+  aoAbrirPessoa?: (membro: MembroEquipe) => void;
 };
 
 const CHAVE_PAPEL: Record<PapelEquipe, ChaveSemVariaveis> = {
@@ -139,6 +141,7 @@ export function Gestao({
   aoConvidar,
   aoRevogarAtivos,
   aoLimparExpirados,
+  aoAbrirPessoa,
 }: GestaoProps) {
   const [papel, setPapel] = useState<PapelEquipe | "todos">("todos");
   const [time, setTime] = useState<string>("__todos");
@@ -231,7 +234,7 @@ export function Gestao({
         <Menu
           rotulo={`${texto("gestao.acoes")} · ${m.nome}`}
           itens={[
-            { rotulo: texto("gestao.acao.abrir"), onSelect: () => undefined },
+            { rotulo: texto("gestao.acao.abrir"), desabilitado: !aoAbrirPessoa, onSelect: () => aoAbrirPessoa?.(m) },
             { rotulo: texto("gestao.acao.acesso"), onSelect: () => undefined },
             { rotulo: texto("gestao.acao.remover"), onSelect: () => undefined },
           ]}
