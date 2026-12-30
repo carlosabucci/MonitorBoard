@@ -23,22 +23,16 @@ import { useEffect, useRef, useCallback } from "react";
 import {
   fetchCurrentUser,
   fetchStats,
-  fetchMessages,
   fetchNotifications,
   fetchTeam,
   fetchTasks,
   fetchActivity,
-  fetchTasksChart,
-  fetchMessagesChart,
   type User,
   type Stats,
-  type Message,
   type Notification,
   type TeamMember,
   type Task,
   type Activity,
-  type TaskChartDay,
-  type MessageChartDay,
   TokenStore,
 } from "./api";
 
@@ -61,13 +55,13 @@ type Page =
   | "team" | "projects" | "okr" | "reports" | "announcements"
   | "settings" | "finances" | "hiring" | "pulse" | "management" | "feedback";
 
-type DataGroup = "user" | "stats" | "messages" | "notifications" | "team" | "tasks" | "activity" | "taskChart" | "messageChart";
+type DataGroup = "user" | "stats" | "notifications" | "team" | "tasks" | "activity";
 
 // O que cada página precisa carregar ao ser navegada
 const PAGE_NEEDS: Record<Page, DataGroup[]> = {
-  overview:      ["stats", "tasks", "activity", "taskChart", "messageChart"],
-  inbox:         ["messages", "stats", "messageChart"],
-  todo:          ["tasks", "stats", "taskChart"],
+  overview:      ["stats", "tasks", "activity"],
+  inbox:         ["stats"],
+  todo:          ["tasks", "stats"],
   notifications: ["notifications"],
   calendar:      ["stats"],
   team:          ["team"],
@@ -89,13 +83,10 @@ export interface UseAutoSyncOptions {
 
   setUser:           React.Dispatch<React.SetStateAction<User | null>>;
   setStats:          React.Dispatch<React.SetStateAction<Stats | null>>;
-  setMessages:       React.Dispatch<React.SetStateAction<Message[]>>;
   setNotifications:  React.Dispatch<React.SetStateAction<Notification[]>>;
   setTeam:           React.Dispatch<React.SetStateAction<TeamMember[]>>;
   setTasks:          React.Dispatch<React.SetStateAction<Task[]>>;
   setActivity:       React.Dispatch<React.SetStateAction<Activity[]>>;
-  setTaskChart:      React.Dispatch<React.SetStateAction<TaskChartDay[]>>;
-  setMessageChart:   React.Dispatch<React.SetStateAction<MessageChartDay[]>>;
 
   setRoleName: React.Dispatch<React.SetStateAction<RoleName>>;
   setRole:     React.Dispatch<React.SetStateAction<Role>>;
@@ -138,9 +129,8 @@ function setIfChanged<T>(
 export function useAutoSync({
   enabled,
   page,
-  setUser, setStats, setMessages, setNotifications,
+  setUser, setStats, setNotifications,
   setTeam, setTasks, setActivity,
-  setTaskChart, setMessageChart,
   setRoleName, setRole,
   ROLE_META,
   initialRoleName,
@@ -149,13 +139,10 @@ export function useAutoSync({
 
   // Hashes para detecção de mudança (não causam re-render)
   const hashStats       = useRef("");
-  const hashMsgs        = useRef("");
   const hashNotifs      = useRef("");
   const hashTeam        = useRef("");
   const hashTasks       = useRef("");
   const hashActivity    = useRef("");
-  const hashTaskChart   = useRef("");
-  const hashMsgChart    = useRef("");
 
   // Ref do cargo atual — semeada com o valor REAL do login para evitar toast falso
   const roleNameRef = useRef<RoleName>(initialRoleName);
@@ -192,12 +179,6 @@ export function useAutoSync({
     if (s) setIfChanged(setStats, s, hashStats);
   }, [setStats]);
 
-  const syncMessages = useCallback(async () => {
-    if (!TokenStore.isLoggedIn()) return;
-    const m = await fetchMessages();
-    if (m) setIfChanged(setMessages, m, hashMsgs);
-  }, [setMessages]);
-
   const syncNotifications = useCallback(async () => {
     if (!TokenStore.isLoggedIn()) return;
     const n = await fetchNotifications();
@@ -222,39 +203,23 @@ export function useAutoSync({
     if (a) setIfChanged(setActivity, a, hashActivity);
   }, [setActivity]);
 
-  const syncTaskChart = useCallback(async () => {
-    if (!TokenStore.isLoggedIn()) return;
-    const c = await fetchTasksChart();
-    if (c) setIfChanged(setTaskChart, c, hashTaskChart);
-  }, [setTaskChart]);
-
-  const syncMessageChart = useCallback(async () => {
-    if (!TokenStore.isLoggedIn()) return;
-    const c = await fetchMessagesChart();
-    if (c) setIfChanged(setMessageChart, c, hashMsgChart);
-  }, [setMessageChart]);
-
   // Mapa grupo → função
   const groupFnRef = useRef<Record<DataGroup, () => Promise<void>>>({
     user:          syncUser,
     stats:         syncStats,
-    messages:      syncMessages,
     notifications: syncNotifications,
     team:          syncTeam,
     tasks:         syncTasks,
     activity:      syncActivity,
-    taskChart:     syncTaskChart,
-    messageChart:  syncMessageChart,
   });
   // Atualiza as funções no ref quando elas mudam (sem precisar de dependências extras)
   useEffect(() => {
     groupFnRef.current = {
-      user: syncUser, stats: syncStats, messages: syncMessages,
+      user: syncUser, stats: syncStats,
       notifications: syncNotifications, team: syncTeam,
       tasks: syncTasks, activity: syncActivity,
-      taskChart: syncTaskChart, messageChart: syncMessageChart,
     };
-  }, [syncUser, syncStats, syncMessages, syncNotifications, syncTeam, syncTasks, syncActivity, syncTaskChart, syncMessageChart]);
+  }, [syncUser, syncStats, syncNotifications, syncTeam, syncTasks, syncActivity]);
 
   const syncGroups = useCallback(async (groups: DataGroup[]) => {
     if (!TokenStore.isLoggedIn()) return;
@@ -316,6 +281,6 @@ export function useAutoSync({
     /** Força refresh de grupos específicos (use após criar/atualizar dados) */
     refresh: useCallback((groups: DataGroup[]) => syncGroups(groups), [syncGroups]),
     /** Refresh total — use com parcimônia */
-    refreshAll: useCallback(() => syncGroups(["user","stats","messages","notifications","team","tasks","activity","taskChart","messageChart"]), [syncGroups]),
+    refreshAll: useCallback(() => syncGroups(["user","stats","notifications","team","tasks","activity"]), [syncGroups]),
   };
 }

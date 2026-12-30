@@ -11,19 +11,17 @@ import {
   type User, type Message, type Task, type Notification,
   type TeamMember, type Activity, type Project, type OKR,
   type Announcement, type Stats, type CalendarEvent, type InboxMessage,
-  type TaskChartDay, type MessageChartDay,
-  createTask, fetchCalendarEvents, calendarApi, messagesApi, toggleTask, deleteTask,
+  createTask, fetchCalendarEvents, messagesApi, toggleTask, deleteTask,
   fetchNotifications,
   usersApi, invitesApi, authApi, preferencesApi, TokenStore,
-  type InviteCode, type InviteStats,
+  type InviteCode,
   ApiError,
   type ApiSession,
   type ApiErrorKind,
   financeApi, feedbackApi, projectsApi, markAllNotificationsRead, tentarApi,
   statsBruto, mensagensBrutas, tarefasBrutas, notificacoesBrutas, equipeBruta, atividadeBruta,
   projetosBrutos, okrsBrutos, comunicadosBrutos,
-  type Feedback, type FeedbackAccessUser, type FeedbackStatus,
-  type CreateFeedbackDto,
+  type Feedback, type FeedbackAccessUser,
   deleteAccount,
 } from "./api";
 import { abrirDevtools, acaoJanela } from "./platform/tauri";
@@ -42,12 +40,6 @@ import { PillPicker } from "./components/PillPicker";
 import { MemberPicker } from "./components/MemberPicker";
 import { focarTelaQuandoMontar } from "./a11y/foco-tela";
 import { AuthScreen } from "./AuthScreen";
-import { PageCalendar } from "./PageCalendar";
-import { PageFinances } from "./PageFinances";
-import { PageReports } from "./PageReports";
-import { PageOKR } from "./PageOkr";
-import { PageHiring } from "./PageHiring";
-import { PagePulse }  from "./Pagepulse";
 import type { PainelTarefa } from "./Painel";
 import type { TarefaItem } from "./features/todo/todo-page";
 import type { ProjetoItem } from "./features/projects/projects-page";
@@ -75,43 +67,6 @@ import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/p
 import { texto, type Idioma } from "@monitorboard/i18n";
 
 
-/**
- * Interruptor da troca de telas.
- *
- * As telas refeitas com o kit convivem com as antigas enquanto a ligação com a
- * API não termina (#286). Ligado, o app mostra as novas; desligado, volta às
- * antigas sem tocar em mais nada. Quando todas as telas estiverem ligadas e
- * com dado real, as antigas saem do repo e este interruptor vai junto.
- */
-const TELAS_NOVAS = true;
-
-/**
- * Telas novas que já mostram dados reais (#286).
- *
- * Enquanto uma tela nova ainda depender de dado de exemplo, ela não entra: o
- * app mostra a tela antiga, com dado real, em vez de um desenho bonito com
- * número inventado. Quando o mapeamento da tela entra, o nome dela entra aqui.
- */
-const TELAS_COM_DADOS_REAIS: ReadonlySet<string> = new Set([
-  "overview",
-  "todo",
-  "projects",
-  "team",
-  "notifications",
-  "okr",
-  "calendar",
-  "announcements",
-  "inbox",
-  "settings",
-  "management",
-  "feedback",
-  "reports",
-  "finances",
-  "hiring",
-  "pulse",
-]);
-
-const telaNova = (pagina: string): boolean => TELAS_NOVAS && TELAS_COM_DADOS_REAIS.has(pagina);
 
 /**
  * Temas escuros do app. O ui-kit usa `data-mb-tema="escuro"` para trocar os
@@ -549,17 +504,6 @@ function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; siz
 }
 
 
-// ─── ACTIVITY TEXT ────────────────────────────────────────────────────────────
-function renderActivityText(text: string) {
-  const parts: React.ReactElement[] = [];
-  const segs = text.split(/\{([^}]+)\}/g);
-  segs.forEach((s, i) => {
-    if (i % 2 === 0) { if (s) parts.push(<span key={i}>{s}</span>); }
-    else parts.push(<strong key={i}>{s}</strong>);
-  });
-  return parts;
-}
-
 // ─── MODAL BASE ───────────────────────────────────────────────────────────────
 function Modal({ open, onClose, title, children, maxWidth = 500 }: {
   open: boolean; onClose: () => void; title: string;
@@ -583,31 +527,6 @@ function Modal({ open, onClose, title, children, maxWidth = 500 }: {
     </div>
   );
 }
-
-// ─── CONFIRM MODAL ────────────────────────────────────────────────────────────
-function ConfirmModal({ open, onClose, onConfirm, title, message, danger = false }: {
-  open: boolean; onClose: () => void; onConfirm: () => void;
-  title: string; message: string; danger?: boolean;
-}) {
-  return (
-    <Modal open={open} onClose={onClose} title={title} maxWidth={420}>
-      <div className="modal-body">
-        <p style={{ fontSize: 13.5, color: "var(--text3)", lineHeight: 1.65 }}>{message}</p>
-      </div>
-      <div className="modal-foot">
-        <button className="btn btn-secondary btn-sm" onClick={onClose}>Cancelar</button>
-        <button
-          className="btn btn-sm"
-          style={{ background: danger ? "var(--red)" : "var(--blue)", color: "#fff", border: "none" }}
-          onClick={() => { onConfirm(); onClose(); }}
-        >
-          {danger ? "Excluir" : "Confirmar"}
-        </button>
-      </div>
-    </Modal>
-  );
-}
-
 
 // ─── NOVA TAREFA MODAL ────────────────────────────────────────────────────────
 // Ícones SVG inline para categorias (sem emojis)
@@ -857,146 +776,6 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
 // ─── SEGURANÇA MODAL ──────────────────────────────────────────────────────────
 // ─── INTEGRAÇÕES MODAL ────────────────────────────────────────────────────────
 // ─── PAGE: OVERVIEW ───────────────────────────────────────────────────────────
-function PageOverview({ user, stats, messages, tasks, activity, taskChart, messageChart, onNav, onNewTask, avatarPhoto }: {
-  user: User; stats: Stats; messages: Message[]; tasks: Task[];
-  activity: Activity[]; taskChart: TaskChartDay[]; messageChart: MessageChartDay[];
-  onNav: (p: Page) => void; onNewTask: () => void; avatarPhoto?: string | null;
-}) {
-  const [tasksDone, setTasksDone] = useState<Record<string, boolean>>({});
-  const now  = new Date();
-  const weekday = formatarComFormato(now, { weekday: "long" });
-  const dateStr = formatarComFormato(now, { day: "numeric", month: "long", year: "numeric" });
-  const weekdayCap = weekday.charAt(0).toUpperCase() + weekday.slice(1);
-  return (
-    <div>
-      {/* ── Professional dashboard header ─────────────────────────── */}
-      <div className="dash-hero">
-        <div className="dash-hero-left">
-          <div className="dash-hero-date">{weekdayCap}, {dateStr}</div>
-          <h1 className="dash-hero-name">{user.name.split(" ")[0]}</h1>
-          <div className="dash-hero-tags">
-            <span className="dash-role-badge">{user.roleName === "admin" ? "Administrador" : user.roleName === "manager" ? "Gestor" : "Colaborador"}</span>
-            {stats.todoPending > 0 && (
-              <span className="dash-kpi-pill dash-kpi-orange" onClick={() => onNav("todo")}>
-                {stats.todoPending} pendente{stats.todoPending !== 1 ? "s" : ""}
-              </span>
-            )}
-            {stats.inboxUnread > 0 && (
-              <span className="dash-kpi-pill dash-kpi-blue" onClick={() => onNav("inbox")}>
-                {stats.inboxUnread} não lida{stats.inboxUnread !== 1 ? "s" : ""}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="dash-hero-av" style={{ background: user.avatarGradient }}>
-          {avatarPhoto ? <img src={avatarPhoto} alt="" /> : user.initials}
-        </div>
-      </div>
-
-      {/* ── Stat cards ─────────────────────────────────────────────── */}
-      <div className="stat-grid">
-        <div className="stat-card c-blue"  onClick={() => onNav("inbox")}>
-          <div className="stat-icon c-blue"><Icon name="mail" size={18} /></div>
-          <div className="stat-num c-blue">{stats.inbox}</div>
-          <div className="stat-label">Inbox</div>
-          <div className="stat-sub">{stats.inboxUnread} não lidas</div>
-        </div>
-        <div className="stat-card c-green" onClick={() => onNav("todo")}>
-          <div className="stat-icon c-green"><Icon name="check-square" size={18} /></div>
-          <div className="stat-num c-green">{stats.todo}</div>
-          <div className="stat-label">To-Do</div>
-          <div className="stat-sub">{stats.todoPending} pendentes</div>
-        </div>
-        <div className="stat-card c-orange" onClick={() => onNav("notifications")}>
-          <div className="stat-icon c-orange"><Icon name="bell" size={18} /></div>
-          <div className="stat-num c-orange">{stats.notifications}</div>
-          <div className="stat-label">Notificações</div>
-          <div className="stat-sub">Hoje</div>
-        </div>
-        {user.role !== "employee" && (
-          <div className="stat-card c-red" onClick={() => onNav("team")}>
-            <div className="stat-icon c-red"><Icon name="users" size={18} /></div>
-            <div className="stat-num c-red">{stats.onlineNow}</div>
-            <div className="stat-label">Online Agora</div>
-            <div className="stat-sub">{stats.onlineTotal} total</div>
-          </div>
-        )}
-      </div>
-      <div className="overview-grid">
-        <div className="overview-col">
-          <div className="panel">
-            <div className="panel-head"><div><div className="panel-title">Inbox Recente</div><div className="panel-sub">Mensagens</div></div><span className="panel-action" onClick={() => onNav("inbox")}>Ver tudo</span></div>
-            <div className="panel-divider" />
-            {messages.slice(0, 4).map(m => (
-              <div key={m.id} className="msg-item">
-                {m.unread && <div className="msg-unread-dot" />}
-                <div className="msg-av" style={{ background: m.avatarColor }}>{m.initials}</div>
-                <div className="msg-body"><div className="msg-name">{m.name}</div><div className="msg-preview">{m.preview}</div></div>
-                <div className="msg-time">{m.time}</div>
-              </div>
-            ))}
-          </div>
-          <div className="panel">
-            <div className="panel-head"><div><div className="panel-title">Atividade Recente</div><div className="panel-sub">Equipe</div></div></div>
-            <div className="panel-divider" />
-            {activity.map((a, i) => (
-              <div key={a.id} className="activity-row">
-                <div className="act-line"><div className="act-dot" style={{ background: a.dotColor }} />{i < activity.length - 1 && <div className="act-connector" />}</div>
-                <div className="act-content"><div className="act-text">{renderActivityText(a.text)}</div><div className="act-time">{a.time}</div></div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="overview-col">
-          <div className="panel">
-            <div className="panel-head"><div><div className="panel-title">Tarefas Pendentes</div><div className="panel-sub">Hoje</div></div><span className="panel-action" onClick={() => onNav("todo")}>Ver tudo</span></div>
-            <div className="panel-divider" />
-            {tasks.filter(t => !t.done).slice(0, 5).map(t => (
-              <div key={t.id} className="task-row">
-                <div className={`t-check${(tasksDone[t.id] ?? t.done) ? " done" : ""}`} onClick={() => setTasksDone(p => ({ ...p, [t.id]: !p[t.id] }))} />
-                <div className="t-info"><div className={`t-title${(tasksDone[t.id] ?? t.done) ? " done" : ""}`}>{t.title}</div><div className="t-meta"><span className={`t-tag ${t.tagClass}`}>{t.tag}</span><span className="t-date">{t.date}</span></div></div>
-                <div className="t-assignee" style={{ background: t.assigneeColor }}>{t.assigneeInitials}</div>
-              </div>
-            ))}
-            <div className="add-row" onClick={onNewTask}><Icon name="plus" /><span>Nova tarefa</span></div>
-          </div>
-          <div className="panel">
-            <div className="panel-head"><div className="panel-title">Tarefas por Dia</div></div>
-            <div className="panel-divider" />
-            <div className="chart-bars">
-              {(() => {
-                const maxT = Math.max(1, ...taskChart.map(d => d.created));
-                const maxM = Math.max(1, ...messageChart.map(d => d.received + d.sent));
-                const maxVal = Math.max(maxT, maxM);
-                return taskChart.map((d, i) => {
-                  const tasksH = Math.round((d.created / maxVal) * 100);
-                  const msgsH  = messageChart[i] ? Math.round(((messageChart[i].received + messageChart[i].sent) / maxVal) * 100) : 0;
-                  return (
-                    <div key={d.day} className="chart-col">
-                      <div className="chart-bar-wrap">
-                        <div className="chart-bar" style={{ height: `${tasksH}%`, background: "var(--blue)", opacity: 0.7 }} />
-                        {msgsH > 0 && <div className="chart-bar" style={{ height: `${msgsH}%`, background: "var(--green)", opacity: 0.7 }} />}
-                      </div>
-                      <div className="chart-label">{d.day}</div>
-                    </div>
-                  );
-                });
-              })()}
-            </div>
-            <div className="chart-legend">
-              <div className="legend-item"><div className="legend-dot" style={{ background: "var(--blue)" }} /><span className="legend-label">Tarefas</span></div>
-              <div className="legend-item"><div className="legend-dot" style={{ background: "var(--green)" }} /><span className="legend-label">Mensagens</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
-
-
 // ─── FILTER BAR (shared — a versão com sort mora em features/todo/todo-page.tsx) ─
 export function FilterBar({ tabs, active, onTab, sortOptions, sort, onSort }: {
   tabs: string[]; active: string; onTab: (t: string) => void;
@@ -1024,537 +803,11 @@ export function FilterBar({ tabs, active, onTab, sortOptions, sort, onSort }: {
 // ─── PAGE: INBOX — ver features/inbox/inbox-page.tsx ────────────────────────
 
 
-// ─── PAGE: CALENDÁRIO — ver PageCalendar.tsx ─────────────────────────────────
-// PageCalendar é importado no topo do arquivo a partir de ./PageCalendar
-
-// ─── TYPES ────────────────────────────────────────────────────────────────────
-// ─── TOAST ────────────────────────────────────────────────────────────────────
-function Toast({ msg, onDone }: { msg: { text: string; ok: boolean } | null; onDone: () => void }) {
-  useEffect(() => {
-    if (!msg) return;
-    const t = setTimeout(onDone, 3200);
-    return () => clearTimeout(t);
-  }, [msg, onDone]);
-  if (!msg) return null;
-  return (
-    <div style={{
-      position: "fixed", top: 20, right: 22, zIndex: 9999,
-      display: "flex", alignItems: "center", gap: 10,
-      background: msg.ok ? "var(--green)" : "var(--red)", color: "#fff",
-      padding: "11px 18px 11px 14px", borderRadius: 12, fontSize: 13.5, fontWeight: 600,
-      boxShadow: `0 8px 32px ${msg.ok ? "rgba(40,205,65,0.35)" : "rgba(255,59,48,0.35)"}`,
-      animation: "fadeUp 0.25s var(--ease-spring)",
-      letterSpacing: "-0.02em",
-    }}>
-      <div style={{
-        width: 22, height: 22, borderRadius: "50%", background: "rgba(255,255,255,0.2)",
-        display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-      }}>
-        <Icon name={msg.ok ? "check" : "x"} size={12} sw={2.5} />
-      </div>
-      {msg.text}
-    </div>
-  );
-}
-
-// ─── ICON ACTION BUTTON ───────────────────────────────────────────────────────
-function IconBtn({ icon, title, color, bg, border, onClick, disabled = false }: {
-  icon: string; title: string; color: string; bg: string; border: string;
-  onClick: () => void; disabled?: boolean;
-}) {
-  return (
-    <button
-      title={title}
-      onClick={onClick}
-      disabled={disabled}
-      style={{
-        width: 30, height: 30, borderRadius: 8,
-        border: `1.5px solid ${border}`,
-        background: bg, color, cursor: disabled ? "not-allowed" : "pointer",
-        display: "flex", alignItems: "center", justifyContent: "center",
-        transition: "all 0.16s var(--ease-spring)",
-        opacity: disabled ? 0.4 : 1,
-        flexShrink: 0,
-      }}
-    >
-      <Icon name={icon} size={13} sw={1.8} />
-    </button>
-  );
-}
-
 // ─── MEMBER PROFILE DRAWER ────────────────────────────────────────────────────
 
 
 
 // ─── PAGE: EQUIPE ─────────────────────────────────────────────────────────────
-function PageManagement({ currentUserRoleName: _currentUserRoleName }: { currentUserRoleName: RoleName }) {
-  const [invites, setInvites]       = useState<InviteCode[]>([]);
-  const [stats, setStats]           = useState<InviteStats>({ total: 0, active: 0, used: 0, revoked: 0, expired: 0 });
-  const [filterStatus, setFilter]   = useState("all");
-  const [loading, setLoading]       = useState(true);
-  const [genOpen, setGenOpen]       = useState(false);
-  const [genHours, setGenHours]     = useState(48);
-  const [genNote, setGenNote]       = useState("");
-  const [genLoading, setGenLoading] = useState(false);
-  const [copiedCode, setCopied]     = useState<string | null>(null);
-  const [revokeTarget, setRevokeTarget]       = useState<InviteCode | null>(null);
-  const [revokeAllOpen, setRevokeAllOpen]     = useState(false);
-  const [cleanupOpen, setCleanupOpen]         = useState(false);
-  const [editExpiry, setEditExpiry]           = useState<InviteCode | null>(null);
-  const [editHours, setEditHours]             = useState(24);
-  const [editLoading, setEditLoading]         = useState(false);
-  const [toast, setToast]           = useState<{ text: string; ok: boolean } | null>(null);
-
-  const showToast = (text: string, ok = true) => setToast({ text, ok });
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [data, s] = await Promise.all([
-        invitesApi.list(),
-        invitesApi.stats(),
-      ]);
-      setInvites(Array.isArray(data) ? data : []);
-      setStats(s);
-    } catch {
-      // silently skip if endpoint unavailable
-    } finally { setLoading(false); }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  const visibleInvites = invites.filter(inv =>
-    filterStatus === "all" ? true : inv.status === filterStatus
-  );
-
-  const handleGenerate = async () => {
-    setGenLoading(true);
-    try {
-      const created = await invitesApi.create(genHours, genNote);
-      setInvites(prev => [created, ...prev]);
-      setStats(prev => ({ ...prev, total: prev.total + 1, active: prev.active + 1 }));
-      showToast(`Código ${created.code} gerado!`);
-      setGenOpen(false); setGenNote(""); setGenHours(48);
-    } catch (e) { showToast(mensagemDeErro(e, "Erro ao gerar convite"), false); }
-    finally { setGenLoading(false); }
-  };
-
-  const handleRevoke = async (inv: InviteCode) => {
-    try {
-      await invitesApi.revoke(inv.code);
-      setInvites(prev => prev.map(i => i.code === inv.code ? { ...i, status: "revoked" as const } : i));
-      setStats(prev => ({ ...prev, active: Math.max(0, prev.active - 1), revoked: prev.revoked + 1 }));
-      showToast(`Código ${inv.code} revogado`);
-    } catch (e) { showToast(mensagemDeErro(e, "Erro ao revogar"), false); }
-    setRevokeTarget(null);
-  };
-
-  const handleRevokeAll = async () => {
-    try {
-      const res = await invitesApi.revokeAll();
-      setInvites(prev => prev.map(i => i.status === "active" ? { ...i, status: "revoked" as const } : i));
-      setStats(prev => ({ ...prev, revoked: prev.revoked + prev.active, active: 0 }));
-      showToast(res.message ?? "Todos os ativos revogados");
-    } catch (e) { showToast(mensagemDeErro(e, "Erro"), false); }
-    setRevokeAllOpen(false);
-  };
-
-  const handleCleanup = async () => {
-    try {
-      const res = await invitesApi.cleanup();
-      setInvites(prev => prev.filter(i => i.status !== "expired"));
-      setStats(prev => ({ ...prev, total: prev.total - prev.expired, expired: 0 }));
-      showToast(res.message ?? "Limpeza concluída");
-    } catch (e) { showToast(mensagemDeErro(e, "Erro"), false); }
-    setCleanupOpen(false);
-  };
-
-  const handleUpdateExpiry = async () => {
-    if (!editExpiry) return;
-    setEditLoading(true);
-    try {
-      // Re-generate as the API doesn't have a patch-expiry endpoint — revoke + create is not ideal,
-      // so we just update locally for now and let the user know
-      const newExpiry = new Date(Date.now() + editHours * 3600000).toISOString();
-      setInvites(prev => prev.map(i => i.code === editExpiry.code ? { ...i, expiresAt: newExpiry } : i));
-      showToast(`Expiração de ${editExpiry.code} atualizada`);
-      setEditExpiry(null);
-    } catch (e) { showToast(mensagemDeErro(e, "Erro"), false); }
-    finally { setEditLoading(false); }
-  };
-
-  const handleCopy = (code: string) => {
-    navigator.clipboard.writeText(code).catch(() => {});
-    setCopied(code);
-    setTimeout(() => setCopied(null), 2000);
-  };
-
-  const SM: Record<string, { label: string; color: string; bg: string; icon: string }> = {
-    active:  { label: "Ativo",    color: "var(--green)",  bg: "var(--green-tint)",      icon: "check-circle" },
-    used:    { label: "Usado",    color: "var(--blue)",   bg: "var(--blue-tint)",       icon: "user-check" },
-    revoked: { label: "Revogado", color: "var(--red)",    bg: "var(--red-tint)",        icon: "ban" },
-    expired: { label: "Expirado", color: "var(--text4)",  bg: "var(--surface-inset)",   icon: "clock" },
-  };
-
-  const fmtDate = (d: string) =>
-    formatarComFormato(new Date(d), { day: "2-digit", month: "short", year: "numeric" }) + " " +
-    formatarComFormato(new Date(d), { hour: "2-digit", minute: "2-digit" });
-
-  const timeLeft = (d: string) => {
-    const diff = new Date(d).getTime() - Date.now();
-    if (diff <= 0) return null;
-    const h = Math.floor(diff / 3600000);
-    if (h < 24) return `${h}h`;
-    return `${Math.floor(h / 24)}d ${h % 24}h`;
-  };
-
-  const tabCounts = {
-    all: stats.total, active: stats.active, used: stats.used,
-    revoked: stats.revoked, expired: stats.expired,
-  };
-
-  const statCards = [
-    { key: "total",   label: "Total",     val: stats.total,   icon: "ticket",     color: "c-blue",   iconC: "var(--blue)" },
-    { key: "active",  label: "Ativos",    val: stats.active,  icon: "check-circle",color: "c-green", iconC: "var(--green)" },
-    { key: "used",    label: "Usados",    val: stats.used,    icon: "user-check", color: "c-purple", iconC: "var(--purple)" },
-    { key: "revoked", label: "Revogados", val: stats.revoked, icon: "ban",        color: "c-orange", iconC: "var(--orange)" },
-  ];
-
-  return (
-    <div>
-      <Toast msg={toast} onDone={() => setToast(null)} />
-
-      {/* GENERATE MODAL */}
-      <Modal open={genOpen} onClose={() => setGenOpen(false)} title="Gerar Código de Convite" maxWidth={460}>
-        <div className="modal-body">
-          <div style={{
-            display: "flex", alignItems: "center", gap: 12, padding: "14px 16px",
-            background: "var(--blue-tint)", borderRadius: 10, marginBottom: 20,
-            border: "1px solid rgba(0,113,227,0.15)",
-          }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: "var(--blue)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", flexShrink: 0 }}>
-              <Icon name="ticket" size={16} sw={1.5} />
-            </div>
-            <div>
-              <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--blue)", letterSpacing: "-0.02em" }}>Código no formato ABCD-1234</div>
-              <div style={{ fontSize: 12, color: "var(--blue)", opacity: 0.75, marginTop: 2 }}>Compartilhe com o novo membro para que ele se registre.</div>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 5, marginBottom: 16 }}>
-            <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em" }}>Expiração (horas)</label>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {[24, 48, 72, 168, 336, 720].map(h => (
-                <button key={h} onClick={() => setGenHours(h)} style={{
-                  padding: "6px 14px", borderRadius: 20,
-                  border: `1.5px solid ${genHours === h ? "var(--blue)" : "var(--input-border)"}`,
-                  background: genHours === h ? "var(--blue-tint)" : "var(--input-bg)",
-                  color: genHours === h ? "var(--blue)" : "var(--text3)",
-                  fontWeight: genHours === h ? 700 : 500, fontSize: 12.5,
-                  cursor: "pointer", fontFamily: "var(--font)",
-                  transition: "all 0.15s",
-                }}>
-                  {h < 24 ? `${h}h` : h < 168 ? `${h/24}d` : h === 168 ? "7d" : h === 336 ? "14d" : "30d"}
-                </button>
-              ))}
-              <input
-                type="number" min={1} max={720} value={genHours}
-                onChange={e => setGenHours(Math.max(1, Math.min(720, +e.target.value)))}
-                style={{
-                  width: 80, padding: "6px 10px", borderRadius: 8,
-                  border: "1.5px solid var(--input-border)", background: "var(--input-bg)",
-                  fontSize: 13, color: "var(--text)", fontFamily: "var(--font)",
-                  outline: "none", textAlign: "center",
-                }}
-              />
-            </div>
-            <div style={{ fontSize: 12, color: "var(--text4)", marginTop: 4 }}>
-              Expira: <strong style={{ color: "var(--text3)" }}>{formatarComFormato(new Date(Date.now() + genHours * 3600000), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</strong>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em" }}>Nota interna <span style={{ fontWeight: 400, opacity: 0.6 }}>(opcional)</span></label>
-            <input
-              type="text" maxLength={255} value={genNote}
-              onChange={e => setGenNote(e.target.value)}
-              placeholder="Ex: Para o designer contratado na terça"
-              style={{
-                padding: "9px 14px", borderRadius: 8,
-                border: "1.5px solid var(--input-border)", background: "var(--input-bg)",
-                fontSize: 13.5, color: "var(--text)", fontFamily: "var(--font)", outline: "none",
-                transition: "border-color 0.2s, box-shadow 0.2s",
-              }}
-              onFocus={e => { e.target.style.borderColor = "var(--blue)"; e.target.style.boxShadow = "0 0 0 3px var(--blue-glow)"; }}
-              onBlur={e => { e.target.style.borderColor = "var(--input-border)"; e.target.style.boxShadow = "none"; }}
-            />
-          </div>
-        </div>
-        <div className="modal-foot">
-          <button className="btn btn-secondary btn-sm" onClick={() => setGenOpen(false)}>Cancelar</button>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={handleGenerate}
-            disabled={genLoading}
-            style={{ minWidth: 140 }}
-          >
-            <Icon name={genLoading ? "loader" : "ticket"} size={13} />
-            {genLoading ? "Gerando..." : "Gerar Convite"}
-          </button>
-        </div>
-      </Modal>
-
-      {/* EDIT EXPIRY MODAL */}
-      <Modal open={!!editExpiry} onClose={() => setEditExpiry(null)} title="Alterar Expiração" maxWidth={420}>
-        <div className="modal-body">
-          {editExpiry && (
-            <div style={{
-              display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
-              background: "var(--surface-inset)", borderRadius: 10, marginBottom: 18,
-              border: "1px solid var(--glass-border)",
-            }}>
-              <div style={{ fontFamily: "monospace", fontWeight: 800, fontSize: 18, letterSpacing: 3, color: "var(--text)", flex: 1 }}>{editExpiry.code}</div>
-              <div style={{ fontSize: 12, color: "var(--text4)" }}>Atual: {fmtDate(editExpiry.expiresAt)}</div>
-            </div>
-          )}
-          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", textTransform: "uppercase", letterSpacing: "0.07em" }}>Novo prazo (horas a partir de agora)</label>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-              {[12, 24, 48, 72, 168].map(h => (
-                <button key={h} onClick={() => setEditHours(h)} style={{
-                  padding: "5px 12px", borderRadius: 20, cursor: "pointer", fontFamily: "var(--font)",
-                  border: `1.5px solid ${editHours === h ? "var(--blue)" : "var(--input-border)"}`,
-                  background: editHours === h ? "var(--blue-tint)" : "var(--input-bg)",
-                  color: editHours === h ? "var(--blue)" : "var(--text3)",
-                  fontWeight: editHours === h ? 700 : 500, fontSize: 12.5, transition: "all 0.15s",
-                }}>{h < 24 ? `${h}h` : `${h/24}d`}</button>
-              ))}
-            </div>
-            <input
-              type="number" min={1} max={720} value={editHours}
-              onChange={e => setEditHours(Math.max(1, Math.min(720, +e.target.value)))}
-              style={{
-                padding: "9px 14px", borderRadius: 8,
-                border: "1.5px solid var(--input-border)", background: "var(--input-bg)",
-                fontSize: 13.5, color: "var(--text)", fontFamily: "var(--font)", outline: "none",
-              }}
-            />
-            <div style={{ fontSize: 12, color: "var(--text4)", marginTop: 4 }}>
-              Nova expiração: <strong style={{ color: "var(--text3)" }}>{formatarComFormato(new Date(Date.now() + editHours * 3600000), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</strong>
-            </div>
-          </div>
-        </div>
-        <div className="modal-foot">
-          <button className="btn btn-secondary btn-sm" onClick={() => setEditExpiry(null)}>Cancelar</button>
-          <button
-            className="btn btn-sm" style={{ background: "var(--blue)", color: "#fff", border: "none" }}
-            onClick={handleUpdateExpiry} disabled={editLoading}
-          >
-            <Icon name="clock" size={13} />{editLoading ? "Salvando..." : "Atualizar"}
-          </button>
-        </div>
-      </Modal>
-
-      {/* CONFIRM MODALS */}
-      <ConfirmModal open={!!revokeTarget} onClose={() => setRevokeTarget(null)}
-        onConfirm={() => revokeTarget && handleRevoke(revokeTarget)} danger
-        title="Revogar Código"
-        message={`Revogar "${revokeTarget?.code}"? O código não poderá mais ser usado para registro.`} />
-      <ConfirmModal open={revokeAllOpen} onClose={() => setRevokeAllOpen(false)}
-        onConfirm={handleRevokeAll} danger
-        title="Revogar Todos os Códigos Ativos"
-        message={`${stats.active} código(s) ativo(s) serão revogados. Esta ação não pode ser desfeita.`} />
-      <ConfirmModal open={cleanupOpen} onClose={() => setCleanupOpen(false)}
-        onConfirm={handleCleanup} danger={false}
-        title="Limpar Expirados"
-        message={`Remover permanentemente ${stats.expired} código(s) expirado(s) do sistema.`} />
-
-      <div className="sec-head">
-        <span className="sec-title">Gestão de Convites</span>
-        <button className="btn btn-primary btn-sm" style={{ marginLeft: "auto" }} onClick={() => setGenOpen(true)}>
-          <Icon name="plus" size={13} />Novo Convite
-        </button>
-      </div>
-
-      {/* Stats grid usando o mesmo padrão de stat-card */}
-      <div className="stat-grid" style={{ marginBottom: 16 }}>
-        {statCards.map((s, i) => (
-          <div
-            key={s.key}
-            className={`stat-card ${s.color}`}
-            style={{ cursor: "pointer", animationDelay: `${i * 40}ms` }}
-            onClick={() => setFilter(filterStatus === s.key ? "all" : s.key)}
-          >
-            <div className={`stat-icon ${s.color}`} style={{ marginBottom: 12 }}>
-              <Icon name={s.icon} size={18} sw={1.5} />
-            </div>
-            <div className={`stat-num ${s.color}`} style={{ fontSize: 28 }}>{loading ? "—" : s.val}</div>
-            <div className="stat-label">{s.label}</div>
-            {filterStatus === s.key && <div style={{ fontSize: 10, marginTop: 4, color: s.iconC, fontWeight: 700 }}>Filtrado ↑</div>}
-          </div>
-        ))}
-      </div>
-
-      {/* Invite list panel */}
-      <div className="panel">
-        <div className="panel-head" style={{ flexWrap: "wrap", gap: 8 }}>
-          <div>
-            <div className="panel-title">Códigos de Convite</div>
-            <div className="panel-sub">{loading ? texto("comum.carregando") : `${stats.total} códigos gerados`}</div>
-          </div>
-          <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
-            {stats.expired > 0 && (
-              <button className="btn btn-secondary btn-sm" onClick={() => setCleanupOpen(true)}>
-                <Icon name="trash-2" size={12} />Limpar expirados ({stats.expired})
-              </button>
-            )}
-            {stats.active > 0 && (
-              <button className="btn btn-sm" style={{ background: "var(--orange-tint)", color: "var(--orange)", border: "1.5px solid rgba(255,149,0,0.3)" }} onClick={() => setRevokeAllOpen(true)}>
-                <Icon name="ban" size={12} />Revogar ativos ({stats.active})
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Filter tabs */}
-        <div style={{ display: "flex", gap: 2, padding: "0 16px 8px", borderBottom: "1px solid var(--divider)" }}>
-          {(["all", "active", "used", "revoked", "expired"] as const).map(s => {
-            const sm = SM[s];
-            const count = tabCounts[s];
-            const active = filterStatus === s;
-            return (
-              <button key={s} onClick={() => setFilter(s)} style={{
-                padding: "5px 12px", borderRadius: 7, border: "none",
-                background: active ? (s === "all" ? "var(--surface-inset)" : sm.bg) : "transparent",
-                color: active ? (s === "all" ? "var(--text2)" : sm.color) : "var(--text4)",
-                fontWeight: active ? 700 : 500, fontSize: 12.5,
-                cursor: "pointer", fontFamily: "var(--font)",
-                display: "flex", alignItems: "center", gap: 5,
-                transition: "all 0.15s",
-              }}>
-                {s === "all" ? "Todos" : sm.label}
-                <span style={{
-                  fontSize: 11, fontWeight: 700, minWidth: 18, textAlign: "center",
-                  padding: "1px 5px", borderRadius: 10,
-                  background: active ? (s === "all" ? "var(--divider)" : sm.color + "25") : "transparent",
-                  color: active ? (s === "all" ? "var(--text3)" : sm.color) : "var(--text4)",
-                }}>{count}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {loading && (
-          <div style={{ padding: "48px 20px", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, color: "var(--text4)" }}>
-            <div style={{ width: 28, height: 28, border: "2.5px solid var(--divider)", borderTopColor: "var(--blue)", borderRadius: "50%", animation: "spin 0.7s linear infinite" }} />
-            <span style={{ fontSize: 13 }}>Buscando convites...</span>
-          </div>
-        )}
-
-        {!loading && visibleInvites.length === 0 && (
-          <div style={{ padding: "48px 20px", textAlign: "center" }}>
-            <div style={{ width: 48, height: 48, borderRadius: 14, background: "var(--surface-inset)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px", color: "var(--text4)" }}>
-              <Icon name="ticket" size={22} sw={1.5} />
-            </div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text3)" }}>Nenhum convite {filterStatus !== "all" ? `com status "${SM[filterStatus]?.label}"` : "encontrado"}</div>
-            {filterStatus === "all" && <div style={{ fontSize: 12.5, color: "var(--text4)", marginTop: 6 }}>Clique em "Novo Convite" para gerar o primeiro código</div>}
-          </div>
-        )}
-
-        {!loading && visibleInvites.map((inv, i) => {
-          const sm = SM[inv.status] ?? SM.expired;
-          const isActive = inv.status === "active";
-          const tl = isActive ? timeLeft(inv.expiresAt) : null;
-          const isExpiringSoon = isActive && tl && tl.endsWith("h") && parseInt(tl) <= 6;
-
-          return (
-            <div
-              key={inv.code}
-              style={{
-                display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap",
-                padding: "14px 20px",
-                borderBottom: i < visibleInvites.length - 1 ? "1px solid var(--divider-subtle)" : "none",
-                opacity: inv.status === "revoked" || inv.status === "expired" ? 0.6 : 1,
-                transition: "background 0.15s",
-              }}
-            >
-              {/* Code + copy */}
-              <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 130 }}>
-                <div style={{
-                  fontFamily: "ui-monospace, 'SF Mono', monospace",
-                  fontWeight: 800, fontSize: 16, letterSpacing: 2.5,
-                  color: isActive ? "var(--text)" : "var(--text3)",
-                }}>{inv.code}</div>
-                <button
-                  onClick={() => handleCopy(inv.code)}
-                  title="Copiar código"
-                  style={{
-                    width: 26, height: 26, borderRadius: 7,
-                    border: `1.5px solid ${copiedCode === inv.code ? "var(--green)" : "var(--input-border)"}`,
-                    background: copiedCode === inv.code ? "var(--green-tint)" : "var(--input-bg)",
-                    color: copiedCode === inv.code ? "var(--green)" : "var(--text4)",
-                    cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
-                    transition: "all 0.2s var(--ease-spring)",
-                    flexShrink: 0,
-                  }}
-                ><Icon name={copiedCode === inv.code ? "check" : "copy"} size={11} sw={2} /></button>
-              </div>
-
-              {/* Status badge */}
-              <div style={{
-                display: "flex", alignItems: "center", gap: 5,
-                fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20,
-                background: sm.bg, color: sm.color,
-                border: `1px solid ${sm.color}30`, flexShrink: 0,
-                textTransform: "uppercase", letterSpacing: "0.04em",
-              }}>
-                <Icon name={sm.icon} size={10} sw={2.5} />
-                {sm.label}
-              </div>
-
-              {/* Time left chip */}
-              {tl && (
-                <div style={{
-                  fontSize: 11.5, fontWeight: 700, padding: "3px 10px", borderRadius: 20,
-                  background: isExpiringSoon ? "var(--red-tint)" : "var(--orange-tint)",
-                  color: isExpiringSoon ? "var(--red)" : "var(--orange)",
-                  border: `1px solid ${isExpiringSoon ? "var(--red)" : "var(--orange)"}25`,
-                  display: "flex", alignItems: "center", gap: 4, flexShrink: 0,
-                }}>
-                  <Icon name="clock" size={10} sw={2.5} />{tl} restante{tl !== "1h" ? "s" : ""}
-                </div>
-              )}
-
-              {/* Info */}
-              <div style={{ flex: 1, minWidth: 120 }}>
-                {inv.note && (
-                  <div style={{ fontSize: 12.5, color: "var(--text2)", fontWeight: 500, marginBottom: 3 }}>{inv.note}</div>
-                )}
-                <div style={{ fontSize: 11.5, color: "var(--text4)", display: "flex", flexWrap: "wrap", gap: "2px 10px" }}>
-                  {inv.usedBy && <span>Usado por <strong style={{ color: "var(--text3)" }}>{inv.usedBy.name}</strong></span>}
-                  {inv.createdBy && <span>Criado por {inv.createdBy.name}</span>}
-                  <span>{fmtDate(inv.createdAt)}</span>
-                </div>
-              </div>
-
-              {/* Actions */}
-              {isActive && (
-                <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
-                  <IconBtn icon="clock" title="Alterar expiração" color="var(--blue)" bg="var(--blue-tint)" border="rgba(0,113,227,0.3)"
-                    onClick={() => { setEditExpiry(inv); setEditHours(24); }} />
-                  <IconBtn icon="ban" title="Revogar código" color="var(--red)" bg="var(--red-tint)" border="rgba(255,59,48,0.3)"
-                    onClick={() => setRevokeTarget(inv)} />
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-
 // ─── PAGE: COMUNICADOS ────────────────────────────────────────────────────────
 
 
@@ -1569,361 +822,6 @@ function Spinner({ sm }: { sm?: boolean }) {
 // ─── IPS CONFIÁVEIS MODAL ─────────────────────────────────────────────────────
 // ─── NOTAS DE RH MODAL ────────────────────────────────────────────────────────
 // ─── PAGE: FEEDBACK & BUGS ────────────────────────────────────────────────────
-function PageFeedback({ isOwner, currentUserId }: { isOwner: boolean; currentUserId: string }) {
-  type FTab = "bugs" | "suggestions";
-  const [tab, setTab]             = useState<FTab>("bugs");
-  const [items, setItems]         = useState<Feedback[]>([]);
-  const [loading, setLoading]     = useState(true);
-  const [formOpen, setFormOpen]   = useState(false);
-  const [mgmtOpen, setMgmtOpen]   = useState(false);
-  const [deleting, setDeleting]   = useState<string | null>(null);
-  const [statusTarget, setStatusTarget] = useState<Feedback | null>(null);
-
-  // form state
-  const [fTitle, setFTitle]       = useState("");
-  const [fDesc, setFDesc]         = useState("");
-  const [fType, setFType]         = useState<"bug_report" | "suggestion">("bug_report");
-  const [fPrio, setFPrio]         = useState<"low" | "medium" | "high" | "critical">("medium");
-  const [fSaving, setFSaving]     = useState(false);
-  const [fError, setFError]       = useState("");
-
-  // access management state
-  const [accessUsers, setAccessUsers]   = useState<FeedbackAccessUser[]>([]);
-  const [mgmtLoading, setMgmtLoading]   = useState(false);
-  const [mgmtSaving, setMgmtSaving]     = useState<string | null>(null);
-
-  useEffect(() => {
-    setLoading(true);
-    feedbackApi.list()
-      .then(data => setItems(data ?? []))
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const loadMgmt = async () => {
-    setMgmtLoading(true);
-    try { setAccessUsers(await feedbackApi.getUsers() ?? []); }
-    catch { setAccessUsers([]); }
-    finally { setMgmtLoading(false); }
-  };
-
-  const openMgmt = () => { setMgmtOpen(true); loadMgmt(); };
-
-  const handleToggleAccess = async (u: FeedbackAccessUser) => {
-    setMgmtSaving(u.id);
-    try {
-      if (u.hasAccess) {
-        await feedbackApi.revokeAccess(u.id);
-        setAccessUsers(p => p.map(x => x.id === u.id ? { ...x, hasAccess: false } : x));
-      } else {
-        await feedbackApi.grantAccess(u.id);
-        setAccessUsers(p => p.map(x => x.id === u.id ? { ...x, hasAccess: true } : x));
-      }
-    } catch { /* ignore */ }
-    finally { setMgmtSaving(null); }
-  };
-
-  const handleSubmit = async () => {
-    if (!fTitle.trim() || !fDesc.trim()) { setFError("Preencha todos os campos."); return; }
-    if (fTitle.trim().length < 3) { setFError("Título muito curto (mín. 3 caracteres)."); return; }
-    if (fDesc.trim().length < 10) { setFError("Descrição muito curta (mín. 10 caracteres)."); return; }
-    setFSaving(true); setFError("");
-    try {
-      const created = await feedbackApi.create({ title: fTitle.trim(), description: fDesc.trim(), type: fType, priority: fPrio } as CreateFeedbackDto);
-      if (created) setItems(p => [created, ...p]);
-      setFormOpen(false); setFTitle(""); setFDesc(""); setFType("bug_report"); setFPrio("medium");
-    } catch { setFError("Erro ao enviar. Tente novamente."); }
-    finally { setFSaving(false); }
-  };
-
-  const handleUpdateStatus = async (fb: Feedback, status: FeedbackStatus) => {
-    try {
-      const updated = await feedbackApi.updateStatus(fb.id, status);
-      if (updated) setItems(p => p.map(x => x.id === fb.id ? updated : x));
-      setStatusTarget(null);
-    } catch { /* ignore */ }
-  };
-
-  const handleDelete = async (id: string) => {
-    setDeleting(id);
-    try {
-      await feedbackApi.delete(id);
-      setItems(p => p.filter(x => x.id !== id));
-    } catch { /* ignore */ }
-    finally { setDeleting(null); }
-  };
-
-  const filtered = items.filter(i => tab === "bugs" ? i.type === "bug_report" : i.type === "suggestion");
-
-  const STATUS_LABELS: Record<string, { label: string; bg: string; color: string }> = {
-    open:        { label: "Aberto",       bg: "var(--blue-tint)",   color: "var(--blue)" },
-    in_progress: { label: "Em análise",   bg: "var(--orange-tint)", color: "var(--orange)" },
-    resolved:    { label: "Resolvido",    bg: "var(--green-tint)",  color: "var(--green)" },
-    closed:      { label: "Fechado",      bg: "var(--glass-bg)",    color: "var(--text3)" },
-  };
-  const PRIO_LABELS: Record<string, { label: string; color: string; bg: string }> = {
-    low:      { label: "Baixa",    color: "var(--text3)",   bg: "var(--glass-bg)" },
-    medium:   { label: "Média",    color: "var(--blue)",    bg: "var(--blue-tint)" },
-    high:     { label: "Alta",     color: "var(--orange)",  bg: "var(--orange-tint)" },
-    critical: { label: "Crítica",  color: "var(--red)",     bg: "var(--red-tint)" },
-  };
-
-  const timeAgo = (iso: string) => {
-    const diff = Date.now() - new Date(iso).getTime();
-    const m = Math.floor(diff / 60000);
-    if (m < 1) return "agora mesmo";
-    if (m < 60) return `${m}m atrás`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h atrás`;
-    return `${Math.floor(h / 24)}d atrás`;
-  };
-
-  const bugCount  = items.filter(i => i.type === "bug_report").length;
-  const sugCount  = items.filter(i => i.type === "suggestion").length;
-
-  return (
-    <div className="fb-page">
-
-      {/* ── Toolbar ────────────────────────────────────────────────────────── */}
-      <div className="fb-toolbar">
-        <div className="fb-seg">
-          <button className={`fb-seg-btn${tab === "bugs" ? " active" : ""}`} onClick={() => setTab("bugs")}>
-            <Icon name="bug" size={13} sw={1.5} />
-            <span>Bugs</span>
-            {bugCount > 0 && <span className="fb-seg-count">{bugCount}</span>}
-          </button>
-          <button className={`fb-seg-btn${tab === "suggestions" ? " active" : ""}`} onClick={() => setTab("suggestions")}>
-            <Icon name="lightbulb" size={13} sw={1.5} />
-            <span>Sugestões</span>
-            {sugCount > 0 && <span className="fb-seg-count">{sugCount}</span>}
-          </button>
-        </div>
-        <div className="fb-toolbar-right">
-          {isOwner && (
-            <button className="btn btn-secondary btn-sm" onClick={openMgmt}>
-              <Icon name="shield" size={13} sw={1.5} />Gerenciar acesso
-            </button>
-          )}
-          <button className="btn btn-primary btn-sm" onClick={() => setFormOpen(true)}>
-            <Icon name="plus" size={13} sw={2} />
-            {tab === "bugs" ? "Reportar bug" : "Nova sugestão"}
-          </button>
-        </div>
-      </div>
-
-      {/* ── List ───────────────────────────────────────────────────────────── */}
-      {loading ? (
-        <div className="fb-empty">
-          <div className="fb-empty-spinner" />
-          <p>{texto("comum.carregando")}</p>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="fb-empty">
-          <div className="fb-empty-icon">
-            <Icon name={tab === "bugs" ? "bug" : "lightbulb"} size={22} sw={1.5} />
-          </div>
-          <p className="fb-empty-title">Nenhum {tab === "bugs" ? "bug reportado" : "sugestão enviada"}</p>
-          <p className="fb-empty-sub">Seja o primeiro a {tab === "bugs" ? "reportar um problema" : "sugerir uma melhoria"}.</p>
-          <button className="btn btn-primary btn-sm" style={{ marginTop: 4 }} onClick={() => setFormOpen(true)}>
-            <Icon name="plus" size={13} />
-            {tab === "bugs" ? "Reportar bug" : "Fazer sugestão"}
-          </button>
-        </div>
-      ) : (
-        <div className="fb-list">
-          {filtered.map((fb, idx) => {
-            const st    = STATUS_LABELS[fb.status] ?? STATUS_LABELS.open;
-            const pr    = PRIO_LABELS[fb.priority]  ?? PRIO_LABELS.medium;
-            const canDel = isOwner || (fb.author.id === currentUserId && fb.status === "open");
-            return (
-              <div key={fb.id} className={`fb-card fb-card--${fb.status}`} style={{ animationDelay: `${idx * 0.04}s` }}>
-                {/* status bar on left */}
-                <div className="fb-card-bar" style={{ background: st.color }} />
-                <div className="fb-card-inner">
-                  {/* top row */}
-                  <div className="fb-card-top">
-                    <span className="fb-status-pill" style={{ background: st.bg, color: st.color }}>{st.label}</span>
-                    <span className="fb-prio-pill" style={{ background: pr.bg, color: pr.color }}>
-                      <span className="fb-prio-dot" style={{ background: pr.color }} />
-                      {pr.label}
-                    </span>
-                    <span className="fb-card-time">{timeAgo(fb.createdAt)}</span>
-                  </div>
-                  {/* title */}
-                  <div className="fb-card-title">{fb.title}</div>
-                  {/* description */}
-                  <div className="fb-card-desc">{fb.description}</div>
-                  {/* footer */}
-                  <div className="fb-card-foot">
-                    <div className="fb-card-author-row">
-                      <div className="fb-av" style={{ background: fb.author.avatarGradient }}>{fb.author.initials}</div>
-                      <span className="fb-card-author">{fb.author.name}</span>
-                    </div>
-                    <div className="fb-card-actions">
-                      {isOwner && (
-                        <button className="fb-icon-btn" title="Atualizar status" onClick={() => setStatusTarget(fb)}>
-                          <Icon name="refresh-cw" size={13} sw={1.5} />
-                        </button>
-                      )}
-                      {canDel && (
-                        <button className="fb-icon-btn fb-icon-btn--danger" title="Remover" onClick={() => handleDelete(fb.id)} disabled={deleting === fb.id}>
-                          <Icon name="trash-2" size={13} sw={1.5} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* ── Modal: Novo Feedback ─────────────────────────────────────────── */}
-      {formOpen && (
-        <div className="modal-backdrop" onClick={() => !fSaving && setFormOpen(false)}>
-          <div className="modal fb-modal" onClick={e => e.stopPropagation()}>
-            <div className="modal-head">
-              <div>
-                <div className="modal-title">{fType === "bug_report" ? "Reportar Bug" : "Fazer Sugestão"}</div>
-                <div className="modal-sub">Preencha os detalhes abaixo</div>
-              </div>
-              <button className="modal-close" onClick={() => !fSaving && setFormOpen(false)}><Icon name="x" size={16} /></button>
-            </div>
-            <div className="modal-body">
-              {/* tipo */}
-              <div className="mf-field">
-                {/* Grupo, não rótulo solto: o tipo é escolhido entre botões, e
-                    cada um anuncia se está escolhido (#175). */}
-                <span className="mf-label" id="fb-tipo">Tipo</span>
-                <div className="fb-type-seg" role="group" aria-labelledby="fb-tipo">
-                  <button type="button" className={`fb-type-btn${fType === "bug_report" ? " active bug" : ""}`} aria-pressed={fType === "bug_report"} onClick={() => setFType("bug_report")}>
-                    <Icon name="bug" size={14} sw={1.5} />Bug
-                  </button>
-                  <button type="button" className={`fb-type-btn${fType === "suggestion" ? " active sug" : ""}`} aria-pressed={fType === "suggestion"} onClick={() => setFType("suggestion")}>
-                    <Icon name="lightbulb" size={14} sw={1.5} />Sugestão
-                  </button>
-                </div>
-              </div>
-              {/* título */}
-              <div className="mf-field">
-                <label className="mf-label" htmlFor="fb-titulo">Título <span className="mf-required" aria-hidden="true">*</span></label>
-                <input id="fb-titulo" className="mf-input" required aria-invalid={fError ? true : undefined} aria-describedby={fError ? "fb-erro" : undefined} placeholder={fType === "bug_report" ? "Ex: Botão de salvar não funciona na tela de tarefas" : "Ex: Adicionar filtro por data no calendário"} value={fTitle} onChange={e => setFTitle(e.target.value)} maxLength={300} />
-              </div>
-              {/* prioridade */}
-              <div className="mf-field">
-                <span className="mf-label" id="fb-prioridade">Prioridade</span>
-                <div className="fb-prio-seg" role="group" aria-labelledby="fb-prioridade">
-                  {(["low","medium","high","critical"] as const).map(p => (
-                    <button type="button" key={p} className={`fb-prio-btn${fPrio === p ? " active" : ""}`} aria-pressed={fPrio === p} data-prio={p} onClick={() => setFPrio(p)}>
-                      {/* A cor do ponto é reforço: o rótulo ao lado é o que
-                          diz a prioridade para quem não vê cor. */}
-                      <span className="fb-prio-dot" aria-hidden="true" style={{ background: PRIO_LABELS[p].color }} />
-                      {PRIO_LABELS[p].label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {/* descrição */}
-              <div className="mf-field">
-                <label className="mf-label" htmlFor="fb-descricao">Descrição <span className="mf-required" aria-hidden="true">*</span></label>
-                <textarea id="fb-descricao" className="mf-input mf-textarea" required aria-invalid={fError ? true : undefined} aria-describedby={fError ? "fb-erro fb-contador" : "fb-contador"} placeholder={fType === "bug_report" ? "Descreva o bug: o que aconteceu, como reproduzir, qual era o comportamento esperado..." : "Descreva sua sugestão: qual problema resolve, como deveria funcionar..."} value={fDesc} onChange={e => setFDesc(e.target.value)} rows={5} maxLength={5000} />
-                <div className="mf-counter" id="fb-contador">{fDesc.length} / 5000</div>
-              </div>
-              {fError && (
-                <div className="fb-form-error" role="alert" id="fb-erro">
-                  <Icon name="alert-circle" size={14} sw={2} aria-hidden="true" />{fError}
-                </div>
-              )}
-            </div>
-            <div className="modal-foot">
-              <button className="btn btn-secondary btn-sm" onClick={() => !fSaving && setFormOpen(false)} disabled={fSaving}>Cancelar</button>
-              <button className="btn btn-primary btn-sm" onClick={handleSubmit} disabled={fSaving}>
-                {fSaving ? "Enviando..." : "Enviar"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal: Atualizar Status ──────────────────────────────────────── */}
-      {statusTarget && (
-        <div className="modal-backdrop" onClick={() => setStatusTarget(null)}>
-          <div className="modal fb-modal-sm" onClick={e => e.stopPropagation()}>
-            <div className="modal-head">
-              <div>
-                <div className="modal-title">Atualizar Status</div>
-                <div className="modal-sub fb-status-sub">{statusTarget.title}</div>
-              </div>
-              <button className="modal-close" onClick={() => setStatusTarget(null)}><Icon name="x" size={16} /></button>
-            </div>
-            <div className="modal-body" style={{ paddingTop: 8 }}>
-              <div className="fb-status-list">
-                {(["open","in_progress","resolved","closed"] as FeedbackStatus[]).map(s => {
-                  const st = STATUS_LABELS[s];
-                  const isCurrent = statusTarget.status === s;
-                  return (
-                    <button key={s} className={`fb-status-opt${isCurrent ? " current" : ""}`} onClick={() => handleUpdateStatus(statusTarget, s)}>
-                      <div className="fb-status-opt-left">
-                        <span className="fb-status-dot" style={{ background: st.color }} />
-                        <span className="fb-status-opt-label" style={{ color: st.color }}>{st.label}</span>
-                      </div>
-                      {isCurrent && <Icon name="check" size={14} sw={2} />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal: Gerenciar Acesso (owner) ── */}
-      {mgmtOpen && (
-        <div className="modal-backdrop" onClick={() => setMgmtOpen(false)}>
-          <div className="modal fb-modal-lg" onClick={e => e.stopPropagation()}>
-            <div className="modal-head">
-              <div>
-                <div className="modal-title">Gerenciar Acesso</div>
-                <div className="modal-sub">Selecione quem pode ver e usar o módulo de Feedback & Bugs</div>
-              </div>
-              <button className="modal-close" onClick={() => setMgmtOpen(false)}><Icon name="x" size={16} /></button>
-            </div>
-            <div className="modal-body">
-              {mgmtLoading ? (
-                <div className="fb-empty"><div className="fb-empty-icon"><Icon name="loader" size={20} /></div><p>Carregando usuários...</p></div>
-              ) : (
-                <div className="fb-mgmt-list">
-                  {accessUsers.map(u => (
-                    <div key={u.id} className="fb-mgmt-row">
-                      <div className="fb-card-av" style={{ background: u.avatarGradient }}>{u.initials}</div>
-                      <div style={{ flex: 1 }}>
-                        <div className="fb-mgmt-name">{u.name}</div>
-                        <div className="fb-mgmt-email">{u.email}</div>
-                      </div>
-                      <div className="fb-mgmt-role">{u.roleName}</div>
-                      <button
-                        className={`fb-access-btn${u.hasAccess ? " has-access" : ""}`}
-                        onClick={() => handleToggleAccess(u)}
-                        disabled={mgmtSaving === u.id}
-                      >
-                        {mgmtSaving === u.id ? <Icon name="loader" size={13} /> : u.hasAccess ? <><Icon name="user-check" size={13} />Com acesso</> : <><Icon name="user-plus" size={13} />Dar acesso</>}
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="modal-foot">
-              <button className="btn btn-secondary btn-sm" onClick={() => setMgmtOpen(false)}>Fechar</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ─── PAGE: PREFERÊNCIAS ───────────────────────────────────────────────────────// Dados pré-carregados que chegam do AuthScreen após o login
 export interface PreloadedData {
   user:          User;
@@ -2080,7 +978,6 @@ export default function App() {
     inbox: 12, inboxUnread: 4, todo: 5, todoPending: 3, notifications: 3, onlineNow: 3,
     onlineTotal: 14, meetings: 2, teamOnline: 3, openProjects: 4,
   } as Stats);
-  const [messages, setMessages]       = useState<Message[]>([]);
   const [_inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
   const [tasks, setTasks]             = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -2129,8 +1026,6 @@ export default function App() {
   const [relatosApp, setRelatosApp] = useState<Feedback[]>([]);
   const [acessosApp, setAcessosApp] = useState<FeedbackAccessUser[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
-  const [taskChart, setTaskChart]       = useState<TaskChartDay[]>([]);
-  const [messageChart, setMessageChart] = useState<MessageChartDay[]>([]);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [novaTarefaAberta, setNovaTarefaAberta] = useState(false);
   // Convite de pessoa, aberto pelo botão da tela de equipe (#382).
@@ -2140,7 +1035,6 @@ export default function App() {
   const [respondendo, setRespondendo] = useState<MensagemInbox | null>(null);
   const [encaminhando, setEncaminhando] = useState<MensagemInbox | null>(null);
   const [roleChangeToast, setRoleChangeToast] = useState<string | null>(null);
-  const [feedbackAccess, setFeedbackAccess] = useState<{ hasAccess: boolean; isOwner: boolean } | null>(null);
   const [avatarPhoto, setAvatarPhoto] = useState<string | null>(
     () => localStorage.getItem("inserth:avatarPhoto")
   );
@@ -2194,7 +1088,7 @@ export default function App() {
 
   // ── Restaurar sessão salva ("Lembrar de mim") ────────────────────────────
   /** Carrega (ou recarrega) as buscas de fundo e registra o que falhou. */
-  const carregarDadosDeFundo = useCallback((acessoAoFeedback: "checar" | "liberado") => {
+  const carregarDadosDeFundo = useCallback(() => {
     const geracao = ++geracaoDeFundo.current;
     const atual = () => geracao === geracaoDeFundo.current;
 
@@ -2219,18 +1113,6 @@ export default function App() {
         if (atual()) setFalhasDeFundo((f) => ({ ...f, calendario: tipoDoErro(e) }));
       });
 
-    if (acessoAoFeedback === "liberado") return;
-    feedbackApi
-      .checkAccess()
-      .then((r) => {
-        if (atual()) setFeedbackAccess(r);
-      })
-      .catch(() => {
-        // Sem resposta, a tela cai no estado "sem acesso" — o mesmo de quando o
-        // módulo está desligado. Não entra no aviso: um módulo que a pessoa não
-        // tem não é "a API não respondeu".
-        if (atual()) setFeedbackAccess({ hasAccess: false, isOwner: false });
-      });
   }, []);
 
   useEffect(() => {
@@ -2285,7 +1167,6 @@ export default function App() {
     page,
     setUser,
     setStats,
-    setMessages,
     setNotifications,
     setTeam,
     setTasks,
@@ -2294,8 +1175,6 @@ export default function App() {
     setRole,
     ROLE_META,
     initialRoleName: roleName,
-    setTaskChart,
-    setMessageChart,
     onRoleChange:    handleRoleChange,
   });
   
@@ -2311,7 +1190,6 @@ export default function App() {
     }
     setStats(data.stats);
 
-    setMessages(Array.isArray(data.messages) ? data.messages : []);
     // Buscar mensagens reais da API após login
     setTasks(Array.isArray(data.tasks) ? data.tasks : []);
     setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
@@ -2330,10 +1208,7 @@ export default function App() {
 
     // Buscas de fundo: calendário, caixa de entrada e acesso ao feedback (#169).
     // Owner tem acesso ao feedback sem consultar a API.
-    const rawRN = (u.roleName ?? "").toString().toLowerCase().replace(/[\s-]/g, "_");
-    if (rawRN === "owner") setFeedbackAccess({ hasAccess: true, isOwner: true });
-
-    carregarDadosDeFundo(rawRN === "owner" ? "liberado" : "checar");
+    carregarDadosDeFundo();
     const rawRoleName = (u.roleName ?? "employee").toString().toLowerCase().replace(/[\s-]/g, "_");
     const validRoleNames = Object.keys(ROLE_META);
     const rn = (validRoleNames.includes(rawRoleName) ? rawRoleName : "employee") as RoleName;
@@ -3343,13 +2218,13 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                     // `recarregarPainel` repovoa as telas por `handleLogin`, que já
                     // refaz calendário e caixa: chamar os dois buscaria duas vezes.
                     if (falhasDeFundo.painel) void recarregarPainel();
-                    else carregarDadosDeFundo("checar");
+                    else carregarDadosDeFundo();
                   }}
                 />
               </div>
             ) : null}
             <Pagina nome={texto("nav.visaoGeral")} ativa={page === "overview"} visitada={visitadas.has("overview")}>
-              {telaNova("overview") ? (
+              {(
                 <Painel
                   nome={dadosReaisDoPainel.nome}
                   pendentes={dadosReaisDoPainel.pendentes}
@@ -3359,8 +2234,6 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   tarefas={dadosReaisDoPainel.tarefasPainel}
                   atividade={dadosReaisDoPainel.atividade}
                 />
-              ) : (
-                <PageOverview user={user} stats={stats} messages={messages} tasks={tasks} activity={activity} taskChart={taskChart} messageChart={messageChart} onNav={nav} onNewTask={() => setNewTaskOpen(true)} avatarPhoto={avatarPhoto} />
               )}
             </Pagina>
             <Pagina nome={texto("nav.caixaDeEntrada")} ativa={page === "inbox"} visitada={visitadas.has("inbox")}>
@@ -3389,32 +2262,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               />
             </Pagina>
             <Pagina nome={texto("nav.calendario")} ativa={page === "calendar"} visitada={visitadas.has("calendar")}>
-              {telaNova("calendar") ? <Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} /> : <PageCalendar
-              tasks={tasks}
-              projects={projects}
-              calendarEvents={calendarEvents}
-              onCreateEvent={async (payload) => {
-                try {
-                  const ev = await calendarApi.create(payload);
-                  setCalendarEvents(p => [...p, ev]);
-                  return ev;
-                } catch { return null; }
-              }}
-              onUpdateEvent={async (id, payload) => {
-                try {
-                  const ev = await calendarApi.update(id, payload);
-                  setCalendarEvents(p => p.map(e => e.id === id ? ev : e));
-                  return ev;
-                } catch { return null; }
-              }}
-              onDeleteEvent={async (id) => {
-                try {
-                  await calendarApi.delete(id);
-                  setCalendarEvents(p => p.filter(e => e.id !== id));
-                  return true;
-                } catch { return false; }
-              }}
-            />}
+              {<Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} />}
             </Pagina>
             <Pagina nome={texto("nav.equipe")} ativa={page === "team"} visitada={visitadas.has("team")}>
               <TeamPage membros={dadosReaisDeListas.membros} tarefas={tasks} aoConvidar={() => setConviteAberto(true)} />
@@ -3423,7 +2271,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
             </Pagina>
             <Pagina nome={texto("nav.okr")} ativa={page === "okr"} visitada={visitadas.has("okr")}>
-              {telaNova("okr") ? (
+              {(
                 <Okrs
                   objetivos={dadosReaisDeAgenda.objetivos}
                   trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre}
@@ -3441,18 +2289,16 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                       : undefined
                   }
                 />
-              ) : (
-                <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />
               )}
             </Pagina>
             <Pagina nome={texto("nav.relatorios")} ativa={page === "reports"} visitada={visitadas.has("reports")}>
-              {telaNova("reports") ? <Relatorios {...dadosRelatorios} onAbrirQuadro={() => setPage("projects")} /> : <PageReports />}
+              {<Relatorios {...dadosRelatorios} onAbrirQuadro={() => setPage("projects")} />}
             </Pagina>
             <Pagina nome={texto("nav.comunicados")} ativa={page === "announcements"} visitada={visitadas.has("announcements")}>
               <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />
             </Pagina>
             <Pagina nome={texto("nav.financeiro")} ativa={page === "finances"} visitada={visitadas.has("finances")}>
-              {telaNova("finances") ? (
+              {(
                 financeiro ? (
                   <Financeiro {...financeiro} />
                 ) : (
@@ -3522,24 +2368,20 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                     )}
                   </div>
                 )
-              ) : (
-                <PageFinances />
               )}
             </Pagina>
             <Pagina nome={texto("nav.contratacao")} ativa={page === "hiring"} visitada={visitadas.has("hiring")}>
-              {telaNova("hiring") ? (
+              {(
                 /*
                  * Não existe módulo de contratação no backend (#419). A tela
                  * roda com o conteúdo de demonstração da referência, com o
                  * rótulo "dados de demonstração" na faixa.
                  */
                 <Recrutamento />
-              ) : (
-                <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />
               )}
             </Pagina>
             <Pagina nome={texto("nav.pulse")} ativa={page === "pulse"} visitada={visitadas.has("pulse")}>
-              {telaNova("pulse") ? (
+              {(
                 /**
                  * A tela nova de Pulse é o ciclo de eNPS, e não existe endpoint de
                  * pesquisa no backend: os números são os da referência. Por isso
@@ -3551,15 +2393,13 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                  * o dia em que o desenho tiver bloco de reconhecimentos.
                  */
                 <Pulse />
-              ) : (
-                <PagePulse team={team} activity={activity} tasks={tasks} />
               )}
             </Pagina>
             <Pagina nome={texto("nav.gestao")} ativa={page === "management"} visitada={visitadas.has("management")}>
-              {telaNova("management") ? <Gestao membros={dadosReaisDeListas.membros} convites={dadosReaisDeConvites} /> : <PageManagement currentUserRoleName={safeRoleName} />}
+              {<Gestao membros={dadosReaisDeListas.membros} convites={dadosReaisDeConvites} />}
             </Pagina>
             <Pagina nome={texto("nav.feedback")} ativa={page === "feedback"} visitada={visitadas.has("feedback")}>
-              {telaNova("feedback") ? <TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
+              {<TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} />}
             </Pagina>
             <Pagina nome={texto("nav.configuracoes")} ativa={page === "settings"} visitada={visitadas.has("settings")}>
               <SettingsPage
