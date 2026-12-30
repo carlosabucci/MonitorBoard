@@ -271,7 +271,7 @@ export function AnnouncementsPage({
           )}
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <aside aria-label={texto("comunicados.lateral")} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <CartaoPainel titulo={texto("comunicados.pendentes.titulo")}>
             <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 10 }}>
               {pendentes.length === 0 ? (
@@ -297,7 +297,7 @@ export function AnnouncementsPage({
               <LinhaResumo rotulo={texto("comunicados.kpi.taxa")} valor={media === null ? "—" : `${media}%`} total />
             </div>
           </CartaoPainel>
-        </div>
+        </aside>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
+import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { mocksAtivos } from "./mocks";
@@ -71,12 +71,6 @@ const CHAVE_ESTADO: Record<EstadoRelato, ChaveSemVariaveis> = {
   analise: "feedback.estado.analise",
   resolvido: "feedback.estado.resolvido",
 };
-
-function corEstado(e: EstadoRelato): string {
-  if (e === "aberto") return "var(--mb-danger)";
-  if (e === "analise") return "var(--mb-accent)";
-  return "var(--mb-text-3)";
-}
 
 function IconeMais() {
   return (
@@ -186,11 +180,12 @@ export function Feedback({
       chave: "estado",
       titulo: texto("feedback.coluna.estado"),
       largura: "15%",
+      // A referência mostra o estado como selo: "Resolvido" tingido
+      // (`.pill.acc`) e os outros neutros, com a cor na bolinha.
       render: (r) => (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
-          <span style={{ width: 6, height: 6, borderRadius: 999, background: corEstado(r.estado), flex: "0 0 auto" }} aria-hidden="true" />
+        <Badge tamanho="sm" tom={r.estado === "resolvido" ? "success" : r.estado === "analise" ? "warn" : "neutral"} variante={r.estado === "resolvido" ? "tingida" : "neutra"} bolinha>
           {texto(CHAVE_ESTADO[r.estado])}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -334,7 +329,7 @@ export function Feedback({
           </div>
         </CartaoPainel>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <aside aria-label={texto("feedback.lateral")} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {/* A referência põe "Por tipo" antes de "Mais votados" e desenha as
               linhas como `.rl`, com fundo nas ímpares e no total. */}
           <CartaoPainel titulo={texto("feedback.tipo.titulo")}>
@@ -415,7 +410,7 @@ export function Feedback({
               </Button>
             </div>
           </CartaoPainel>
-        </div>
+        </aside>
       </div>
     </div>
   );

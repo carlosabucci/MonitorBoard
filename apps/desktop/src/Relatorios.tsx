@@ -348,10 +348,13 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
                 : []),
             ]}
             altura={215}
+            // A referência desenha quatro marcas aqui (60 · 40 · 20 · 0).
+            marcas={4}
             style={{ marginTop: 6 }}
           />
         </CartaoPainel>
 
+        <aside aria-label={texto("relatorios.area.titulo")} style={{ minWidth: 0 }}>
         <CartaoPainel titulo={texto("relatorios.area.titulo")} subtitulo={texto("relatorios.grafico.nota12")}>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 4 }}>
             {porArea.length === 0 ? (
@@ -422,6 +425,7 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
             ) : null}
           </div>
         </CartaoPainel>
+        </aside>
       </div>
 
       <CartaoPainel

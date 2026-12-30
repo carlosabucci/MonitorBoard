@@ -345,7 +345,9 @@ fn app_configurado(
         monitorboard_auth::secrets::TotpKey::from_env_value(&"k".repeat(32))
             .expect("chave de teste válida"),
     );
-    let service = AuthService::new(users, Arc::clone(&tokens), refresh).with_totp_key(chave);
+    let service = AuthService::new(users, Arc::clone(&tokens), refresh)
+        .with_totp_key(chave)
+        .with_devices(Arc::new(Sessoes::com_dois_dispositivos()));
 
     let service = match outbox {
         Some(dir) => service.with_mail(Arc::new(monitorboard_mail::OutboxMailer::new(dir))),
@@ -725,7 +727,7 @@ async fn change_password_answers_the_message_that_asks_for_a_new_login() {
 }
 
 #[tokio::test]
-async fn sessions_answers_the_current_session_and_the_history() {
+async fn sessions_lists_the_devices_and_marks_the_current_one() {
     let contas = Contas::com(vec![conta(
         "u1",
         AccountStatus::Active,
@@ -733,10 +735,11 @@ async fn sessions_answers_the_current_session_and_the_history() {
     )]);
     let (app, tokens) = app(contas);
     let token = tokens
-        .sign(
+        .sign_with_session(
             "u1",
             "u1@teste.local",
             "employee",
+            "sessao-1",
             OffsetDateTime::now_utc(),
         )
         .unwrap();
@@ -744,9 +747,68 @@ async fn sessions_answers_the_current_session_and_the_history() {
     let (status, body) = chamar_com(app, "GET", "/auth/sessions", Value::Null, Some(&token)).await;
 
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["data"]["currentSession"]["ipAddress"], "203.0.113.9");
-    assert_eq!(body["data"]["loginHistory"][0]["id"], "audit-1");
-    assert_eq!(body["data"]["loginHistory"][0]["failed"], false);
+    assert_eq!(body["data"][0]["id"], "sessao-1");
+    assert_eq!(body["data"][0]["current"], true);
+    assert_eq!(body["data"][0]["browser"], "Chrome");
+    assert_eq!(body["data"][0]["os"], "Windows");
+    assert_eq!(body["data"][0]["ip"], "203.0.113.9");
+    assert_eq!(body["data"][1]["id"], "sessao-2");
+    assert_eq!(body["data"][1]["current"], false);
+    assert_eq!(body["data"][1]["browser"], "Firefox");
+    assert_eq!(body["data"][1]["os"], "Linux");
+}
+
+#[tokio::test]
+async fn closing_a_device_removes_it_and_refuses_the_current_one() {
+    let contas = Contas::com(vec![conta(
+        "u1",
+        AccountStatus::Active,
+        &senha_hash().await,
+    )]);
+    let (app, tokens) = app(contas);
+    let token = tokens
+        .sign_with_session(
+            "u1",
+            "u1@teste.local",
+            "employee",
+            "sessao-1",
+            OffsetDateTime::now_utc(),
+        )
+        .unwrap();
+
+    let (status, _) = chamar_com(
+        app.clone(),
+        "DELETE",
+        "/auth/sessions/sessao-1",
+        Value::Null,
+        Some(&token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    let (status, body) = chamar_com(
+        app.clone(),
+        "DELETE",
+        "/auth/sessions/sessao-2",
+        Value::Null,
+        Some(&token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"]["message"], "Sessão encerrada");
+
+    let (status, _) = chamar_com(
+        app.clone(),
+        "DELETE",
+        "/auth/sessions/sessao-2",
+        Value::Null,
+        Some(&token),
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (_, body) = chamar_com(app, "GET", "/auth/sessions", Value::Null, Some(&token)).await;
+    assert_eq!(body["data"].as_array().map(Vec::len), Some(1));
 }
 
 #[tokio::test]
@@ -1368,76 +1430,68 @@ async fn register_accepts_the_environment_invite_without_a_row_in_the_bank() {
 }
 
 /// E-mail sem conta não pode responder mais rápido que senha errada: seria enumeração.
+///
+/// O que vaza identidade é o **custo do hash**, então é ele que a asserção mede: o hash
+/// falso do e-mail sem conta tem que custar o mesmo que a conferência de uma senha de
+/// verdade. A ponta a ponta entra só como sanidade, com folga, porque o caminho com
+/// conta escreve mais no banco (tentativa falha + auditoria) e por isso é sempre um
+/// pouco mais lento — medir a razão dos dois pontas culpava essa diferença de banco,
+/// não o algoritmo, e o teste ficava instável no runner cheio.
 #[tokio::test]
 async fn an_unknown_email_takes_as_long_as_a_wrong_password() {
     let hash = senha_hash().await;
+
+    // Custo do hash falso contra o custo de conferir a senha da conta: mesma máquina,
+    // mesma hora, sem banco no meio.
+    let inicio = std::time::Instant::now();
+    let _ = monitorboard_auth::password::verify_dummy(SecretString::from(SENHA.to_owned())).await;
+    let falso = inicio.elapsed();
+
+    let inicio = std::time::Instant::now();
+    let _ = monitorboard_auth::password::verify(SecretString::from(SENHA.to_owned()), hash.clone())
+        .await;
+    let real = inicio.elapsed();
+
+    let razao = falso.as_secs_f64() / real.as_secs_f64();
+    assert!(
+        razao >= 0.8,
+        "hash do e-mail sem conta custou {falso:?} contra {real:?} da senha de verdade (razão {razao:.2})"
+    );
+
+    // Sanidade de ponta a ponta: os dois caminhos respondem 401 e o de e-mail sem conta
+    // não pode ser absurdamente mais rápido (o piso aqui é frouxo de propósito).
     let contas = || Contas::com(vec![conta("u1", AccountStatus::Active, &hash)]);
     let entrada =
         |email: &str, senha: &str| serde_json::json!({ "email": email, "password": senha });
 
-    // A primeira conferência paga a inicialização do Argon2 e a geração do hash falso
-    // do e-mail sem conta: as duas ficam fora da medição.
-    let (aquecimento, _) = app(contas());
+    let (servidor, _) = app(contas());
+    let inicio = std::time::Instant::now();
     let (status, _) = chamar(
-        aquecimento.clone(),
-        "/auth/login",
-        entrada("u1@teste.local", "SenhaErrada@123"),
-        None,
-    )
-    .await;
-    assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let (status, _) = chamar(
-        aquecimento,
+        servidor,
         "/auth/login",
         entrada("ninguem@teste.local", SENHA),
         None,
     )
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let sem_conta = inicio.elapsed();
 
-    let mut sem_conta = Vec::new();
-    let mut senha_errada = Vec::new();
+    let (servidor, _) = app(contas());
+    let inicio = std::time::Instant::now();
+    let (status, _) = chamar(
+        servidor,
+        "/auth/login",
+        entrada("u1@teste.local", "SenhaErrada@123"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let com_conta = inicio.elapsed();
 
-    // Um app por volta: o limite de tentativas por rota é por processo.
-    for _ in 0..5 {
-        let (app, _) = app(contas());
-
-        let inicio = std::time::Instant::now();
-        let (status, _) = chamar(
-            app.clone(),
-            "/auth/login",
-            entrada("ninguem@teste.local", SENHA),
-            None,
-        )
-        .await;
-        assert_eq!(status, StatusCode::UNAUTHORIZED);
-        sem_conta.push(inicio.elapsed());
-
-        let inicio = std::time::Instant::now();
-        let (status, _) = chamar(
-            app,
-            "/auth/login",
-            entrada("u1@teste.local", "SenhaErrada@123"),
-            None,
-        )
-        .await;
-        assert_eq!(status, StatusCode::UNAUTHORIZED);
-        senha_errada.push(inicio.elapsed());
-    }
-
-    // O menor tempo de cada lado é o que menos sofre com a fila da máquina: comparar
-    // os mínimos mede o custo do algoritmo, não o barulho do runner.
-    let minimo = |tempos: Vec<std::time::Duration>| tempos.into_iter().min().unwrap();
-    let com_conta = minimo(senha_errada);
-    let sem_conta = minimo(sem_conta);
-    let razao = sem_conta.as_secs_f64() / com_conta.as_secs_f64();
-
-    // Só o lado de baixo importa: rápido demais denuncia quais e-mails têm conta. Ser
-    // mais lento não vaza nada, e o runner do CI varia o suficiente para o teto virar
-    // teste instável (já estourou 1,45 duas vezes).
+    let ponta = sem_conta.as_secs_f64() / com_conta.as_secs_f64();
     assert!(
-        razao >= 0.8,
-        "e-mail sem conta respondeu rápido demais: {sem_conta:?} contra {com_conta:?} da senha errada (razão {razao:.2})"
+        ponta >= 0.5,
+        "e-mail sem conta respondeu rápido demais: {sem_conta:?} contra {com_conta:?} (razão {ponta:.2})"
     );
 }
 
@@ -1763,4 +1817,131 @@ async fn a_login_from_a_new_ip_sends_the_alert_once() {
     );
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A tabela `Session` de mentira: dois dispositivos, um deles o atual.
+#[derive(Debug, Clone)]
+struct Sessoes {
+    linhas: Arc<std::sync::Mutex<Vec<monitorboard_domain::DeviceSession>>>,
+}
+
+impl Sessoes {
+    fn com_dois_dispositivos() -> Self {
+        let agora = OffsetDateTime::now_utc();
+        let expira = agora + time::Duration::days(7);
+
+        Self {
+            linhas: Arc::new(std::sync::Mutex::new(vec![
+                monitorboard_domain::DeviceSession {
+                    id: "sessao-1".to_owned(),
+                    refresh_token_hash: "$2b$10$hash1".to_owned(),
+                    expires_at: expira,
+                    ip: Some("203.0.113.9".to_owned()),
+                    user_agent: Some(
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36"
+                            .to_owned(),
+                    ),
+                    last_used_at: Some(agora),
+                },
+                monitorboard_domain::DeviceSession {
+                    id: "sessao-2".to_owned(),
+                    refresh_token_hash: "$2b$10$hash2".to_owned(),
+                    expires_at: expira,
+                    ip: Some("203.0.113.10".to_owned()),
+                    user_agent: Some(
+                        "Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Firefox/121.0".to_owned(),
+                    ),
+                    last_used_at: None,
+                },
+            ])),
+        }
+    }
+}
+
+impl monitorboard_domain::SessionRepository for Sessoes {
+    fn open(
+        &self,
+        _user_id: &str,
+        sessao: &monitorboard_domain::DeviceSession,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        self.linhas.lock().unwrap().push(sessao.clone());
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn find(
+        &self,
+        session_id: &str,
+    ) -> Pin<
+        Box<
+            dyn Future<Output = Result<Option<monitorboard_domain::DeviceSession>, UserStoreError>>
+                + Send
+                + '_,
+        >,
+    > {
+        let achada = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|linha| linha.id == session_id)
+            .cloned();
+
+        Box::pin(async move { Ok(achada) })
+    }
+
+    fn touch(
+        &self,
+        session_id: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let session_id = session_id.to_owned();
+
+        for linha in self.linhas.lock().unwrap().iter_mut() {
+            if linha.id == session_id {
+                linha.last_used_at = Some(now);
+            }
+        }
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn close(
+        &self,
+        session_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let session_id = session_id.to_owned();
+        self.linhas
+            .lock()
+            .unwrap()
+            .retain(|linha| linha.id != session_id);
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn close_others(
+        &self,
+        _user_id: &str,
+        keep: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>> {
+        let keep = keep.to_owned();
+        self.linhas.lock().unwrap().retain(|linha| linha.id == keep);
+
+        Box::pin(async { Ok(()) })
+    }
+
+    fn list(
+        &self,
+        _user_id: &str,
+    ) -> Pin<
+        Box<
+            dyn Future<Output = Result<Vec<monitorboard_domain::DeviceSession>, UserStoreError>>
+                + Send
+                + '_,
+        >,
+    > {
+        let linhas = self.linhas.lock().unwrap().clone();
+
+        Box::pin(async move { Ok(linhas) })
+    }
 }

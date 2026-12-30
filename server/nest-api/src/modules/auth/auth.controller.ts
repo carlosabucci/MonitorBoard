@@ -1,5 +1,5 @@
 import {
-  Controller, Post, Get, Delete, Body, Patch, HttpCode, HttpStatus,
+  Controller, Post, Get, Delete, Body, Patch, Param, HttpCode, HttpStatus,
   UsePipes, Headers,
 } from '@nestjs/common';
 import {
@@ -233,10 +233,13 @@ export class AuthController {
   @Auth()
   @Get('sessions')
   @ApiBearerAuth('access-token')
-  @ApiOperation({ summary: 'Listar sessão ativa e histórico de logins' })
-  @ApiResponse({ status: 200, description: 'Sessão atual + histórico de acesso.' })
-  getSessions(@CurrentUser('id') userId: string) {
-    return this.authService.getSessions(userId);
+  @ApiOperation({ summary: 'Listar as sessões abertas (um item por dispositivo)' })
+  @ApiResponse({ status: 200, description: 'Dispositivos com sessão aberta, com `current` no que fez a requisição.' })
+  getSessions(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('sessionId') sessionId: string,
+  ) {
+    return this.authService.getSessions(userId, sessionId);
   }
 
   @Auth()
@@ -250,6 +253,23 @@ export class AuthController {
     @IpAddress() ip: string,
   ) {
     return this.authService.revokeAllSessions(userId, ip);
+  }
+
+  @Auth()
+  @Delete('sessions/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Encerrar a sessão de um dispositivo' })
+  @ApiResponse({ status: 200, description: 'Sessão encerrada.' })
+  @ApiResponse({ status: 400, description: 'É a sessão atual: use o logout.' })
+  @ApiResponse({ status: 404, description: 'Sessão não encontrada.' })
+  revokeSession(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('sessionId') currentSessionId: string,
+    @Param('id') id: string,
+    @IpAddress() ip: string,
+  ) {
+    return this.authService.revokeSession(userId, id, currentSessionId, ip);
   }
 
   // ─── 2FA Verify (pós-login) ───────────────────────────────────────────────────

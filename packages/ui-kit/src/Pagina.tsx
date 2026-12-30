@@ -79,6 +79,8 @@ export function CabecalhoPagina({ titulo, subtitulo, acoes }: CabecalhoPaginaPro
   // de 24px solto sobre o conteúdo) não existe mais: quem chama `CabecalhoPagina`
   // recebe a faixa com o ícone, o título de 16px e o resumo de 14px. A classe do
   // cabeçalho fica no contêiner para a rolagem continuar podendo marcá-lo.
+  // O invólucro é `<div>` de propósito: o `<header>` é a faixa em si
+  // (`CabecalhoFaixa`), e um `header` dentro de outro não vale como landmark.
   return (
     <div ref={referencia} className={`mb-cabecalho${grudado ? " mb-cabecalho--grudado" : ""}`}>
       <CabecalhoFaixa titulo={titulo} meta={subtitulo} acoes={acoes} />

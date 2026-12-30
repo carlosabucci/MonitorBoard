@@ -172,6 +172,25 @@ impl AccessTokens {
         role_name: &str,
         now: OffsetDateTime,
     ) -> Result<String, TokenError> {
+        self.sign_with_session(user_id, email, role_name, &Uuid::now_v7().to_string(), now)
+    }
+
+    /// Assina o token de acesso com o id da sessão no `jti`.
+    ///
+    /// É ele que diz qual linha de `Session` é a atual: `GET /auth/sessions` marca
+    /// essa e o logout por dispositivo não deixa encerrar a própria.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Invalid`] when the claims cannot be serialized.
+    pub fn sign_with_session(
+        &self,
+        user_id: &str,
+        email: &str,
+        role_name: &str,
+        session_id: &str,
+        now: OffsetDateTime,
+    ) -> Result<String, TokenError> {
         let claims = AccessClaims {
             sub: user_id.to_owned(),
             email: email.to_owned(),
@@ -179,7 +198,7 @@ impl AccessTokens {
             iss: self.settings.issuer.clone(),
             aud: self.settings.audience.clone(),
             exp: (now + self.settings.ttl).unix_timestamp(),
-            jti: Some(Uuid::now_v7().to_string()),
+            jti: Some(session_id.to_owned()),
             step: None,
         };
 
