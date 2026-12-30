@@ -500,7 +500,10 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false,
           {erro}
         </p>
       ) : null}
+      </ConteudoDaTela>
 
+      {/* O modal de confirmação não é conteúdo da tela: ele existe por cima,
+          inclusive quando o conteúdo é o aviso de falha (#169). */}
       <Modal
         aberto={confirmando !== null}
         onFechar={() => setConfirmando(null)}
@@ -520,7 +523,6 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false,
       >
         <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>{texto("projetos.excluir.consequencia")}</p>
       </Modal>
-      </ConteudoDaTela>
     </div>
   );
 }
