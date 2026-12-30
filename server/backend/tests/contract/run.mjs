@@ -1334,6 +1334,50 @@ async function main() {
       corpo: { title: 'Vaga fantasma' },
     }),
   );
+  // A etapa da vaga é o que o quadro de Contratação grava ao arrastar o cartão (#472).
+  // A rota genérica `PATCH /hr/hiring/:id` já aceita `{ stage }` e devolve a vaga
+  // atualizada nas duas APIs; aqui o contrato trava isso, incluindo a recusa de etapa
+  // fora da lista fechada.
+  const VAGA = 'bbbbbbbb-1111-4111-8111-bbbbbbbbbbbb';
+  const etapaNest = await chamar(NEST, 'PATCH', `/hr/hiring/${VAGA}`, {
+    sub: DONO,
+    corpo: { stage: 'interview' },
+  });
+  const etapaRust = await chamar(RUST, 'PATCH', `/hr/hiring/${VAGA}`, {
+    sub: DONO,
+    corpo: { stage: 'interview' },
+  });
+  comparar('PATCH /hr/hiring/:id muda a etapa (status)', etapaNest.status, etapaRust.status);
+  comparar(
+    'PATCH /hr/hiring/:id muda a etapa (etapa devolvida)',
+    etapaNest.json?.data?.stage,
+    etapaRust.json?.data?.stage,
+  );
+  comparar(
+    'PATCH /hr/hiring/:id muda a etapa (gravou a nova)',
+    etapaNest.json?.data?.stage,
+    'interview',
+  );
+
+  const etapaInvalidaNest = await chamar(NEST, 'PATCH', `/hr/hiring/${VAGA}`, {
+    sub: DONO,
+    corpo: { stage: 'nao-existe' },
+  });
+  const etapaInvalidaRust = await chamar(RUST, 'PATCH', `/hr/hiring/${VAGA}`, {
+    sub: DONO,
+    corpo: { stage: 'nao-existe' },
+  });
+  comparar(
+    'PATCH /hr/hiring/:id com etapa fora da lista (status)',
+    etapaInvalidaNest.status,
+    etapaInvalidaRust.status,
+  );
+  comparar(
+    'PATCH /hr/hiring/:id com etapa fora da lista é 400 nas duas',
+    etapaInvalidaNest.status,
+    400,
+  );
+
   compararResposta(
     'GET /hr/pulse',
     await chamar(NEST, 'GET', '/hr/pulse', { sub: DONO }),
