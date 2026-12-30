@@ -9,3 +9,5 @@ export { ApiError, MENSAGENS, classificarErro } from "./erro";
 export type { ApiErrorKind } from "./erro";
 export { criarCliente, httpConfig } from "./http";
 export type { HttpMethod, OpcoesDaRequisicao, OpcoesDoCliente } from "./http";
+export { caminhoLegivel } from "./validacao";
+export type { ProblemaDeContrato, ResultadoDaValidacao, Validador } from "./validacao";

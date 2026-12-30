@@ -106,21 +106,38 @@ export type TarefaFixture = {
 // ─── Tarefas e projetos de demonstração ─────────────────────────────────────
 
 /**
- * Os oito projetos da referência (`projetos.html`), com a contagem de tarefas
- * que os cartões e a tabela mostram.
+ * Os oito projetos da referência (`projetos.html`), no formato que
+ * `GET /projects` devolve.
+ *
+ * A rota real manda `teamFull`, `taskCount`, as cores do selo e a contagem
+ * separando concluídas de em revisão (#727) — sem isso o contrato da #836 não
+ * podia valer nesta rota. `owner` não vem da API: fica aqui porque o cartão do
+ * mockup mostra o dono e o `App` lê o campo quando ele existe.
  *
  * `situation` só entra onde o texto do status não basta: "A fazer" não é
  * reconhecido pelo mapeamento da tela, então vai como `todo`.
  */
+const PESSOAS_DOS_PROJETOS = {
+  AR: { id: "u-001", name: "Ana Ribeiro", initials: "AR", avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)" },
+  DP: { id: "u-002", name: "Diego Prado", initials: "DP", avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)" },
+  CN: { id: "u-003", name: "Carla Nunes", initials: "CN", avatarGradient: "linear-gradient(135deg,#f2994a,#f2c94c)" },
+  MA: { id: "u-004", name: "Marina Alves", initials: "MA", avatarGradient: "linear-gradient(135deg,#11998e,#38ef7d)" },
+  BS: { id: "u-005", name: "Bruno Salles", initials: "BS", avatarGradient: "linear-gradient(135deg,#4b6cb7,#182848)" },
+  RL: { id: "u-006", name: "Rafael Lima", initials: "RL", avatarGradient: "linear-gradient(135deg,#eb5757,#f2994a)" },
+};
+
+const AZUL = { statusBg: "var(--blue-tint)", statusColor: "var(--blue)" };
+const LARANJA = { statusBg: "var(--orange-tint)", statusColor: "var(--orange)" };
+
 export const projetos = [
-  { id: "p-001", name: "Redesign do app", color: "#6d5efc", progress: 82, team: ["AR"], owner: "Ana Ribeiro", deadline: "2026-12-28", status: "No prazo", tasks: { done: 24, total: 29 } },
-  { id: "p-002", name: "API em Rust", color: "#2f80ed", progress: 46, team: ["DP"], owner: "Diego Prado", deadline: "2026-12-30", status: "Em risco", tasks: { done: 11, total: 24 } },
-  { id: "p-003", name: "Onboarding", color: "#11998e", progress: 91, team: ["MA"], owner: "Marina Alves", deadline: "2026-12-22", status: "No prazo", tasks: { done: 20, total: 22 } },
-  { id: "p-004", name: "Financeiro 2.0", color: "#f857a6", progress: 34, team: ["CN"], owner: "Carla Nunes", deadline: "2027-01-15", status: "Atrasado", tasks: { done: 7, total: 21 } },
-  { id: "p-005", name: "Contratação", color: "#f2994a", progress: 58, team: ["RL"], owner: "Rafael Lima", deadline: "2027-01-20", status: "Em andamento", tasks: { done: 9, total: 16 } },
-  { id: "p-006", name: "Pulse", color: "#43cea2", progress: 71, team: ["BS"], owner: "Bruno Salles", deadline: "2027-01-10", status: "No prazo", tasks: { done: 12, total: 17 } },
-  { id: "p-007", name: "Migração do design system", color: "#5b3df5", progress: 63, team: ["MA"], owner: "Marina Alves", deadline: "2027-02-08", status: "Em andamento", tasks: { done: 17, total: 27 } },
-  { id: "p-008", name: "Site institucional", color: "#0b62d6", progress: 25, team: ["BS"], owner: "Bruno Salles", deadline: "2027-02-28", status: "A fazer", situation: "todo", tasks: { done: 4, total: 16 } },
+  { id: "p-001", name: "Redesign do app", color: "#6d5efc", progress: 82, team: ["AR"], owner: "Ana Ribeiro", deadline: "2026-12-28", status: "No prazo", teamFull: [PESSOAS_DOS_PROJETOS.AR], taskCount: 29, ...AZUL, tasks: { done: 24, total: 29, review: 2 }, situation: "in_progress" },
+  { id: "p-002", name: "API em Rust", color: "#2f80ed", progress: 46, team: ["DP"], owner: "Diego Prado", deadline: "2026-12-30", status: "Em risco", teamFull: [PESSOAS_DOS_PROJETOS.DP], taskCount: 24, ...LARANJA, tasks: { done: 11, total: 24, review: 3 }, situation: "in_review" },
+  { id: "p-003", name: "Onboarding", color: "#11998e", progress: 91, team: ["MA"], owner: "Marina Alves", deadline: "2026-12-22", status: "No prazo", teamFull: [PESSOAS_DOS_PROJETOS.MA], taskCount: 22, ...AZUL, tasks: { done: 20, total: 22, review: 0 }, situation: "in_progress" },
+  { id: "p-004", name: "Financeiro 2.0", color: "#f857a6", progress: 34, team: ["CN"], owner: "Carla Nunes", deadline: "2027-01-15", status: "Atrasado", teamFull: [PESSOAS_DOS_PROJETOS.CN], taskCount: 21, ...LARANJA, tasks: { done: 7, total: 21, review: 1 }, situation: "late" },
+  { id: "p-005", name: "Contratação", color: "#f2994a", progress: 58, team: ["RL"], owner: "Rafael Lima", deadline: "2027-01-20", status: "Em andamento", teamFull: [PESSOAS_DOS_PROJETOS.RL], taskCount: 16, ...AZUL, tasks: { done: 9, total: 16, review: 2 }, situation: "in_progress" },
+  { id: "p-006", name: "Pulse", color: "#43cea2", progress: 71, team: ["BS"], owner: "Bruno Salles", deadline: "2027-01-10", status: "No prazo", teamFull: [PESSOAS_DOS_PROJETOS.BS], taskCount: 17, ...AZUL, tasks: { done: 12, total: 17, review: 1 }, situation: "in_progress" },
+  { id: "p-007", name: "Migração do design system", color: "#5b3df5", progress: 63, team: ["MA"], owner: "Marina Alves", deadline: "2027-02-08", status: "Em andamento", teamFull: [PESSOAS_DOS_PROJETOS.MA], taskCount: 27, ...AZUL, tasks: { done: 17, total: 27, review: 2 }, situation: "in_progress" },
+  { id: "p-008", name: "Site institucional", color: "#0b62d6", progress: 25, team: ["BS"], owner: "Bruno Salles", deadline: "2027-02-28", status: "A fazer", teamFull: [PESSOAS_DOS_PROJETOS.BS], taskCount: 16, ...AZUL, tasks: { done: 4, total: 16, review: 0 }, situation: "todo" },
 ];
 
 /** Títulos usados nas tarefas geradas: curtos e no vocabulário da empresa. */

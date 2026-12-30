@@ -6,7 +6,7 @@
  * repetir. `kind` é o que permite escolher a mensagem e o botão.
  */
 
-export type ApiErrorKind = "offline" | "timeout" | "http" | "parse";
+export type ApiErrorKind = "offline" | "timeout" | "http" | "parse" | "contrato";
 
 export class ApiError extends Error {
   constructor(
@@ -24,7 +24,11 @@ export class ApiError extends Error {
     return this.errors?.length ? this.errors.map((e) => e.message).join(". ") : this.message;
   }
 
-  /** Vale repetir: resposta que não veio a tempo, ou servidor instável. */
+  /**
+   * Vale repetir: resposta que não veio a tempo, ou servidor instável.
+   * Formato de contrato não entra: repetir a mesma chamada devolve o mesmo
+   * formato errado — o problema é a versão da API, não a rede.
+   */
   get podeRepetir(): boolean {
     return this.kind === "timeout" || (this.kind === "http" && this.status >= 500);
   }
@@ -42,4 +46,5 @@ export const MENSAGENS = {
   offline: "Sem conexão com a internet. Verifique sua rede.",
   timeout: "A API demorou demais para responder.",
   parse: "Resposta inesperada do servidor.",
+  contrato: "O servidor respondeu num formato que o app não conhece.",
 } as const;
