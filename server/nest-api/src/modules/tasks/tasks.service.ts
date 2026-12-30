@@ -172,8 +172,11 @@ export class TasksService {
       createdAt:        t.createdAt,
       updatedAt:        t.updatedAt,
       done:             t.status === 'done',
+      // Data de calendário é formatada em UTC: com o fuso do processo, um prazo às
+      // 00:00 UTC vira o dia anterior em servidor a oeste de Greenwich (item 14 do
+      // `docs/contract-divergences.md`).
       date:             t.dueDate
-        ? new Date(t.dueDate).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+        ? new Date(t.dueDate).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
         : 'Sem prazo',
       assigneeInitials: t.assignee?.initials      ?? '??',
       assigneeColor:    t.assignee?.avatarGradient ?? '#0071e3',

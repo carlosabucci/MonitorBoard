@@ -35,7 +35,7 @@ function fmtVal(amount: number, type: string) {
 }
 
 function fmtDate(d: Date) {
-  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+  return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 // ─── SERVICE ──────────────────────────────────────────────────────────────────
@@ -319,7 +319,7 @@ export class FinanceService {
     txs.forEach(t => {
       const d    = new Date(t.date);
       const key  = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+      const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit', timeZone: 'UTC' });
       if (!byMonth[key]) byMonth[key] = { revenue: 0, expenses: 0, label };
       if (t.type === 'revenue') byMonth[key].revenue += Number(t.amount);
       if (t.type === 'expense') byMonth[key].expenses += Number(t.amount);
