@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table, useToast } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "../../csv";
+import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { useExportarCsv } from "../../use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import type { Task } from "../../api";
@@ -183,7 +183,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
   /** Pessoa aberta na página de perfil; `null` mostra a lista. */
   const [pessoaAberta, setPessoaAberta] = useState<MembroEquipe | null>(null);
   // O hook vem antes do `return` da página da pessoa: chamada depois dele seria condicional.
-  const { show } = useToast();
+  const exportar = useExportarCsv();
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -310,11 +310,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
 
   // O arquivo leva o recorte da tela: a busca e o filtro valem aqui também.
   function exportarEquipe() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("equipe.titulo"),
       [
         { titulo: texto("equipe.coluna.pessoa"), valor: (m: MembroEquipe) => m.nome },
@@ -325,7 +321,6 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
       ],
       visiveis,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

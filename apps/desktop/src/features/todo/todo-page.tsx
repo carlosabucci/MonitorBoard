@@ -14,11 +14,10 @@ import {
   Menu,
   Modal,
   Table,
-  useToast,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
-import { downloadConfiavel, exportarCsv } from "../../csv";
+import { useExportarCsv } from "../../use-exportar";
 
 /**
  * Tarefas — refeita fiel a `docs/design/mockups/tasks.html`.
@@ -357,15 +356,11 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     { valor: "concluida", chave: "tarefas.filtro.concluidas" },
   ];
 
-  const { show } = useToast();
+  const exportar = useExportarCsv();
 
   // Exporta o que está na tela: o filtro e a busca valem para o arquivo também.
   function exportarTarefas() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("tarefas.titulo"),
       [
         { titulo: texto("tarefas.coluna.tarefa"), valor: (t: TarefaItem) => t.titulo },
@@ -377,7 +372,6 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       ],
       visiveis,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, Card, IconButton, Menu, Table, useToast } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "./csv";
+import { BarraFiltros, Button, CabecalhoPagina, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { useExportarCsv } from "./use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 
@@ -201,7 +201,7 @@ export function Pulse({
   aoDarKudos,
   demonstracao: demonstracaoProp,
 }: PulseProps) {
-  const { show } = useToast();
+  const exportar = useExportarCsv();
   const [categoria, setCategoria] = useState<CategoriaKudos | "todas">("todas");
 
   // Sem lista de kudos vinda da API, a tela roda com o conteúdo de referência.
@@ -265,11 +265,7 @@ export function Pulse({
 
   // O arquivo leva o recorte da tela: o filtro de categoria vale aqui também.
   function exportarKudos() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("pulse.titulo"),
       [
         { titulo: texto("pulse.coluna.de"), valor: (k: Kudos) => k.de },
@@ -280,7 +276,6 @@ export function Pulse({
       ],
       visiveis,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

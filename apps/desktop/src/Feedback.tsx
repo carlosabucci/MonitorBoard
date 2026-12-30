@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table, useToast } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "./csv";
+import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
+import { useExportarCsv } from "./use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { mocksAtivos } from "./mocks";
@@ -225,15 +225,11 @@ export function Feedback({
       : []),
   ];
 
-  const { show } = useToast();
+  const exportar = useExportarCsv();
 
   // O arquivo leva o recorte da tela: aba, tipo e busca valem aqui também.
   function exportarRelatos() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("feedback.titulo"),
       [
         { titulo: texto("feedback.coluna.relato"), valor: (r: Relato) => r.titulo },
@@ -246,7 +242,6 @@ export function Feedback({
       ],
       visiveis,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (
