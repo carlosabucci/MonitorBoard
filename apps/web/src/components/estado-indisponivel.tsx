@@ -13,11 +13,29 @@ export type EstadoIndisponivelProps = {
   mensagem: string;
   /** Refaz a busca da tela. */
   aoTentarDeNovo: () => void;
+  /**
+   * Como o bloco se arruma. `coluna` (padrão) empilha a frase e o botão
+   * centrados — é o que a tela inteira usa. `linha` põe a frase e o botão lado
+   * a lado, alinhados à esquerda: é a faixa do topo, onde o texto é uma frase
+   * corrida e o botão empilhado e centrado ficava solto embaixo dela.
+   */
+  arranjo?: "coluna" | "linha";
 };
 
-export function EstadoIndisponivel({ mensagem, aoTentarDeNovo }: EstadoIndisponivelProps) {
+export function EstadoIndisponivel({ mensagem, aoTentarDeNovo, arranjo = "coluna" }: EstadoIndisponivelProps) {
+  const emLinha = arranjo === "linha";
   return (
-    <span role="status" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+    <span
+      role="status"
+      style={{
+        display: "inline-flex",
+        flexDirection: emLinha ? "row" : "column",
+        alignItems: "center",
+        justifyContent: emLinha ? "flex-start" : undefined,
+        flexWrap: emLinha ? "wrap" : undefined,
+        gap: emLinha ? 12 : 10,
+      }}
+    >
       {mensagem}
       <button
         type="button"
