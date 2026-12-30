@@ -56,6 +56,7 @@ import type { EventoCalendario } from "./Calendario";
 import type { MensagemInbox } from "./features/inbox/inbox-page";
 import { ComposeModal } from "./features/inbox/compose-modal";
 import { ForwardModal } from "./features/inbox/forward-modal";
+import { NovaTarefaModal } from "./features/todo/nova-tarefa-modal";
 import type { Notificacao, TipoNotificacao } from "./features/notifications/notifications-page";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import { InviteModal } from "./features/team/invite-modal";
@@ -2266,6 +2267,7 @@ export default function App() {
   const [taskChart, setTaskChart]       = useState<TaskChartDay[]>([]);
   const [messageChart, setMessageChart] = useState<MessageChartDay[]>([]);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
+  const [novaTarefaAberta, setNovaTarefaAberta] = useState(false);
   // Convite de pessoa, aberto pelo botão da tela de equipe (#382).
   const [conviteAberto, setConviteAberto] = useState(false);
   // Compositor da caixa de entrada (#381).
@@ -3300,6 +3302,24 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       <div className="bg-canvas">{[1,2,3,4,5].map(i => <div key={i} className="bg-blob" />)}</div>
 
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
+      <NovaTarefaModal
+        aberto={novaTarefaAberta}
+        aoFechar={() => setNovaTarefaAberta(false)}
+        projetos={dadosReaisDeListas.projetos.map((p) => ({ id: p.id, nome: p.nome }))}
+        equipe={team.map((m) => ({ id: m.id, nome: m.name }))}
+        aoCriar={async (d) => {
+          const criada = await createTask({
+            title: d.titulo,
+            description: d.descricao,
+            projectId: d.projetoId,
+            assigneeId: d.responsavelId,
+            dueDate: d.prazo ? new Date(`${d.prazo}T00:00:00`).toISOString() : undefined,
+            priority: { alta: "high", normal: "medium", baixa: "low" }[d.prioridade],
+            tag: d.etiqueta,
+          });
+          handleAddTask(criada);
+        }}
+      />
       <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} />
       <ForwardModal
         aberto={encaminhando !== null}
@@ -3445,7 +3465,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             <Pagina ativa={page === "todo"} visitada={visitadas.has("todo")}>
               <TodoPage
                 tarefas={dadosReaisDoPainel.tarefasTela}
-                aoCriar={() => setNewTaskOpen(true)}
+                aoCriar={() => setNovaTarefaAberta(true)}
                 aoConcluir={handleConcluirTarefa}
                 aoReabrir={handleReabrirTarefa}
                 aoExcluir={handleExcluirTarefa}
