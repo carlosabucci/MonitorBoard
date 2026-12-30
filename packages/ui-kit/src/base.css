@@ -8,7 +8,9 @@
 :root {
   --mb-text: #303030;
   --mb-text-2: #616161;
-  --mb-text-3: #8a8a8a;
+  /* #767676 e não #8a8a8a: no branco, o texto fraco de 11,5–12px dava
+     3,45:1 e reprovava AA (#172). Este tom dá 4,54:1 e mantém o cinza. */
+  --mb-text-3: #767676;
   --mb-surface: #ffffff;
   --mb-surface-2: #f7f7f7;
   --mb-surface-3: #f1f1f1;
@@ -76,7 +78,9 @@
   --mb-border-strong: #3a3a40;
   --mb-accent: #3ba471;
   --mb-warn: #e0a458;
-  --mb-danger: #e81123;
+  /* #ff5c69 e não #e81123: no escuro o vermelho de alerta dava 3,94:1
+     sobre a superfície e reprovava AA (#172). Este dá 6,07:1. */
+  --mb-danger: #ff5c69;
   --mb-accent-tint: rgba(62, 207, 160, 0.13);
   --mb-accent-ink: #8fe8c6;
   --mb-warn-tint: rgba(224, 164, 88, 0.14);
