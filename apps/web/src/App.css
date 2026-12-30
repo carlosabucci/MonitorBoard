@@ -226,7 +226,9 @@ body::after {
   z-index: 10;
 }
 
-.sidebar-top { padding: 20px 14px 8px; overflow-y: auto; flex: 1; }
+/* O respiro de baixo é o que separa o último item (Configurações) do rodapé
+   quando a janela é baixa: sem ele o item encosta na borda do rodapé. */
+.sidebar-top { padding: 20px 14px 14px; overflow-y: auto; flex: 1; }
 .sidebar-top::-webkit-scrollbar { width: 0; }
 
 .logo-area {
@@ -2487,7 +2489,7 @@ select.form-input { cursor: pointer; }
 [data-compact="true"] .topbar-title { font-size: 15px; }
 
 /* Sidebar */
-[data-compact="true"] .sidebar-top  { padding: 12px 10px 6px; }
+[data-compact="true"] .sidebar-top  { padding: 12px 10px 12px; }
 [data-compact="true"] .sidebar-bottom { padding: 8px 10px; }
 [data-compact="true"] .nav-link  { padding: 5px 8px; font-size: 12.5px; gap: 7px; }
 [data-compact="true"] .nav-group { padding: 1px 8px; margin-bottom: 1px; }

@@ -59,7 +59,7 @@ export type { TableProps, Coluna, Ordenacao } from "./Table";
 
 export { Card } from "./Card";
 
-export { CabecalhoPagina, PilulaFiltro } from "./Pagina";
+export { CabecalhoPagina, ConteudoDaPagina, PilulaFiltro } from "./Pagina";
 export { CabecalhoFaixa, IconeGrade } from "./CabecalhoFaixa";
 export type { CabecalhoFaixaProps } from "./CabecalhoFaixa";
 export { Segmentado } from "./Segmentado";

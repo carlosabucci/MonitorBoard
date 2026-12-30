@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { Button, Menu, Skeleton, useToast } from "@monitorboard/ui-kit";
+import { Button, ConteudoDaPagina, Menu, Skeleton, useToast } from "@monitorboard/ui-kit";
 import type { MenuItem } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
 import { ApiError, hrApi, type HrNote, type Task } from "../../api";
@@ -243,7 +243,7 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", padding: "0 22px 12px 21px" }}>
+    <ConteudoDaPagina detalhe gap={0}>
       {/* Cabeçalho do `detalhe.html`: botão redondo de voltar (34x34, borda de
           1px), a migalha "Equipe" ao lado dele, e as ações mais o pager à direita. */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
@@ -506,6 +506,6 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
           )}
         </aside>
       </div>
-    </div>
+    </ConteudoDaPagina>
   );
 }
