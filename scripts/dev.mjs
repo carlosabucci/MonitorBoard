@@ -92,11 +92,29 @@ function principal() {
   const infra = argumentos.includes("--infra");
   const perfil = infra ? [] : ["--profile", "dev"];
 
+  // A migração é um serviço **one-shot**: ele roda e sai. O `up --wait` espera
+  // todo serviço ficar saudável ou sair com zero, e em algumas versões do
+  // Compose o container que já terminou conta como "não saudável" — o comando
+  // falhava com tudo certo (#901). Por isso a ordem aqui é explícita:
+  //
+  //   1. sobe a infraestrutura e espera os `healthcheck` (é o que o `--wait`
+  //      faz bem: serviço de longa duração);
+  //   2. roda a migração com `run --rm`, cujo código de saída é o sinal de
+  //      verdade — sem depender de como o Compose interpreta o one-shot;
+  //   3. sobe o resto com `--no-deps`: as dependências já estão no ar (a
+  //      migração inclusive), e o `--wait` fica só com quem tem `healthcheck`.
+  const INFRA = ["postgres", "redis"];
+  const RESTO = ["ministack", "api", "web", "backend-rust", "caddy"];
+
   try {
-    compose([...perfil, "up", "-d", "--wait"]);
+    compose([...perfil, "up", "-d", "--wait", ...INFRA]);
+    if (!infra) {
+      compose([...perfil, "run", "--rm", "migrate"]);
+      compose([...perfil, "up", "-d", "--wait", "--no-deps", ...RESTO]);
+    }
   } catch {
     console.error(
-      "\nalgo não ficou saudável. O log de cada serviço:\n" +
+      "\nalgo não ficou saudável (ou a migração falhou). O log de cada serviço:\n" +
         "  docker compose -f server/compose.yml logs --tail 80\n" +
         "  docker compose -f server/compose.yml ps\n",
     );
