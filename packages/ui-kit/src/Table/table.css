@@ -248,6 +248,26 @@
   }
 }
 
+/* Cabeçalho grudado no topo da área de rolagem. `border-collapse: separate`
+   porque no `collapse` o Chrome perde a borda do th grudado; com
+   `border-spacing: 0` o desenho continua o do mockup. */
+.mb-table--grudado .mb-table__tabela {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.mb-table--grudado .mb-table__th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+/* Coluna numérica: algarismo de largura fixa, para as casas não dançarem de
+   uma linha para outra. */
+.mb-table__celula--numero {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Linha que abre algo (perfil da pessoa, por exemplo): alvo de clique e de
    teclado, com o anel de foco do kit em vez do contorno do navegador. */
 .mb-table__tr--clicavel {

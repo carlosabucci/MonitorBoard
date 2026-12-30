@@ -34,8 +34,19 @@ export type TableProps<T> = {
   limiteVirtualizacao?: number;
   /** Altura da área de rolagem quando a tabela virtualiza. */
   alturaRolagem?: number;
+  /**
+   * Densidade da linha: `normal` 40px (o do mockup) ou `compacta` 32px, para
+   * lista longa que cabe numa tela só. `alturaLinha` vence a densidade quando
+   * as duas vêm — é o caso da célula de duas linhas, que precisa de mais espaço.
+   */
+  densidade?: "normal" | "compacta";
   /** Altura da linha. 40px serve para uma linha de texto; célula de duas linhas pede mais. */
   alturaLinha?: number;
+  /**
+   * Cabeçalho grudado no topo enquanto a tabela rola. Liga a área de rolagem
+   * (`alturaRolagem`), porque cabeçalho fixo sem rolagem não tem o que fixar.
+   */
+  stickyHeader?: boolean;
   /**
    * Torna a linha um alvo de abertura: clique, Enter e Espaço chamam com a
    * linha. O foco entra na ordem do Tab e aparece no anel do kit.
@@ -81,7 +92,9 @@ export function Table<T>({
   vazio,
   limiteVirtualizacao = 200,
   alturaRolagem = 440,
-  alturaLinha = 40,
+  densidade = "normal",
+  alturaLinha,
+  stickyHeader = false,
   aoAbrirLinha,
   semCabecalho = false,
   larguraMinima,
@@ -91,6 +104,7 @@ export function Table<T>({
   const [scrollTop, setScrollTop] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
 
+  const alturaDaLinha = alturaLinha ?? (densidade === "compacta" ? 32 : 40);
   const selecao = selecionadas ?? selecaoInterna;
   const selecionadasSet = useMemo(() => new Set(selecao), [selecao]);
 
@@ -104,9 +118,9 @@ export function Table<T>({
 
   const total = ordenadas.length;
   const virtualizar = total > limiteVirtualizacao;
-  const inicio = virtualizar ? Math.max(0, Math.floor(scrollTop / alturaLinha) - FOLGA) : 0;
+  const inicio = virtualizar ? Math.max(0, Math.floor(scrollTop / alturaDaLinha) - FOLGA) : 0;
   const fim = virtualizar
-    ? Math.min(total, inicio + Math.ceil(alturaRolagem / alturaLinha) + FOLGA * 2)
+    ? Math.min(total, inicio + Math.ceil(alturaRolagem / alturaDaLinha) + FOLGA * 2)
     : total;
   const visiveis = ordenadas.slice(inicio, fim);
 
@@ -139,6 +153,12 @@ export function Table<T>({
   const todasMarcadas = visiveis.length > 0 && marcadasVisiveis === visiveis.length;
   const algumasMarcadas = marcadasVisiveis > 0 && !todasMarcadas;
 
+  /** Coluna numérica: alinhada à direita e com algarismo de largura fixa. */
+  const ehNumero = (coluna: Coluna<T>) => coluna.alinhar === "direita";
+
+  const classeColuna = (coluna: Coluna<T>) =>
+    ["mb-table__celula", ehNumero(coluna) ? "mb-table__celula--numero" : ""].filter(Boolean).join(" ");
+
   const estiloColuna = (coluna: Coluna<T>): CSSProperties => ({
     width: coluna.largura,
     textAlign: coluna.alinhar === "direita" ? "right" : coluna.alinhar === "centro" ? "center" : "left",
@@ -146,13 +166,15 @@ export function Table<T>({
 
   return (
     <div
-      className={["mb-table", carregando ? "mb-table--carregando" : ""].filter(Boolean).join(" ")}
-      style={{ "--mb-row-h": `${alturaLinha}px` } as CSSProperties}
+      className={["mb-table", carregando ? "mb-table--carregando" : "", stickyHeader ? "mb-table--grudado" : ""]
+        .filter(Boolean)
+        .join(" ")}
+      style={{ "--mb-row-h": `${alturaDaLinha}px` } as CSSProperties}
     >
       <div
         ref={scroller}
         className="mb-table__scroller"
-        style={virtualizar ? { maxHeight: alturaRolagem, overflowY: "auto" } : undefined}
+        style={virtualizar || stickyHeader ? { maxHeight: alturaRolagem, overflowY: "auto" } : undefined}
         onScroll={(e) => virtualizar && setScrollTop(e.currentTarget.scrollTop)}
       >
         <table
@@ -189,7 +211,7 @@ export function Table<T>({
                 return (
                   <th
                     key={coluna.chave}
-                    className="mb-table__th"
+                    className={`mb-table__th ${classeColuna(coluna)}`}
                     scope="col"
                     style={estiloColuna(coluna)}
                     aria-sort={ativa ? (ordenacao!.direcao === "asc" ? "ascending" : "descending") : undefined}
@@ -238,7 +260,7 @@ export function Table<T>({
             ) : (
               <>
                 {virtualizar && inicio > 0 ? (
-                  <tr aria-hidden="true" style={{ height: inicio * alturaLinha }}>
+                  <tr aria-hidden="true" style={{ height: inicio * alturaDaLinha }}>
                     <td colSpan={colunas.length + (selecionavel ? 1 : 0)} style={{ padding: 0, border: 0 }} />
                   </tr>
                 ) : null}
@@ -279,7 +301,7 @@ export function Table<T>({
                         </td>
                       ) : null}
                       {colunas.map((coluna) => (
-                        <td key={coluna.chave} className="mb-table__td" style={estiloColuna(coluna)}>
+                        <td key={coluna.chave} className={`mb-table__td ${classeColuna(coluna)}`} style={estiloColuna(coluna)}>
                           {coluna.render(linha)}
                         </td>
                       ))}
@@ -288,7 +310,7 @@ export function Table<T>({
                 })}
 
                 {virtualizar && fim < total ? (
-                  <tr aria-hidden="true" style={{ height: (total - fim) * alturaLinha }}>
+                  <tr aria-hidden="true" style={{ height: (total - fim) * alturaDaLinha }}>
                     <td colSpan={colunas.length + (selecionavel ? 1 : 0)} style={{ padding: 0, border: 0 }} />
                   </tr>
                 ) : null}

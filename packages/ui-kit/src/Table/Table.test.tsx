@@ -96,3 +96,52 @@ describe("Table — nome pela legenda", () => {
     expect(container.querySelector("caption")).toBeNull();
   });
 });
+
+describe("Table — densidade, cabeçalho grudado e número", () => {
+  const numericas: Coluna<Tarefa>[] = [
+    { chave: "titulo", titulo: "Tarefa", render: (l) => l.titulo },
+    { chave: "prazo", titulo: "Prazo", render: (l) => l.prazo, alinhar: "direita", comparar: (a, b) => a.prazo - b.prazo },
+  ];
+
+  it("densidade normal é 40px e compacta é 32px", () => {
+    const normal = render(<Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" />);
+    expect((normal.container.querySelector(".mb-table") as HTMLElement).style.getPropertyValue("--mb-row-h")).toBe("40px");
+    normal.unmount();
+    const compacta = render(
+      <Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" densidade="compacta" />,
+    );
+    expect((compacta.container.querySelector(".mb-table") as HTMLElement).style.getPropertyValue("--mb-row-h")).toBe("32px");
+  });
+
+  it("alturaLinha vence a densidade", () => {
+    const { container } = render(
+      <Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" densidade="compacta" alturaLinha={52} />,
+    );
+    expect((container.querySelector(".mb-table") as HTMLElement).style.getPropertyValue("--mb-row-h")).toBe("52px");
+  });
+
+  it("cabeçalho grudado liga a área de rolagem", () => {
+    const { container } = render(
+      <Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" stickyHeader />,
+    );
+    expect(container.querySelector(".mb-table")?.className).toContain("mb-table--grudado");
+    const scroller = container.querySelector(".mb-table__scroller") as HTMLElement;
+    expect(scroller.style.overflowY).toBe("auto");
+    expect(scroller.style.maxHeight).toBe("440px");
+  });
+
+  it("sem cabeçalho grudado a tabela curta não vira área de rolagem", () => {
+    const { container } = render(<Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" />);
+    const scroller = container.querySelector(".mb-table__scroller") as HTMLElement;
+    expect(scroller.style.overflowY).toBe("");
+  });
+
+  it("coluna alinhada à direita é numérica: tabular-nums e texto à direita", () => {
+    const { container } = render(<Table colunas={numericas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" />);
+    const celula = container.querySelectorAll(".mb-table__td")[1] as HTMLElement;
+    expect(celula.className).toContain("mb-table__celula--numero");
+    expect(celula.style.textAlign).toBe("right");
+    const texto = container.querySelectorAll(".mb-table__td")[0] as HTMLElement;
+    expect(texto.className).not.toContain("mb-table__celula--numero");
+  });
+});
