@@ -98,4 +98,24 @@ describe("LimiteDeErro", () => {
     expect(String(erro.message)).toBe("quebrou de propósito");
     expect(String(info.componentStack ?? "")).toContain("Explode");
   });
+
+  it("copia os detalhes do erro: a tela e a mensagem, para a pessoa poder mandar", async () => {
+    const escrever = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: escrever }, configurable: true });
+
+    render(
+      <LimiteDeErro nome="Feedback">
+        <Explode />
+      </LimiteDeErro>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Copiar detalhes" }));
+
+    await vi.waitFor(() => expect(escrever).toHaveBeenCalled());
+    const detalhes = escrever.mock.calls[0][0] as string;
+    expect(detalhes).toContain("tela: Feedback");
+    expect(detalhes).toContain("quebrou de propósito");
+    // O botão confirma que copiou: sem isso a pessoa clica de novo e não sabe.
+    expect(await screen.findByRole("button", { name: "Detalhes copiados" })).toBeInTheDocument();
+  });
 });
