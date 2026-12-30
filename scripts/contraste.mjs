@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
-const CASCA = join(RAIZ, "apps/desktop/src/casca.css");
+const CASCA = join(RAIZ, "apps/web/src/casca.css");
 
 /** Pares texto/fundo que existem na tela do painel. */
 export const PARES_TEXTO = [

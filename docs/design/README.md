@@ -13,7 +13,7 @@ Os prints de `screenshots/app/` foram gerados em **30/12/2026**, com o app em mo
 Para regerar:
 
 ```sh
-cd apps/desktop && VITE_MOCKS=1 npx vite --port 1420
+cd apps/web && VITE_MOCKS=1 npx vite --port 1420
 APP_URL=http://localhost:1420 node docs/design/screenshots/app/gerar.mjs
 ```
 

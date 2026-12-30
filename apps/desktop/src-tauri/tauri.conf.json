@@ -4,10 +4,10 @@
   "version": "1.0.1",
   "identifier": "com.inserth.monitorboard",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm --prefix ../web run dev",
     "devUrl": "http://localhost:1573",
-    "beforeBuildCommand": "npm run build",
-    "frontendDist": "../dist"
+    "beforeBuildCommand": "npm --prefix ../web run build",
+    "frontendDist": "../../web/dist"
   },
   "app": {
     "windows": [

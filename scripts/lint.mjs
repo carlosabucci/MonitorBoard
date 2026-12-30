@@ -23,7 +23,7 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Cada etapa diz onde roda, o que roda e se reprova. */
 export const ETAPAS = [
-  { nome: "app (ESLint)", pasta: "apps/desktop", comando: ["npx", "eslint", ".", "--max-warnings=0"], gate: true },
+  { nome: "app (ESLint)", pasta: "apps/web", comando: ["npx", "eslint", ".", "--max-warnings=0"], gate: true },
   { nome: "api (ESLint, sem --fix)", pasta: "server/nest-api", comando: ["npm", "run", "lint:ci"], gate: false },
   { nome: "repo (Biome)", pasta: ".", comando: ["npx", "biome", "check", "."], gate: false },
 ];

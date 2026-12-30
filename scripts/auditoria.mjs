@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PACOTES = [
-  { nome: "app (apps/desktop)", pasta: "apps/desktop" },
+  { nome: "app (apps/web)", pasta: "apps/web" },
   { nome: "API (server/nest-api)", pasta: "server/nest-api" },
 ];
 const GRAVIDADES = ["critical", "high", "moderate", "low"];

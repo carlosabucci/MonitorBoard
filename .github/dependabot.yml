@@ -4,7 +4,7 @@ updates:
   # pode derrubar o app. Major vira issue e entra por decisão, com o app rodando
   # na frente. Patch e minor (inclusive correção de segurança) continuam vindo.
   - package-ecosystem: npm
-    directory: /apps/desktop
+    directory: /apps/web
     schedule:
       interval: weekly
       day: monday
@@ -40,6 +40,14 @@ updates:
         patterns: ["prisma", "@prisma/*"]
       tooling:
         patterns: ["eslint*", "@typescript-eslint/*", "jest", "ts-jest", "@types/*"]
+
+  - package-ecosystem: npm
+    directory: /apps/desktop
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "⬆️ chore(deps)"
 
   - package-ecosystem: cargo
     directory: /apps/desktop/src-tauri

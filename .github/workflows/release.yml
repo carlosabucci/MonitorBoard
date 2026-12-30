@@ -90,7 +90,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: apps/desktop/package-lock.json
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            apps/desktop/package-lock.json
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -100,9 +102,11 @@ jobs:
         with:
           workspaces: apps/desktop/src-tauri
 
-      - name: Instalar dependências do app
-        working-directory: apps/desktop
-        run: npm ci
+      - name: Instalar dependências
+        # Dois projetos: a UI (`apps/web`) e o casco (`apps/desktop`, que tem o CLI do Tauri).
+        run: |
+          npm --prefix apps/web ci
+          npm --prefix apps/desktop ci
 
       - name: Notas da versão
         id: notas

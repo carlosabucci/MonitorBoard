@@ -1,9 +1,7 @@
 # Dependências
 node_modules
 
-# Build
-dist
-dist-ssr
+# Build do Rust
 src-tauri/target
 src-tauri/gen
 

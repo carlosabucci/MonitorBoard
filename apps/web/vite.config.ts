@@ -168,7 +168,7 @@ export default defineConfig(async () => {
       host: "0.0.0.0",
 
       fs: {
-        // O app mora em apps/desktop e o kit em packages/: o servidor de dev
+        // A UI mora em apps/web e o kit em packages/: o servidor de dev
         // precisa alcançar a raiz do repositório.
         allow: ["../.."],
       },
@@ -179,10 +179,6 @@ export default defineConfig(async () => {
           changeOrigin: true,
           secure: true,
         },
-      },
-
-      watch: {
-        ignored: ["**/src-tauri/**"],
       },
     },
   };

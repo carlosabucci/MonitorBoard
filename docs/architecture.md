@@ -4,10 +4,10 @@
 
 ```
 MonitorBoard/
-├── apps/desktop/     Tauri 2 + React 19 + Vite (TypeScript)
-│   ├── src/                   UI e casco no mesmo projeto: 16 telas, App.tsx com 3.575
-│   │                          linhas, App.css com 4.568, api.ts com 1.365
-│   ├── src/features/          6 das 16 rotas já em pasta por feature (ADR 0008)
+├── apps/web/         a UI: React 19 + Vite (TypeScript)
+│   ├── src/                   16 telas, App.tsx, App.css e as camadas do ADR 0009
+│   └── src/features/          pasta por feature (ADR 0008)
+├── apps/desktop/     o casco Tauri 2
 │   └── src-tauri/             core em Rust: bandeja, autostart, store, updater
 └── server/nest-api/     NestJS + Prisma + PostgreSQL + Redis (API em producao)
     ├── src/modules/           21 domínios (auth, tasks, projects, finance, hr…)

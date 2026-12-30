@@ -17,17 +17,20 @@ npm run test:scripts      # testes dos scripts em `scripts/`
 npm run qualidade         # relatório do Biome por regra (rampa da #219)
 ```
 
-App (`apps/desktop`):
+UI (`apps/web`) e casco (`apps/desktop`):
 
 ```bash
-npm --prefix apps/desktop ci
-npm --prefix apps/desktop run dev        # Vite, porta 1573
-npm --prefix apps/desktop run dev:mock   # dados de demonstração, sem API
-npm --prefix apps/desktop run build      # tsc + vite
-npm --prefix apps/desktop run test       # vitest
-npm --prefix apps/desktop run lint       # eslint --max-warnings=0
-npm --prefix apps/desktop run i18n:scan  # texto de tela fora do dicionário
-npm --prefix apps/desktop run test:e2e   # playwright
+npm --prefix apps/web ci
+npm --prefix apps/web run dev        # Vite, porta 1573
+npm --prefix apps/web run dev:mock   # dados de demonstração, sem API
+npm --prefix apps/web run build      # tsc + vite
+npm --prefix apps/web run test       # vitest
+npm --prefix apps/web run lint       # eslint --max-warnings=0
+npm --prefix apps/web run i18n:scan  # texto de tela fora do dicionário
+npm --prefix apps/web run test:e2e   # playwright
+
+npm --prefix apps/desktop ci                 # só o CLI do Tauri
+npm --prefix apps/desktop run tauri -- build # casco + UI
 ```
 
 API e Rust:
@@ -40,9 +43,8 @@ cd apps/desktop/src-tauri && cargo fmt --all -- --check && cargo test --workspac
 
 ## Estrutura
 
-Hoje o app é um projeto só (`apps/desktop`, com a UI em `apps/desktop/src` e o casco em
-`apps/desktop/src-tauri`). O alvo é a estrutura decidida nos ADRs 0009, 0010 e 0011
-e entregue em fatias (épica #767):
+A UI é `apps/web` (ADR 0011) e o casco ainda está em `apps/desktop/src-tauri`; o alvo do
+casco é o ADR 0010, na mesma fatia da épica (#767):
 
 ```
 apps/web/            a UI: React 19 + Vite, src/{platform,lib,features,components,pages}
