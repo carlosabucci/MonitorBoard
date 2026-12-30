@@ -150,3 +150,17 @@ jobs:
           --from-url "$DATABASE_URL"
           --to-schema-datamodel prisma/schema.prisma
           --exit-code
+
+  versao:
+    name: Versão única
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Os dois scripts só usam o Node: não há dependência para instalar.
+      - name: Testar o propagador e o gate
+        run: node --test scripts/versao.test.mjs
+      - name: Os arquivos dizem a mesma versão (#875)
+        run: npm run check:versao

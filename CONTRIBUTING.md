@@ -136,6 +136,19 @@ O `LICENSE` da raiz é a fonte única. O script reprova pacote que declara outra
 que aponta para um arquivo que não é ele: vale para `Cargo.toml` (`license-file`, próprio ou herdado do
 workspace) e para `package.json` (`"license": "SEE LICENSE IN LICENSE"`).
 
+**Versão — job `Versão única`**
+
+```bash
+npm run check:versao
+npm run versao -- patch   # sobe a versão em todos os arquivos
+```
+
+A versão do produto mora num lugar: o `package.json` da raiz. O `versao.mjs` propaga para
+`apps/web`, `apps/desktop`, `server/nest-api`, o `tauri.conf.json` e os dois arquivos do Cargo,
+gera a seção nova do `docs/CHANGELOG.md` e deixa o commit pronto. O `check-versao` reprova
+qualquer arquivo que discorde — inclusive o `tauri.conf.json`, que o `release.yml` compara com a
+tag. Tag e release não são automáticos: continuam decisão do dono.
+
 **Análise — jobs `CodeQL`, `Análise (javascript-typescript)`, `Análise do backend`, `Vulnerabilidade em dependência nova`, `SonarCloud`**
 
 Rodam sozinhos no PR. Alerta novo de segurança ou de dependência é conversa antes do merge, não depois.
