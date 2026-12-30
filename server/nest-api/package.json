@@ -114,10 +114,10 @@
     ],
     "coverageThreshold": {
       "global": {
-        "lines": 17,
-        "statements": 17,
-        "functions": 12,
-        "branches": 14
+        "lines": 58,
+        "statements": 58,
+        "functions": 26,
+        "branches": 24
       }
     }
   },
