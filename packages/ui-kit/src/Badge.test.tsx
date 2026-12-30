@@ -33,6 +33,18 @@ describe("Badge", () => {
     expect(pilula.className).toContain("mb-badge--success");
   });
 
+  it("a variante lisa tira a pílula e fica com a bolinha e o texto", () => {
+    const { container } = render(
+      <Badge tom="success" variante="lisa" bolinha tamanho="sm">
+        ativo
+      </Badge>,
+    );
+    const selo = container.querySelector(".mb-badge") as HTMLElement;
+    expect(selo.className).toContain("mb-badge--lisa");
+    expect(selo.querySelector(".mb-badge__bolinha")).not.toBeNull();
+    expect(screen.getByText("ativo")).toBeInTheDocument();
+  });
+
   it("a bolinha é decorativa, não carrega informação", () => {
     const { container } = render(
       <Badge tom="danger" bolinha>
