@@ -42,6 +42,12 @@ export type TableProps<T> = {
    */
   aoAbrirLinha?: (linha: T) => void;
   /**
+   * Esconde o cabeçalho na tela sem tirá-lo do leitor de tela. A referência usa
+   * lista simples em cartões como "Concluídas por área", onde a coluna não
+   * precisa de rótulo visível.
+   */
+  semCabecalho?: boolean;
+  /**
    * Largura mínima da tabela. Abaixo dela o conteúdo rola na horizontal em vez
    * de cortar nome e selo com reticências — o que acontece em janela estreita.
    */
@@ -77,6 +83,7 @@ export function Table<T>({
   alturaRolagem = 440,
   alturaLinha = 40,
   aoAbrirLinha,
+  semCabecalho = false,
   larguraMinima,
 }: TableProps<T>) {
   const [ordenacao, setOrdenacao] = useState<Ordenacao | null>(ordenacaoInicial);
@@ -158,7 +165,7 @@ export function Table<T>({
               que tabela se trata sem depender de atributo ARIA. Fica oculto na
               tela para não mudar o desenho do mockup. */}
           {rotulo ? <caption className="mb-oculto">{rotulo}</caption> : null}
-          <thead>
+          <thead className={semCabecalho ? "mb-oculto" : undefined}>
             <tr>
               {selecionavel ? (
                 <th className="mb-table__th mb-table__th--check" scope="col">

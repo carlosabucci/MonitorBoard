@@ -56,23 +56,22 @@ export function GraficoLinhas({
   const x = (i: number) =>
     MARGEM_ESQ + (rotulos.length === 1 ? larguraPlot / 2 : (i / Math.max(rotulos.length - 1, 1)) * larguraPlot);
   const y = (valor: number) => altura - (valor / topo) * (altura - TOPO);
-  const caminho = (serie: SerieLinha) =>
-    serie.valores.map((valor, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(valor).toFixed(1)}`).join(" ");
+  // Curva e não reta: o mockup desenha cada trecho como uma cúbica com os dois
+  // controles no meio do trecho, na altura de cada ponta (`M40 124.5 C72.3
+  // 124.5 72.3 113.5 104.5 113.5`). É o que dá o platô em cada ponto.
+  const caminho = (serie: SerieLinha) => {
+    const pontos = serie.valores.map((valor, i) => [x(i), y(valor)] as const);
+    if (pontos.length === 0) return "";
+    return pontos.slice(1).reduce((d, [px, py], i) => {
+      const [ax, ay] = pontos[i];
+      const meio = ((ax + px) / 2).toFixed(1);
+      return `${d} C${meio},${ay.toFixed(1)} ${meio},${py.toFixed(1)} ${px.toFixed(1)},${py.toFixed(1)}`;
+    }, `M${pontos[0][0].toFixed(1)},${pontos[0][1].toFixed(1)}`);
+  };
   const marcas = [0, 0.25, 0.5, 0.75, 1].map((fracao) => topo * (1 - fracao));
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, ...style }}>
-      {legenda ? (
-        <div style={{ display: "flex", gap: 14, fontSize: 12, color: "var(--p-suave, var(--mb-text-2))" }}>
-          {series.map((serie) => (
-            <span key={serie.nome} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 9, height: 9, borderRadius: 2, background: serie.cor }} aria-hidden="true" />
-              {serie.nome}
-            </span>
-          ))}
-        </div>
-      ) : null}
-
       <svg
         width="100%"
         viewBox={`0 0 ${LARGURA} ${altura + 24}`}
@@ -108,19 +107,6 @@ export function GraficoLinhas({
           />
         ))}
 
-        {series[0]?.valores.map((valor, i) => (
-          <circle
-            key={rotulos[i] ?? i}
-            cx={x(i)}
-            cy={y(valor)}
-            r={3.2}
-            fill="var(--p-painel, var(--mb-surface))"
-            stroke={series[0].cor}
-            strokeWidth={2}
-            className="mb-traco-fade"
-            style={{ animationDelay: "520ms" }}
-          />
-        ))}
 
         {rotulos.map((textoRotulo, i) => (
           <text key={textoRotulo} x={x(i)} y={altura + 16} textAnchor="middle" fontSize={11} fill="var(--p-fraco, var(--mb-text-3))">
@@ -128,6 +114,18 @@ export function GraficoLinhas({
           </text>
         ))}
       </svg>
+      {legenda ? (
+        // `.legend{justify-content:center;margin-top:8px}` no app.css: embaixo do
+        // desenho e centralizada.
+        <div style={{ display: "flex", gap: 16, fontSize: 12, justifyContent: "center", marginTop: -2, color: "var(--p-suave, var(--mb-text-2))" }}>
+          {series.map((serie) => (
+            <span key={serie.nome} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <span style={{ width: 7, height: 7, borderRadius: 999, background: serie.cor }} aria-hidden="true" />
+              {serie.nome}
+            </span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
