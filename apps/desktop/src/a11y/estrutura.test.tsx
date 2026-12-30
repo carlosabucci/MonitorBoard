@@ -9,6 +9,7 @@
  * `docs/a11y/roteiro-leitor-de-tela.md`.
  */
 import "@testing-library/jest-dom/vitest";
+import { ToastProvider } from "@monitorboard/ui-kit";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
@@ -61,6 +62,9 @@ const TELAS: { nome: string; tela: ReactElement }[] = [
   { nome: "Feedback", tela: <Feedback /> },
 ];
 
+/** As telas usam `useToast`: monta com o provider do kit, como o shell faz. */
+const renderTela = (tela: ReactElement) => render(<ToastProvider>{tela}</ToastProvider>);
+
 /** Níveis de título na ordem do documento, para achar pulo de hierarquia. */
 function niveisDeTitulo(raiz: HTMLElement): number[] {
   return Array.from(raiz.querySelectorAll("h1, h2, h3, h4, h5, h6")).map((h) => Number(h.tagName.slice(1)));
@@ -81,12 +85,12 @@ describe("estrutura das 16 telas", () => {
   for (const { nome, tela } of TELAS) {
     describe(nome, () => {
       it("tem um h1 só, o título da tela", () => {
-        render(tela);
+        renderTela(tela);
         expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
       });
 
       it("não pula nível de título", () => {
-        const { container } = render(tela);
+        const { container } = renderTela(tela);
         const niveis = niveisDeTitulo(container);
         let maior = 0;
         for (const nivel of niveis) {
@@ -96,7 +100,7 @@ describe("estrutura das 16 telas", () => {
       });
 
       it("abre com o cabeçalho da tela em <header>", () => {
-        const { container } = render(tela);
+        const { container } = renderTela(tela);
         const cabecalho = container.querySelector("header");
         expect(cabecalho).toBeTruthy();
         // O `h1` da tela mora no cabeçalho.
@@ -104,7 +108,7 @@ describe("estrutura das 16 telas", () => {
       });
 
       it("nada clicável fica fora da ordem do Tab", () => {
-        const { container } = render(tela);
+        const { container } = renderTela(tela);
 
         // Foco móvel (roving tabindex) é legítimo: um grupo de botões em que só
         // um está no Tab e as setas andam entre eles. O que não pode existir é
@@ -130,7 +134,7 @@ describe("estrutura das 16 telas", () => {
       });
 
       it("toda coluna da direita é um complementary com nome", () => {
-        const { container } = render(tela);
+        const { container } = renderTela(tela);
         for (const coluna of Array.from(container.querySelectorAll("aside"))) {
           expect(coluna).toHaveAccessibleName();
         }
