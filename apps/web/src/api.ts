@@ -6,6 +6,7 @@
  * 0009). Aqui ficam os tipos e uma função por rota; nada de token nem de fetch.
  */
 import { ApiError, classificarErro, httpConfig, renovarToken, request, TokenStore } from "./platform/http";
+import { esquemaListaDeTarefas, type TarefaDaApi } from "./api-esquemas";
 
 // A superfície pública continua a mesma: quem importava daqui não muda.
 export { ApiError, classificarErro, httpConfig, TokenStore };
@@ -220,30 +221,8 @@ export interface Verify2FAPayload { token: string; }
 export interface Setup2FAResult { secret: string; qrCode: string; }
 
 /** Tarefa como chega da API: campos soltos, às vezes aninhados em `assignee`/`project`. */
-type TarefaDaApi = {
-  id: string;
-  title: string;
-  tag?: string | null;
-  tagClass?: string | null;
-  date?: string | null;
-  dueDate?: string | null;
-  description?: string | null;
-  priority?: string | null;
-  status?: string | null;
-  done?: boolean | null;
-  completedAt?: string | null;
-  assigneeId?: string | null;
-  assigneeName?: string | null;
-  assigneeInitials?: string | null;
-  assigneeColor?: string | null;
-  creatorId?: string | null;
-  creatorName?: string | null;
-  projectId?: string | null;
-  projectName?: string | null;
-  assignee?: { id?: string; name?: string; initials?: string; avatarGradient?: string } | null;
-  creator?: { id?: string; name?: string } | null;
-  project?: { id?: string; name?: string } | null;
-};
+// O formato da tarefa vem do schema (#836): o tipo é derivado, e a resposta é
+// conferida antes de chegar aqui. Ver `api-esquemas.ts`.
 
 /** Usuário na busca do "para quem enviar". */
 type UsuarioDaBusca = { id: string; name: string; initials: string; avatarGradient: string; roleName: string; dept: string };
@@ -299,7 +278,10 @@ export async function mensagensBrutas(): Promise<Message[]> {
 
 export async function tarefasBrutas(filter?: "pending" | "done"): Promise<Task[]> {
   const qs = filter ? `?filter=${filter}` : "";
-  const res = await request<{ data: TarefaDaApi[] } | TarefaDaApi[]>("GET", `/tasks${qs}`);
+  const res = await request<{ data: TarefaDaApi[] } | TarefaDaApi[]>("GET", `/tasks${qs}`, undefined, {
+    auth: true,
+    esquema: esquemaListaDeTarefas,
+  });
   const arr = Array.isArray(res) ? res : res.data ?? [];
   return arr.map(normalizeTask);
 }

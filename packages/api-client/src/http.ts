@@ -7,6 +7,7 @@
  * conhece as rotas é o `api.ts` do app; quem conhece o token é o `platform/`.
  */
 import { ApiError, MENSAGENS, classificarErro } from "./erro";
+import { caminhoLegivel, type Validador } from "./validacao";
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
@@ -39,7 +40,41 @@ export type OpcoesDoCliente = {
   renovarToken: () => Promise<string>;
 };
 
-export type OpcoesDaRequisicao = { auth?: boolean; tempToken?: string };
+/**
+ * Opções de uma chamada. `esquema` é opcional de propósito: rota que ainda não
+ * tem contrato validado continua funcionando como antes — migrar é incremental,
+ * rota por rota, sem uma flag global que ninguém lembra de virar.
+ */
+export type OpcoesDaRequisicao<T = unknown> = {
+  auth?: boolean;
+  tempToken?: string;
+  esquema?: Validador<T>;
+};
+
+/**
+ * Transforma o corpo da resposta no dado, validando quando há esquema.
+ *
+ * A validação acontece **antes** de o dado chegar à tela: um campo que a API
+ * deixou de mandar vira erro explícito de contrato, com o caminho do campo, em
+ * vez de `undefined` renderizado como tela vazia.
+ */
+function converter<T>(json: unknown, esquema: Validador<T> | undefined, status: number): T {
+  const dado = (json as { data?: unknown })?.data !== undefined ? (json as { data: unknown }).data : json;
+
+  if (!esquema) return dado as T;
+
+  const resultado = esquema.safeParse(dado);
+  if (resultado.success) return resultado.data;
+
+  const problemas = resultado.error.issues.slice(0, 5).map((p) => `${caminhoLegivel(p.path)}: ${p.message}`);
+  const restantes = resultado.error.issues.length - problemas.length;
+  throw new ApiError(
+    status,
+    `${MENSAGENS.contrato} ${problemas.join("; ")}${restantes > 0 ? ` (+${restantes})` : ""}`,
+    undefined,
+    "contrato",
+  );
+}
 
 /** POST fica de fora: repetir um POST pode duplicar o efeito. */
 function repetivel(method: HttpMethod): boolean {
@@ -84,7 +119,7 @@ export function criarCliente({ baseUrl, obterToken, renovarToken }: OpcoesDoClie
     method: HttpMethod,
     path: string,
     body?: unknown,
-    options: OpcoesDaRequisicao = { auth: true },
+    options: OpcoesDaRequisicao<T> = { auth: true },
   ): Promise<T> {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (options.tempToken) headers.Authorization = `Bearer ${options.tempToken}`;
@@ -143,7 +178,7 @@ export function criarCliente({ baseUrl, obterToken, renovarToken }: OpcoesDoClie
           throw new ApiError(retry.status, err.message ?? "Erro na requisição");
         }
         const rj = await retry.json();
-        return (rj?.data !== undefined ? rj.data : rj) as T;
+        return converter<T>(rj, options.esquema, retry.status);
       } finally {
         renovando = false;
       }
@@ -158,12 +193,18 @@ export function criarCliente({ baseUrl, obterToken, renovarToken }: OpcoesDoClie
       );
     }
     if (res.status === 204) return undefined as T;
+
+    // O `json()` fica sozinho no try: se a validação de contrato corresse aqui
+    // dentro, o `catch` transformaria erro de contrato em erro de parse e a tela
+    // perderia a única informação que importa (qual campo veio errado).
+    let json: unknown;
     try {
-      const json = await res.json();
-      return (json?.data !== undefined ? json.data : json) as T;
+      json = await res.json();
     } catch {
       throw new ApiError(res.status, MENSAGENS.parse, undefined, "parse");
     }
+
+    return converter<T>(json, options.esquema, res.status);
   }
 
   return { request };
