@@ -38,6 +38,10 @@ pub struct MessageRecipient {
     pub initials: String,
     /// Gradiente do avatar.
     pub avatar_gradient: String,
+    /// Cargo.
+    pub role_name: String,
+    /// Área.
+    pub dept: String,
 }
 
 /// Uma mensagem como o banco a guarda.

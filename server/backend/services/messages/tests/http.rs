@@ -385,6 +385,8 @@ fn destinatario(id: &str) -> MessageRecipient {
         name: "Quem Recebe".to_owned(),
         initials: "QR".to_owned(),
         avatar_gradient: "linear-gradient(135deg,#ff9500,#ff3b30)".to_owned(),
+        role_name: "Analista".to_owned(),
+        dept: "Engenharia".to_owned(),
     }
 }
 
