@@ -20,30 +20,75 @@
   background: var(--mb-surface);
   border: 1px solid var(--mb-border);
   width: 100%;
-  max-width: 520px;
+  /* Medidas do design aprovado (`mockups/modal.html`): 622px de caixa, raio 22
+     e 20px de padding com 16 embaixo. As três larguras são as do documento:
+     `sm` para confirmação, `md` para formulário, `lg` para detalhe. */
+  max-width: 622px;
   max-height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
+  border-radius: 22px;
+  padding: 20px 20px 16px;
   box-shadow:
     0 24px 60px rgba(0, 0, 0, 0.22),
     0 2px 8px rgba(0, 0, 0, 0.08);
   animation: mb-modal-cartao var(--mb-t-base) var(--mb-ease-spring) both;
 }
 
-.mb-modal--sm { max-width: 400px; }
+.mb-modal--sm { max-width: 480px; }
 .mb-modal--lg { max-width: 760px; }
 
+/* Título e X na mesma linha: o X alinha pelo topo do título, como no mockup. */
 .mb-modal__cabecalho {
-  padding: 22px 24px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.mb-modal__titulos {
+  min-width: 0;
 }
 
 .mb-modal__titulo {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  line-height: 20px;
+  letter-spacing: -0.008em;
   color: var(--mb-text);
+}
+
+/* X circular de 30px: existe sempre, é a saída visível para quem não usa o
+   teclado (o Esc continua valendo para quem usa). */
+.mb-modal__fechar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  margin-top: -5px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--mb-border);
+  border-radius: var(--mb-radius-pill);
+  background: var(--mb-surface);
+  color: var(--mb-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition:
+    background-color var(--mb-t-instant) var(--mb-ease-out),
+    border-color var(--mb-t-instant) var(--mb-ease-out);
+}
+
+.mb-modal__fechar:hover {
+  background: var(--mb-surface-2);
+  border-color: var(--mb-border-strong);
+}
+
+.mb-modal__fechar:focus-visible {
+  outline: var(--mb-focus-ring);
+  outline-offset: var(--mb-focus-offset);
 }
 
 .mb-modal__descricao {
@@ -54,7 +99,7 @@
 }
 
 .mb-modal__corpo {
-  padding: 18px 24px;
+  padding: 0;
   overflow-y: auto;
   font-size: 14px;
   color: var(--mb-text);
@@ -64,7 +109,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 16px 24px 22px;
+  padding: 17px 0 0;
 }
 
 @keyframes mb-modal-fundo {

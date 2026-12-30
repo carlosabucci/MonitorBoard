@@ -94,3 +94,60 @@ describe("Modal — nome, descrição e fechar pelo véu", () => {
     expect(onFechar).not.toHaveBeenCalled();
   });
 });
+
+describe("Modal — medidas do design e X do cabeçalho", () => {
+  it("o X fecha e tem nome acessível próprio", async () => {
+    const onFechar = vi.fn();
+    render(
+      <Modal aberto onFechar={onFechar} titulo="Nova tarefa">
+        <button>Confirmar</button>
+      </Modal>,
+    );
+    const x = screen.getByRole("button", { name: "Fechar" });
+    await userEvent.click(x);
+    expect(onFechar).toHaveBeenCalledTimes(1);
+  });
+
+  it("o nome do X chega traduzido de quem usa", () => {
+    render(
+      <Modal aberto onFechar={() => {}} titulo="New task" rotuloFechar="Close">
+        corpo
+      </Modal>,
+    );
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+
+  it("as três larguras do design viram classe: sm 480, md 622, lg 760", () => {
+    // O modal vive num portal, no `body`: procurar dentro do container do
+    // render não acha nada.
+    const { unmount } = render(
+      <Modal aberto onFechar={() => {}} titulo="a" tamanho="sm">
+        corpo
+      </Modal>,
+    );
+    expect(document.querySelector(".mb-modal")?.className).toContain("mb-modal--sm");
+    unmount();
+    const md = render(
+      <Modal aberto onFechar={() => {}} titulo="a">
+        corpo
+      </Modal>,
+    );
+    expect(document.querySelector(".mb-modal")?.className).toContain("mb-modal--md");
+    md.unmount();
+    const lg = render(
+      <Modal aberto onFechar={() => {}} titulo="a" tamanho="lg">
+        corpo
+      </Modal>,
+    );
+    expect(document.querySelector(".mb-modal")?.className).toContain("mb-modal--lg");
+  });
+
+  it("o foco entra no conteúdo, não no X", async () => {
+    render(
+      <Modal aberto onFechar={() => {}} titulo="Nova tarefa">
+        <input aria-label="Título" />
+      </Modal>,
+    );
+    await waitFor(() => expect(screen.getByLabelText("Título")).toHaveFocus());
+  });
+});
