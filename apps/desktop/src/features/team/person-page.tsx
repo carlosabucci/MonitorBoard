@@ -117,6 +117,7 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
           </div>
         </CartaoPainel>
 
+        <aside aria-label={texto("pessoa.contato.titulo")}>
         <CartaoPainel titulo={texto("pessoa.contato.titulo")}>
           <div style={{ display: "flex", flexDirection: "column", marginTop: 10 }}>
             {linhaContato(texto("pessoa.contato.email"), membro.email?.trim() ? membro.email : texto("pessoa.indisponivel"))}
@@ -125,6 +126,7 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
             {linhaContato(texto("pessoa.contato.ultimoAcesso"), membro.ultimoAcesso)}
           </div>
         </CartaoPainel>
+        </aside>
       </div>
     </div>
   );

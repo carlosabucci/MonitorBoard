@@ -974,6 +974,36 @@ impl SessionRepository for UserStore {
             Ok(())
         })
     }
+
+    fn list(
+        &self,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<DeviceSession>, UserStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+
+        Box::pin(async move {
+            let linhas: Vec<SessionDeviceRow> = sqlx::query_as(
+                r#"SELECT "id",
+                          "refreshTokenHash" AS refresh_token_hash,
+                          "expiresAt"        AS expires_at,
+                          "ip",
+                          "userAgent"        AS user_agent,
+                          "lastUsedAt"       AS last_used_at
+                   FROM "Session"
+                   WHERE "userId" = $1 AND "expiresAt" > CURRENT_TIMESTAMP
+                   ORDER BY "lastUsedAt" DESC NULLS LAST, "createdAt" DESC"#,
+            )
+            .bind(user_id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(|error| UserStoreError::Unavailable(error.to_string()))?;
+
+            Ok(linhas
+                .into_iter()
+                .map(SessionDeviceRow::into_session)
+                .collect())
+        })
+    }
 }
 
 /// Linha da tabela `Session`, como o `sqlx` devolve.
