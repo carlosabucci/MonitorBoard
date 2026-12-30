@@ -36,7 +36,7 @@ import {
 } from "./features/atualizacao/novidades";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
-import { Button, Field, Shimmer, logoPreto, logoBranco } from "@monitorboard/ui-kit";
+import { Button, Field, Shimmer, logoPreto, logoBranco, useToast } from "@monitorboard/ui-kit";
 
 
 
@@ -1006,6 +1006,7 @@ export default function App() {
   /** Muda para refazer a busca quando a pessoa clica em "Tentar de novo". */
   const [tentativaFinanceiro, setTentativaFinanceiro] = useState(0);
   /** Contratação: as vagas do servidor viram os cartões do quadro (#472). */
+  const { show } = useToast();
   const [contratacao, setContratacao] = useState<DadosContratacao | null>(null);
   const [contratacaoEstado, setContratacaoEstado] = useState<"carregando" | "pronto" | "indisponivel" | "sem_acesso">("carregando");
   const [tentativaContratacao, setTentativaContratacao] = useState(0);
@@ -1424,6 +1425,11 @@ export default function App() {
    * é o estado que o produto não tem.
    */
   const handleMoverVaga = (id: string, etapa: Etapa) => {
+    // Guarda a etapa de origem: se o servidor recusar, o cartão volta para ela
+    // na hora, sem depender de uma nova leitura para desfazer o movimento.
+    // Lido do estado atual, não de dentro do `setContratacao`: o updater roda
+    // na renderização, e a resposta de erro pode chegar antes dela.
+    const etapaAnterior = contratacao?.candidatos.find((c) => c.id === id)?.etapa;
     setContratacao((atual) =>
       atual ? { ...atual, candidatos: atual.candidatos.map((c) => (c.id === id ? { ...c, etapa } : c)) } : atual,
     );
@@ -1442,7 +1448,14 @@ export default function App() {
         );
       })
       .catch(() => {
-        setContratacaoEstado("carregando");
+        // O cartão volta para onde estava, e a pessoa precisa saber por quê:
+        // sem isso o cartão "desfaz" sozinho ou fica parado onde não gravou.
+        show({ title: texto("contratacao.etapaNaoGravada"), tone: "danger" });
+        setContratacao((atual) =>
+          atual && etapaAnterior
+            ? { ...atual, candidatos: atual.candidatos.map((c) => (c.id === id ? { ...c, etapa: etapaAnterior! } : c)) }
+            : atual,
+        );
         setTentativaContratacao((n) => n + 1);
       });
   };
@@ -2526,8 +2539,16 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             <Pagina nome={texto("nav.contratacao")} ativa={page === "hiring"} visitada={visitadas.has("hiring")}>
               {mocksAtivos() ? (
                 // Modo de demonstração do dev server: a tela mostra a referência
-                // cheia, com o rótulo na faixa.
-                <Recrutamento />
+                // cheia, com o rótulo na faixa — mas recebe as mesmas props do
+                // caminho real. Sem elas o quadro ficava sem `aoMover` e o
+                // cartão não arrastava justamente no modo em que o dono revisa
+                // a tela (#472).
+                <Recrutamento
+                  candidatos={contratacao?.candidatos}
+                  vagasAbertas={contratacao?.vagasAbertas}
+                  tempoFechamentoDias={null}
+                  aoMover={handleMoverVaga}
+                />
               ) : contratacaoEstado === "pronto" && contratacao ? (
                 <Recrutamento
                   candidatos={contratacao.candidatos}
