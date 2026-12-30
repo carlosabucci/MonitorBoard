@@ -76,4 +76,16 @@ describe("TodoPage — ações", () => {
     renderTela(<TodoPage tarefas={tarefas} />);
     expect(screen.queryByRole("button", { name: /Ações da tarefa/ })).not.toBeInTheDocument();
   });
+
+  it("quando a busca falha e não há tarefa na tela, diz o que aconteceu e oferece refazer", async () => {
+    const tentar = vi.fn();
+    renderTela(<TodoPage tarefas={[]} falha aoTentarDeNovo={tentar} />);
+
+    // O texto de "nenhuma tarefa" mentiria: o certo é "a API não respondeu".
+    expect(screen.queryByText("Nenhuma tarefa por aqui")).not.toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent("Não foi possível carregar as tarefas.");
+
+    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(tentar).toHaveBeenCalled();
+  });
 });
