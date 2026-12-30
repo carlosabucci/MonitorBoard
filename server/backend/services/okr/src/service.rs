@@ -140,6 +140,7 @@ pub fn new_okr(corpo: &Value) -> Result<NewOkr, OkrError> {
         color_class: texto(objeto, "colorClass").unwrap_or_else(|| DEFAULT_COLOR_CLASS.to_owned()),
         quarter: texto(objeto, "quarter").unwrap_or_else(|| DEFAULT_QUARTER.to_owned()),
         year: inteiro(objeto, "year")?.unwrap_or(DEFAULT_YEAR),
+        scope: texto(objeto, "scope"),
         project_id: texto(objeto, "projectId"),
     })
 }
@@ -176,6 +177,7 @@ pub fn okr_change(corpo: &Value) -> Result<OkrChange, OkrError> {
     change.quarter = texto(objeto, "quarter");
     change.year = inteiro(objeto, "year")?;
     change.project_id = texto(objeto, "projectId");
+    change.scope = texto(objeto, "scope");
 
     Ok(change)
 }

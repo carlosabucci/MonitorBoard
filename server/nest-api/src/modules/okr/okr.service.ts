@@ -10,6 +10,8 @@ const OkrSchema = z.object({
   quarter:     z.string().default('Q1'),
   year:        z.number().int().default(2025),
   projectId:   z.string().optional(),
+  // Escopo do objetivo: "company" (toda a empresa) ou "team". Opcional, como no Rust.
+  scope:       z.string().optional(),
 });
 
 @Injectable()

@@ -28,6 +28,8 @@ pub struct Okr {
     pub year: i32,
     /// Projeto, quando o OKR é de um.
     pub project_id: Option<String>,
+    /// Escopo: `company` (toda a empresa) ou `team`. Nulo = não definido.
+    pub scope: Option<String>,
     /// Criação.
     pub created_at: OffsetDateTime,
     /// Última alteração.
@@ -51,6 +53,8 @@ pub struct NewOkr {
     pub year: i32,
     /// Projeto.
     pub project_id: Option<String>,
+    /// Escopo: `company` ou `team`.
+    pub scope: Option<String>,
 }
 
 /// O que a edição pode mudar. `None` não mexe.
@@ -70,6 +74,8 @@ pub struct OkrChange {
     pub year: Option<i32>,
     /// Projeto.
     pub project_id: Option<String>,
+    /// Escopo: `company` ou `team`.
+    pub scope: Option<String>,
 }
 
 /// Falha ao ler ou gravar OKRs.
