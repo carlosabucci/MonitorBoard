@@ -333,7 +333,7 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
                 { rotulo: "App", valor: texto("notificacoes.canal.ligado") },
                 { rotulo: "E-mail", valor: texto("notificacoes.canal.resumo") },
                 { rotulo: "WhatsApp", valor: texto("notificacoes.canal.mencoes") },
-              ].map((l, i, todas) => (
+              ].map((l, i) => (
                 <div
                   key={l.rotulo}
                   style={{
