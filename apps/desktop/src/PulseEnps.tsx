@@ -1,4 +1,5 @@
-import { Avatar, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
+import { Avatar, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, PilulaFiltro, useToast } from "@monitorboard/ui-kit";
+import { downloadConfiavel, exportarCsv } from "./csv";
 import { texto } from "./i18n";
 
 /**
@@ -110,9 +111,28 @@ function LinhaZebrada({
 }
 
 export function Pulse({ demonstracao = true }: PulseProps) {
+  const { show } = useToast();
   const ciclo = CICLO_DEMO;
   const perguntas = PERGUNTAS_DEMO;
   const comentarios = COMENTARIOS_DEMO;
+
+  // O arquivo leva a média por pergunta do ciclo que está na tela.
+  function exportarPerguntas() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
+    const arquivo = exportarCsv(
+      texto("pulse.titulo"),
+      [
+        { titulo: texto("pulse.coluna.pergunta"), valor: (p: Pergunta) => p.rotulo },
+        { titulo: texto("pulse.coluna.nota"), valor: (p: Pergunta) => p.nota },
+        { titulo: texto("pulse.coluna.maximo"), valor: (p: Pergunta) => p.max },
+      ],
+      perguntas,
+    );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
@@ -123,7 +143,7 @@ export function Pulse({ demonstracao = true }: PulseProps) {
           <Menu
             rotulo={texto("pulse.acoes")}
             itens={[
-              { rotulo: texto("pulse.exportar"), onSelect: () => undefined },
+              { rotulo: texto("pulse.exportar"), onSelect: exportarPerguntas },
               { rotulo: texto("pulse.historico"), onSelect: () => undefined },
             ]}
             gatilho={(props) => <IconButton {...props} rotulo={texto("pulse.acoes")} icone={<IconeTresPontos />} />}

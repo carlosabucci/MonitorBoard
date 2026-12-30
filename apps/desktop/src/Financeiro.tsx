@@ -1,4 +1,5 @@
-import { Badge } from "@monitorboard/ui-kit";
+import { Badge, useToast } from "@monitorboard/ui-kit";
+import { downloadConfiavel, exportarCsv } from "./csv";
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
@@ -30,6 +31,11 @@ export type Lancamento = {
   valor: number;
   /** Estado do pagamento, como a API manda: `paid` ou `pending`. */
   status?: "paid" | "pending";
+};
+
+const CHAVE_TIPO_LANCAMENTO: Record<TipoLancamento, ChaveSemVariaveis> = {
+  entrada: "financeiro.tipo.entrada",
+  saida: "financeiro.tipo.saida",
 };
 
 export type MesFinanceiro = { rotulo: string; receita: number; despesa: number };
@@ -169,6 +175,7 @@ export function Financeiro({
   metaMargem = 30,
   aoNovoLancamento,
 }: FinanceiroProps) {
+  const { show } = useToast();
   const [secao, setSecao] = useState<Secao>("visao");
 
   // Simulador: salário médio e custos fixos em campos de texto, para aceitar digitação livre.
@@ -320,6 +327,27 @@ export function Financeiro({
   ];
 
 
+  // O arquivo leva os lançamentos como estão na tela, com tipo e status.
+  function exportarLancamentos() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
+    const arquivo = exportarCsv(
+      texto("financeiro.titulo"),
+      [
+        { titulo: texto("financeiro.coluna.data"), valor: (l: Lancamento) => l.data },
+        { titulo: texto("financeiro.coluna.descricao"), valor: (l: Lancamento) => l.descricao },
+        { titulo: texto("financeiro.coluna.categoria"), valor: (l: Lancamento) => l.categoria },
+        { titulo: texto("financeiro.coluna.tipo"), valor: (l: Lancamento) => texto(CHAVE_TIPO_LANCAMENTO[l.tipo]) },
+        { titulo: texto("financeiro.coluna.valor"), valor: (l: Lancamento) => l.valor },
+        { titulo: texto("financeiro.coluna.status"), valor: (l: Lancamento) => (l.status ? texto(l.status === "paid" ? "financeiro.status.pago" : "financeiro.status.agendado") : "") },
+      ],
+      lancamentos,
+    );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <style>{`
@@ -334,7 +362,7 @@ export function Financeiro({
           <Menu
             rotulo={texto("financeiro.acoes")}
             itens={[
-              { rotulo: texto("financeiro.exportarCsv"), onSelect: () => undefined },
+              { rotulo: texto("financeiro.exportarCsv"), onSelect: exportarLancamentos },
               { rotulo: texto("financeiro.exportarXlsx"), onSelect: () => undefined },
               { rotulo: texto("financeiro.fecharMes"), onSelect: () => undefined },
               { rotulo: texto(CHAVE_SECAO.pessoas), onSelect: () => setSecao("pessoas") },
