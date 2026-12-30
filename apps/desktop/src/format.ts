@@ -97,6 +97,30 @@ export function formatarHora(valor: string | number | Date, idioma: Idioma = idi
 }
 
 /**
+ * Período do trimestre, como a referência escreve: `out – dez 2026`.
+ *
+ * Aceita `Q4 2026` e também o rótulo já montado (`Q4 2026 · out – dez`). Os meses
+ * saem do `Intl`, então o inglês mostra `Oct – Dec` e o espanhol `oct – dic`; o
+ * ponto final que o `pt-BR` põe na abreviação sai, porque a referência não usa.
+ */
+export function formatarPeriodoDoTrimestre(
+  valor: string,
+  idioma: Idioma = idiomaEmUso(),
+  opcoes: { comAno?: boolean } = {},
+): string {
+  const achado = /^Q([1-4])\s*(\d{4})/.exec(valor.trim());
+  if (!achado) return valor;
+  const trimestre = Number(achado[1]);
+  const ano = Number(achado[2]);
+  const mes = (numero: number) =>
+    dataFormatter(idioma, { month: "short", timeZone: "UTC" })
+      .format(new Date(Date.UTC(ano, numero - 1, 1)))
+      .replace(/\.$/, "");
+  const periodo = `${mes((trimestre - 1) * 3 + 1)} – ${mes(trimestre * 3)}`;
+  return (opcoes.comAno ?? true) ? `${periodo} ${ano}` : periodo;
+}
+
+/**
  * Data relativa com corte explícito, em vez de "há 3 meses" para tudo:
  * menos de 1 minuto é "agora", menos de 24 horas é "há N h" e, de 24 horas em
  * diante, vira data absoluta.

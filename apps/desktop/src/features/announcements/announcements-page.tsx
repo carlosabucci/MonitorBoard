@@ -218,6 +218,7 @@ export function AnnouncementsPage({
                     ) : null}
                     <Badge
                       tom={c.estado === "publicado" ? "success" : c.estado === "agendado" ? "warn" : "neutral"}
+                      variante={c.estado === "publicado" ? "tingida" : "neutra"}
                       bolinha
                       tamanho="sm"
                     >

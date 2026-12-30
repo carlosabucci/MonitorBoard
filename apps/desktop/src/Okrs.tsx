@@ -12,6 +12,7 @@ import {
   Menu,
   PilulaFiltro,
 } from "@monitorboard/ui-kit";
+import { formatarPeriodoDoTrimestre } from "./format";
 import { texto } from "./i18n";
 
 /**
@@ -143,16 +144,12 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
    * O chip mostra o trimestre com o intervalo de meses, como a referência
    * ("Q4 2026 · out – dez"). Valor fora do formato `Qn AAAA` aparece como veio.
    */
+  /** `Q4 2026` → `Q4 2026 · out – dez`, como o chip da referência. */
   function rotuloDoTrimestre(valor: string): string {
-    const achado = /^Q([1-4])\s*(\d{4})$/.exec(valor.trim());
-    if (!achado) return valor;
-    const meses = [
-      ["jan", "mar"],
-      ["abr", "jun"],
-      ["jul", "set"],
-      ["out", "dez"],
-    ][Number(achado[1]) - 1];
-    return `${valor.trim()} · ${meses[0]} – ${meses[1]}`;
+    const base = valor.trim();
+    const periodo = formatarPeriodoDoTrimestre(base, undefined, { comAno: false });
+    if (periodo === base || base.includes("·")) return base;
+    return `${base} · ${periodo}`;
   }
 
   const visiveis = useMemo(() => {
@@ -171,7 +168,11 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("okrs.titulo")}
-        subtitulo={trimestreAtual ? texto("okrs.trimestreAtual", undefined, { trimestre: trimestreAtual }) : texto("okrs.todos")}
+        subtitulo={
+          trimestreAtual
+            ? texto("okrs.trimestreAtual", undefined, { trimestre: formatarPeriodoDoTrimestre(trimestreAtual) })
+            : texto("okrs.todos")
+        }
         acoes={
           <>
             <Menu
@@ -246,7 +247,12 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
                 titulo={o.titulo}
                 subtitulo={o.descricao}
                 acoes={
-                  <Badge tom={o.estado === "risco" ? "warn" : o.estado === "concluido" ? "neutral" : "success"} bolinha tamanho="sm">
+                  <Badge
+                    tom={o.estado === "risco" ? "warn" : o.estado === "concluido" ? "neutral" : "success"}
+                    variante="tingida"
+                    bolinha
+                    tamanho="sm"
+                  >
                     {`${o.progresso}%`}
                   </Badge>
                 }

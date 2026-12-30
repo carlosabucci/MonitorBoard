@@ -17,6 +17,14 @@
   --mb-accent: #1f7a4d;
   --mb-warn: #b25e09;
   --mb-danger: #e81123;
+  /* Fundo e tinta da pílula tingida (`.pill.acc` do mockup): o fundo é o
+     accent claro e o texto o accent escuro, para o par continuar legível. */
+  --mb-accent-tint: #e7f3ee;
+  --mb-accent-ink: #0a5c44;
+  --mb-warn-tint: #fbf0e2;
+  --mb-warn-ink: #8a4708;
+  --mb-danger-tint: #fdecec;
+  --mb-danger-ink: #a3111d;
   --mb-radius-pill: 999px;
   --mb-radius-card: 12px;
 
@@ -69,6 +77,12 @@
   --mb-accent: #3ba471;
   --mb-warn: #e0a458;
   --mb-danger: #e81123;
+  --mb-accent-tint: rgba(62, 207, 160, 0.13);
+  --mb-accent-ink: #8fe8c6;
+  --mb-warn-tint: rgba(224, 164, 88, 0.14);
+  --mb-warn-ink: #f0c48a;
+  --mb-danger-tint: rgba(232, 17, 35, 0.16);
+  --mb-danger-ink: #ff9aa2;
 }
 
 /* ── vidro em camadas ─────────────────────────────────────────────────────── */
