@@ -2501,7 +2501,12 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               <div style={{ padding: "12px 22px 0" }}>
                 <EstadoIndisponivel
                   mensagem={
-                    mensagemDoAviso([falhasDeFundo.calendario, falhasDeFundo.caixa, falhasDeFundo.painel]) ??
+                    mensagemDoAviso(
+                      [falhasDeFundo.calendario, falhasDeFundo.caixa, falhasDeFundo.painel],
+                      // A segunda frase do aviso só vale se havia conteúdo: com a
+                      // tela vazia ela prometeria algo que não está ali (#169).
+                      tasks.length > 0 || _inboxMessages.length > 0 || calendarEvents.length > 0 || projects.length > 0,
+                    ) ??
                     texto("comum.apiIndisponivel")
                   }
                   aoTentarDeNovo={() => {

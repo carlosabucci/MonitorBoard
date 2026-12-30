@@ -23,4 +23,13 @@ describe("mensagemDoAviso", () => {
     // Antes o aviso mostrava só a primeira ("sem conexão") e escondia o 500.
     expect(mensagemDoAviso(["offline", "http"])).toBe(texto("comum.apiIndisponivel"));
   });
+
+  it("a segunda frase só aparece quando havia conteúdo na tela", () => {
+    // Tela vazia: prometer "o que já estava na tela continua aí" seria mentira.
+    expect(mensagemDoAviso(["offline"], false)).not.toContain(texto("comum.aviso.conteudoMantido"));
+    expect(mensagemDoAviso(["offline"], true)).toBe(
+      `${texto("comum.semConexao")} ${texto("comum.aviso.conteudoMantido")}`,
+    );
+    expect(mensagemDoAviso(["timeout", "http"], true)).toContain(texto("comum.aviso.conteudoMantido"));
+  });
 });
