@@ -33,9 +33,9 @@ use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_roles::RolesState;
 use monitorboard_storage::{
-    ActivityStore, AnnouncementStore, ApprovalStore, AuditStore, CalendarStore, Database, FeedbackStore,
-    FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore, OkrStore, PeopleStore,
-    ProjectStore, ReportStore, TaskStore, UserStore,
+    ActivityStore, AnnouncementStore, ApprovalStore, AuditStore, CalendarStore, Database,
+    FeedbackStore, FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore, OkrStore,
+    PeopleStore, ProjectStore, ReportStore, TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
