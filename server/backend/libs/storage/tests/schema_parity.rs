@@ -75,6 +75,7 @@ const EXPECTED_INDEXES: &[&str] = &[
     "Task_assigneeId_idx",
     "Task_status_idx",
     "Task_priority_idx",
+    "Task_status_completedAt_idx",
 ];
 
 async fn database() -> Option<Database> {
