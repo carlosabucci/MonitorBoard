@@ -79,7 +79,7 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "0 22px 12px 21px" }}>
       {/* Cabeçalho do `detalhe.html`: botão redondo de voltar (34x34, borda de
           1px), a migalha "Equipe" com o ícone de pessoas ao lado dele, e o pager
           numa pílula com borda à direita. */}
@@ -183,7 +183,7 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
       </div>
 
       {/* `.stats` da referência: rótulo pequeno em cima, número em 15px/600. */}
-      <div style={{ display: "flex", gap: 52, flexWrap: "wrap", marginBottom: 2 }}>
+      <div style={{ display: "flex", gap: 52, flexWrap: "wrap", marginBottom: 26 }}>
         {[
           { rotulo: texto("pessoa.kpi.abertas"), valor: String(abertas) },
           { rotulo: texto("pessoa.kpi.concluidas"), valor: String(concluidas) },
