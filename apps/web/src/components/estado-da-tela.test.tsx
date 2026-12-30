@@ -27,7 +27,7 @@ describe("EstadoDaTela", () => {
 
   it("com dado na tela, a falha não apaga o que já estava lá", () => {
     render(
-      <EstadoDaTela falha vazio={false}>
+      <EstadoDaTela falha vazio={false} aoTentarDeNovo={() => {}}>
         <p>lista</p>
       </EstadoDaTela>,
     );
@@ -38,7 +38,7 @@ describe("EstadoDaTela", () => {
 
   it("sem falha, a tela aparece normalmente", () => {
     render(
-      <EstadoDaTela falha={false} vazio>
+      <EstadoDaTela falha={false} vazio aoTentarDeNovo={() => {}}>
         <p>lista vazia de verdade</p>
       </EstadoDaTela>,
     );
