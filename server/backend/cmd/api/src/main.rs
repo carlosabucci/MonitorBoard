@@ -782,6 +782,7 @@ mod tests {
             team: None,
             messages: None,
             audit: None,
+            stats: None,
         }
     }
 
