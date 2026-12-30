@@ -15,11 +15,15 @@ const series = [
 ];
 
 describe("GraficoLinhas", () => {
-  it("desenha uma linha por série e um ponto por rótulo", () => {
+  it("desenha uma curva por série, sem ponto em cima de cada rótulo", () => {
     const { container } = render(<GraficoLinhas rotulo="Tarefas por semana" rotulos={rotulos} series={series} />);
 
-    expect(container.querySelectorAll("path")).toHaveLength(2);
-    expect(container.querySelectorAll("circle")).toHaveLength(rotulos.length);
+    const caminhos = [...container.querySelectorAll("path")];
+    expect(caminhos).toHaveLength(2);
+    // O mockup desenha curva (cúbica) e não marca cada ponto com círculo.
+    expect(caminhos[0].getAttribute("d")).toContain("C");
+    expect(caminhos[0].getAttribute("d")).not.toContain("L");
+    expect(container.querySelectorAll("circle")).toHaveLength(0);
     expect(screen.getByRole("img", { name: "Tarefas por semana" })).toBeInTheDocument();
   });
 
