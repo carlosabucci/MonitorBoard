@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
+import { texto } from "../../i18n";
 
 /**
  * Editar perfil, na tela nova de Preferências.
@@ -46,7 +47,7 @@ export function EditProfileModal({
 
   async function salvar() {
     if (!nome.trim()) {
-      setErro("Escreva o nome.");
+      setErro(texto("preferencias.perfil.erroNome"));
       return;
     }
     setSalvando(true);
@@ -55,7 +56,7 @@ export function EditProfileModal({
       await aoSalvar({ nome: nome.trim(), departamento: departamento.trim() });
       aoFechar();
     } catch (e) {
-      setErro(e instanceof Error && e.message ? e.message : "Não foi possível salvar o perfil.");
+      setErro(e instanceof Error && e.message ? e.message : texto("preferencias.perfil.erro"));
     } finally {
       setSalvando(false);
     }
@@ -65,30 +66,30 @@ export function EditProfileModal({
     <Modal
       aberto={aberto}
       onFechar={aoFechar}
-      titulo="Editar perfil"
-      descricao="Nome e área aparecem para o time inteiro."
+      titulo={texto("preferencias.perfil.titulo")}
+      descricao={texto("preferencias.perfil.descricao")}
       tamanho="sm"
       acoes={
         <>
           <Button variante="fantasma" onClick={aoFechar}>
-            Cancelar
+            {texto("comum.cancelar")}
           </Button>
           <Button variante="primaria" carregando={salvando} onClick={() => void salvar()}>
-            Salvar
+            {texto("comum.salvar")}
           </Button>
         </>
       }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <Field rotulo="Nome completo" value={nome} onChange={(e) => setNome(e.target.value)} />
-        <Field rotulo="Departamento ou cargo" value={departamento} onChange={(e) => setDepartamento(e.target.value)} />
+        <Field rotulo={texto("preferencias.perfil.nome")} value={nome} onChange={(e) => setNome(e.target.value)} />
+        <Field rotulo={texto("preferencias.perfil.departamento")} value={departamento} onChange={(e) => setDepartamento(e.target.value)} />
         {email ? (
           <Field
             rotulo="Email"
             value={email}
             readOnly
             disabled
-            dica="O email é definido pelo convite e não muda por aqui."
+            dica={texto("preferencias.perfil.emailDica")}
           />
         ) : null}
         {erro ? (

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
+import { texto } from "../../i18n";
 
 /**
  * Verificação em duas etapas, na tela nova de Preferências.
@@ -47,7 +48,7 @@ export function TwoFactorModal({ aberto, aoFechar, ativo, aoIniciar, aoAtivar, a
       const { qrCode: qr } = await aoIniciar();
       setQrCode(qr);
     } catch (e) {
-      setErro(e instanceof Error && e.message ? e.message : "Não foi possível começar a configuração.");
+      setErro(e instanceof Error && e.message ? e.message : texto("preferencias.doisFatores.erroInicio"));
     } finally {
       setOcupado(false);
     }
@@ -55,7 +56,7 @@ export function TwoFactorModal({ aberto, aoFechar, ativo, aoIniciar, aoAtivar, a
 
   async function confirmar(acao: "ativar" | "desativar") {
     if (!/^\d{6}$/.test(codigo.trim())) {
-      setErro("O código tem 6 dígitos.");
+      setErro(texto("preferencias.doisFatores.erroCodigo"));
       return;
     }
     setOcupado(true);
@@ -64,11 +65,11 @@ export function TwoFactorModal({ aberto, aoFechar, ativo, aoIniciar, aoAtivar, a
       if (acao === "ativar") await aoAtivar(codigo.trim());
       else await aoDesativar(codigo.trim());
       aoMudar?.(acao === "ativar");
-      setPronto(acao === "ativar" ? "Verificação em duas etapas ativada." : "Verificação em duas etapas desativada.");
+      setPronto(acao === "ativar" ? texto("preferencias.doisFatores.ativada") : texto("preferencias.doisFatores.desativada"));
       setCodigo("");
       setQrCode(null);
     } catch (e) {
-      setErro(e instanceof Error && e.message ? e.message : "Código inválido. Tente de novo.");
+      setErro(e instanceof Error && e.message ? e.message : texto("preferencias.doisFatores.erroCodigoInvalido"));
     } finally {
       setOcupado(false);
     }
@@ -76,24 +77,24 @@ export function TwoFactorModal({ aberto, aoFechar, ativo, aoIniciar, aoAtivar, a
 
   const acoes = pronto ? (
     <Button variante="primaria" onClick={fechar}>
-      Pronto
+      {texto("comum.pronto")}
     </Button>
   ) : (
     <>
       <Button variante="fantasma" onClick={fechar}>
-        Cancelar
+        {texto("comum.cancelar")}
       </Button>
       {ativo ? (
         <Button variante="primaria" carregando={ocupado} onClick={() => void confirmar("desativar")}>
-          Desativar
+          {texto("preferencias.doisFatores.desativar")}
         </Button>
       ) : qrCode ? (
         <Button variante="primaria" carregando={ocupado} onClick={() => void confirmar("ativar")}>
-          Ativar
+          {texto("preferencias.doisFatores.ativar")}
         </Button>
       ) : (
         <Button variante="primaria" carregando={ocupado} onClick={() => void pedirQr()}>
-          Começar
+          {texto("preferencias.doisFatores.comecar")}
         </Button>
       )}
     </>
@@ -103,8 +104,8 @@ export function TwoFactorModal({ aberto, aoFechar, ativo, aoIniciar, aoAtivar, a
     <Modal
       aberto={aberto}
       onFechar={fechar}
-      titulo="Verificação em duas etapas"
-      descricao="Além da senha, um código do aplicativo autenticador."
+      titulo={texto("preferencias.doisFatores.titulo")}
+      descricao={texto("preferencias.doisFatores.descricao")}
       tamanho="sm"
       acoes={acoes}
     >
@@ -114,28 +115,28 @@ export function TwoFactorModal({ aberto, aoFechar, ativo, aoIniciar, aoAtivar, a
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {ativo ? (
             <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
-              A verificação está ativa. Para desligar, informe o código atual do aplicativo.
+              {texto("preferencias.doisFatores.explicacaoAtiva")}
             </p>
           ) : qrCode ? (
             <>
               <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
-                Leia o código no aplicativo autenticador e digite os 6 dígitos.
+                {texto("preferencias.doisFatores.explicacaoQr")}
               </p>
               <img
                 src={qrCode}
-                alt="QR code para configurar o aplicativo autenticador"
+                alt={texto("preferencias.doisFatores.qrAlt")}
                 style={{ width: 168, height: 168, alignSelf: "center", borderRadius: 8, background: "#fff" }}
               />
             </>
           ) : (
             <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
-              O aplicativo vai mostrar um código de 6 dígitos a cada login.
+              {texto("preferencias.doisFatores.explicacaoInicial")}
             </p>
           )}
 
           {ativo || qrCode ? (
             <Field
-              rotulo="Código de 6 dígitos"
+              rotulo={texto("preferencias.doisFatores.codigo")}
               inputMode="numeric"
               maxLength={6}
               value={codigo}

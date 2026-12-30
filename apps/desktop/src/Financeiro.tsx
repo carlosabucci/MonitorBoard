@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
-import { formatarMoeda } from "./format";
+import { formatarMoeda, simboloMoeda } from "./format";
 
 /**
  * Financeiro — a tela financeira refeita com os primitivos do kit.
@@ -495,14 +495,14 @@ export function Financeiro({
                 value={salarioMedio}
                 onChange={(e) => setSalarioMedio(e.target.value)}
                 inputMode="numeric"
-                icone={<span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>R$</span>}
+                icone={<span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{simboloMoeda()}</span>}
               />
               <Field
                 rotulo={texto("financeiro.simulador.fixos")}
                 value={custosFixos}
                 onChange={(e) => setCustosFixos(e.target.value)}
                 inputMode="numeric"
-                icone={<span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>R$</span>}
+                icone={<span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{simboloMoeda()}</span>}
                 dica={texto("financeiro.simulador.fixosDica")}
               />
             </div>
@@ -563,7 +563,7 @@ export function Financeiro({
                 value={custoHora}
                 onChange={(e) => setCustoHora(e.target.value)}
                 inputMode="numeric"
-                icone={<span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>R$</span>}
+                icone={<span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{simboloMoeda()}</span>}
                 sufixo={texto("financeiro.precos.porHora")}
               />
               <Field

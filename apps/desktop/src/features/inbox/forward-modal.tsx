@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
+import { texto } from "../../i18n";
 
 /**
  * Encaminhar mensagem.
@@ -43,7 +44,7 @@ export function ForwardModal({ aberto, aoFechar, mensagem, pessoas, aoEncaminhar
       await aoEncaminhar(mensagem.id, destinatario, nota.trim() || undefined);
       setEnviado(true);
     } catch (e) {
-      setErro(e instanceof Error && e.message ? e.message : "Não foi possível encaminhar.");
+      setErro(e instanceof Error && e.message ? e.message : texto("inbox.encaminhar.erro"));
     } finally {
       setEnviando(false);
     }
@@ -53,32 +54,32 @@ export function ForwardModal({ aberto, aoFechar, mensagem, pessoas, aoEncaminhar
     <Modal
       aberto={aberto}
       onFechar={fechar}
-      titulo="Encaminhar mensagem"
-      descricao={mensagem ? `"${mensagem.assunto}" — de ${mensagem.remetente}` : undefined}
+      titulo={texto("inbox.encaminhar.titulo")}
+      descricao={mensagem ? texto("inbox.encaminhar.descricao", undefined, { assunto: mensagem.assunto, remetente: mensagem.remetente }) : undefined}
       tamanho="sm"
       acoes={
         enviado ? (
           <Button variante="primaria" onClick={fechar}>
-            Pronto
+            {texto("comum.pronto")}
           </Button>
         ) : (
           <>
             <Button variante="fantasma" onClick={fechar}>
-              Cancelar
+              {texto("comum.cancelar")}
             </Button>
             <Button variante="primaria" carregando={enviando} onClick={() => void encaminhar()}>
-              Encaminhar
+              {texto("inbox.encaminhar.acao")}
             </Button>
           </>
         )
       }
     >
       {enviado ? (
-        <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>Mensagem encaminhada.</p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>{texto("inbox.encaminhar.feito")}</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-            Para
+            {texto("comum.para")}
             <select
               value={destinatario}
               onChange={(e) => setDestinatario(e.target.value)}
@@ -87,17 +88,17 @@ export function ForwardModal({ aberto, aoFechar, mensagem, pessoas, aoEncaminhar
                 background: "var(--mb-surface)", color: "var(--mb-text)", padding: "0 8px", fontSize: 13,
               }}
             >
-              <option value="">Escolha uma pessoa</option>
+              <option value="">{texto("comum.escolhaPessoa")}</option>
               {pessoas.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}
             </select>
           </label>
           <Field
-            rotulo="Nota (opcional)"
+            rotulo={texto("inbox.encaminhar.nota")}
             value={nota}
             onChange={(e) => setNota(e.target.value)}
-            dica="Vai antes do conteúdo encaminhado."
+            dica={texto("inbox.encaminhar.notaDica")}
             erro={erro ?? undefined}
           />
         </div>
