@@ -1,6 +1,7 @@
 import { Controller, Get, Headers, HttpStatus, Param, Res, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiTags, ApiOkResponse, ApiProduces } from '@nestjs/swagger';
+import { ManifestoDeAtualizacaoRespostaDto } from './dto/update-response.dto';
 import { createReadStream } from 'fs';
 import { Response } from 'express';
 import { Public } from '../../shared/decorators';
@@ -22,7 +23,8 @@ export class UpdatesController {
    */
   @Public()
   @Get('latest')
-  @ApiOperation({ summary: 'Manifesto de atualização para o Tauri updater' })
+  @ApiOperation({ summary: 'Manifesto de atualização para o Tauri updater', description: '404 quando não há atualização configurada: o updater entende os dois.' })
+  @ApiOkResponse({ type: ManifestoDeAtualizacaoRespostaDto })
   getLatest(@Res() res: Response) {
     const manifest = this.updatesService.getLatestManifest();
 
@@ -40,7 +42,9 @@ export class UpdatesController {
    */
   @Public()
   @Get('download/:platform')
-  @ApiOperation({ summary: 'Download do bundle de atualização (protegido)' })
+  @ApiOperation({ summary: 'Download do bundle de atualização (protegido)', description: 'Binário: o corpo é o arquivo, não JSON.' })
+  @ApiProduces('application/octet-stream')
+  @ApiOkResponse({ description: 'O bundle', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } })
   download(
     @Param('platform') platform: string,
     @Headers('x-update-token') token: string | undefined,

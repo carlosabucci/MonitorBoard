@@ -1,7 +1,11 @@
 import {
   Controller, Get, Post, Patch, Delete, Body, Param, Query, HttpCode, HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery, ApiOkResponse } from '@nestjs/swagger';
+import {
+  MensagemDaCaixaRespostaDto, MensagemEnviadaRespostaDto, MensagemRespostaDto,
+  ContagemDeNaoLidasRespostaDto,
+} from './dto/message-response.dto';
 import { MessagesService } from './messages.service';
 import { Auth, CurrentUser, Permissions } from '../../shared/decorators';
 
@@ -14,6 +18,7 @@ export class MessagesController {
   // ── Inbox: messages received by the current user (including broadcasts) ──────
   @Get('inbox')
   @ApiOperation({ summary: 'Mensagens recebidas pelo usuário autenticado' })
+  @ApiOkResponse({ type: [MensagemDaCaixaRespostaDto] })
   getInbox(@CurrentUser('id') uid: string) {
     return this.messagesService.getInbox(uid);
   }
@@ -21,6 +26,7 @@ export class MessagesController {
   // ── Sent: messages sent by the current user ───────────────────────────────────
   @Get('sent')
   @ApiOperation({ summary: 'Mensagens enviadas pelo usuário autenticado' })
+  @ApiOkResponse({ type: [MensagemEnviadaRespostaDto] })
   getSent(@CurrentUser('id') uid: string) {
     return this.messagesService.getSent(uid);
   }
@@ -28,6 +34,7 @@ export class MessagesController {
   // ── All (inbox + sent) for the sidebar unread count ──────────────────────────
   @Get('unread-count')
   @ApiOperation({ summary: 'Contagem de mensagens não lidas' })
+  @ApiOkResponse({ type: ContagemDeNaoLidasRespostaDto })
   unreadCount(@CurrentUser('id') uid: string) {
     return this.messagesService.getUnreadCount(uid);
   }
@@ -35,6 +42,7 @@ export class MessagesController {
   // ── Get a single message (checks ownership) ───────────────────────────────────
   @Get(':id')
   @ApiOperation({ summary: 'Buscar mensagem por ID' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   findOne(@Param('id') id: string, @CurrentUser('id') uid: string) {
     return this.messagesService.findOne(id, uid);
   }
@@ -42,6 +50,7 @@ export class MessagesController {
   // ── Send a message to a specific user ─────────────────────────────────────────
   @Post()
   @ApiOperation({ summary: 'Enviar mensagem para um usuário' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   send(
     @Body() body: { recipientId: string; subject: string; body: string },
     @CurrentUser('id') uid: string,
@@ -53,6 +62,7 @@ export class MessagesController {
   @Post('broadcast')
   @Permissions('manage:users')
   @ApiOperation({ summary: 'Broadcast para todos os usuários (owner/admin)' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   broadcast(
     @Body() body: { subject: string; body: string },
     @CurrentUser('id') uid: string,
@@ -63,6 +73,7 @@ export class MessagesController {
   // ── Mark as read ─────────────────────────────────────────────────────────────
   @Patch(':id/read')
   @ApiOperation({ summary: 'Marcar mensagem como lida' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   markRead(@Param('id') id: string, @CurrentUser('id') uid: string) {
     return this.messagesService.markRead(id, uid);
   }
@@ -70,6 +81,7 @@ export class MessagesController {
   // ── Toggle star ───────────────────────────────────────────────────────────────
   @Patch(':id/star')
   @ApiOperation({ summary: 'Favoritar / desfavoritar mensagem' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   toggleStar(@Param('id') id: string, @CurrentUser('id') uid: string) {
     return this.messagesService.toggleStar(id, uid);
   }
@@ -77,6 +89,7 @@ export class MessagesController {
   // ── Archive ───────────────────────────────────────────────────────────────────
   @Patch(':id/archive')
   @ApiOperation({ summary: 'Arquivar mensagem' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   archive(@Param('id') id: string, @CurrentUser('id') uid: string) {
     return this.messagesService.archive(id, uid);
   }
@@ -85,6 +98,7 @@ export class MessagesController {
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Mover mensagem para a lixeira' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   remove(@Param('id') id: string, @CurrentUser('id') uid: string) {
     return this.messagesService.softDelete(id, uid);
   }

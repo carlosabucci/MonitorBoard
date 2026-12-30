@@ -9,8 +9,13 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import { FeedbackService } from './feedback.service';
+import {
+  AcessoAoFeedbackRespostaDto, AcessoConcedidoRespostaDto, FeedbackRespostaDto,
+  PessoaComAcessoRespostaDto,
+} from './dto/feedback-response.dto';
+import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';
 import { Auth, CurrentUser } from '../../shared/decorators';
 
 @ApiTags('Feedback')
@@ -23,6 +28,7 @@ export class FeedbackController {
 
   @Get('access/check')
   @ApiOperation({ summary: 'Verificar se o usuário atual tem acesso ao módulo de feedback' })
+  @ApiOkResponse({ type: AcessoAoFeedbackRespostaDto })
   checkAccess(
     @CurrentUser('id') userId: string,
     @CurrentUser('roleName') roleName: string,
@@ -34,18 +40,21 @@ export class FeedbackController {
 
   @Get('access')
   @ApiOperation({ summary: '🔒 [Owner] Listar usuários com acesso ao feedback' })
+  @ApiOkResponse({ type: [AcessoConcedidoRespostaDto] })
   getAccessList(@CurrentUser('roleName') roleName: string) {
     return this.feedbackService.getAccessList(roleName);
   }
 
   @Get('access/users')
   @ApiOperation({ summary: '🔒 [Owner] Listar todos os usuários para gerenciar acesso' })
+  @ApiOkResponse({ type: [PessoaComAcessoRespostaDto] })
   getUsers(@CurrentUser('roleName') roleName: string) {
     return this.feedbackService.getUsers(roleName);
   }
 
   @Post('access')
   @ApiOperation({ summary: '🔒 [Owner] Conceder acesso a um usuário' })
+  @ApiOkResponse({ type: AcessoConcedidoRespostaDto })
   grantAccess(
     @Body() body: { userId: string },
     @CurrentUser('id') grantedBy: string,
@@ -57,6 +66,7 @@ export class FeedbackController {
   @Delete('access/:userId')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '🔒 [Owner] Revogar acesso de um usuário' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   revokeAccess(
     @Param('userId') userId: string,
     @CurrentUser('roleName') roleName: string,
@@ -68,6 +78,7 @@ export class FeedbackController {
 
   @Get()
   @ApiOperation({ summary: 'Listar feedbacks (apenas usuários autorizados)' })
+  @ApiOkResponse({ type: [FeedbackRespostaDto] })
   getFeedback(
     @CurrentUser('id') userId: string,
     @CurrentUser('roleName') roleName: string,
@@ -77,6 +88,7 @@ export class FeedbackController {
 
   @Post()
   @ApiOperation({ summary: 'Criar novo feedback (apenas usuários autorizados)' })
+  @ApiOkResponse({ type: FeedbackRespostaDto })
   createFeedback(
     @Body() body: unknown,
     @CurrentUser('id') userId: string,
@@ -87,6 +99,7 @@ export class FeedbackController {
 
   @Patch(':id/status')
   @ApiOperation({ summary: '🔒 [Owner] Atualizar status de um feedback' })
+  @ApiOkResponse({ type: FeedbackRespostaDto })
   updateStatus(
     @Param('id') id: string,
     @Body() body: { status: string },
@@ -98,6 +111,7 @@ export class FeedbackController {
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Deletar feedback (autor se aberto, ou owner)' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   deleteFeedback(
     @Param('id') id: string,
     @CurrentUser('id') userId: string,

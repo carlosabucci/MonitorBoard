@@ -13,14 +13,12 @@ import { DocumentBuilder, SwaggerModule, OpenAPIObject } from '@nestjs/swagger';
  * reprovam se perderem o schema; os outros ainda não entram, para o teste não
  * nascer vermelho. Cada PR que documenta um módulo acrescenta o nome aqui.
  */
-const MODULOS_COBERTOS = ['Tasks', 'Team', 'Notifications', 'Projects', 'Stats', 'Activity', 'Announcements', 'OKR', 'HR'];
+const MODULOS_COBERTOS = ['Tasks', 'Team', 'Notifications', 'Projects', 'Stats', 'Activity', 'Announcements', 'OKR', 'HR', 'Finance', 'Reports', 'Auth', 'Users', 'Messages', 'Invite Codes', 'Roles', 'Audit', 'Health', 'Updates', 'Events', 'Observability', 'Feedback', 'Calendar Events'];
 
 /**
- * `Auth` entra nesta lista quando as rotas que ainda usam `@ApiResponse` sem
- * `type` (register, refresh, change-password, forgot, reset, enable/disable de
- * 2FA e as revogações de sessão) ganharem DTO. Enquanto isso, ela fica fora para
- * o teste não nascer vermelho — o que ele guarda hoje são os quatro módulos
- * acima, e o `Auth` já tem as rotas principais documentadas.
+ * O `Auth` entrou junto com as últimas rotas que só tinham `@ApiResponse` com
+ * descrição: register, refresh, change-password, forgot, reset, enable/disable
+ * de 2FA e as duas revogações de sessão agora dizem o corpo que devolvem.
  */
 
 const METODOS = ['get', 'post', 'put', 'patch', 'delete'] as const;

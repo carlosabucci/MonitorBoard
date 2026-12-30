@@ -1,6 +1,6 @@
 import { Controller, Get, Patch, Body, Version } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
-import { EstatisticasDaEquipeDto, MembroDaEquipeRespostaDto } from './dto/team-response.dto';
+import { EstatisticasDaEquipeDto, MembroDaEquipeRespostaDto, StatusDePresencaRespostaDto } from './dto/team-response.dto';
 import { TeamService } from './team.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
 
@@ -23,7 +23,7 @@ export class TeamController {
 
   @Patch('status')
   @ApiOperation({ summary: 'Atualizar próprio status de presença' })
-  @ApiOkResponse({ type: MembroDaEquipeRespostaDto })
+  @ApiOkResponse({ type: StatusDePresencaRespostaDto })
   updateStatus(@CurrentUser('id') id: string, @Body('status') status: 'online' | 'away' | 'offline') {
     return this.teamService.updateStatus(id, status);
   }
