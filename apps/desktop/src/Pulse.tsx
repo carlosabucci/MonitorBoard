@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoPagina, Card, IconButton, Menu, Table, useToast } from "@monitorboard/ui-kit";
+import { downloadConfiavel, exportarCsv } from "./csv";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 
@@ -200,6 +201,7 @@ export function Pulse({
   aoDarKudos,
   demonstracao: demonstracaoProp,
 }: PulseProps) {
+  const { show } = useToast();
   const [categoria, setCategoria] = useState<CategoriaKudos | "todas">("todas");
 
   // Sem lista de kudos vinda da API, a tela roda com o conteúdo de referência.
@@ -261,6 +263,26 @@ export function Pulse({
     },
   ];
 
+  // O arquivo leva o recorte da tela: o filtro de categoria vale aqui também.
+  function exportarKudos() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
+    const arquivo = exportarCsv(
+      texto("pulse.titulo"),
+      [
+        { titulo: texto("pulse.coluna.de"), valor: (k: Kudos) => k.de },
+        { titulo: texto("pulse.coluna.para"), valor: (k: Kudos) => k.para },
+        { titulo: texto("pulse.coluna.categoria"), valor: (k: Kudos) => (k.categoria ? texto(CHAVE_CATEGORIA[k.categoria]) : "") },
+        { titulo: texto("pulse.coluna.mensagem"), valor: (k: Kudos) => k.mensagem },
+        { titulo: texto("pulse.coluna.quando"), valor: (k: Kudos) => k.quando },
+      ],
+      visiveis,
+    );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
@@ -281,7 +303,7 @@ export function Pulse({
             <Menu
               rotulo={texto("pulse.acoes")}
               itens={[
-                { rotulo: texto("pulse.exportar"), onSelect: () => undefined },
+                { rotulo: texto("pulse.exportar"), onSelect: exportarKudos },
                 { rotulo: texto("pulse.historico"), onSelect: () => undefined },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("pulse.acoes")} icone={<IconeTresPontos />} />}

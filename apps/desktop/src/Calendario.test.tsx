@@ -4,10 +4,15 @@
  * coisas.
  */
 import "@testing-library/jest-dom/vitest";
+import type { ReactElement } from "react";
+import { ToastProvider } from "@monitorboard/ui-kit";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Calendario, type EventoCalendario } from "./Calendario";
+
+/** A tela usa `useToast`: monta com o provider, como o shell. */
+const renderTela = (ui: ReactElement) => render(<ToastProvider>{ui}</ToastProvider>);
 
 const eventos: EventoCalendario[] = [
   { id: "e1", titulo: "Revisão do plano", data: "2026-12-30", hora: "10:00", tipo: "reuniao" },
@@ -15,14 +20,14 @@ const eventos: EventoCalendario[] = [
 
 describe("Calendario — cabeçalho e navegação", () => {
   it("mostra mês com ano e a contagem de eventos", () => {
-    render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
+    renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
 
     expect(screen.getByRole("heading", { name: "Calendário" })).toBeInTheDocument();
     expect(screen.getAllByText("Dezembro 2026 · 1 eventos").length).toBeGreaterThan(0);
   });
 
   it("as setas da barra andam de mês", async () => {
-    render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
+    renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
 
     await userEvent.click(screen.getByRole("button", { name: "Próximo mês" }));
     expect(screen.getAllByText(/Janeiro 2027/).length).toBeGreaterThan(0);
@@ -33,7 +38,7 @@ describe("Calendario — cabeçalho e navegação", () => {
   });
 
   it("o cartão do dia mostra hoje com a data por extenso e a hora do evento", () => {
-    render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
+    renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
 
     expect(screen.getByText("Hoje · 30 de dezembro")).toBeInTheDocument();
     expect(screen.getByText("1 evento")).toBeInTheDocument();
@@ -46,7 +51,7 @@ describe("Calendario — cabeçalho e navegação", () => {
       ...eventos,
       { id: "p1", titulo: "Fechamento financeiro", data: "2026-12-30", tipo: "prazo" },
     ];
-    render(<Calendario mes="2026-12" eventos={comPrazo} hoje="2026-12-27" />);
+    renderTela(<Calendario mes="2026-12" eventos={comPrazo} hoje="2026-12-27" />);
 
     expect(screen.getByText("em 3 dias")).toBeInTheDocument();
   });
@@ -56,7 +61,7 @@ describe("Calendario — cabeçalho e navegação", () => {
       ...eventos,
       { id: "p1", titulo: "Fechamento financeiro", data: "2026-12-30", tipo: "prazo" },
     ];
-    render(<Calendario mes="2026-12" eventos={dois} hoje="2026-12-30" />);
+    renderTela(<Calendario mes="2026-12" eventos={dois} hoje="2026-12-30" />);
 
     expect(screen.getByText("2 eventos")).toBeInTheDocument();
 
@@ -68,7 +73,7 @@ describe("Calendario — cabeçalho e navegação", () => {
   });
 
   it("a semana usa a grade do mês: dias no topo e evento como barra", async () => {
-    render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
+    renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
 
     await userEvent.click(screen.getByRole("button", { name: "Semana" }));
 
@@ -78,7 +83,7 @@ describe("Calendario — cabeçalho e navegação", () => {
   });
 
   it("a agenda agrupa os eventos por dia", async () => {
-    render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
+    renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
 
     await userEvent.click(screen.getByRole("button", { name: "Agenda" }));
 
@@ -89,7 +94,7 @@ describe("Calendario — cabeçalho e navegação", () => {
 });
 
 describe("Calendario — teclado na grade do mês (#170)", () => {
-  const montar = () => render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
+  const montar = () => renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
 
   it("cada dia é um botão e só o dia escolhido entra na ordem do Tab", () => {
     const { container } = montar();
@@ -146,7 +151,7 @@ describe("Calendario — teclado na grade do mês (#170)", () => {
 
 describe("Calendario — teclado na visão de semana (#170)", () => {
   const montar = async () => {
-    const resultado = render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
+    const resultado = renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
     await userEvent.click(screen.getByRole("button", { name: "Semana" }));
     return resultado;
   };
@@ -210,7 +215,7 @@ describe("Calendario — teclado na visão de semana (#170)", () => {
 
 describe("Calendario — agenda como lista (#170)", () => {
   it("a agenda é uma lista com um item por dia", async () => {
-    render(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
+    renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
     await userEvent.click(screen.getByRole("button", { name: "Agenda" }));
 
     const lista = screen.getByRole("list", { name: "Agenda" });
