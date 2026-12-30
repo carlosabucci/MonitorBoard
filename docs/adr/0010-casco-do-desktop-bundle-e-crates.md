@@ -17,17 +17,17 @@ ele tem dois problemas concretos:
 - **Empacotamento e código no mesmo lugar**: ícone, capability e `tauri.conf.json` ficam ao
   lado dos `.rs`, então qualquer mudança de distribuição mexe na pasta do código.
 
-No Cadence o casco é outro (`cadence-desktop`): `bundle/` guarda manifesto, `build.rs`,
+O desenho de referência do dono para o casco é outro: `bundle/` guarda manifesto, `build.rs`,
 `tauri.conf.json`, ícones, capabilities e um `main.rs` que só expande o contexto;
 `crates/shell` guarda o código do casco, com `commands/` (entrada fina, validando todo
 argumento), `application/` (casos de uso e portas), `adapters/` (store, keyring, http,
 notificação) e `lib.rs`; `crates/domain` é Rust puro, sem I/O. O dono já rejeitou o
-`src-tauri` no Cadence pelo mesmo motivo ("isso não faz sentido") e pediu o desenho
+`src-tauri` no projeto anterior pelo mesmo motivo ("isso não faz sentido") e pediu o desenho
 hexagonal dentro do casco.
 
 ## Decisão
 
-O casco do MonitorBoard passa a ter a anatomia do `cadence-desktop`:
+O casco do MonitorBoard passa a ter esta anatomia:
 
 ```
 apps/desktop/
@@ -41,7 +41,7 @@ apps/desktop/
   crates/domain/           entidades e regras puras, zero I/O
 ```
 
-Regras (as mesmas do Cadence, conferidas por `scripts/check-structure.mjs`):
+Regras (conferidas por `scripts/check-structure.mjs`):
 
 1. `crates/domain` não importa tauri, rusqlite, keyring, reqwest nem sqlx.
 2. `application` declara portas e fala só com elas e com o domain; nunca com `adapters`.

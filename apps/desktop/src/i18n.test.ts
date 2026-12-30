@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IDIOMAS, definirIdiomaAtivo, idiomaEmUso, texto } from "./i18n";
+import { IDIOMAS, definirIdiomaAtivo, idiomaEmUso, texto } from "@monitorboard/i18n";
 
 describe("texto", () => {
   it("devolve o texto do idioma pedido", () => {

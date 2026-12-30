@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { BarraFiltros, Button, CabecalhoPagina, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 
 /**
  * Pulse — a tela de reconhecimento e saúde da equipe refeita com os primitivos

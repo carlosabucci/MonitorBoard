@@ -10,7 +10,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Shimmer } from "@monitorboard/ui-kit";
-import { texto } from "./i18n";
+import { texto } from "@monitorboard/i18n";
 import {
   authApi, ApiError, TokenStore,
   fetchCurrentUser, fetchStats, fetchMessages, fetchTasks,

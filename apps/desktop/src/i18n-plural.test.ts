@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { textoPlural } from "./lib/i18n-plural";
 import { CHAVE_POR_ERRO, mensagemDeErro } from "./i18n-errors";
-import { IDIOMAS } from "./i18n";
+import { IDIOMAS } from "@monitorboard/i18n";
 
 describe("textoPlural", () => {
   it("escolhe a forma por número nos três idiomas", () => {

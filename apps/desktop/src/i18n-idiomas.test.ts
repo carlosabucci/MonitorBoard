@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DICIONARIO, IDIOMAS, type ChaveTexto } from "./i18n";
+import { DICIONARIO, IDIOMAS, type ChaveTexto } from "@monitorboard/i18n";
 
 /**
  * Os três idiomas conferidos de uma vez.

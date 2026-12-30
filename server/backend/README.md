@@ -1,6 +1,6 @@
 # Backend do MonitorBoard
 
-API em Rust + axum, na anatomia do backend do Cadence: **um processo HTTP** (`cmd/api`)
+API em Rust + axum, na anatomia do ADR 0002: **um processo HTTP** (`cmd/api`)
 que compõe os serviços, **lambdas** para o trabalho de fila e **libs** compartilhadas.
 
 A API de produção continua sendo o NestJS, em [`server/nest-api/`](../nest-api/README.md).

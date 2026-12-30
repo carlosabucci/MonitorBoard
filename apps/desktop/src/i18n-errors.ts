@@ -10,7 +10,7 @@
  * dicionário no mesmo PR. O teste cobra isso: o mapa só pode apontar para chave
  * que existe, e as mensagens conhecidas precisam ter tradução.
  */
-import { texto, type ChaveSemVariaveis, type Idioma } from "./i18n";
+import { texto, type ChaveSemVariaveis, type Idioma } from "@monitorboard/i18n";
 
 /** Mensagem exata da API → chave. Comparação sem espaços nas pontas. */
 export const CHAVE_POR_ERRO: Record<string, ChaveSemVariaveis> = {

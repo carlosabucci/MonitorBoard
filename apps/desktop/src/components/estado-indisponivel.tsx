@@ -6,7 +6,7 @@
  * não têm esse estado (#169) passam a usar este componente em vez de inventar
  * outro texto.
  */
-import { texto } from "../i18n";
+import { texto } from "@monitorboard/i18n";
 
 export type EstadoIndisponivelProps = {
   /** O que aconteceu, em linguagem de gente. Sem código de erro na cara. */

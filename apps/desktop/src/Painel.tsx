@@ -3,7 +3,7 @@ import { useState } from "react";
 import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
 import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
 import { Button, IconeMais, IconeAtualizar } from "./ui/Button";
-import { texto } from "./i18n";
+import { texto } from "@monitorboard/i18n";
 import { formatarComFormato, formatarIntervalo } from "./lib/format";
 
 // glifos miúdos do cabeçalho

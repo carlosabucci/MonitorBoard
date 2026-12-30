@@ -1,5 +1,5 @@
 import { useToast } from "@monitorboard/ui-kit";
-import { texto } from "./i18n";
+import { texto } from "@monitorboard/i18n";
 import { exportarArquivo, type ColunaCsv } from "./csv";
 
 /**

@@ -3,7 +3,7 @@ import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPaine
 import { useExportarCsv } from "./use-exportar";
 import "./feedback.css";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { mocksAtivos } from "./mocks";
 
 /**

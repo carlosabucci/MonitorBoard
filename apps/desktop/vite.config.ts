@@ -85,6 +85,8 @@ export default defineConfig(async () => {
         // O transporte da API também é consumido da fonte (ADR 0004/0009): sem
         // build intermediário, a mudança no pacote aparece no app na hora.
         "@monitorboard/api-client": path.resolve(__dirname, "../../packages/api-client/src/index.ts"),
+        // O dicionário é pacote (ADR 0009): o app consome da fonte, como o kit.
+        "@monitorboard/i18n": path.resolve(__dirname, "../../packages/i18n/src/index.ts"),
         // Mesma ideia para os dados de demonstração: `npm run dev:mock` importa
         // `@monitorboard/mocks/browser` direto da fonte. Sem o alias o Vite
         // devolvia o index.html no lugar do módulo e o app abria em branco.
