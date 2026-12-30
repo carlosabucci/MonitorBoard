@@ -255,6 +255,57 @@ export const atividade = [
 
 export const convites = { total: 12, usados: 7, pendentes: 4, expirados: 1, revogados: 0 };
 
+/**
+ * As vagas do processo seletivo, nas seis etapas do servidor (#472).
+ *
+ * A tela de Contratação lê `GET /hr/hiring` e grava a etapa com
+ * `PATCH /hr/hiring/:id`: sem estas vagas no mock, o quadro abria vazio (ou em
+ * erro) no modo de demonstração.
+ */
+export type VagaFixture = {
+  id: string;
+  title: string;
+  dept: string;
+  stage: "screening" | "technical" | "interview" | "offer" | "hired" | "rejected";
+  candidates: number;
+  deadline: string | null;
+  urgency: string;
+  urgencyColor: string;
+  open: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+const vaga = (
+  id: string,
+  title: string,
+  dept: string,
+  stage: VagaFixture["stage"],
+  candidates: number,
+  urgency = "normal",
+): VagaFixture => ({
+  id,
+  title,
+  dept,
+  stage,
+  candidates,
+  deadline: null,
+  urgency,
+  urgencyColor: urgency === "alta" ? "#f857a6" : "#6d5efc",
+  open: true,
+  createdAt: "2026-12-01T09:00:00.000Z",
+  updatedAt: "2026-12-01T09:00:00.000Z",
+});
+
+export const vagas: VagaFixture[] = [
+  vaga("v-001", "Backend júnior (Rust)", "Engenharia", "screening", 12, "alta"),
+  vaga("v-002", "Frontend pleno", "Engenharia", "technical", 8),
+  vaga("v-003", "Designer de produto", "Design", "interview", 5),
+  vaga("v-004", "Analista de dados", "Dados", "interview", 3),
+  vaga("v-005", "Pessoa desenvolvedora sênior", "Engenharia", "offer", 2, "alta"),
+  vaga("v-006", "Coordenador de RH", "Pessoas", "hired", 1),
+];
+
 export const pulse = {
   media: 8.1,
   respostas: 6,

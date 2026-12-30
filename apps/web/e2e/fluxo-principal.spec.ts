@@ -10,10 +10,8 @@ import { expect, test } from "@playwright/test";
  * - O login não entra: no modo de demonstração o app abre autenticado e o
  *   `/auth/me` sempre responde, então não existe formulário para preencher. O
  *   formulário é coberto pelos testes de `auth-formularios`.
- * - "Mover no quadro" também não entra: o quadro da Contratação desenha os
- *   cartões sem `id` e as colunas sem `aoReceber`, então nada é arrastável ali
- *   (o arraste do kit só existe no catálogo, `#/ui`). Testar o movimento seria
- *   testar um recurso que a tela ainda não tem.
+ * - "Mover no quadro" tem teste próprio em `contratacao.spec.ts`: desde o #472 o
+ *   quadro lê as vagas do servidor e o cartão grava a etapa ao mover.
  */
 test("criar tarefa, andar pelas telas e sair", async ({ page }) => {
   await page.goto("/");
