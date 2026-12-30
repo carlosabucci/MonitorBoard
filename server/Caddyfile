@@ -17,7 +17,24 @@
 monitorboard.localhost {
 	encode zstd gzip
 
-	# `/api/*` vai inteira para o Nest, que já responde em `/api/v1/...`.
+	# ── Domínios em Rust (ADR 0006, #956) ───────────────────────────────────
+	# O app continua com uma origem só e um caminho só: `/api/v1/...`. Cada
+	# domínio que migra para o Rust ganha a sua linha aqui, com o prefixo da
+	# rota e o serviço; o que não está na lista continua no Nest, no `handle`
+	# do fim. O caminho é o mesmo dos dois lados (`/api/v1/<domínio>`), então a
+	# linha não precisa reescrever nada — só dizer quem atende.
+	#
+	# Os dois primeiros são os da #956 e respondem 502 até os serviços existirem:
+	# ninguém chama essas rotas ainda, e é melhor a rota existir no proxy do dia
+	# em que a tela nascer do que descobrir na hora que ela não tem caminho.
+	handle /api/v1/attachments/* {
+		reverse_proxy backend-rust:8080
+	}
+	handle /api/v1/approvals/* {
+		reverse_proxy backend-rust:8080
+	}
+
+	# Todo o resto de `/api/*` vai para o Nest, que responde em `/api/v1/...`.
 	handle /api/* {
 		reverse_proxy api:3000
 	}
