@@ -254,6 +254,10 @@ export function Gestao({
 
   // Exporta a lista como está na tela: o filtro de time e de acesso vale aqui.
   function exportarPessoas() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
     const arquivo = exportarCsv(
       texto("gestao.titulo"),
       [
@@ -269,7 +273,7 @@ export function Gestao({
       ],
       pessoas,
     );
-    if (downloadConfiavel()) show({ title: texto("exportar.feito", undefined, { arquivo }) });
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

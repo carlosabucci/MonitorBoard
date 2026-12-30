@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table, useToast } from "@monitorboard/ui-kit";
+import { downloadConfiavel, exportarCsv } from "../../csv";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import type { Task } from "../../api";
@@ -181,6 +182,8 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
   const [busca, setBusca] = useState("");
   /** Pessoa aberta na página de perfil; `null` mostra a lista. */
   const [pessoaAberta, setPessoaAberta] = useState<MembroEquipe | null>(null);
+  // O hook vem antes do `return` da página da pessoa: chamada depois dele seria condicional.
+  const { show } = useToast();
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -305,6 +308,26 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
     );
   }
 
+  // O arquivo leva o recorte da tela: a busca e o filtro valem aqui também.
+  function exportarEquipe() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
+    const arquivo = exportarCsv(
+      texto("equipe.titulo"),
+      [
+        { titulo: texto("equipe.coluna.pessoa"), valor: (m: MembroEquipe) => m.nome },
+        { titulo: texto("equipe.coluna.papel"), valor: (m: MembroEquipe) => texto(CHAVE_PAPEL[m.papel]) },
+        { titulo: texto("equipe.coluna.departamento"), valor: (m: MembroEquipe) => m.departamento },
+        { titulo: texto("equipe.coluna.acesso"), valor: (m: MembroEquipe) => m.ultimoAcesso },
+        { titulo: texto("equipe.coluna.situacao"), valor: (m: MembroEquipe) => texto(CHAVE_SITUACAO[m.situacao]) },
+      ],
+      visiveis,
+    );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
@@ -318,7 +341,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
             <Menu
               rotulo={texto("equipe.acoes")}
               itens={[
-                { rotulo: texto("equipe.exportar"), onSelect: () => undefined },
+                { rotulo: texto("equipe.exportar"), onSelect: exportarEquipe },
                 { rotulo: texto("equipe.permissoes"), onSelect: () => undefined },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("equipe.acoes")} icone={<IconeTresPontos />} />}

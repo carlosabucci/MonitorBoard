@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
+import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table, useToast } from "@monitorboard/ui-kit";
+import { downloadConfiavel, exportarCsv } from "./csv";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { mocksAtivos } from "./mocks";
@@ -64,6 +65,12 @@ export type FeedbackProps = {
 const CHAVE_TIPO: Record<TipoRelato, ChaveSemVariaveis> = {
   bug: "feedback.tipo.bug",
   sugestao: "feedback.tipo.sugestao",
+};
+
+const CHAVE_PRIORIDADE: Record<Prioridade, ChaveSemVariaveis> = {
+  alta: "feedback.prioridade.alta",
+  media: "feedback.prioridade.media",
+  baixa: "feedback.prioridade.baixa",
 };
 
 const CHAVE_ESTADO: Record<EstadoRelato, ChaveSemVariaveis> = {
@@ -218,6 +225,30 @@ export function Feedback({
       : []),
   ];
 
+  const { show } = useToast();
+
+  // O arquivo leva o recorte da tela: aba, tipo e busca valem aqui também.
+  function exportarRelatos() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
+    const arquivo = exportarCsv(
+      texto("feedback.titulo"),
+      [
+        { titulo: texto("feedback.coluna.relato"), valor: (r: Relato) => r.titulo },
+        { titulo: texto("feedback.coluna.tipo"), valor: (r: Relato) => texto(CHAVE_TIPO[r.tipo]) },
+        { titulo: texto("feedback.coluna.estado"), valor: (r: Relato) => texto(CHAVE_ESTADO[r.estado]) },
+        { titulo: texto("feedback.coluna.prioridade"), valor: (r: Relato) => texto(CHAVE_PRIORIDADE[r.prioridade]) },
+        { titulo: texto("feedback.coluna.autor"), valor: (r: Relato) => r.autor },
+        { titulo: texto("feedback.coluna.data"), valor: (r: Relato) => r.data ?? r.quando },
+        { titulo: texto("feedback.coluna.votos"), valor: (r: Relato) => r.votos },
+      ],
+      visiveis,
+    );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
@@ -237,7 +268,7 @@ export function Feedback({
               rotulo={texto("feedback.acoes")}
               itens={[
                 { rotulo: texto("feedback.acesso"), onSelect: aoGerenciarAcesso ?? (() => undefined) },
-                { rotulo: texto("feedback.exportar"), onSelect: () => undefined },
+                { rotulo: texto("feedback.exportar"), onSelect: exportarRelatos },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("feedback.acoes")} icone={<IconeTresPontos />} />}
             />
