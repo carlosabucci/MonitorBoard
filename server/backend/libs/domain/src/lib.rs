@@ -63,7 +63,7 @@ pub use report::{
     ReportUser,
 };
 pub use role::{AccountStatus, Permission, RoleName};
-pub use session::{DeviceSession, SessionRepository};
+pub use session::{DeviceSession, SessionRepository, browser_of, os_of};
 pub use task::{
     Task, TaskActivity, TaskFilter, TaskPage, TaskPriority, TaskProject, TaskQuery, TaskStats,
     TaskStatus, TaskUser,

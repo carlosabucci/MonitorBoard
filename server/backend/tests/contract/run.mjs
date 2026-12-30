@@ -1945,27 +1945,51 @@ async function main() {
     'string',
   );
 
+  // Sessões por dispositivo: lista, encerrar uma e id que não existe. As duas APIs
+  // leem as mesmas linhas do seed, então navegador, sistema e IP têm que bater.
   const sessoesNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
   const sessoesRust = await chamar(RUST, 'GET', '/auth/sessions', { sub: MANAGER });
+  const dispositivos = (resposta) =>
+    (resposta.json?.data ?? []).map((sessao) => ({
+      id: sessao.id,
+      browser: sessao.browser,
+      os: sessao.os,
+      ip: sessao.ip,
+      current: sessao.current,
+    }));
+
   comparar('GET /auth/sessions (status)', sessoesNest.status, sessoesRust.status);
+  comparar('GET /auth/sessions (dispositivos)', dispositivos(sessoesNest), dispositivos(sessoesRust));
   comparar(
-    'GET /auth/sessions (forma)',
-    {
-      currentSession: Object.keys(sessoesNest.json?.data?.currentSession ?? {}).sort(),
-      loginHistory: Object.keys(sessoesNest.json?.data?.loginHistory?.[0] ?? {}).sort(),
-    },
-    {
-      currentSession: Object.keys(sessoesRust.json?.data?.currentSession ?? {}).sort(),
-      loginHistory: Object.keys(sessoesRust.json?.data?.loginHistory?.[0] ?? {}).sort(),
-    },
+    'GET /auth/sessions (lastUsed em ISO nas duas)',
+    (sessoesNest.json?.data ?? []).every((sessao) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(sessao.lastUsed)),
+    (sessoesRust.json?.data ?? []).every((sessao) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(sessao.lastUsed)),
   );
-  // `lastSeenAt` do Nest é `lastLoginAt ?? new Date()`: o instante da resposta nunca
-  // é igual nas duas, então o valor fica fora da comparação.
   comparar(
-    'GET /auth/sessions (sessão ativa e histórico com o mesmo tamanho)',
-    { isActive: sessoesNest.json?.data?.currentSession?.isActive, historico: sessoesNest.json?.data?.loginHistory?.length },
-    { isActive: sessoesRust.json?.data?.currentSession?.isActive, historico: sessoesRust.json?.data?.loginHistory?.length },
+    'GET /auth/sessions (o seed tem as duas sessões)',
+    dispositivos(sessoesNest).length,
+    2,
   );
+
+  compararResposta(
+    'DELETE /auth/sessions/:id de um dispositivo',
+    await chamar(NEST, 'DELETE', '/auth/sessions/bbbb2222-2222-4222-8222-bbbb22222222', { sub: MANAGER }),
+    await chamar(RUST, 'DELETE', '/auth/sessions/bbbb2222-2222-4222-8222-bbbb22222222', { sub: MANAGER }),
+  );
+  compararResposta(
+    'DELETE /auth/sessions/:id que não existe',
+    await chamar(NEST, 'DELETE', '/auth/sessions/bbbb9999-9999-4999-8999-bbbb99999999', { sub: MANAGER }),
+    await chamar(RUST, 'DELETE', '/auth/sessions/bbbb9999-9999-4999-8999-bbbb99999999', { sub: MANAGER }),
+  );
+  const sessoesDepoisNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
+  const sessoesDepoisRust = await chamar(RUST, 'GET', '/auth/sessions', { sub: MANAGER });
+  comparar(
+    'GET /auth/sessions (sobrou uma nas duas)',
+    dispositivos(sessoesDepoisNest),
+    dispositivos(sessoesDepoisRust),
+  );
+  comparar('GET /auth/sessions (a encerrada saiu)', dispositivos(sessoesDepoisNest).length, 1);
+
   compararResposta(
     'DELETE /auth/sessions/all',
     await chamar(NEST, 'DELETE', '/auth/sessions/all', { sub: ADMIN }),
