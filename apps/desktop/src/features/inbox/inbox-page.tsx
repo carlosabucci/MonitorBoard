@@ -260,6 +260,10 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                         cursor: "pointer",
                         fontFamily: "inherit",
                         textAlign: "left",
+                        // Sem isto o item herda a cor do <button> e, no tema
+                        // escuro, o assunto e o remetente saíam pretos sobre o
+                        // fundo escuro (#166: 15 nós com contraste 1,15).
+                        color: "var(--mb-text)",
                       }}
                     >
                       <Avatar name={m.remetente} initials={m.iniciais} size="md" />
