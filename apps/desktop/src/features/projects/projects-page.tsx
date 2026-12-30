@@ -16,11 +16,10 @@ import {
   PilulaFiltro,
   Segmentado,
   Table,
-  useToast,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
-import { downloadConfiavel, exportarCsv } from "../../csv";
+import { useExportarCsv } from "../../use-exportar";
 
 /**
  * Projetos — refeita fiel a `docs/design/mockups/projetos.html`.
@@ -307,15 +306,11 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     });
   }
 
-  const { show } = useToast();
+  const exportar = useExportarCsv();
 
   // O arquivo leva o recorte da tela: filtro e escopo valem aqui também.
   function exportarProjetos() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("projetos.titulo"),
       [
         { titulo: texto("projetos.coluna.projeto"), valor: (p: ProjetoItem) => p.nome },
@@ -330,7 +325,6 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       ],
       visiveis,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

@@ -11,10 +11,9 @@ import {
   Menu,
   PilulaFiltro,
   Table,
-  useToast,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "./csv";
+import { useExportarCsv } from "./use-exportar";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import { mocksAtivos } from "./mocks";
@@ -250,15 +249,11 @@ export function Gestao({
     { rotulo: texto("gestao.limpar"), onSelect: () => aoLimparExpirados?.() },
   ];
 
-  const { show } = useToast();
+  const exportar = useExportarCsv();
 
   // Exporta a lista como está na tela: o filtro de time e de acesso vale aqui.
   function exportarPessoas() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("gestao.titulo"),
       [
         { titulo: texto("gestao.coluna.pessoa"), valor: (m: MembroEquipe) => m.nome },
@@ -273,7 +268,6 @@ export function Gestao({
       ],
       pessoas,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

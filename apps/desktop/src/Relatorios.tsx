@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, Rosca, GraficoLinhas, useToast } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "./csv";
+import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, Rosca, GraficoLinhas } from "@monitorboard/ui-kit";
+import { useExportarCsv } from "./use-exportar";
 
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
@@ -149,7 +149,7 @@ const CHAVE_STATUS_RELATORIO: Record<StatusProjetoRelatorio, ChaveSemVariaveis> 
 };
 
 export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) {
-  const { show } = useToast();
+  const exportar = useExportarCsv();
   // No modo de demonstração a tela mostra o conjunto do mockup, rotulado: é o
   // mesmo caminho que a Caixa de entrada usa para o conteúdo de exemplo.
   const vazio = mocksAtivos();
@@ -269,11 +269,7 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
 
   // O arquivo leva a tabela de projetos do relatório, com o status traduzido.
   function exportarProjetos() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("relatorios.titulo"),
       [
         { titulo: texto("relatorios.coluna.projeto"), valor: (p: ProjetoRelatorio) => p.nome },
@@ -284,7 +280,6 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
       ],
       projetos,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

@@ -79,11 +79,36 @@ export function exportarCsv<T>(tela: string, colunas: ColunaCsv<T>[], linhas: T[
 /**
  * O download por âncora só é confiável fora do app empacotado.
  *
- * No Tauri quem salva é o handler de download do lado do Rust, e ele ainda não
- * existe (#271). Enquanto não existir, a tela não promete "arquivo salvo" no
- * desktop: prefere não afirmar a afirmar errado.
+ * No Tauri quem salva é o comando `salvar_csv` do Rust (diálogo do sistema):
+ * o `<a download>` do WebKitGTK não grava nada sem handler de download.
  */
 export function downloadConfiavel(): boolean {
   const ambiente = globalThis as { __TAURI_INTERNALS__?: unknown; isTauri?: boolean };
   return !(ambiente.__TAURI_INTERNALS__ || ambiente.isTauri);
+}
+
+/**
+ * Salva o arquivo da tela, do jeito que o ambiente permite.
+ *
+ * Devolve o nome do arquivo quando salvou, e `null` quando a pessoa cancelou o
+ * diálogo do sistema. Erro de escrita sobe como exceção, para a tela avisar em
+ * vez de dizer que salvou.
+ */
+export async function exportarArquivo<T>(
+  tela: string,
+  colunas: ColunaCsv<T>[],
+  linhas: T[],
+  data: Date = new Date(),
+): Promise<string | null> {
+  const nome = nomeDoArquivoCsv(tela, data);
+  const conteudo = paraCsv(colunas, linhas);
+
+  if (downloadConfiavel()) {
+    baixarCsv(nome, conteudo);
+    return nome;
+  }
+
+  const { invoke } = await import("@tauri-apps/api/core");
+  const salvo = await invoke<string | null>("salvar_csv", { nome, conteudo });
+  return salvo ? nome : null;
 }

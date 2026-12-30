@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import { BarraFiltros, Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu, useToast } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "./csv";
+import { BarraFiltros, Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
+import { useExportarCsv } from "./use-exportar";
 import { idiomaEmUso, texto, type ChaveSemVariaveis } from "./i18n";
 import { textoPlural } from "./i18n-plural";
 import { formatarComFormato } from "./format";
@@ -162,7 +162,7 @@ export function Calendario({
   hoje = "2026-12-28",
   aoCriar,
 }: CalendarioProps) {
-  const { show } = useToast();
+  const exportar = useExportarCsv();
   const [visao, setVisao] = useState<Visao>("mes");
   const [diaSelecionado, setDiaSelecionado] = useState(hoje);
   /** Mes na tela. Comeca no mes dos dados e anda com as setas da barra. */
@@ -343,11 +343,7 @@ export function Calendario({
 
   // O arquivo leva a agenda do mês que está na tela, na ordem do dia.
   function exportarEventos() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("calendario.titulo"),
       [
         { titulo: texto("calendario.coluna.evento"), valor: (e: EventoCalendario) => e.titulo },
@@ -356,9 +352,8 @@ export function Calendario({
         { titulo: texto("calendario.coluna.tipo"), valor: (e: EventoCalendario) => texto(CHAVE_TIPO[e.tipo]) },
         { titulo: texto("calendario.coluna.pessoas"), valor: (e: EventoCalendario) => (e.pessoas ?? []).join(", ") },
       ],
-      [...eventos].sort((a, b) => (a.data + (a.hora ?? "")).localeCompare(b.data + (b.hora ?? ""))),
+      [...eventosDoMes].sort((a, b) => (a.data + (a.hora ?? "")).localeCompare(b.data + (b.hora ?? ""))),
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

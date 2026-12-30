@@ -1,5 +1,5 @@
-import { Avatar, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, PilulaFiltro, useToast } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "./csv";
+import { Avatar, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
+import { useExportarCsv } from "./use-exportar";
 import { texto } from "./i18n";
 
 /**
@@ -111,19 +111,17 @@ function LinhaZebrada({
 }
 
 export function Pulse({ demonstracao = true }: PulseProps) {
-  const { show } = useToast();
+  const exportar = useExportarCsv();
   const ciclo = CICLO_DEMO;
   const perguntas = PERGUNTAS_DEMO;
   const comentarios = COMENTARIOS_DEMO;
 
   // O arquivo leva a média por pergunta do ciclo que está na tela.
   function exportarPerguntas() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
-      texto("pulse.titulo"),
+    void exportar(
+      // Conteúdo de demonstração sai rotulado no nome do arquivo: número de
+      // exemplo nunca vira planilha sem dizer que é exemplo.
+      demonstracao ? `${texto("pulse.titulo")} ${texto("pulse.demo")}` : texto("pulse.titulo"),
       [
         { titulo: texto("pulse.coluna.pergunta"), valor: (p: Pergunta) => p.rotulo },
         { titulo: texto("pulse.coluna.nota"), valor: (p: Pergunta) => p.nota },
@@ -131,7 +129,6 @@ export function Pulse({ demonstracao = true }: PulseProps) {
       ],
       perguntas,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (
