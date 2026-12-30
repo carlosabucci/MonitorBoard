@@ -74,6 +74,7 @@ impl OkrRepository for Okrs {
             quarter: novo.quarter,
             year: novo.year,
             project_id: novo.project_id,
+            scope: novo.scope,
             created_at: now,
             updated_at: now,
         };
@@ -277,6 +278,7 @@ fn okr_amostra(progresso: i32) -> Okr {
         quarter: "Q4".to_owned(),
         year: 2026,
         project_id: None,
+        scope: None,
         created_at: time::macros::datetime!(2026-12-01 12:00 UTC),
         updated_at: time::macros::datetime!(2026-12-02 12:00 UTC),
     }

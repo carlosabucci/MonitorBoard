@@ -25,6 +25,8 @@ pub struct OkrResponse {
     /// Projeto.
     #[serde(rename = "projectId")]
     pub project_id: Option<String>,
+    /// Escopo: `company` ou `team`. Nulo quando não definido.
+    pub scope: Option<String>,
     /// Criação.
     #[serde(rename = "createdAt")]
     pub created_at: String,
@@ -41,8 +43,9 @@ pub struct OkrResponse {
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 pub enum OkrDetail {
-    /// O OKR encontrado.
-    Encontrado(OkrResponse),
+    /// O OKR encontrado. Em caixa: o `OkrResponse` passou do limite que o
+    /// clippy aceita para variante de enum depois que o campo `scope` entrou.
+    Encontrado(Box<OkrResponse>),
     /// O id não existe: o interceptor devolve `{}`.
     Ausente(OkrAusente),
 }
@@ -62,6 +65,7 @@ impl From<&Okr> for OkrResponse {
             quarter: okr.quarter.clone(),
             year: okr.year,
             project_id: okr.project_id.clone(),
+            scope: okr.scope.clone(),
             created_at: iso8601(okr.created_at),
             updated_at: iso8601(okr.updated_at),
         }

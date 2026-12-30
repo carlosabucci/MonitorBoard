@@ -20,6 +20,7 @@ macro_rules! colunas {
         o."quarter"    AS quarter,
         o."year"       AS year,
         o."projectId"  AS project_id,
+        o."scope"      AS scope,
         o."createdAt"  AS created_at,
         o."updatedAt"  AS updated_at"#
     };
@@ -54,6 +55,7 @@ struct OkrRow {
     quarter: String,
     year: i32,
     project_id: Option<String>,
+    scope: Option<String>,
     created_at: PrimitiveDateTime,
     updated_at: PrimitiveDateTime,
 }
@@ -69,6 +71,7 @@ impl OkrRow {
             quarter: self.quarter,
             year: self.year,
             project_id: self.project_id,
+            scope: self.scope,
             created_at: self.created_at.assume_utc(),
             updated_at: self.updated_at.assume_utc(),
         }
@@ -139,8 +142,8 @@ impl OkrRepository for OkrStore {
             let (id,): (String,) = sqlx::query_as(
                 r#"INSERT INTO "OKR"
                        ("id", "title", "description", "progress", "colorClass", "quarter", "year",
-                        "projectId", "createdAt", "updatedAt")
-                   VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, $7, $8, $8)
+                        "projectId", "scope", "createdAt", "updatedAt")
+                   VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
                    RETURNING "id""#,
             )
             .bind(&novo.title)
@@ -150,6 +153,7 @@ impl OkrRepository for OkrStore {
             .bind(&novo.quarter)
             .bind(novo.year)
             .bind(novo.project_id.as_deref())
+            .bind(novo.scope.as_deref())
             .bind(now)
             .fetch_one(&self.pool)
             .await
@@ -177,7 +181,8 @@ impl OkrRepository for OkrStore {
                        "quarter"     = COALESCE($6, "quarter"),
                        "year"        = COALESCE($7, "year"),
                        "projectId"   = COALESCE($8, "projectId"),
-                       "updatedAt"   = $9
+                       "scope"       = COALESCE($9, "scope"),
+                       "updatedAt"   = $10
                    WHERE "id" = $1"#,
             )
             .bind(&id)
@@ -188,6 +193,7 @@ impl OkrRepository for OkrStore {
             .bind(change.quarter)
             .bind(change.year)
             .bind(change.project_id)
+            .bind(change.scope)
             .bind(now)
             .execute(&self.pool)
             .await
