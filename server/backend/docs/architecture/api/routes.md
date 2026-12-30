@@ -40,5 +40,21 @@ Escrita de tarefa:
 - Corpo inválido responde `500`, como o Nest hoje: está em
   [`docs/contract-divergences.md`](../../contract-divergences.md), item 1.
 
+## Comunicados
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/api/v1/announcements` | `{success, timestamp, data: Comunicado[]}`, fixados primeiro e depois os mais recentes |
+| GET | `/api/v1/announcements/:id` | `{success, timestamp, data: Comunicado}`, e `data: {}` quando o id não existe |
+| POST | `/api/v1/announcements` | `201` com o comunicado criado; exige `create:announcement` |
+| PATCH | `/api/v1/announcements/:id` | `200` com o comunicado; exige `create:announcement`; `404` quando o id não existe |
+| DELETE | `/api/v1/announcements/:id` | `200 {message: "Comunicado removido"}`; exige `delete:any`; `404` quando o id não existe |
+
+Corpo do `POST`: `title` (1..300), `body` (pelo menos 1 caractere), `tag` (padrão `Update`),
+`tagBg` (padrão `var(--blue-tint)`), `tagColor` (padrão `var(--blue)`) e `pinned` (padrão `false`).
+Chave fora dessa lista é ignorada, como no `z.object()` sem `.strict()` do Nest. `PATCH` aceita os
+mesmos campos, todos opcionais. A publicação grava também a linha de `Activity`
+(`publicou o comunicado {título}`), que é o que a tela de atividade lê.
+
 As 118 rotas do NestJS entram por domínio, uma issue cada (#150 a #161), com o contrato
 de cada uma em `packages/contracts` (#90).

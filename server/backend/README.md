@@ -70,6 +70,7 @@ Rodam no workflow `Rust` do CI.
 | banco, migrations, `schema_parity` | feito (#19 fatia 2): pool, runner na subida, bootstrap e paridade no CI |
 | `tasks` leitura: listagem, filtro, paginação e recorte por cargo | feito (#19 fatia 3) |
 | `tasks` escrita: `POST`, `PATCH`, `DELETE`, validação e atividade | feito (#19 fatia 4) |
+| `announcements`: lista, detalhe, publicação, edição e remoção | feito (#317) |
 | contrato Nest ↔ Rust no CI | feito (#19 fatia 5): job `Contrato (Nest × Rust)` compara as duas no mesmo Postgres |
 | auth e RBAC | falta (#20) |
 | demais domínios | falta (#150 a #161) |

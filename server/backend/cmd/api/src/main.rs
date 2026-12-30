@@ -10,6 +10,7 @@ use axum::Router;
 use axum::extract::Request;
 use axum::http::{HeaderName, HeaderValue, Method, header};
 use axum::response::{IntoResponse, Response};
+use monitorboard_announcements::{AnnouncementService, AnnouncementsState};
 use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
 use monitorboard_auth_service::AuthService;
 use monitorboard_calendar::{CalendarService, CalendarState};
@@ -27,8 +28,8 @@ use monitorboard_okr::{OkrService, OkrState};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_storage::{
-    CalendarStore, Database, FeedbackStore, FinanceStore, HrStore, InviteStore, NotificationStore,
-    OkrStore, PeopleStore, ProjectStore, ReportStore, TaskStore, UserStore,
+    AnnouncementStore, CalendarStore, Database, FeedbackStore, FinanceStore, HrStore, InviteStore,
+    NotificationStore, OkrStore, PeopleStore, ProjectStore, ReportStore, TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -102,6 +103,8 @@ struct Storage {
     feedback: Option<FeedbackState>,
     /// The notifications module, mounted with the session service: ele exige sessão.
     notifications: Option<NotificationsState>,
+    /// O módulo de comunicados, montado com o serviço de sessão: ele exige sessão.
+    announcements: Option<AnnouncementsState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -128,6 +131,7 @@ async fn storage(migrate: bool) -> Storage {
             okr: None,
             feedback: None,
             notifications: None,
+            announcements: None,
         };
     };
 
@@ -213,6 +217,13 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    let announcements = auth.as_ref().map(|servico| {
+        AnnouncementsState::new(
+            AnnouncementService::new(Arc::new(AnnouncementStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
     let notifications = auth.as_ref().map(|servico| {
         NotificationsState::new(
             NotificationService::new(Arc::new(NotificationStore::new(database.pool().clone()))),
@@ -234,6 +245,7 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         okr,
         feedback,
         notifications,
+        announcements,
     }
 }
 
@@ -395,6 +407,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         okr,
         feedback,
         notifications,
+        announcements,
         ..
     } = storage;
 
@@ -436,6 +449,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(notifications) = notifications {
         api = api.merge(monitorboard_notifications::router(notifications));
+    }
+    if let Some(announcements) = announcements {
+        api = api.merge(monitorboard_announcements::router(announcements));
     }
 
     Router::new()
@@ -644,6 +660,7 @@ mod tests {
             okr: None,
             feedback: None,
             notifications: None,
+            announcements: None,
         }
     }
 
