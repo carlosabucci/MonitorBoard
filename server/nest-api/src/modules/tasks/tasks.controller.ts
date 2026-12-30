@@ -3,7 +3,7 @@ import {
   Body, Param, Query, HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse, ApiCreatedResponse } from '@nestjs/swagger';
-import { EstatisticasDeTarefasDto, ListaDeTarefasRespostaDto } from './dto/task-response.dto';
+import { EstatisticasDeTarefasDto, ListaDeTarefasRespostaDto, TarefaRespostaDto } from './dto/task-response.dto';
 import { TasksService } from './tasks.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
 import { inteiro } from '../../shared/utils/query';
