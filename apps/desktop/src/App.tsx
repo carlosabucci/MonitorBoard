@@ -25,12 +25,8 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
+import { EstadoIndisponivel } from "./components/estado-indisponivel";
 
-//TEMP
-import { check } from "@tauri-apps/plugin-updater";
-if (import.meta.env.DEV) {
-  (window as unknown as { __checkUpdate?: unknown }).__checkUpdate = check;
-}
 
 
 import { canAccessPage, filterNavLinks } from "./permissions";
@@ -2049,6 +2045,18 @@ export default function App() {
   const [pulse, setPulse] = useState<DadosPulse | null>(null);
   const [pulseEstado, setPulseEstado] = useState<"carregando" | "pronto" | "indisponivel">("carregando");
   const [tentativaPulse, setTentativaPulse] = useState(0);
+  /**
+   * Buscas que rodam em segundo plano depois do login (#169): calendário,
+   * caixa de entrada e acesso ao feedback. Antes engoliam a falha com
+   * `.catch(() => {})` e a tela ficava sem os dados sem dizer nada.
+   */
+  const [falhasDeFundo, setFalhasDeFundo] = useState({ calendario: false, caixa: false, feedback: false });
+  /**
+   * Cada rodada de buscas ganha um número. Resposta de rodada antiga não mexe
+   * mais no aviso: sem isso, uma falha atrasada da primeira tentativa reacende
+   * o aviso logo depois de o "Tentar de novo" ter dado certo.
+   */
+  const geracaoDeFundo = useRef(0);
   // IDs marcados como lidos localmente (sincronizado entre PageNotification e badges)
   const [readNotifIds, setReadNotifIds] = useState<Set<string>>(new Set());
   const [team, setTeam]               = useState<TeamMember[]>([]);
@@ -2131,6 +2139,50 @@ export default function App() {
   }, []);
 
   // ── Restaurar sessão salva ("Lembrar de mim") ────────────────────────────
+  /** Carrega (ou recarrega) as buscas de fundo e registra o que falhou. */
+  const carregarDadosDeFundo = useCallback((acessoAoFeedback: "checar" | "liberado") => {
+    const geracao = ++geracaoDeFundo.current;
+    const atual = () => geracao === geracaoDeFundo.current;
+
+    messagesApi
+      .getInbox()
+      .then((msgs) => {
+        if (!atual()) return;
+        if (msgs) setInboxMessages(msgs);
+        setFalhasDeFundo((f) => ({ ...f, caixa: false }));
+      })
+      .catch(() => {
+        if (atual()) setFalhasDeFundo((f) => ({ ...f, caixa: true }));
+      });
+
+    fetchCalendarEvents()
+      .then((evs) => {
+        if (!atual()) return;
+        setCalendarEvents(evs);
+        setFalhasDeFundo((f) => ({ ...f, calendario: false }));
+      })
+      .catch(() => {
+        if (atual()) setFalhasDeFundo((f) => ({ ...f, calendario: true }));
+      });
+
+    if (acessoAoFeedback === "liberado") return;
+    feedbackApi
+      .checkAccess()
+      .then((r) => {
+        if (!atual()) return;
+        setFeedbackAccess(r);
+        setFalhasDeFundo((f) => ({ ...f, feedback: false }));
+      })
+      .catch((e) => {
+        if (!atual()) return;
+        setFeedbackAccess({ hasAccess: false, isOwner: false });
+        // 404 é rota que não existe (módulo desligado), não API fora do ar:
+        // avisar "não foi possível carregar" ali seria alarme falso.
+        const naoImplementado = e instanceof ApiError && e.status === 404;
+        setFalhasDeFundo((f) => ({ ...f, feedback: !naoImplementado }));
+      });
+  }, []);
+
   useEffect(() => {
     // Modo de demonstração: ninguém digita senha. A sessão é aberta com a API
     // de demonstração que o dev server serve; daqui para baixo o caminho é o
@@ -2220,7 +2272,6 @@ export default function App() {
 
     setMessages(Array.isArray(data.messages) ? data.messages : []);
     // Buscar mensagens reais da API após login
-    messagesApi.getInbox().then(msgs => { if (msgs) setInboxMessages(msgs); }).catch(() => {});
     setTasks(Array.isArray(data.tasks) ? data.tasks : []);
     setNotifications(Array.isArray(data.notifications) ? data.notifications : []);
     // Seed: notificações que já vieram com isNew=false da API já estão lidas
@@ -2236,19 +2287,12 @@ export default function App() {
     setOkrs(Array.isArray(data.okrs) ? data.okrs : []);
     setAnnouncements(Array.isArray(data.announcements) ? data.announcements : []);
 
-    // Carrega eventos do calendário da API em background
-    fetchCalendarEvents().then(evs => setCalendarEvents(evs)).catch(() => {});
-    // Verifica acesso ao módulo de feedback
-    // Owner tem acesso imediato (sem precisar da API); outros aguardam resposta
+    // Buscas de fundo: calendário, caixa de entrada e acesso ao feedback (#169).
+    // Owner tem acesso ao feedback sem consultar a API.
     const rawRN = (u.roleName ?? "").toString().toLowerCase().replace(/[\s-]/g, "_");
-    if (rawRN === "owner") {
-      setFeedbackAccess({ hasAccess: true, isOwner: true });
-    } else {
-      feedbackApi.checkAccess()
-        .then(r => setFeedbackAccess(r))
-        .catch(() => setFeedbackAccess({ hasAccess: false, isOwner: false }));
-    }
+    if (rawRN === "owner") setFeedbackAccess({ hasAccess: true, isOwner: true });
 
+    carregarDadosDeFundo(rawRN === "owner" ? "liberado" : "checar");
     const rawRoleName = (u.roleName ?? "employee").toString().toLowerCase().replace(/[\s-]/g, "_");
     const validRoleNames = Object.keys(ROLE_META);
     const rn = (validRoleNames.includes(rawRoleName) ? rawRoleName : "employee") as RoleName;
@@ -2256,7 +2300,7 @@ export default function App() {
     const isAdminRole = ["owner","admin","manager","tech_lead","hr","recruiter","finance","legal"].includes(rn);
     setRole(isAdminRole ? "admin" : "employee");
     setAuthed(true);
-  }, []);
+  }, [carregarDadosDeFundo]);
 
   // Toda tela aberta entra em `visitadas` e passa a ficar montada.
   useEffect(() => {
@@ -3244,6 +3288,14 @@ function quandoDoComunicado(iso: string | null | undefined): string {
 
         <main id="conteudo" className="main" tabIndex={-1}>
           <div className="content content--faixa-cheia">
+            {falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.feedback ? (
+              <div style={{ padding: "12px 22px 0" }}>
+                <EstadoIndisponivel
+                  mensagem={texto("comum.apiIndisponivel")}
+                  aoTentarDeNovo={() => carregarDadosDeFundo("checar")}
+                />
+              </div>
+            ) : null}
             <Pagina nome={texto("nav.visaoGeral")} ativa={page === "overview"} visitada={visitadas.has("overview")}>
               {telaNova("overview") ? (
                 <Painel
@@ -3359,28 +3411,13 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                     {financeiroEstado === "sem_acesso" ? (
                       "Seu cargo não tem acesso aos relatórios financeiros."
                     ) : financeiroEstado === "indisponivel" ? (
-                      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-                        Não foi possível carregar o financeiro agora. Os números aparecem quando a API responder.
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFinanceiroEstado("carregando");
-                            setTentativaFinanceiro((n) => n + 1);
-                          }}
-                          style={{
-                            height: 30,
-                            padding: "0 12px",
-                            borderRadius: 8,
-                            border: "1px solid var(--p-linha, var(--mb-border))",
-                            background: "var(--p-painel, var(--mb-surface))",
-                            color: "var(--mb-text)",
-                            fontSize: 12.5,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Tentar de novo
-                        </button>
-                      </span>
+                      <EstadoIndisponivel
+                        mensagem={texto("financeiro.semApi")}
+                        aoTentarDeNovo={() => {
+                          setFinanceiroEstado("carregando");
+                          setTentativaFinanceiro((n) => n + 1);
+                        }}
+                      />
                     ) : (
                       "Carregando o financeiro…"
                     )}
@@ -3409,28 +3446,13 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 ) : (
                   <div role="status" style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
                     {pulseEstado === "indisponivel" ? (
-                      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-                        Não foi possível carregar o Pulse agora. Os reconhecimentos aparecem quando a API responder.
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPulseEstado("carregando");
-                            setTentativaPulse((n) => n + 1);
-                          }}
-                          style={{
-                            height: 30,
-                            padding: "0 12px",
-                            borderRadius: 8,
-                            border: "1px solid var(--p-linha, var(--mb-border))",
-                            background: "var(--p-painel, var(--mb-surface))",
-                            color: "var(--mb-text)",
-                            fontSize: 12.5,
-                            cursor: "pointer",
-                          }}
-                        >
-                          Tentar de novo
-                        </button>
-                      </span>
+                      <EstadoIndisponivel
+                        mensagem={texto("pulse.semApi")}
+                        aoTentarDeNovo={() => {
+                          setPulseEstado("carregando");
+                          setTentativaPulse((n) => n + 1);
+                        }}
+                      />
                     ) : (
                       "Carregando o Pulse…"
                     )}

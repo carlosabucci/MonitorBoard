@@ -1158,6 +1158,22 @@ const TEXTOS = {
   "comum.salvar": { pt: "Salvar", en: "Save", es: "Guardar" },
   "comum.excluir": { pt: "Excluir", en: "Delete", es: "Eliminar" },
   "comum.enviar": { pt: "Enviar", en: "Send", es: "Enviar" },
+  "comum.tentarDeNovo": { pt: "Tentar de novo", en: "Try again", es: "Intentar de nuevo" },
+  "comum.apiIndisponivel": {
+    pt: "Não foi possível carregar tudo agora. O que já estava na tela continua aí.",
+    en: "Could not load everything right now. What was already on screen is still there.",
+    es: "No fue posible cargar todo ahora. Lo que ya estaba en pantalla sigue ahí.",
+  },
+  "financeiro.semApi": {
+    pt: "Não foi possível carregar o financeiro agora. Os números aparecem quando a API responder.",
+    en: "Could not load the financials right now. The numbers show up when the API answers.",
+    es: "No fue posible cargar lo financiero ahora. Los números aparecen cuando la API responda.",
+  },
+  "pulse.semApi": {
+    pt: "Não foi possível carregar o Pulse agora. Os reconhecimentos aparecem quando a API responder.",
+    en: "Could not load Pulse right now. Kudos show up when the API answers.",
+    es: "No fue posible cargar Pulse ahora. Los reconocimientos aparecen cuando la API responda.",
+  },
   "comum.para": { pt: "Para", en: "To", es: "Para" },
   "comum.escolhaPessoa": { pt: "Escolha uma pessoa", en: "Choose a person", es: "Elige una persona" },
   // Caixa de entrada: compor e encaminhar
