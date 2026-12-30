@@ -1,0 +1,93 @@
+/* Caixa de seleção e opção única — mesmo desenho nos dois, só o formato muda. */
+
+.mb-escolha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--mb-text);
+  cursor: pointer;
+}
+
+.mb-escolha--desabilitado {
+  cursor: not-allowed;
+  color: var(--mb-text-3);
+}
+
+/* O input de verdade fica invisível em cima do marcador desenhado: quem usa
+   teclado ou leitor de tela continua falando com o elemento nativo. */
+.mb-escolha__marcador {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  border: 1px solid var(--mb-border-strong);
+  border-radius: 4px;
+  background: var(--mb-surface);
+  cursor: inherit;
+  display: grid;
+  place-content: center;
+  transition: border-color var(--mb-t-instant) var(--mb-ease-out), background-color var(--mb-t-instant) var(--mb-ease-out);
+}
+
+.mb-escolha__marcador[type="radio"] {
+  border-radius: 50%;
+}
+
+/* O sinal de marcado é um desenho dentro do próprio input: quadrado = tique,
+   redondo = bolinha. Sem imagem e sem pseudo-elemento em elemento substituído. */
+.mb-escolha__marcador[type="checkbox"]::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border-left: 1.8px solid var(--mb-on-accent, #fff);
+  border-bottom: 1.8px solid var(--mb-on-accent, #fff);
+  transform: rotate(-45deg) translate(1px, -1px);
+  opacity: 0;
+}
+
+.mb-escolha__marcador[type="radio"]::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mb-on-accent, #fff);
+  opacity: 0;
+}
+
+.mb-escolha__marcador:checked {
+  background: var(--mb-accent);
+  border-color: var(--mb-accent);
+}
+
+.mb-escolha__marcador:checked::after {
+  opacity: 1;
+}
+
+/* O anel de foco é do marcador, como no resto do kit. */
+.mb-escolha__marcador:focus-visible {
+  outline: 0;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--mb-accent) 7%, transparent),
+    0 0 5px color-mix(in srgb, var(--mb-accent) 12%, transparent),
+    0 0 13px 1px color-mix(in srgb, var(--mb-accent) 7%, transparent);
+}
+
+.mb-escolha--desabilitado .mb-escolha__marcador {
+  background: var(--mb-surface-2);
+  border-color: var(--mb-border);
+}
+
+.mb-escolha__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mb-escolha__descricao {
+  font-size: 12px;
+  color: var(--mb-text-3);
+}

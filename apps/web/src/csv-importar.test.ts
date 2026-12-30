@@ -97,6 +97,40 @@ describe("mapeamento de coluna", () => {
     expect(faltando).toEqual([]);
   });
 
+  /**
+   * A planilha raramente chega com o cabeçalho que a tela usa (#871). Estes são
+   * os nomes que o mesmo campo costuma ter em inglês, em português e no jeito
+   * que o Excel exporta: sem eles, quem importa renomeia a coluna à mão.
+   */
+  it("reconhece o cabeçalho em inglês", () => {
+    const { mapa, faltando } = mapearColunas(["Name", "Email", "Department"], COLUNAS);
+    expect(mapa).toEqual({ nome: 0, email: 1, dept: 2 });
+    expect(faltando).toEqual([]);
+  });
+
+  it("reconhece os apelidos em português: nome completo, correio, setor", () => {
+    const { mapa, faltando } = mapearColunas(["Nome completo", "Correio eletrônico", "Setor"], COLUNAS);
+    expect(mapa).toEqual({ nome: 0, email: 1, dept: 2 });
+    expect(faltando).toEqual([]);
+  });
+
+  it("com duas colunas que servem, vale a primeira do arquivo", () => {
+    const { mapa } = mapearColunas(["Name", "Nome", "Email"], COLUNAS);
+    expect(mapa.nome).toBe(0);
+  });
+
+  it("nas tarefas, reconhece título, projeto, responsável e prazo em inglês", () => {
+    const colunasTarefa: ColunaEsperada[] = [
+      { chave: "titulo", titulo: "Título", obrigatoria: true },
+      { chave: "projeto", titulo: "Projeto", obrigatoria: false },
+      { chave: "responsavel", titulo: "Responsável", obrigatoria: false },
+      { chave: "prazo", titulo: "Prazo", obrigatoria: false },
+    ];
+    const { mapa, faltando } = mapearColunas(["Task", "Project", "Assignee", "Due date"], colunasTarefa);
+    expect(mapa).toEqual({ titulo: 0, projeto: 1, responsavel: 2, prazo: 3 });
+    expect(faltando).toEqual([]);
+  });
+
   it("coluna faltando volta na lista, para a tela pedir", () => {
     const { mapa, faltando } = mapearColunas(["Nome"], COLUNAS);
     expect(mapa).toEqual({ nome: 0 });
