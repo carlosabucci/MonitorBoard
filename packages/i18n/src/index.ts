@@ -1249,6 +1249,36 @@ const TEXTOS = {
     en: "Could not load the openings right now. The board shows up when the API answers.",
     es: "No fue posible cargar las vacantes ahora. El tablero aparece cuando la API responda.",
   },
+  // Atualização: canal e "o que mudou" (#876)
+  "atualizacao.oQueMudou": { pt: "O que mudou", en: "What's new", es: "Qué cambió" },
+  "atualizacao.oQueMudou.titulo": {
+    pt: "O que mudou na versão {versao}",
+    en: "What's new in version {versao}",
+    es: "Qué cambió en la versión {versao}",
+  },
+  "atualizacao.oQueMudou.descricao": {
+    pt: "As notas da versão, como saíram na publicação.",
+    en: "The release notes, as published.",
+    es: "Las notas de la versión, tal como se publicaron.",
+  },
+  "atualizacao.semNotas": {
+    pt: "Esta versão saiu sem notas.",
+    en: "This version shipped without notes.",
+    es: "Esta versión salió sin notas.",
+  },
+  "atualizacao.entendi": { pt: "Entendi", en: "Got it", es: "Entendido" },
+  "atualizacao.canal": { pt: "Canal de atualização", en: "Update channel", es: "Canal de actualización" },
+  "atualizacao.canal.estavel": {
+    pt: "Estável: você recebe só versões publicadas.",
+    en: "Stable: you only get published versions.",
+    es: "Estable: solo recibes versiones publicadas.",
+  },
+  "atualizacao.canal.beta": {
+    pt: "Beta: você recebe as versões de teste antes.",
+    en: "Beta: you get test versions first.",
+    es: "Beta: recibes las versiones de prueba antes.",
+  },
+  "atualizacao.verNovidades": { pt: "Ver o que mudou", en: "See what's new", es: "Ver qué cambió" },
   "contratacao.semAcesso": {
     pt: "Seu cargo não tem acesso ao RH.",
     en: "Your role does not have access to HR.",
