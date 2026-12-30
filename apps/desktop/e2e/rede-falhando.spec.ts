@@ -76,10 +76,17 @@ test("resposta lenta mostra esqueleto, não erro", async ({ page }) => {
   await expect(navegacao).toBeVisible({ timeout: 30_000 });
   await navegacao.getByRole("button", { name: /^Financeiro/ }).click();
 
-  // O esqueleto do kit é um role="status" com aria-busy, e não o texto antigo.
-  const esqueleto = page.locator('[aria-busy="true"]');
+  // O esqueleto do kit é um role="status" com aria-busy. O seletor fica preso ao
+  // painel do Financeiro: `[aria-busy]` solto casa com qualquer esqueleto da
+  // página e passaria mesmo com a tela em branco.
+  const painel = page.locator("main");
+  const esqueleto = painel.locator('[aria-busy="true"]');
   await expect(esqueleto).toBeVisible({ timeout: 5_000 });
-  await expect(page.getByText(/Não foi possível carregar o financeiro agora/)).toHaveCount(0);
+  await expect(painel.getByText(/Não foi possível carregar o financeiro agora/)).toHaveCount(0);
+
+  // Depois dos 5 s a resposta chega: o esqueleto sai e o erro continua ausente.
+  await expect(esqueleto).toBeHidden({ timeout: 15_000 });
+  await expect(painel.getByText(/Não foi possível carregar o financeiro agora/)).toHaveCount(0);
 });
 
 test("busca de fundo que falha aparece no aviso e o Tentar de novo recupera", async ({ page }) => {
