@@ -1,7 +1,7 @@
 import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
-import { ZodType } from 'zod';
+import { z, ZodType } from 'zod';
 import { TransformInterceptor } from '../src/shared/interceptors/transform.interceptor';
 import {
   esquemaEquipe,
@@ -39,7 +39,7 @@ describe('contrato app × Nest contra banco real (#891)', () => {
   let token: string;
 
   /** Valida com o schema do app e, quando falha, mostra campo e caminho. */
-  function conferir<T>(nome: string, esquema: ZodType<T>, valor: unknown): T {
+  function conferir<S extends ZodType>(nome: string, esquema: S, valor: unknown): z.output<S> {
     const resultado = esquema.safeParse(valor);
     if (!resultado.success) {
       const problemas = resultado.error.issues
