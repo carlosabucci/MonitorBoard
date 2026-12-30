@@ -17,5 +17,6 @@ Formato pronto para copiar: [TEMPLATE.md](TEMPLATE.md).
 - [0009 — camadas do frontend](0009-camadas-do-frontend.md): platform, lib, features, components e pages, com as nove regras.
 - [0010 — casco do desktop em bundle/ e crates/](0010-casco-do-desktop-bundle-e-crates.md): sem `src-tauri`, com portas e adapters.
 - [0011 — a UI em apps/web, o casco em apps/desktop](0011-app-web-separado-do-casco.md): uma fronteira, um repositório.
+- [0012 — metas numéricas medidas no CI](0012-metas-numericas.md): o número vive no JSON, a explicação no documento, e um teste impede que os dois divirjam.
 
 Escreva um ADR quando: muda contrato entre app e API, escolhe biblioteca estrutural, define padrão que todas as telas vão seguir, ou decide não fazer algo que já foi pedido.
