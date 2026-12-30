@@ -24,6 +24,9 @@ const SECOES = [
   { chave: "ci", titulo: "CI" },
   { chave: "build", titulo: "Build" },
   { chave: "style", titulo: "Estilo" },
+  // Dependabot entra por último e em seção própria: é manutenção automática, e
+  // misturada com "Manutenção" esconde o que foi mudança de produto (#189).
+  { chave: "deps", titulo: "Dependências" },
 ];
 
 /** `✨ feat(app): erros tipados (#358)` → `{ tipo: "feat", texto, pr }` */
@@ -44,7 +47,10 @@ export function agrupar(titulos) {
   for (const titulo of titulos) {
     const item = lerTitulo(titulo);
     if (!item) { ignorados.push(titulo); continue; }
-    if (!SECOES.some((s) => s.chave === item.tipo)) { ignorados.push(titulo); continue; }
+    // `chore(deps)`, `build(deps)` e afins são Dependabot, não mudança de produto.
+    const tipo = item.escopo === "deps" ? "deps" : item.tipo;
+    if (!SECOES.some((s) => s.chave === tipo)) { ignorados.push(titulo); continue; }
+    item.tipo = tipo;
     if (!grupos.has(item.tipo)) grupos.set(item.tipo, []);
     grupos.get(item.tipo).push(item);
   }
