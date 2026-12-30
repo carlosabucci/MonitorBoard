@@ -7,6 +7,7 @@
  */
 import { ApiError, classificarErro, criarCliente, httpConfig } from "@monitorboard/api-client";
 import { TokenStore } from "./token-store";
+import { falhaForcada } from "./falha-forcada";
 
 // Detecta ambiente via import.meta.env.DEV (injetado pelo Vite automaticamente)
 // No modo de demonstração (`npm run dev:mock`) quem responde é o próprio dev
@@ -54,7 +55,34 @@ const cliente = criarCliente({
 });
 
 /** A mesma função de antes, agora com a base e o token resolvidos aqui. */
-export const request = cliente.request;
+const requestDeVerdade = cliente.request;
+
+/**
+ * A porta de saída do app, com uma exceção que só existe em desenvolvimento
+ * (#169): com `?falha=offline|timeout|500|parse` ligada, a chamada falha
+ * **antes** de sair — e por isso não cai no dado de demonstração, que é quem
+ * responderia. É o único jeito de ver na tela o estado de erro que cada tela
+ * tem escrito e que nunca era renderizado.
+ *
+ * Em produção `falhaForcada()` devolve `null` sempre, então este `if` não muda
+ * nada no app instalado.
+ */
+export const request: typeof cliente.request = (async (...args: Parameters<typeof cliente.request>) => {
+  const falha = falhaForcada();
+  if (falha) {
+    const [metodo, caminho] = args;
+    // Login e health não entram: sem eles o app nem chega na tela que se quer ver.
+    const isento = /\/(auth|health)\b/.test(String(caminho));
+    if (!isento) {
+      if (falha === "offline") throw new ApiError(0, "Sem conexão com a internet.", undefined, "offline");
+      if (falha === "timeout") throw new ApiError(0, "A API demorou demais para responder.", undefined, "timeout");
+      if (falha === "parse") throw new ApiError(0, "Resposta inesperada do servidor.", undefined, "parse");
+      throw new ApiError(503, "Servidor indisponível (falha forçada em desenvolvimento).", undefined, "http");
+    }
+    void metodo;
+  }
+  return requestDeVerdade(...args);
+}) as typeof cliente.request;
 
 export { ApiError, classificarErro, httpConfig, TokenStore };
 export type { ApiErrorKind } from "@monitorboard/api-client";
