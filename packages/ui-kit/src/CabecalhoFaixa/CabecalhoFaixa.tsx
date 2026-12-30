@@ -56,7 +56,10 @@ export function CabecalhoFaixa({ icone, titulo, meta, acoes, filtros }: Cabecalh
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          {marca ? <span style={{ display: "flex", color: "var(--p-fraco, #8e8e93)", flex: "0 0 auto", marginRight: 2 }}>{marca}</span> : null}
+          {/* A caixa da marca tem largura fixa de 18px: sem isso, a tela que
+              passava ícone de 16px começava o título 2px à esquerda das outras,
+              e o título pulava de posição ao trocar de tela. */}
+          {marca ? <span style={{ display: "flex", width: 18, justifyContent: "center", color: "var(--p-fraco, #8e8e93)", flex: "0 0 auto", marginRight: 2 }}>{marca}</span> : null}
           {/* `tabIndex={-1}`: o título é o alvo do foco quando a tela abre
               (#170) — focável por programa, fora da ordem do Tab. */}
           <h1
@@ -71,7 +74,11 @@ export function CabecalhoFaixa({ icone, titulo, meta, acoes, filtros }: Cabecalh
         {acoes ? <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "0 0 auto" }}>{acoes}</div> : null}
       </div>
       {filtros ? (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "0 22px 12px 21px" }}>{filtros}</div>
+        // A fileira de filtros tem altura fixa (44px = 32 do controle + 12 de
+        // respiro, como o topbar do mockup). Antes ela era do tamanho do
+        // controle: a tela que usava controle de 28px abria a faixa 4px mais
+        // baixa que as outras, e o conteúdo começava mais alto.
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", height: 44, boxSizing: "border-box", padding: "0 22px 12px 21px" }}>{filtros}</div>
       ) : null}
     </header>
   );

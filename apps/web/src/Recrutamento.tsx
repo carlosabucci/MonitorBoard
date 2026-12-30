@@ -1,4 +1,4 @@
-import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
+import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, PilulaFiltro, ColunaKanban, CartaoKanban, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { mocksAtivos } from "./mocks";
@@ -240,7 +240,7 @@ export function Recrutamento({
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
+      <div style={grade("k4")}>
         <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(candidatosAtivos)} variacao={demonstracao ? "serie" : "padrao"} serie={demonstracao ? SERIE_CANDIDATOS : undefined} corFaisca={CINZA} />
         <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} variacao={demonstracao ? "serie" : "padrao"} serie={demonstracao ? SERIE_ENTREVISTA : undefined} corFaisca={CINZA} />
         <CartaoNumero titulo={texto("contratacao.propostasAbertas")} valor={String(propostas)} variacao={demonstracao ? "serie" : "padrao"} serie={demonstracao ? SERIE_PROPOSTA : undefined} corFaisca={CINZA} />
@@ -252,7 +252,7 @@ export function Recrutamento({
         />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12, alignItems: "start" }}>
+      <div style={grade("k4", "start")}>
         {ETAPAS.map((etapa) => {
           const daEtapa = lista.filter((c) => c.etapa === etapa.chave);
           return (

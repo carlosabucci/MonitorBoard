@@ -12,8 +12,7 @@ import {
   ListaComBarra,
   Menu,
   Modal,
-  Table,
-} from "@monitorboard/ui-kit";
+  Table, grade } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { useExportarCsv } from "../../use-exportar";
@@ -451,14 +450,14 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+      <div style={grade("k4")}>
         <CartaoNumero titulo={texto("tarefas.filtro.todo")} valor={String(contar("todo"))} forma="tarefasAFazer" />
         <CartaoNumero titulo={texto("tarefas.filtro.emAndamento")} valor={String(contar("emAndamento"))} forma="tarefasEmAndamento" />
         <CartaoNumero titulo={texto("tarefas.filtro.emAnalise")} valor={String(contar("emAnalise"))} forma="tarefasEmRevisao" />
         <CartaoNumero titulo={texto("tarefas.kpi.concluidasSemana")} valor={String(concluidasSemana)} forma="concluidas" />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 16, alignItems: "start" }}>
+      <div style={grade("split3", "start")}>
         <Card>
           <Table
             larguraMinima={801}

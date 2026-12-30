@@ -9,8 +9,7 @@ import {
   CartaoPainel,
   IconButton,
   Menu,
-  PilulaFiltro,
-} from "@monitorboard/ui-kit";
+  PilulaFiltro, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { formatarPeriodoDoTrimestre } from "./lib/format";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -245,7 +244,7 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+      <div style={grade("k4")}>
         <CartaoNumero titulo={texto("okrs.kpi.objetivos")} valor={String(visiveis.length)} forma="abertas" />
         <CartaoNumero titulo={texto("okrs.kpi.resultados")} valor={String(totalResultados)} forma="concluidas" />
         <CartaoNumero titulo={texto("okrs.kpi.media")} valor={`${media}%`} forma="projetos" />
@@ -257,7 +256,7 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
           <div style={{ padding: "20px 0", fontSize: 13, color: "var(--mb-text-3)" }}>{texto("okrs.vazio")}</div>
         </CartaoPainel>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 16, alignItems: "start" }}>
+        <div style={grade("split", "start")}>
           <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             {visiveis.map((o) => (
               <CartaoPainel

@@ -14,8 +14,7 @@ import {
   Modal,
   PilulaFiltro,
   Segmentado,
-  Table,
-} from "@monitorboard/ui-kit";
+  Table, grade } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { useExportarCsv } from "../../use-exportar";
@@ -412,7 +411,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
           />
         </Card>
       ) : visao === "lista" ? null : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16 }}>
+        <div style={grade("k3")}>
           {visiveis.map((p) => (
             <CartaoPainel
               key={p.id}

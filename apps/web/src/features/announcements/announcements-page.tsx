@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Avatar, Badge, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
+import { Avatar, Badge, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { atrasoDaCascata } from "../../lib/movimento";
@@ -222,7 +222,7 @@ export function AnnouncementsPage({
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.05fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+      <div style={grade("split", "start")}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {visiveis.length === 0 ? (
             <CartaoPainel>
