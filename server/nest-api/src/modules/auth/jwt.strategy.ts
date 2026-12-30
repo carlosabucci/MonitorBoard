@@ -46,6 +46,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     if (user.accountStatus === 'suspended') throw new UnauthorizedException('Conta suspensa');
     if (user.accountStatus === 'deleted')   throw new UnauthorizedException('Conta removida');
 
-    return user;
+    // O `jti` do token é o id da sessão: o logout encerra a linha certa em `Session`.
+    return { ...user, sessionId: payload.jti };
   }
 }

@@ -116,8 +116,9 @@ export class AuthController {
   logout(
     @CurrentUser('id') id: string,
     @IpAddress() ip: string,
+    @CurrentUser('sessionId') sessionId: string,
   ) {
-    return this.authService.logout(id, ip);
+    return this.authService.logout(id, ip, sessionId);
   }
 
   // ─── Me ─────────────────────────────────────────────────────────────────────
