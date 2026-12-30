@@ -1,7 +1,7 @@
-import path from "node:path";
 import type { IncomingMessage } from "node:http";
 import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { alias } from "./vite.alias";
 
 /**
  * Modo de demonstração sem service worker.
@@ -78,38 +78,9 @@ export default defineConfig(async () => {
     plugins: [react(), ...(process.env.VITE_MOCKS === "1" ? [apiDeDemonstracao()] : [])],
 
     resolve: {
-      alias: {
-        // O ui-kit é consumido direto da fonte: sem build intermediário, sem
-        // pacote publicado. Quem edita o kit vê a mudança no app na hora.
-        "@monitorboard/ui-kit": path.resolve(__dirname, "../../packages/ui-kit/src/index.ts"),
-        // O transporte da API também é consumido da fonte (ADR 0004/0009): sem
-        // build intermediário, a mudança no pacote aparece no app na hora.
-        "@monitorboard/api-client": path.resolve(__dirname, "../../packages/api-client/src/index.ts"),
-        // O dicionário é pacote (ADR 0009): o app consome da fonte, como o kit.
-        "@monitorboard/i18n": path.resolve(__dirname, "../../packages/i18n/src/index.ts"),
-        // Mesma ideia para os dados de demonstração: `npm run dev:mock` importa
-        // `@monitorboard/mocks/browser` direto da fonte. Sem o alias o Vite
-        // devolvia o index.html no lugar do módulo e o app abria em branco.
-        // Um alias por subcaminho: o alias do pacote casa por prefixo e
-        // transformaria `mocks/server` em `index.ts/server`.
-        "@monitorboard/mocks/browser": path.resolve(__dirname, "../../packages/mocks/src/browser.ts"),
-        "@monitorboard/mocks/server": path.resolve(__dirname, "../../packages/mocks/src/server.ts"),
-        "@monitorboard/mocks/handlers": path.resolve(__dirname, "../../packages/mocks/src/handlers.ts"),
-        "@monitorboard/mocks": path.resolve(__dirname, "../../packages/mocks/src/index.ts"),
-        // Os testes moram ao lado dos componentes, em packages/ui-kit/src, e
-        // esse pacote não tem node_modules próprio: as libs de teste são
-        // resolvidas aqui, no projeto do app, que é quem as instala.
-        "@testing-library/react": path.resolve(__dirname, "node_modules/@testing-library/react"),
-        "@testing-library/user-event": path.resolve(__dirname, "node_modules/@testing-library/user-event"),
-        "@testing-library/jest-dom": path.resolve(__dirname, "node_modules/@testing-library/jest-dom"),
-        "axe-core": path.resolve(__dirname, "node_modules/axe-core"),
-        "@monitorboard/a11y": path.resolve(__dirname, "../../packages/a11y/src/index.ts"),
-        // O msw é instalado aqui, no projeto do app: o pacote de mocks não tem
-        // node_modules próprio.
-        "msw/node": path.resolve(__dirname, "node_modules/msw/lib/node/index.mjs"),
-        "msw/browser": path.resolve(__dirname, "node_modules/msw/lib/browser/index.mjs"),
-        "msw": path.resolve(__dirname, "node_modules/msw"),
-      },
+      // Os aliases moram em `vite.alias.ts` porque o Storybook também os usa
+      // (#830) — uma lista só, sem risco de divergir.
+      alias,
     },
 
     define: {
