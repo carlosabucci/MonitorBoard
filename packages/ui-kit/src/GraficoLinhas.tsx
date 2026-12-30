@@ -26,12 +26,32 @@ export type GraficoLinhasProps = {
   altura?: number;
   /** Converte o valor da marca do eixo no texto mostrado. */
   formatarEixo?: (valor: number) => string;
-  /** Topo do eixo. Sem ele, o topo é o maior valor arredondado para 4 marcas. */
+  /** Topo do eixo. Sem ele, o topo é o próximo passo redondo acima do maior valor. */
   topo?: number;
+  /**
+   * Marcas do eixo. A referência usa cinco no Financeiro (100 · 75 · 50 · 25 · 0)
+   * e quatro nos Relatórios (60 · 40 · 20 · 0), então quem desenha escolhe.
+   */
+  marcas?: number;
   /** Mostra a legenda das séries acima do desenho. */
   legenda?: boolean;
   style?: CSSProperties;
 };
+
+/**
+ * Passo redondo para o eixo: 1, 2, 2,5, 5 ou 10 vezes uma potência de dez.
+ *
+ * A referência desenha **quatro** marcas (0, 20, 40, 60 num gráfico que chega a
+ * 66), e não cinco. O passo sai daqui para as marcas caírem em número redondo
+ * e o topo do desenho ficar no passo seguinte.
+ */
+function passoRedondo(bruto: number): number {
+  const expoente = Math.floor(Math.log10(Math.max(bruto, 1)));
+  const base = 10 ** expoente;
+  const normalizado = bruto / base;
+  const passo = normalizado <= 1 ? 1 : normalizado <= 2 ? 2 : normalizado <= 2.5 ? 2.5 : normalizado <= 5 ? 5 : 10;
+  return passo * base;
+}
 
 const LARGURA = 720;
 const MARGEM_ESQ = 44;
@@ -45,13 +65,25 @@ export function GraficoLinhas({
   altura = 170,
   formatarEixo = (valor) => String(Math.round(valor)),
   topo: topoFixo,
+  marcas: quantasMarcas = 5,
   legenda = true,
   style,
 }: GraficoLinhasProps) {
   const valores = series.flatMap((s) => s.valores);
   const maximo = Math.max(...valores, 1);
-  // Topo múltiplo de 4 para as cinco marcas caírem em números redondos.
-  const topo = Math.max(topoFixo ?? Math.ceil(maximo / 4) * 4, 4);
+  // Quatro marcas: o passo vem do maior valor e o topo do desenho é o passo
+  // seguinte, então a linha pode passar da última marca sem sair do desenho,
+  // como no mockup.
+  // Com quatro marcas o passo é redondo e o topo do desenho é o passo seguinte,
+  // então a linha pode passar da última marca sem sair do desenho (é o caso dos
+  // Relatórios). Com cinco, o topo é o maior valor arredondado para quatro.
+  const passo = quantasMarcas === 4 ? passoRedondo(maximo / 4) : Math.ceil(maximo / 4) * 4;
+  const topo = Math.max(topoFixo ?? (quantasMarcas === 4 ? passo * 4 : passo), 1);
+  // De cima para baixo, como o eixo é lido.
+  const marcas =
+    quantasMarcas === 4 && topoFixo === undefined
+      ? [3, 2, 1, 0].map((n) => passo * n)
+      : Array.from({ length: quantasMarcas }, (_, i) => (topo * (quantasMarcas - 1 - i)) / (quantasMarcas - 1));
   const larguraPlot = LARGURA - MARGEM_ESQ - MARGEM_DIR;
   const x = (i: number) =>
     MARGEM_ESQ + (rotulos.length === 1 ? larguraPlot / 2 : (i / Math.max(rotulos.length - 1, 1)) * larguraPlot);
@@ -68,8 +100,6 @@ export function GraficoLinhas({
       return `${d} C${meio},${ay.toFixed(1)} ${meio},${py.toFixed(1)} ${px.toFixed(1)},${py.toFixed(1)}`;
     }, `M${pontos[0][0].toFixed(1)},${pontos[0][1].toFixed(1)}`);
   };
-  const marcas = [0, 0.25, 0.5, 0.75, 1].map((fracao) => topo * (1 - fracao));
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, ...style }}>
       <svg
@@ -80,7 +110,7 @@ export function GraficoLinhas({
         style={{ maxWidth: "100%" }}
       >
         {marcas.map((valor, i) => {
-          const linhaY = TOPO + ((altura - TOPO) / 4) * i;
+          const linhaY = y(valor);
           return (
             <g key={i}>
               <line x1={MARGEM_ESQ} x2={LARGURA} y1={linhaY} y2={linhaY} stroke="var(--p-linha, var(--mb-border))" strokeWidth={1} />

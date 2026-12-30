@@ -1,7 +1,7 @@
 /**
  * O gráfico de linhas é compartilhado por financeiro e relatórios. O que
  * importa aqui: uma linha por série, ponto em cada rótulo da primeira série,
- * eixo com cinco marcas e legenda opcional.
+ * eixo com marcas redondas e legenda opcional.
  */
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
@@ -46,5 +46,23 @@ describe("GraficoLinhas", () => {
       .map((t) => t.textContent ?? "")
       .filter((t) => /^\d+$/.test(t));
     expect(marcas).toEqual(["12", "9", "6", "3", "0"]);
+  });
+
+  it("com quatro marcas, usa passo redondo e deixa a linha passar do topo", () => {
+    const { container } = render(
+      <GraficoLinhas
+        rotulo="Tarefas"
+        rotulos={["S1", "S2"]}
+        series={[{ nome: "Tarefas", valores: [66, 52], cor: "#0f7a5a" }]}
+        formatarEixo={(v) => `${v}`}
+        marcas={4}
+      />,
+    );
+
+    // 66 pede passo 20: marcas 60 · 40 · 20 · 0, como a referência dos Relatórios
+    const marcas = [...container.querySelectorAll("text")]
+      .map((t) => t.textContent ?? "")
+      .filter((t) => /^\d+$/.test(t));
+    expect(marcas).toEqual(["60", "40", "20", "0"]);
   });
 });
