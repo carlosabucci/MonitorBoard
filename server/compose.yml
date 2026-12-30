@@ -1,0 +1,117 @@
+# Ambiente local inteiro num comando (#833).
+#
+#   npm run ambiente                     # sobe banco, cache, migração, API e UI
+#   docker compose -f server/compose.yml up -d          # só banco e cache (perfil infra)
+#   docker compose -f server/compose.yml --profile dev up -d
+#
+# Fica em `server/` e não na raiz porque a raiz tem lista branca (regra R10 do
+# `check-structure`) e infraestrutura mora junto dos serviços. O comando curto
+# é o `npm run ambiente`.
+#
+# Tudo local: nenhuma imagem paga, nenhum registry além do Docker Hub oficial.
+
+name: monitorboard
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-inserth}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: ${POSTGRES_DB:-inserth_db}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-inserth} -d ${POSTGRES_DB:-inserth_db}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_dados:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Roda uma vez e sai: migration aplicada e seed criado antes de a API subir.
+  # A API espera este serviço terminar com sucesso (`service_completed_successfully`),
+  # então não existe a corrida de "API no ar antes da tabela existir".
+  migrate:
+    profiles: ['dev']
+    build:
+      context: ./nest-api
+    command: sh -c "npm run prisma:migrate:prod && npm run prisma:seed"
+    env_file:
+      - ./nest-api/.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-inserth}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-inserth_db}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    profiles: ['dev']
+    build:
+      context: ./nest-api
+    ports:
+      - '3000:3000'
+    env_file:
+      - ./nest-api/.env
+    environment:
+      # O que muda dentro do container: os hosts são os nomes dos serviços.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-inserth}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-inserth_db}?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      ALLOW_SERVERS: localhost:1573,localhost:5173,127.0.0.1:1573
+      # A drenagem do desligamento limpo (#841) precisa caber no prazo que o
+      # Docker dá antes de matar o processo.
+      SHUTDOWN_TIMEOUT_MS: '10000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/api/v1/health > /dev/null || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    stop_grace_period: 15s
+    restart: unless-stopped
+
+  # A UI com hot reload. O volume é o repositório inteiro porque o app consome
+  # `packages/*` da fonte (ADR 0004) — montar só `apps/web` quebraria os aliases.
+  web:
+    profiles: ['dev']
+    image: node:22-alpine
+    working_dir: /app
+    command: >
+      sh -c "[ -d apps/web/node_modules ] || npm --prefix apps/web ci --no-audit --no-fund;
+             npm --prefix apps/web run dev -- --host 0.0.0.0 --port 1573"
+    ports:
+      - '1573:1573'
+    volumes:
+      - ../:/app
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_dados:
+  redis_dados:

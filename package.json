@@ -27,7 +27,8 @@
     "lint:api": "npm --prefix server/nest-api run lint:ci",
     "lint:biome": "biome check .",
     "bench": "node scripts/bench.mjs",
-    "bench:check": "node scripts/bench.mjs --check"
+    "bench:check": "node scripts/bench.mjs --check",
+    "ambiente": "node scripts/dev.mjs"
   },
   "engines": {
     "node": ">=22"

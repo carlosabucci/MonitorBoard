@@ -136,11 +136,24 @@ server/backend/
 │   ├── modules/             # 21 domínios, cada um com controller/service/dto
 │   └── shared/              # guards, interceptors, filters, pipes, mail, utils
 ├── tests/                   # e2e (auth, RBAC)
-├── Dockerfile               # build multi-stage
-└── docker-compose.yml       # api + postgres + redis
+└── Dockerfile               # build multi-stage (usado pelo compose da raiz)
 ```
 
 ## Rodando localmente
+
+Com Docker, o ambiente inteiro (banco, cache, migration, seed, API e UI) sobe com
+um comando, a partir da raiz do repositório:
+
+```bash
+npm run ambiente          # http://localhost:1573 (UI) e :3000/api/v1/health (API)
+npm run ambiente -- --infra   # só banco e cache
+npm run ambiente -- --derrubar
+```
+
+O compose fica em `server/compose.yml`; a raiz do repositório tem lista branca e
+não aceita arquivo a mais.
+
+Sem Docker:
 
 ```bash
 # 1. dependências
