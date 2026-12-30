@@ -35,6 +35,13 @@ describe("movimento de Configurações", () => {
   });
 
   it("o fade cabe no orçamento de entrada", () => {
-    expect(duracaoDoToken("--mb-t-quick")).toBeLessThanOrEqual(ORCAMENTO_DE_ENTRADA);
+    // O teste tem de olhar a folha: sem isto, um fade de 3s passaria — a
+    // duração do token é 180ms, mas quem manda na tela é o que está escrito
+    // no `animation` do `.mb-config-secao`.
+    const regra = CSS.match(/\.mb-config-secao\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(regra).toMatch(/animation:\s*mb-config-entra var\(--mb-t-quick\)/);
+    const duracao = duracaoDoToken("--mb-t-quick");
+    expect(regra).toContain("var(--mb-t-quick)");
+    expect(duracao).toBeLessThanOrEqual(ORCAMENTO_DE_ENTRADA);
   });
 });

@@ -89,6 +89,43 @@ Rótulo do menu 16/500; título de cartão 14/600; título de página 15/600; co
 | botão e filtro | 32px, raio 999 (pílula) |
 | altura da linha de tabela | 40px |
 
+### Movimento
+
+Os tokens de movimento vivem em `packages/ui-kit/src/base.css` (`--mb-t-instant`
+120ms, `--mb-t-quick` 180ms, `--mb-t-base` 240ms, `--mb-t-slow` 320ms,
+`--mb-t-stagger` 160ms) e as curvas em `--mb-ease-standard`
+(`cubic-bezier(.4,0,.2,1)`) e `--mb-ease-spring` (`cubic-bezier(.34,1.56,.64,1)`).
+
+Regras que valem para toda tela:
+
+- animar só `transform` e `opacity` — as duas que a GPU compõe sem repintar.
+  `width`, `height`, `top`, `left` e `box-shadow` ficam fora; foi o que tirou o
+  botão do interruptor de Configurações do `left` (#149);
+- toda entrada de tela termina em ≤ 700ms (`ORCAMENTO_DE_ENTRADA` em
+  `apps/desktop/src/movimento-cascata.ts`), e os testes leem o número do CSS e a
+  duração do token em vez de repetir constantes;
+- cascata com passo e teto em `apps/desktop/src/movimento.ts`
+  (`PASSO_DA_CASCATA`, `TETO_DA_CASCATA`, `atrasoDaCascata`).
+
+**Movimento reduzido, uma convenção só.** A regra global do kit (`.mb-ui *` em
+`base.css`) só alcança o que está dentro de `.mb-ui`, e as telas não estão — por
+isso cada folha do app traz o próprio bloco:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .seletor {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+```
+
+É o que `apps/desktop/src/movimento-app.test.ts` exige de toda folha do app que
+anima. `animation: none` também desliga, mas não é a convenção: o teste procura a
+duração zerada, para o bloco não virar "mais lento" por engano. As telas de
+Comunicados, Feedback e Configurações (#147–#149) seguem esta forma.
+
 ## Componentes
 
 - **Sidebar** — símbolo da marca (sem texto), botão de recolher (ícone que morfa entre painel aberto e coluna fechada,
