@@ -137,3 +137,38 @@ export const PilulaFiltro = forwardRef<HTMLButtonElement, PilulaFiltroProps>(fun
   }
   return <span style={estilo}>{conteudo}</span>;
 });
+
+/**
+ * O invólucro do conteúdo de uma tela, com o respiro do mockup.
+ *
+ * `.content` da referência tem `14px 20px 26px`, e a página de detalhe usa
+ * `.content.det` com `padding-top: 22px` — a faixa de cabeçalho já traz o
+ * respiro de cima nas telas de lista, e a de detalhe não tem faixa, então o
+ * respiro tem que vir daqui. Sem isto o botão de voltar encosta na borda.
+ */
+export function ConteudoDaPagina({
+  detalhe = false,
+  gap = 16,
+  children,
+  style,
+}: {
+  /** Página de detalhe: o topo ganha os 22px do `.content.det`. */
+  detalhe?: boolean;
+  gap?: number;
+  children: ReactNode;
+  style?: CSSProperties;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap,
+        padding: `${detalhe ? 22 : 0}px 22px 12px 21px`,
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
