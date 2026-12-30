@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Avatar, AvatarGroup, Badge, Button, Card, ColunaKanban, CartaoKanban, EmptyState, Field, IconButton, Menu, Modal, Skeleton, Table, Tabs, Tooltip, duration, easing } from "@monitorboard/ui-kit";
+import { Avatar, AvatarGroup, Badge, Button, Card, ColunaKanban, CartaoKanban, EmptyState, Field, IconButton, Menu, Modal, Shimmer, Skeleton, Table, Tabs, Tooltip, duration, easing } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { Painel } from "./Painel";
 import { TodoPage } from "./features/todo/todo-page";
@@ -529,10 +529,16 @@ function Catalogo() {
         />
       </Secao>
 
-      <Secao titulo="Skeleton" nota="uma linha, várias linhas e bloco · anuncia o carregamento para leitor de tela">
+      <Secao titulo="Skeleton" nota="uma linha e várias linhas de texto · anuncia o carregamento para leitor de tela">
         <Skeleton width={180} />
         <Skeleton width={220} linhas={3} />
-        <Skeleton width={120} height={48} raio={12} />
+      </Secao>
+
+      <Secao titulo="Shimmer" nota="a forma do conteúdo enquanto carrega · cartão, avatar, gráfico · brilho desligado em movimento reduzido">
+        <Shimmer width={160} height={96} rounded="lg" />
+        <Shimmer width={40} height={40} rounded="full" />
+        <Shimmer width={160} height={12} rounded="sm" />
+        <Shimmer width={160} height={48} rounded="lg" animate={false} />
       </Secao>
 
       <Secao titulo="EmptyState" nota="com ação e sem ação · sm vive dentro de cartão">

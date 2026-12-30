@@ -9,6 +9,7 @@
  */
 
 import React, { useState, useEffect } from "react";
+import { Shimmer } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
 import {
   authApi, ApiError, TokenStore,
@@ -70,7 +71,7 @@ const LOAD_STEPS = [
   { label: "entrada.carregando.comunicados",  key: "announcements" },
 ] as const;
 
-function AuthSuccessPreloader({
+export function AuthSuccessPreloader({
   userName,
   onReady,
 }: {
@@ -189,8 +190,8 @@ function AuthSuccessPreloader({
       </div>
       <div className="auth-preload-pct">{pct}%</div>
 
-      {/* Lista de etapas */}
-      <div className="auth-preload-steps">
+      {/* Lista de etapas: a área de status é a lista, não cada barra (#791). */}
+      <div className="auth-preload-steps" role="status" aria-busy="true">
         {LOAD_STEPS.map(s => {
           const isDone = completedSteps.includes(s.key);
           const isCurrent = !isDone && LOAD_STEPS[currentStep]?.key === s.key;
@@ -199,7 +200,26 @@ function AuthSuccessPreloader({
               <div className="auth-preload-step-dot">
                 {isDone && <Icon name="check" size={9} sw={2.5} />}
               </div>
-              <span>{texto(s.label)}</span>
+              {/*
+               * Etapa pendente é barra de shimmer, não texto: o que ainda não
+               * carregou não tem o que dizer, e a lista deixa de ser uma parede
+               * de dez frases. A etapa atual e as concluídas mantêm o texto
+               * porque são informação; o rótulo da pendente fica no DOM para o
+               * leitor de tela.
+               */}
+              {isDone || isCurrent ? (
+                <span>{texto(s.label)}</span>
+              ) : (
+                <>
+                  <span className="mb-oculto">{texto(s.label)}</span>
+                  <Shimmer
+                    width={Math.max(72, Math.min(168, texto(s.label).length * 7))}
+                    height={10}
+                    rounded="sm"
+                    decorativo
+                  />
+                </>
+              )}
             </div>
           );
         })}
