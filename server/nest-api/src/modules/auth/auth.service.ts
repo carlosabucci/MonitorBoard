@@ -59,13 +59,15 @@ export class AuthService {
 
   // ─── Token helpers ──────────────────────────────────────────────────────────
 
-  private signAccess(sub: string, email: string, roleName: string): string {
+  private signAccess(sub: string, email: string, roleName: string, sessionId: string): string {
     return this.jwt.sign(
       { sub, email, roleName },
       {
         secret:    this.config.getOrThrow('JWT_SECRET'),
         expiresIn: this.config.get('JWT_EXPIRES_IN', '15m'),
-        jwtid:     uuidv4(),
+        // O `jti` é o id da sessão: é ele que diz qual linha de `Session` é a atual,
+        // no logout e em "encerrar sessão" por dispositivo (#502).
+        jwtid:     sessionId,
         issuer:    this.config.get('APP_NAME', 'Inserth'),
         audience:  'inserth-client',
       },
@@ -337,7 +339,7 @@ export class AuthService {
     }
 
     this.sendLoginAlertIfNeeded(user, ip, userAgent);
-    return this.issueTokens(user, ip);
+    return this.issueTokens(user, ip, userAgent);
   }
 
   private sendLoginAlertIfNeeded(user: any, ip: string, userAgent: string): void {
@@ -390,29 +392,49 @@ export class AuthService {
     }
 
     this.sendLoginAlertIfNeeded(user, ip, userAgent);
-    return this.issueTokens(user, ip);
+    return this.issueTokens(user, ip, userAgent);
   }
 
   // ─── Issue tokens ────────────────────────────────────────────────────────────
 
-  private async issueTokens(user: any, ip: string) {
-    const jti     = uuidv4();
-    const access  = this.signAccess(user.id, user.email, user.roleName);
-    const refresh = this.signRefresh(user.id, jti);
+  private async issueTokens(user: any, ip: string, userAgent = 'unknown') {
+    const sessao  = uuidv4();
+    const access  = this.signAccess(user.id, user.email, user.roleName, sessao);
+    const refresh = this.signRefresh(user.id, sessao);
 
     const refreshExp = new Date();
     refreshExp.setDate(refreshExp.getDate() + REFRESH_TOKEN_DAYS);
+    const refreshHash = await hashPassword(refresh, 10);
 
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        refreshToken:    await hashPassword(refresh, 10),
-        refreshTokenExp: refreshExp,
-        lastLoginAt:     new Date(),
-        lastLoginIp:     ip,
-        status:          'online',
-      },
-    });
+    // Sessão por dispositivo (#502): a linha guarda o hash do refresh, o IP e o
+    // dispositivo, e os dois tokens levam o id dela no `jti`. A coluna única de `User`
+    // continua em dia, porque é ela que o refresh confere hoje.
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          refreshToken:    refreshHash,
+          refreshTokenExp: refreshExp,
+          lastLoginAt:     new Date(),
+          lastLoginIp:     ip,
+          status:          'online',
+        },
+      }),
+      this.prisma.session.create({
+        data: {
+          id:               sessao,
+          userId:           user.id,
+          refreshTokenHash: refreshHash,
+          expiresAt:        refreshExp,
+          ip,
+          userAgent:        (userAgent || 'unknown').slice(0, 200),
+        },
+      }),
+      // Varredura barata: o que venceu sai no login seguinte desta conta.
+      this.prisma.session.deleteMany({
+        where: { userId: user.id, expiresAt: { lt: new Date() } },
+      }),
+    ]);
 
     await this.prisma.auditLog.create({
       data: { userId: user.id, action: AuditAction.login, resource: 'auth', ipAddress: ip },
@@ -465,17 +487,43 @@ export class AuthService {
       throw new UnauthorizedException('Sessão expirada. Faça login novamente.');
     }
 
-    const access = this.signAccess(user.id, user.email, user.roleName as string);
+    // Sessão por dispositivo: o `jti` do refresh é o id da linha em `Session`. Sessão
+    // criada antes desta mudança não tem linha e nasce aqui na primeira renovação.
+    const agora = new Date();
+    if (payload.jti) {
+      const tocou = await this.prisma.session.updateMany({
+        where: { id: payload.jti },
+        data:  { lastUsedAt: agora },
+      });
+
+      if (tocou.count === 0) {
+        await this.prisma.session.create({
+          data: {
+            id:               payload.jti,
+            userId:           user.id,
+            refreshTokenHash: user.refreshToken,
+            expiresAt:        user.refreshTokenExp
+              ?? new Date(agora.getTime() + REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000),
+            ip:               user.lastLoginIp ?? null,
+          },
+        });
+      }
+    }
+
+    const access = this.signAccess(user.id, user.email, user.roleName as string, payload.jti);
     return { accessToken: access };
   }
 
   // ─── Logout ──────────────────────────────────────────────────────────────────
 
-  async logout(userId: string, ip: string) {
+  async logout(userId: string, ip: string, sessionId?: string) {
     await this.prisma.user.update({
       where: { id: userId },
       data:  { refreshToken: null, refreshTokenExp: null, status: 'offline' },
     });
+    if (sessionId) {
+      await this.prisma.session.deleteMany({ where: { id: sessionId, userId } });
+    }
     await this.prisma.auditLog.create({
       data: { userId, action: AuditAction.logout, resource: 'auth', ipAddress: ip },
     });
@@ -501,6 +549,8 @@ export class AuthService {
         refreshTokenExp: null,
       },
     });
+    // Trocar a senha derruba todas as sessões, não só a coluna única.
+    await this.prisma.session.deleteMany({ where: { userId } });
 
     await this.prisma.auditLog.create({
       data: { userId, action: AuditAction.password_change, resource: 'auth', ipAddress: ip },
@@ -752,6 +802,7 @@ export class AuthService {
       where: { id: userId },
       data:  { refreshToken: null, refreshTokenExp: null },
     });
+    await this.prisma.session.deleteMany({ where: { userId } });
     await this.prisma.auditLog.create({
       data: {
         userId,
