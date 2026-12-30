@@ -215,6 +215,22 @@ const EXPECTED_COLUMNS: &[(&str, &[Column])] = &[
         ],
     ),
     (
+        "Approval",
+        &[
+            ("id", "text", false),
+            ("kind", "USER-DEFINED", false),
+            ("absenceId", "text", true),
+            ("expenseId", "text", true),
+            ("purchaseId", "text", true),
+            ("requestedById", "text", false),
+            ("decidedById", "text", true),
+            ("decision", "USER-DEFINED", false),
+            ("reason", "text", true),
+            ("decidedAt", "timestamp without time zone", true),
+            ("createdAt", "timestamp without time zone", false),
+        ],
+    ),
+    (
         "HrNote",
         &[
             ("id", "text", false),
@@ -341,6 +357,7 @@ const EXPECTED_INDEXES: &[&str] = &[
     "Feedback_type_idx",
     "FinanceTransaction_date_idx",
     "FinanceTransaction_type_idx",
+    "Approval_decision_createdAt_idx",
     "HiringRole_open_createdAt_idx",
     "HrNote_authorId_idx",
     "HrNote_createdAt_idx",

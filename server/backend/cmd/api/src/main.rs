@@ -12,6 +12,7 @@ use axum::http::{HeaderName, HeaderValue, Method, header};
 use axum::response::{IntoResponse, Response};
 use monitorboard_activity::{ActivityService, ActivityState};
 use monitorboard_announcements::{AnnouncementService, AnnouncementsState};
+use monitorboard_approvals::{ApprovalService, ApprovalsState};
 use monitorboard_audit::{AuditService, AuditState};
 use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
 use monitorboard_auth_service::AuthService;
@@ -32,7 +33,7 @@ use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_roles::RolesState;
 use monitorboard_storage::{
-    ActivityStore, AnnouncementStore, AuditStore, CalendarStore, Database, FeedbackStore,
+    ActivityStore, AnnouncementStore, ApprovalStore, AuditStore, CalendarStore, Database, FeedbackStore,
     FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore, OkrStore, PeopleStore,
     ProjectStore, ReportStore, TaskStore, UserStore,
 };
@@ -112,6 +113,8 @@ struct Storage {
     announcements: Option<AnnouncementsState>,
     /// O feed de atividade, montado com o serviço de sessão: ele exige sessão.
     activity: Option<ActivityState>,
+    /// A fila de aprovação, montada com o serviço de sessão: ela exige sessão.
+    approvals: Option<ApprovalsState>,
     /// O módulo de mensagens, montado com o serviço de sessão: ele exige sessão.
     messages: Option<MessagesState>,
     /// O módulo de auditoria, montado com o serviço de sessão: ele exige sessão.
@@ -144,6 +147,7 @@ async fn storage(migrate: bool) -> Storage {
             notifications: None,
             announcements: None,
             activity: None,
+            approvals: None,
             messages: None,
             audit: None,
         };
@@ -241,6 +245,13 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    let approvals = auth.as_ref().map(|servico| {
+        ApprovalsState::new(
+            ApprovalService::new(Arc::new(ApprovalStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
     let messages = auth.as_ref().map(|servico| {
         MessagesState::new(
             MessageService::new(Arc::new(MessageStore::new(database.pool().clone()))),
@@ -285,6 +296,7 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         notifications,
         announcements,
         activity,
+        approvals,
         messages,
         audit,
     }
@@ -452,6 +464,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         notifications,
         announcements,
         activity,
+        approvals,
         messages,
         audit,
         ..
@@ -507,6 +520,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(activity) = activity {
         api = api.merge(monitorboard_activity::router(activity));
+    }
+    if let Some(approvals) = approvals {
+        api = api.merge(monitorboard_approvals::router(approvals));
     }
     if let Some(messages) = messages {
         api = api.merge(monitorboard_messages::router(messages));

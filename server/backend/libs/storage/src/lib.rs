@@ -5,6 +5,7 @@
 
 pub mod activity;
 pub mod announcements;
+pub mod approvals;
 pub mod audit;
 pub mod calendar;
 pub mod feedback;
@@ -23,6 +24,7 @@ pub mod users;
 
 pub use activity::ActivityStore;
 pub use announcements::AnnouncementStore;
+pub use approvals::ApprovalStore;
 pub use audit::AuditStore;
 pub use calendar::CalendarStore;
 pub use feedback::FeedbackStore;
