@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
 import { invitesApi, type InviteCode } from "../../api";
 import { texto } from "../../i18n";
@@ -9,6 +9,12 @@ import { texto } from "../../i18n";
  * O botão "Convidar pessoa" da tela nova estava ligado a um callback que o app
  * não passava, então clicar não fazia nada (#382). Este modal é o destino dele:
  * expiração, nota opcional, e o código gerado mostrado uma vez para copiar.
+ *
+ * Acessibilidade (#175): o erro de faixa mora no campo de horas, com foco nele
+ * ao recusar — antes ele aparecia na nota, então quem usa leitor de tela ouvia
+ * a recusa no campo errado. Falha da API é um aviso no topo do formulário, que
+ * não pertence a campo nenhum. O bloco do código gerado é `role="status"`: o
+ * modal muda de conteúdo e a troca precisa ser anunciada, não só desenhada.
  */
 export type InviteModalProps = {
   aberto: boolean;
@@ -25,12 +31,16 @@ export function InviteModal({ aberto, aoFechar, aoCriar }: InviteModalProps) {
   const [horas, setHoras] = useState(String(EXPIRACAO_PADRAO));
   const [nota, setNota] = useState("");
   const [criando, setCriando] = useState(false);
+  const [erroHoras, setErroHoras] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [codigo, setCodigo] = useState<string | null>(null);
+  // O `Field` do kit serve input e textarea com o mesmo ref.
+  const campoHoras = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
 
   function fechar() {
     setCodigo(null);
     setErro(null);
+    setErroHoras(null);
     setNota("");
     setHoras(String(EXPIRACAO_PADRAO));
     aoFechar();
@@ -39,9 +49,13 @@ export function InviteModal({ aberto, aoFechar, aoCriar }: InviteModalProps) {
   async function gerar() {
     const expira = Number(horas);
     if (!Number.isFinite(expira) || expira < EXPIRACAO_MIN || expira > EXPIRACAO_MAX) {
-      setErro(texto("equipe.convite.horasErro", undefined, { min: EXPIRACAO_MIN, max: EXPIRACAO_MAX }));
+      setErroHoras(texto("equipe.convite.horasErro", undefined, { min: EXPIRACAO_MIN, max: EXPIRACAO_MAX }));
+      setErro(null);
+      // Foco no primeiro campo inválido, como nos outros formulários (#175).
+      campoHoras.current?.focus();
       return;
     }
+    setErroHoras(null);
     setCriando(true);
     setErro(null);
     try {
@@ -80,7 +94,7 @@ export function InviteModal({ aberto, aoFechar, aoCriar }: InviteModalProps) {
       }
     >
       {codigo ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div role="status" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
             {texto("equipe.convite.gerado")}
           </p>
@@ -102,13 +116,21 @@ export function InviteModal({ aberto, aoFechar, aoCriar }: InviteModalProps) {
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {erro ? (
+            <p role="alert" style={{ margin: 0, fontSize: 13, color: "var(--mb-danger, #b42318)" }}>
+              {erro}
+            </p>
+          ) : null}
           <Field
+            ref={campoHoras}
             rotulo={texto("equipe.convite.horas")}
             type="number"
             min={EXPIRACAO_MIN}
             max={EXPIRACAO_MAX}
             value={horas}
             onChange={(e) => setHoras(e.target.value)}
+            erro={erroHoras ?? undefined}
+            obrigatorio
             dica={texto("equipe.convite.horasDica", undefined, { min: EXPIRACAO_MIN, max: EXPIRACAO_MAX })}
           />
           <Field
@@ -116,7 +138,6 @@ export function InviteModal({ aberto, aoFechar, aoCriar }: InviteModalProps) {
             value={nota}
             onChange={(e) => setNota(e.target.value)}
             dica={texto("equipe.convite.notaDica")}
-            erro={erro ?? undefined}
           />
         </div>
       )}
