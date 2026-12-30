@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
 import { Table, type Coluna } from "./Table";
 
@@ -143,5 +144,39 @@ describe("Table — densidade, cabeçalho grudado e número", () => {
     expect(celula.style.textAlign).toBe("right");
     const texto = container.querySelectorAll(".mb-table__td")[0] as HTMLElement;
     expect(texto.className).not.toContain("mb-table__celula--numero");
+  });
+});
+
+describe("Table — acessibilidade", () => {
+  it("sem violação séria no tema claro", async () => {
+    const { container } = render(
+      <div className="mb-ui" data-mb-tema="claro">
+        <Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" selecionavel aoAbrirLinha={() => undefined} />
+      </div>,
+    );
+    const resultado = await axe.run(container);
+    const serias = resultado.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serias, serias.map((v) => v.id).join(", ")).toHaveLength(0);
+  });
+
+  it("sem violação séria no tema escuro", async () => {
+    const { container } = render(
+      <div className="mb-ui" data-mb-tema="escuro">
+        <Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" selecionavel aoAbrirLinha={() => undefined} />
+      </div>,
+    );
+    const resultado = await axe.run(container);
+    const serias = resultado.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serias, serias.map((v) => v.id).join(", ")).toHaveLength(0);
+  });
+
+  it("a linha clicável entra na ordem de tabulação e abre com Enter", async () => {
+    const aoAbrirLinha = vi.fn();
+    tabela({ aoAbrirLinha });
+    const linha = screen.getAllByRole("row")[1];
+    expect(linha).toHaveAttribute("tabindex", "0");
+    linha.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(aoAbrirLinha).toHaveBeenCalledWith(linhas[0]);
   });
 });

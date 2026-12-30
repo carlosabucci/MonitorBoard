@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
 import { Modal } from "./Modal";
 
@@ -149,5 +150,19 @@ describe("Modal — medidas do design e X do cabeçalho", () => {
       </Modal>,
     );
     await waitFor(() => expect(screen.getByLabelText("Título")).toHaveFocus());
+  });
+});
+
+describe("Modal — acessibilidade", () => {
+  it("sem violação séria com o diálogo aberto", async () => {
+    render(
+      <Modal aberto onFechar={() => {}} titulo="Nova tarefa" descricao="O que precisa ser feito." acoes={<button>Criar</button>}>
+        <input aria-label="Título" />
+      </Modal>,
+    );
+    await waitFor(() => expect(screen.getByLabelText("Título")).toHaveFocus());
+    const resultado = await axe.run(document.body);
+    const serias = resultado.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serias, serias.map((v) => v.id).join(", ")).toHaveLength(0);
   });
 });
