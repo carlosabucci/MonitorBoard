@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { CSSProperties } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
 import type { UrgenciaDaVaga } from "../../api";
@@ -47,6 +46,7 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
   const [prazo, setPrazo] = useState("");
   const [erroTitulo, setErroTitulo] = useState("");
   const [erroDepartamento, setErroDepartamento] = useState("");
+  const [erroPrazo, setErroPrazo] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
@@ -57,6 +57,7 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
     setPrazo("");
     setErroTitulo("");
     setErroDepartamento("");
+    setErroPrazo("");
     setErro("");
   };
 
@@ -70,9 +71,14 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
     const departamentoLimpo = departamento.trim();
     // Os dois erros aparecem juntos: quem esqueceu os dois campos não deve
     // descobrir o segundo só depois de corrigir o primeiro.
+    // O prazo é digitado em dd/mm/aaaa, o formato que a pessoa lê aqui: o
+    // campo nativo de data segue o idioma do navegador, não o da tela, e saía
+    // como mm/dd/aaaa.
+    const dataIso = prazo.trim() ? paraIso(prazo) : undefined;
     setErroTitulo(tituloLimpo ? "" : texto("contratacao.nova.semTitulo"));
     setErroDepartamento(departamentoLimpo ? "" : texto("contratacao.nova.semDepartamento"));
-    if (!tituloLimpo || !departamentoLimpo) return;
+    setErroPrazo(prazo.trim() && !dataIso ? texto("contratacao.nova.dataInvalida") : "");
+    if (!tituloLimpo || !departamentoLimpo || (prazo.trim() && !dataIso)) return;
 
     setErro("");
     setSalvando(true);
@@ -81,7 +87,7 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
         titulo: tituloLimpo,
         departamento: departamentoLimpo,
         urgencia,
-        prazo: prazo || undefined,
+        prazo: dataIso,
       });
       limpar();
       aoFechar();
@@ -131,23 +137,45 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
           erro={erroDepartamento || undefined}
         />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <label style={ROTULO}>
-            {texto("contratacao.nova.campoUrgencia")}
-            <select
-              value={urgencia}
-              onChange={(e) => setUrgencia(e.target.value as UrgenciaDaVaga)}
-              style={CAMPO}
-            >
-              {URGENCIAS.map((u) => (
-                <option key={u.chave} value={u.chave}>
-                  {texto(u.rotulo)}
-                </option>
-              ))}
-            </select>
+          {/* Urgência e prazo usam a moldura do `Field` do kit (rótulo e caixa de
+              32px), porque o kit ainda não tem `Select` nem seletor de data: o
+              controle nativo fica dentro da mesma caixa, em vez de um campo de
+              outro desenho ao lado dos dois primeiros. */}
+          <label className="mb-field">
+            <span className="mb-field__label">{texto("contratacao.nova.campoUrgencia")}</span>
+            <span className="mb-field__control">
+              <select
+                className="mb-field__input"
+                value={urgencia}
+                onChange={(e) => setUrgencia(e.target.value as UrgenciaDaVaga)}
+              >
+                {URGENCIAS.map((u) => (
+                  <option key={u.chave} value={u.chave}>
+                    {texto(u.rotulo)}
+                  </option>
+                ))}
+              </select>
+            </span>
           </label>
-          <label style={ROTULO}>
-            {texto("contratacao.nova.campoPrazo")}
-            <input type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} style={CAMPO} />
+          <label className="mb-field">
+            <span className="mb-field__label">{texto("contratacao.nova.campoPrazo")}</span>
+            <span className="mb-field__control">
+              <input
+                className="mb-field__input"
+                type="text"
+                inputMode="numeric"
+                placeholder="dd/mm/aaaa"
+                value={prazo}
+                onChange={(e) => setPrazo(e.target.value)}
+                aria-describedby={erroPrazo ? "nova-vaga-prazo-erro" : undefined}
+                aria-invalid={erroPrazo ? true : undefined}
+              />
+            </span>
+            {erroPrazo ? (
+              <p id="nova-vaga-prazo-erro" className="mb-field__mensagem" role="alert">
+                {erroPrazo}
+              </p>
+            ) : null}
           </label>
         </div>
         {erro ? (
@@ -160,20 +188,17 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
   );
 }
 
-const ROTULO: CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  gap: 4,
-  fontSize: 12.5,
-  color: "var(--mb-text-2)",
-};
-
-const CAMPO: CSSProperties = {
-  height: 34,
-  borderRadius: 8,
-  border: "1px solid var(--mb-border)",
-  background: "var(--p-campo, var(--mb-surface))",
-  color: "var(--mb-text)",
-  padding: "0 10px",
-  fontSize: 13.5,
-};
+/**
+ * `dd/mm/aaaa` → `aaaa-mm-dd` (o que a API grava). Devolve `undefined` quando a
+ * data não existe: 31/02 vira erro na tela, não 03/03 no banco.
+ */
+export function paraIso(digitado: string): string | undefined {
+  const numeros = digitado.replace(/\D/g, "");
+  if (numeros.length !== 8) return undefined;
+  const dia = Number(numeros.slice(0, 2));
+  const mes = Number(numeros.slice(2, 4));
+  const ano = Number(numeros.slice(4));
+  const data = new Date(ano, mes - 1, dia);
+  if (data.getFullYear() !== ano || data.getMonth() !== mes - 1 || data.getDate() !== dia) return undefined;
+  return `${String(ano).padStart(4, "0")}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+}
