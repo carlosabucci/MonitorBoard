@@ -1348,6 +1348,8 @@ async function main() {
     corpo: { stage: 'interview' },
   });
   comparar('PATCH /hr/hiring/:id muda a etapa (status)', etapaNest.status, etapaRust.status);
+  // Sem isto, dois 404 passariam como "iguais": a vaga é a do seed e tem que existir.
+  comparar('PATCH /hr/hiring/:id muda a etapa (200 nas duas)', [etapaNest.status, etapaRust.status], [200, 200]);
   comparar(
     'PATCH /hr/hiring/:id muda a etapa (etapa devolvida)',
     etapaNest.json?.data?.stage,
