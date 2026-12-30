@@ -1,0 +1,46 @@
+name: Dev Container
+
+# A imagem do ambiente de desenvolvimento apodrece calada: base nova, lib do
+# Tauri que muda de nome, feature que quebra. Aqui ela é construída de verdade
+# (#873) — com as features, não só com o Dockerfile — uma vez por semana, e no
+# PR que mexe nela.
+#
+# Fora do `ci.yml` de propósito: é caro (puxa a base do Node e instala o Rust) e
+# não diz nada sobre o código do produto. No PR, o filtro de `paths` evita o
+# custo; no `schedule`, é o que impede o ambiente de quebrar sem ninguém ver.
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.devcontainer/**'
+      - '.github/workflows/devcontainer.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devcontainer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Construir a imagem
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: CLI do devcontainer
+        run: npm install -g @devcontainers/cli@0.93.0
+
+      - name: Construir (Dockerfile + features)
+        # `build` usa o Docker da máquina do runner e resolve as features do
+        # `devcontainer.json`; construir só o Dockerfile não provaria nada sobre
+        # elas, que é justamente o que envelhece.
+        run: devcontainer build --workspace-folder . --image-name monitorboard-devcontainer:ci
