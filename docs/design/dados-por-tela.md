@@ -55,7 +55,7 @@ Cada tela nova entra por `telaNova("<chave>")`; com a chave desligada aparece a 
 
 3. **O componente de kudos não está na tela nova.** `Pulse.tsx` (reconhecimentos, top reconhecidos, categorias do mês) tem dado real disponível e só é usado no catálogo de componentes e no próprio teste. O mockup aprovado de Pulse é a tela de eNPS, então não é uma peça faltando na referência: é código antigo que ficou sem consumidor na navegação.
 
-4. **Nenhuma tela liga dado sem estado de carga ou de erro.** Financeiro e Pulse têm `carregando` / `sem_acesso` / `indisponivel`; as demais usam `tryApi`, que devolve vazio em falha, e a tela desenha o estado vazio. Isso atende ao #169 no sentido de "não travar", mas não distingue "não há dado" de "a API falhou".
+4. **Carga e erro só existem em duas telas.** O Financeiro distingue `carregando`, `sem_acesso` e `indisponivel`; o Pulse distingue `carregando` e `indisponivel`. As demais usam `tryApi`, que devolve `undefined` na falha, e a tela desenha o estado vazio. Isso atende ao #169 no sentido de "não travar", mas não distingue "não há dado" de "a API falhou".
 
 ## Decisão pendente
 
