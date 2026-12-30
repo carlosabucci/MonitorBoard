@@ -52,6 +52,39 @@ for (const tema of ["claro", "escuro"]) {
     const titulo = (await secao.$eval("h2", (h) => h.textContent ?? "").catch(() => "")).trim();
     if (!titulo) continue;
     const nome = `${slug(titulo)}-${tema}.png`;
+
+    // O tooltip abre no hover e é desenhado num portal, fora da seção: o print
+    // só mostra a dica se o gatilho for acionado e o recorte incluir os dois.
+    if (titulo.toLowerCase() === "tooltip") {
+      // O alvo é o elemento com `cursor: help` (o "?" do exemplo); o balão abre
+      // 400ms depois do hover, então a espera é maior que isso.
+      const gatilho = (await secao.$('[style*="cursor"]')) ?? (await secao.$("span"));
+      if (gatilho) {
+        await gatilho.hover();
+        await page.waitForSelector('[role="tooltip"]', { timeout: 3000 }).catch(() => null);
+        await page.waitForTimeout(700);
+        const dica = await page.$('[role="tooltip"]');
+        const caixaSecao = await secao.boundingBox();
+        const caixaDica = dica ? await dica.boundingBox() : null;
+        const caixa = caixaDica
+          ? {
+              x: Math.max(0, Math.min(caixaSecao.x, caixaDica.x) - 8),
+              y: Math.max(0, Math.min(caixaSecao.y, caixaDica.y) - 8),
+              width: 0,
+              height: 0,
+            }
+          : caixaSecao;
+        if (caixaDica) {
+          caixa.width = Math.max(caixaSecao.x + caixaSecao.width, caixaDica.x + caixaDica.width) - caixa.x + 8;
+          caixa.height = Math.max(caixaSecao.y + caixaSecao.height, caixaDica.y + caixaDica.height) - caixa.y + 8;
+        }
+        await page.screenshot({ path: path.join(DEST, nome), clip: caixa });
+        saida.push(nome);
+        await page.mouse.move(0, 0);
+        continue;
+      }
+    }
+
     await secao.screenshot({ path: path.join(DEST, nome) });
     saida.push(nome);
   }
