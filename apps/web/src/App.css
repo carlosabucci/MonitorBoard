@@ -714,13 +714,6 @@ body::after {
 textarea.form-input { resize: vertical; min-height: 80px; }
 select.form-input { cursor: pointer; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 18px; border-radius: var(--r-sm); font-size: 14px; font-weight: 600; font-family: var(--font); cursor: pointer; transition: all 0.2s var(--ease-spring); letter-spacing: -0.02em; border: none; white-space: nowrap; }
-.btn-primary { background: var(--blue); color: white; box-shadow: 0 2px 8px var(--blue-glow), inset 0 1px 0 rgba(255,255,255,0.20); }
-.btn-primary:hover { background: var(--blue-dark); transform: translateY(-1px); box-shadow: 0 6px 18px var(--blue-glow); }
-.btn-primary:active { transform: translateY(0); }
-.btn-secondary { background: var(--glass-bg-light); backdrop-filter: var(--glass-blur-light); color: var(--text); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow-card); }
-.btn-secondary:hover { background: var(--glass-bg); }
-.btn-sm { padding: 6px 12px; font-size: 12.5px; border-radius: 7px; }
 
 .filter-row { display: flex; align-items: center; gap: 4px; padding: 10px 20px 6px; overflow-x: auto; }
 .filter-row::-webkit-scrollbar { display: none; }
@@ -2564,7 +2557,6 @@ textarea.mf-input { resize: vertical; min-height: 72px; }
 }
 
 /* Botões */
-[data-compact="true"] .btn    { padding: 6px 14px; font-size: 12.5px; }
 [data-compact="true"] .tb-btn { width: 28px; height: 28px; }
 [data-compact="true"] .tb-btn svg { width: 13px; height: 13px; }
 

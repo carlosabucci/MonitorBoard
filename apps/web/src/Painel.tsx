@@ -2,7 +2,7 @@ import { Button, CabecalhoFaixa, CartaoNumero, cartaoPainel } from "@monitorboar
 import { useState } from "react";
 import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
 import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
-import { IconeMais, IconeAtualizar } from "./ui/Button";
+import { IconeMais, IconeAtualizar } from "./ui/icones";
 import { texto } from "@monitorboard/i18n";
 import { formatarComFormato, formatarIntervalo } from "./lib/format";
 

@@ -29,7 +29,7 @@ import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
-import { Shimmer, logoPreto, logoBranco } from "@monitorboard/ui-kit";
+import { Button, Shimmer, logoPreto, logoBranco } from "@monitorboard/ui-kit";
 
 
 
@@ -760,12 +760,21 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
         </div>
 
         <div className="modal-foot">
-          <button className="btn btn-secondary btn-sm" onClick={() => { reset(); onClose(); }} disabled={syncStatus === "syncing"}>Cancelar</button>
-          <button className="btn btn-primary btn-sm" onClick={handleAdd} disabled={syncStatus === "syncing"} style={{ opacity: syncStatus === "syncing" ? 0.7 : 1 }}>
-            {syncStatus === "syncing"
-              ? <><span style={{ width: 11, height: 11, borderRadius: "50%", border: "2px solid rgba(255,255,255,0.5)", borderTopColor: "#fff", display: "inline-block", animation: "spin 0.6s linear infinite" }} /> Criando...</>
-              : <><Icon name="plus" size={13} />Adicionar tarefa</>}
-          </button>
+          <Button variante="secundaria" tamanho="sm" onClick={() => { reset(); onClose(); }} disabled={syncStatus === "syncing"}>
+            Cancelar
+          </Button>
+          {/* `carregando` do primitivo já desenha o giro e segura a largura do
+              rótulo: nada de spinner inline montado na tela. */}
+          <Button
+            variante="primaria"
+            tamanho="sm"
+            onClick={handleAdd}
+            disabled={syncStatus === "syncing"}
+            carregando={syncStatus === "syncing"}
+            icone={<Icon name="plus" size={13} />}
+          >
+            Adicionar tarefa
+          </Button>
         </div>
       </Modal>
     </>
@@ -1897,9 +1906,9 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               <span>Conta verificada · Aguardando cargo</span>
             </div>
             <div className="pending-actions">
-              <button className="btn btn-primary btn-sm" onClick={() => { setAuthed(false); }}>
-                <Icon name="log-out" size={15} />Sair
-              </button>
+              <Button variante="primaria" tamanho="sm" onClick={() => { setAuthed(false); }} icone={<Icon name="log-out" size={15} />}>
+                Sair
+              </Button>
             </div>
           </div>
         </div>
