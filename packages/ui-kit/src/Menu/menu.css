@@ -17,6 +17,15 @@
     0 2px 6px rgba(0, 0, 0, 0.05);
 }
 
+/* O painel usa `mb-glass-2`, que no tema escuro é `rgba(21,21,23,0.62)`. Menu
+   flutua sobre conteúdo arbitrário, e a 0.62 o que passa por trás vira mancha
+   clara atrás do texto: no print da revisão o "Duplicar" ficava sobre um borrão
+   branco. Menu é superfície de leitura, então aqui o vidro fecha mais — o blur
+   fica, a transparência não atrapalha. */
+[data-mb-tema="escuro"] .mb-menu {
+  background: rgba(21, 21, 23, 0.90);
+}
+
 /* Alinhamento horizontal: `fim` encosta a borda direita do menu na direita do
    gatilho; `inicio` encosta a esquerda na esquerda. Quem decide é a medição do
    componente, não a tela. */
