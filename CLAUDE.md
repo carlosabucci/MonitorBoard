@@ -19,6 +19,8 @@ npm run bench             # mede o tamanho do app e escreve docs/bench/app-<data
 npm run bench:check       # o mesmo, saindo 1 quando estoura a meta
 npm run perf:seed         # dataset de carga: 10 mil tarefas, 5 mil lançamentos
 npm run perf:fumaca       # k6 na API local (k6 é binário: server/perf/README.md)
+npm run versao -- patch   # sobe a versão em todos os arquivos e no docs/CHANGELOG.md
+npm run check:versao      # gate: os arquivos dizem a mesma versão?
 ```
 
 UI (`apps/web`) e casco (`apps/desktop`):
@@ -93,6 +95,8 @@ não reprova) e vira gate no PR que a zera. `--estrito` roda todas como gate.
   um com o seu caminho.
 - **Requisitos** (`requisitos.yml`): `npm run bench:check` contra as metas de
   `docs/requisitos.json` (explicadas em `docs/requisitos.md`).
+- **Versão** (`ci.yml`, job `Versão única`): `check-versao` reprova arquivo que declare
+  versão diferente da raiz. Propagação e changelog saem de `npm run versao`.
 
 Merge só com gate verde e revisão. Sem deploy por enquanto: nada de Render, nada de release.
 
