@@ -89,6 +89,21 @@ initials, avatarGradient}` ou `null` quando a conta saiu. `time` é o texto rela
 | GET | `/api/v1/roles/:roleName/permissions` | `{success, timestamp, data: Cargo}`, e `data: {}` quando o cargo não existe; exige sessão |
 | GET | `/api/v1/roles/:roleName/check/:permission` | `{success, timestamp, data: {roleName, permission, allowed}}`; exige sessão |
 
+## Time
+
+| Método | Rota | Corpo |
+|---|---|---|
+| GET | `/api/v1/team` | `{success, timestamp, data: Membro[]}`, em ordem de nome; contas ativas e não apagadas |
+| GET | `/api/v1/team/stats` | `{success, timestamp, data: {total, online, away, offline, pending}}` |
+| GET | `/api/v1/team/:id/comments` | `{success, timestamp, data: Comentario[]}`, do mais recente para o mais antigo; `404` quando a pessoa não existe |
+| POST | `/api/v1/team/:id/comments` | `{success, timestamp, data: Comentario}`, `201`; `400` com o motivo quando o texto é vazio ou passa de 2000 caracteres |
+| PATCH | `/api/v1/team/status` | `{success, timestamp, data: {id, status}}`; `400` quando a presença está fora de `online`/`away`/`offline` |
+
+`Membro` é `{id, name, initials, dept, avatarGradient, avatarUrl, status, roleName, lastLoginAt, email,
+createdAt, role, roleBg, roleColor}`. `role`, `roleBg` e `roleColor` saem do `ROLE_META` — o rótulo e a cor
+do cargo —, e cargo fora da lista cai no texto cru e na cor padrão. `Comentario` é
+`{id, body, createdAt, author}` com `author` = `{id, name, initials, avatarGradient, avatarUrl}`.
+
 `Cargo` é `{key, label, color, permissions}`; o `owner` responde `permissions: ["*"]`, como o
 `ROLE_PERMISSIONS` do Nest. A matriz vem de `libs/domain/src/role.rs` — não há tabela nem
 repositório no caminho, e cargo ou permissão fora da lista dá `allowed: false`.
