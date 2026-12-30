@@ -1,6 +1,6 @@
 # CLAUDE.md — backend do MonitorBoard
 
-Backend em Rust (axum), na anatomia do backend do Cadence: um processo HTTP que compõe
+Backend em Rust (axum), na anatomia do ADR 0002: um processo HTTP que compõe
 serviços, lambdas para o trabalho de fila e bibliotecas compartilhadas. Estágio de
 esqueleto: layout, contrato e checagens são reais; a API de produção ainda é o NestJS em
 `server/nest-api/`, que sai quando o Rust tiver paridade de contrato (#19, #90, #164).

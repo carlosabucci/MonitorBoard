@@ -41,7 +41,7 @@ cd apps/desktop/src-tauri && cargo fmt --all -- --check && cargo test --workspac
 ## Estrutura
 
 Hoje o app é um projeto só (`apps/desktop`, com a UI em `apps/desktop/src` e o casco em
-`apps/desktop/src-tauri`). O alvo é o desenho do Cadence, decidido nos ADRs 0009, 0010 e 0011
+`apps/desktop/src-tauri`). O alvo é a estrutura decidida nos ADRs 0009, 0010 e 0011
 e entregue em fatias (épica #767):
 
 ```
