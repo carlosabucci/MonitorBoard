@@ -1,4 +1,4 @@
-import { Button, CartaoPainel, IconButton, Table } from "@monitorboard/ui-kit";
+import { CartaoPainel, IconButton, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 
 import { texto } from "../../i18n";
