@@ -9,6 +9,7 @@ export type Permission =
   | 'view:payroll'
   | 'view:finance_reports'
   | 'view:hr_notes'
+  | 'manage:hiring'
   | 'view:audit_logs'
   | 'view:team_performance'
   | 'view:org_chart'

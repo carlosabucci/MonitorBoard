@@ -64,6 +64,7 @@ export class HrController {
   }
 
   @Post('hiring/:id/candidates')
+  @Permissions('manage:hiring')
   @ApiOperation({ summary: '🔒 Candidatar alguém a uma vaga' })
   @ApiOkResponse({ type: CandidatoRespostaDto })
   createCandidato(@Param('id') id: string, @Body() body: unknown, @CurrentUser('id') uid: string) {
@@ -71,6 +72,7 @@ export class HrController {
   }
 
   @Patch('candidates/:id/stage')
+  @Permissions('manage:hiring')
   @ApiOperation({ summary: '🔒 Mover o candidato de etapa', description: 'A mudança grava histórico: de onde veio, para onde foi e quem moveu.' })
   @ApiOkResponse({ type: CandidatoRespostaDto })
   moverCandidato(@Param('id') id: string, @Body() body: unknown, @CurrentUser('id') uid: string) {
@@ -85,6 +87,7 @@ export class HrController {
   }
 
   @Post('candidates/:id/interviews')
+  @Permissions('manage:hiring')
   @ApiOperation({ summary: '🔒 Marcar entrevista' })
   @ApiOkResponse({ type: EntrevistaRespostaDto })
   createEntrevista(@Param('id') id: string, @Body() body: unknown) {

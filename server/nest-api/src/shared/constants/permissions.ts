@@ -3,7 +3,7 @@ import { RoleName, Permission } from '../types/role.types';
 export const ROLE_PERMISSIONS: Record<RoleName, Permission[] | ['*']> = {
   owner:           ['*'],
   admin:           [
-    'view:payroll', 'view:finance_reports', 'view:hr_notes', 'view:audit_logs',
+    'view:payroll', 'view:finance_reports', 'view:hr_notes', 'manage:hiring', 'view:audit_logs',
     'view:team_performance', 'view:org_chart', 'manage:users', 'manage:roles',
     'manage:projects', 'manage:integrations', 'approve:deploy', 'approve:pr',
     'invite:member', 'create:announcement', 'delete:any', 'view:all_messages',
@@ -19,10 +19,12 @@ export const ROLE_PERMISSIONS: Record<RoleName, Permission[] | ['*']> = {
     'view:team_performance', 'manage:projects', 'approve:pr',
   ],
   hr:              [
-    'view:hr_notes', 'view:team_performance', 'view:org_chart',
+    'view:hr_notes', 'manage:hiring', 'view:team_performance', 'view:org_chart',
     'manage:users', 'invite:member',
   ],
-  recruiter:       ['view:org_chart', 'invite:member'],
+  // Quem recruta é quem mexe no funil: candidato e entrevista exigem
+  // `manage:hiring` desde a #963, e o recrutador é o cargo que faz isso.
+  recruiter:       ['view:org_chart', 'invite:member', 'view:hr_notes', 'manage:hiring'],
   finance:         ['view:payroll', 'view:finance_reports'],
   legal:           ['view:hr_notes', 'view:audit_logs'],
   data_analyst:    ['view:team_performance', 'view:finance_reports'],
