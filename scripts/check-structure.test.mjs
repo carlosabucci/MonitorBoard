@@ -47,13 +47,26 @@ test("R1: Tauri fora de src/platform reprova, dentro não", () => {
   assert.equal(achados[0].linha, 1);
 });
 
-test("R1 não é gate enquanto há dívida, mas --estrito reprova", () => {
+test("R1 zerou na fatia 1: virou gate e reprova sem --estrito", () => {
+  // A fatia 0 mediu 7 ocorrências de Tauri fora de `src/platform`; a fatia 1
+  // moveu todas, e a rampa da #219 diz que regra zerada passa a ser gate. O
+  // teste antigo afirmava o contrário ("não é gate enquanto há dívida") e
+  // quebrou exatamente porque a dívida acabou — que é o desfecho desejado.
   const raiz = arvore({
     ...MINIMA,
     "apps/desktop/src/App.tsx": 'import "@tauri-apps/api/window";\n',
   });
-  assert.equal(avaliar(analisar(raiz)).codigo, 0);
+  assert.equal(avaliar(analisar(raiz)).codigo, 1);
   assert.equal(avaliar(analisar(raiz, { estrito: true })).codigo, 1);
+});
+
+test("R1 sem violação passa, com ou sem --estrito", () => {
+  const raiz = arvore({
+    ...MINIMA,
+    "apps/desktop/src/platform/tauri.ts": 'import "@tauri-apps/api/window";\n',
+  });
+  assert.equal(avaliar(analisar(raiz)).codigo, 0);
+  assert.equal(avaliar(analisar(raiz, { estrito: true })).codigo, 0);
 });
 
 test("R2: componente que importa feature reprova", () => {
