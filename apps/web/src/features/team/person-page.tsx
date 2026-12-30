@@ -1,4 +1,4 @@
-import { CartaoPainel, Table } from "@monitorboard/ui-kit";
+import { CartaoPainel, IconButton, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 
 import { texto } from "@monitorboard/i18n";
@@ -84,27 +84,16 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
           1px), a migalha "Equipe" com o ícone de pessoas ao lado dele, e o pager
           numa pílula com borda à direita. */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-        <button
-          type="button"
+        <IconButton
+          rotulo={texto("pessoa.voltar")}
           onClick={aoVoltar}
-          aria-label={texto("pessoa.voltar")}
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: "50%",
-            border: "1px solid var(--mb-border)",
-            background: "var(--mb-surface)",
-            color: "var(--mb-text)",
-            display: "grid",
-            placeItems: "center",
-            cursor: "pointer",
-            padding: 0,
-          }}
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
+          tamanhoIcone={18}
+          icone={
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          }
+        />
         <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, color: "var(--mb-text-2)" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="9.7" cy="8.5" r="3.5" />
