@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { nomeDoArquivoCsv, paraCsv, type ColunaCsv } from "./csv";
 
 describe("csv", () => {
-  const colunas: ColunaCsv<{ titulo: string; prazo: string | null | undefined }>[] = [
-    { titulo: "Tarefa", valor: (l: { titulo: string }) => l.titulo },
-    { titulo: "Prazo", valor: (l: { prazo: string | null }) => l.prazo },
+  type Linha = { titulo: string; prazo: string | null | undefined };
+  const colunas: ColunaCsv<Linha>[] = [
+    { titulo: "Tarefa", valor: (l: Linha) => l.titulo },
+    { titulo: "Prazo", valor: (l: Linha) => l.prazo },
   ];
 
   it("põe o cabeçalho e uma linha por registro", () => {
@@ -36,7 +37,7 @@ describe("csv", () => {
   });
 
   it("campo vazio para nulo e indefinido", () => {
-    const csv = paraCsv(colunas, [{ titulo: "x", prazo: undefined as unknown as null }]);
+    const csv = paraCsv(colunas, [{ titulo: "x", prazo: undefined }]);
     expect(csv.endsWith("x,")).toBe(true);
   });
 
