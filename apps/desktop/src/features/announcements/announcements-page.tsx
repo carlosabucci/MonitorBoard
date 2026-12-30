@@ -199,8 +199,8 @@ export function AnnouncementsPage({
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("comunicados.acoes")} icone={<IconeTresPontos />} />}
             />
-            /* A referência põe o botão na faixa de filtros, à direita, e não no
-               cabeçalho da página. */
+            {/* A referência põe o botão na faixa de filtros, à direita, e não no
+                cabeçalho da página. */}
             <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
               {texto("comunicados.novo")}
             </Button>
