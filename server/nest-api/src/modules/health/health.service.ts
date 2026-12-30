@@ -8,6 +8,8 @@ export interface CheckResult {
   status: HealthStatus;
   latencyMs?: number;
   detail?: string;
+  /** Memória residente do processo, em MB (#831). É o número da meta `api-memoria`. */
+  rssMb?: number;
 }
 
 export interface HealthReport {
@@ -112,14 +114,17 @@ export class HealthService {
     const limitMb = tetoDeHeap();
     const usedMb = toMegabytes(process.memoryUsage().heapUsed);
 
+    const rssMb = toMegabytes(process.memoryUsage().rss);
+
     if (usedMb >= limitMb) {
       return {
         status: 'degraded',
         detail: `heap em ${usedMb} MB, teto de ${limitMb} MB`,
+        rssMb,
       };
     }
 
-    return { status: 'ok', detail: `heap em ${usedMb} MB de ${limitMb} MB` };
+    return { status: 'ok', detail: `heap em ${usedMb} MB de ${limitMb} MB`, rssMb };
   }
 
   private base() {
