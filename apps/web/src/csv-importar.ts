@@ -99,7 +99,7 @@ export function dividirLinhas(texto: string, separador = ","): string[][] {
 }
 
 /** Lê o texto e devolve cabeçalho, linhas cruas e o que impede de usar o arquivo. */
-export function lerCsv(texto: string, separador = ",", maximo = LIMITES.linhas): ResultadoDaLeitura {
+export function lerCsv(texto: string, separador = ",", maximo: number = LIMITES.linhas): ResultadoDaLeitura {
   const registros = dividirLinhas(texto, separador);
   const problemas: ProblemaDaLinha[] = [];
 

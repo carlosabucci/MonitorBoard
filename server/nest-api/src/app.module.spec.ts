@@ -29,10 +29,10 @@ describe('limite de requisições', () => {
     Object.assign(process.env, AMBIENTE);
   });
 
-  it('o AppModule registra o ThrottlerGuard como guard global', () => {
-    // `require` depois de montar o ambiente: import estático roda antes.
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { AppModule } = require('./app.module') as { AppModule: object };
+  it('o AppModule registra o ThrottlerGuard como guard global', async () => {
+    // Import dinâmico depois de montar o ambiente: import estático roda antes
+    // de o `beforeAll` rodar, e o módulo valida o ambiente ao ser importado.
+    const { AppModule } = (await import('./app.module')) as { AppModule: object };
 
     const provedores = (Reflect.getMetadata('providers', AppModule) ?? []) as Array<Record<string, unknown>>;
     const guard = provedores.find((p) => p && p.provide === APP_GUARD);

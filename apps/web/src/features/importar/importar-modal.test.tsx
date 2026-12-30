@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ImportarModal } from "./importar-modal";
 import type { ResultadoDaImportacao } from "../../api";
+import type { AlvoDaImportacao } from "./importar-modal";
 
 function arquivoCsv(conteudo: string, nome = "equipe.csv"): File {
   const arquivo = new File([conteudo], nome, { type: "text/csv" });
@@ -23,7 +24,7 @@ function arquivoCsv(conteudo: string, nome = "equipe.csv"): File {
 const VAZIO: ResultadoDaImportacao = { criados: 0, atualizados: 0, pulados: 0, erros: [] };
 
 function montar(alvo: "team" | "tasks", resposta: ResultadoDaImportacao = { ...VAZIO, criados: 2 }) {
-  const enviar = vi.fn(async () => resposta);
+  const enviar = vi.fn(async (_alvo: AlvoDaImportacao, _corpo: Record<string, unknown>) => resposta);
   render(<ImportarModal aberto alvo={alvo} aoFechar={() => {}} enviar={enviar} />);
   return { enviar };
 }
@@ -79,7 +80,7 @@ describe("importação de CSV", () => {
     await usuario.click(screen.getByRole("button", { name: "Importar" }));
 
     await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
-    const corpo = enviar.mock.calls[0]![1] as { linhas: unknown[] };
+    const corpo = enviar.mock.calls[0]![1];
     expect(corpo.linhas).toHaveLength(2);
   });
 
@@ -96,7 +97,7 @@ describe("importação de CSV", () => {
     await usuario.click(screen.getByRole("button", { name: "Importar" }));
 
     await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
-    expect((enviar.mock.calls[0]![1] as { modo: string }).modo).toBe("atualizar");
+    expect(enviar.mock.calls[0]![1].modo).toBe("atualizar");
   });
 
   it("equipe: criar convite é opção desligada por padrão", async () => {
@@ -115,7 +116,7 @@ describe("importação de CSV", () => {
     await usuario.click(screen.getByRole("button", { name: "Importar" }));
 
     await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
-    expect((enviar.mock.calls[0]![1] as { convidar: boolean }).convidar).toBe(true);
+    expect(enviar.mock.calls[0]![1].convidar).toBe(true);
     expect(await screen.findByText("Linha 2: convite ABCD-1234")).toBeTruthy();
   });
 

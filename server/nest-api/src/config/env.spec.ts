@@ -24,7 +24,8 @@ describe('envValidation — código de convite', () => {
   });
 
   it('derruba a subida quando COMPANY_INVITE_CODE não está definido', () => {
-    const { COMPANY_INVITE_CODE, ...semCodigo } = baseEnv;
+    const semCodigo: Record<string, unknown> = { ...baseEnv };
+    delete semCodigo.COMPANY_INVITE_CODE;
     expect(() => envValidation(semCodigo)).toThrow('Environment validation failed');
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('COMPANY_INVITE_CODE'));
   });

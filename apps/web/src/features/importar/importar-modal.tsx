@@ -1,10 +1,9 @@
 import { useMemo, useRef, useState } from "react";
-import { Button, Field, Modal } from "@monitorboard/ui-kit";
+import { Button, Modal } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
 import {
   lerCsv,
   mapearColunas,
-  separarDuplicatas,
   validarLinhas,
   LIMITES,
   type ColunaEsperada,
@@ -73,12 +72,6 @@ function validarDaLinha(alvo: AlvoDaImportacao) {
     }
     return problemas;
   };
-}
-
-/** Chave da duplicata: e-mail na pessoa, título + projeto na tarefa. */
-function chaveDaLinha(alvo: AlvoDaImportacao) {
-  return (valores: Record<string, string>) =>
-    alvo === "team" ? (valores.email ?? "") : `${valores.titulo ?? ""}|${valores.projeto ?? ""}`;
 }
 
 const PREVIA = 20;
@@ -176,7 +169,7 @@ export function ImportarModal({ aberto, alvo, aoFechar, aoConcluir, enviar }: Im
         : "previa";
 
   return (
-    <Modal aberto={aberto} aoFechar={fechar} titulo={texto("importar.titulo")}>
+    <Modal aberto={aberto} onFechar={fechar} titulo={texto("importar.titulo")}>
       <div className="importar">
         {passo === "arquivo" && (
           <>
@@ -227,6 +220,7 @@ export function ImportarModal({ aberto, alvo, aoFechar, aoConcluir, enviar }: Im
 
         {passo === "previa" && (
           <>
+            {nomeDoArquivo ? <p className="importar-arquivo">{nomeDoArquivo}</p> : null}
             <p className="importar-ajuda">
               {texto("importar.resumo", undefined, {
                 boas: previa.boas.length,
