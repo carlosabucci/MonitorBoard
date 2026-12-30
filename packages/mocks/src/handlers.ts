@@ -14,6 +14,7 @@ import { falha, ok, type Resposta } from "./envelope";
 import type { TarefaFixture, VagaFixture } from "./fixtures";
 import {
   atividade,
+  comentarios,
   convites,
   eventos,
   financeiro,
@@ -50,6 +51,7 @@ let listaProjetos = clonar(projetos);
 let listaOkrs = clonar(okrs);
 let listaEventos = clonar(eventos);
 let listaVagas = clonar(vagas);
+let listaComentarios = clonar(comentarios);
 
 const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -149,6 +151,36 @@ export const handlers = [
   // A página da pessoa busca as notas de RH dela; a demonstração não tem nenhuma,
   // como a referência do `detalhe.html` mostra.
   http.get(`${API}/hr/notes`, () => responder(ok([]))),
+  /**
+   * Comentários da linha do tempo (#918). Quem escreve sai da sessão, como na
+   * API (`@CurrentUser`), não do corpo; pessoa que não existe responde 404.
+   * O texto entra sem espaços nas pontas, do mesmo jeito que a API grava.
+   */
+  http.get(`${API}/team/:id/comments`, ({ params }) => {
+    if (!membros.some((m) => m.id === params.id)) return responder(falha("Pessoa não encontrada", 404));
+    return responder(ok(listaComentarios.filter((c) => c.personId === params.id)));
+  }),
+  http.post(`${API}/team/:id/comments`, async ({ params, request }) => {
+    if (!membros.some((m) => m.id === params.id)) return responder(falha("Pessoa não encontrada", 404));
+    const { body } = (await request.json()) as { body?: string };
+    const texto = (body ?? "").trim();
+    if (!texto) return responder(falha("Escreva um comentário", 400));
+    const novo = {
+      id: `c-${String(listaComentarios.length + 1).padStart(3, "0")}`,
+      personId: String(params.id),
+      body: texto,
+      createdAt: new Date().toISOString(),
+      author: {
+        id: usuario.id,
+        name: usuario.name,
+        initials: usuario.initials,
+        avatarGradient: usuario.avatarGradient,
+        avatarUrl: usuario.avatarUrl ?? null,
+      },
+    };
+    listaComentarios.unshift(novo);
+    return responder(ok(novo));
+  }),
 
   // ─── Caixa de entrada e notificações ─────────────────────────────────────────
   http.get(`${API}/messages/inbox`, () => responder(ok(listaMensagens.filter((m) => !m.deleted && !m.archived)))),
@@ -455,5 +487,6 @@ export function resetarMocks() {
   listaProjetos = clonar(projetos);
   listaOkrs = clonar(okrs);
   listaEventos = clonar(eventos);
+  listaComentarios = clonar(comentarios);
   notificacoes.splice(0, notificacoes.length, ...clonar(notificacoesOriginais));
 }
