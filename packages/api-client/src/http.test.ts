@@ -94,3 +94,13 @@ test("resposta que não é JSON vira kind parse", async () => {
   const erro = await cliente.request("GET", "/x").catch((e) => e);
   expect(erro.kind).toBe("parse");
 });
+
+test("semRepeticao: 5xx em PATCH entrega o erro na primeira tentativa", async () => {
+  // Movimento de cartão: a pessoa está vendo o cartão fora da coluna, e repetir
+  // duas vezes segurava a tela num estado que o servidor não tem (#890).
+  fila = [resposta(500, { message: "caiu" })];
+  await expect(
+    cliente.request("PATCH", "/hr/hiring/1", { stage: "offer" }, { auth: true, semRepeticao: true }),
+  ).rejects.toBeInstanceOf(ApiError);
+  expect(fila.length).toBe(0);
+});
