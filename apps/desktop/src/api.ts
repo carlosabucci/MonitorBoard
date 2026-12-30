@@ -851,7 +851,12 @@ export const calendarApi = {
 };
 
 export async function fetchCalendarEvents(): Promise<CalendarEvent[]> {
-  return (await tryApi(() => calendarApi.getAll())) ?? [];
+  const eventos = await tryApi(() => calendarApi.getAll());
+  // `undefined` é o "a API não respondeu" do tryApi. Devolver [] aqui escondia
+  // a falha: a tela ficava sem evento nenhum e sem dizer que a busca falhou
+  // (#169). Quem chama decide o que fazer com o erro.
+  if (eventos === undefined) throw new Error("calendário indisponível");
+  return eventos;
 }
 // ─── ADMIN USER TYPES ────────────────────────────────────────────────────────
 
