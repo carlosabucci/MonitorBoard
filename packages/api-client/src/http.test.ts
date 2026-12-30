@@ -94,3 +94,35 @@ test("resposta que não é JSON vira kind parse", async () => {
   const erro = await cliente.request("GET", "/x").catch((e) => e);
   expect(erro.kind).toBe("parse");
 });
+
+test("semRepeticao: 5xx em PATCH entrega o erro na primeira tentativa", async () => {
+  // Movimento de cartão: a pessoa está vendo o cartão fora da coluna, e repetir
+  // duas vezes segurava a tela num estado que o servidor não tem (#890).
+  fila = [resposta(500, { message: "caiu" })];
+  await expect(
+    cliente.request("PATCH", "/hr/hiring/1", { stage: "offer" }, { auth: true, semRepeticao: true }),
+  ).rejects.toBeInstanceOf(ApiError);
+  expect(fila.length).toBe(0);
+});
+
+test("prazoMs: a chamada desiste no prazo dela, não no global", async () => {
+  // Um PATCH de cartão com prazo curto não pode esperar os 10 s do padrão.
+  httpConfig.timeoutMs = 10_000;
+  let viuSinal = false;
+  globalThis.fetch = ((_url: string, init: RequestInit) => {
+    const sinal = init.signal as AbortSignal | undefined;
+    viuSinal = Boolean(sinal);
+    return new Promise<Response>((_ok, rejeitar) => {
+      sinal?.addEventListener("abort", () =>
+        rejeitar(Object.assign(new Error("abortado"), { name: "AbortError" })),
+      );
+    });
+  }) as typeof fetch;
+
+  const comeco = Date.now();
+  await expect(
+    cliente.request("PATCH", "/hr/hiring/1", { stage: "offer" }, { auth: true, semRepeticao: true, prazoMs: 40 }),
+  ).rejects.toMatchObject({ kind: "timeout" });
+  expect(viuSinal).toBe(true);
+  expect(Date.now() - comeco).toBeLessThan(1_000);
+});
