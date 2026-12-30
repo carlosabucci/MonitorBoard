@@ -334,7 +334,7 @@ export function Feedback({
           </div>
         </CartaoPainel>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <aside aria-label={texto("feedback.lateral")} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {/* A referência põe "Por tipo" antes de "Mais votados" e desenha as
               linhas como `.rl`, com fundo nas ímpares e no total. */}
           <CartaoPainel titulo={texto("feedback.tipo.titulo")}>
@@ -415,7 +415,7 @@ export function Feedback({
               </Button>
             </div>
           </CartaoPainel>
-        </div>
+        </aside>
       </div>
     </div>
   );

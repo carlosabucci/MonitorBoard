@@ -433,6 +433,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
           ) : null}
         </Card>
 
+        <aside aria-label={texto("tarefas.porProjeto")}>
         <CartaoPainel titulo={texto("tarefas.porProjeto")}>
           {porProjeto.length === 0 ? (
             <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("tarefas.vazio")}</span>
@@ -461,6 +462,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
             <LinhaResumo rotulo={texto("tarefas.concluidasHoje")} valor={concluidasHoje} />
           </div>
         </CartaoPainel>
+        </aside>
       </div>
 
       <Modal

@@ -33,8 +33,11 @@ export type CabecalhoFaixaProps = {
 
 export function CabecalhoFaixa({ icone, titulo, meta, acoes }: CabecalhoFaixaProps) {
   const marca = icone === undefined ? <IconeGrade /> : icone;
+  // `<header>` e não `<div>`: é o cabeçalho da tela, e o leitor de tela precisa
+  // poder pular direto para ele (#171). Dentro do `<main>` ele não vira
+  // `banner` — é o cabeçalho da seção, que é o que a tela é.
   return (
-    <div
+    <header
       style={{
         margin: "0 -22px 0 -21px",
         background: "var(--p-btn, #fff)",
@@ -66,6 +69,6 @@ export function CabecalhoFaixa({ icone, titulo, meta, acoes }: CabecalhoFaixaPro
         </div>
         {acoes ? <div style={{ display: "flex", alignItems: "center", gap: 8 }}>{acoes}</div> : null}
       </div>
-    </div>
+    </header>
   );
 }

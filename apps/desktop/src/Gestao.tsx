@@ -329,7 +329,7 @@ export function Gestao({
           </div>
         </CartaoPainel>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <aside aria-label={texto("gestao.lateral")} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <CartaoPainel
             titulo={texto("gestao.convitesPendentes")}
           >
@@ -378,7 +378,7 @@ export function Gestao({
               ))}
             </div>
           </CartaoPainel>
-        </div>
+        </aside>
       </div>
 
       {expiracaoPadraoHoras > 0 ? (
