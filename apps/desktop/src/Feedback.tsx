@@ -113,7 +113,7 @@ export function Feedback({
   // Demonstração só no modo de demonstração do dev server: sem API e sem
   // `VITE_MOCKS`, a tela nasce vazia. Produção não abre com relato de exemplo.
   const demonstracao = relatos === undefined && mocksAtivos();
-  const lista = relatos ?? (demonstracao ? DEMO_RELATOS : []);
+  const lista = useMemo(() => relatos ?? (demonstracao ? DEMO_RELATOS : []), [relatos, demonstracao]);
 
   const [tipo, setTipo] = useState<TipoRelato | "todos">("todos");
   const [aba, setAba] = useState<"abertos" | "todos" | "resolvidos">("abertos");
