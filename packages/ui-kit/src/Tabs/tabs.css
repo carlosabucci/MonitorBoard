@@ -1,10 +1,19 @@
 /* Tabs — faixa de abas do design aprovado. Só token. */
 
+/* A caixa existe para a borda desbotar: o desfoque é aplicado nela, que não
+   rola, e não na faixa, que rola. */
+.mb-tabs-caixa {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .mb-tabs {
+  box-sizing: border-box;
   display: flex;
   align-items: stretch;
   gap: 4px;
-  height: 32px;
+  height: var(--mb-control-h-md);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -13,6 +22,36 @@
 
 .mb-tabs::-webkit-scrollbar {
   display: none;
+}
+
+/* Conteúdo para cada lado: a borda que ainda tem aba escondida desbota, a que
+   chegou ao fim fica limpa. Máscara em vez de sombra colorida porque a faixa
+   pode estar sobre a superfície ou sobre a pílula cinza. */
+.mb-tabs-caixa[data-rolagem="inicio"] .mb-tabs {
+  mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 100%);
+}
+
+.mb-tabs-caixa[data-rolagem="meio"] .mb-tabs {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent 100%
+  );
+}
+
+.mb-tabs-caixa[data-rolagem="fim"] .mb-tabs {
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
 }
 
 .mb-tabs__aba {
@@ -29,6 +68,7 @@
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
+  flex: 0 0 auto;
   cursor: pointer;
   position: relative;
   transition: color var(--mb-t-instant) var(--mb-ease-out);
@@ -41,7 +81,7 @@
 .mb-tabs__aba:focus-visible {
   outline: var(--mb-focus-ring);
   outline-offset: -2px;
-  border-radius: 6px;
+  border-radius: var(--mb-radius-control);
 }
 
 .mb-tabs__aba:disabled {
@@ -69,7 +109,6 @@
 .mb-tabs--pill {
   border-bottom: 0;
   padding: 3px;
-  height: 32px;
   border-radius: var(--mb-radius-pill);
   background: var(--mb-surface-2);
 }
