@@ -65,6 +65,8 @@ pub struct FinanceTransaction {
     pub tag: String,
     /// Cor da etiqueta.
     pub tag_color: String,
+    /// Estado do pagamento: `paid` ou `pending`. Nulo = não definido.
+    pub status: Option<String>,
     /// Quando aconteceu.
     pub date: OffsetDateTime,
     /// Quem lançou.
@@ -88,6 +90,8 @@ pub struct NewTransaction {
     pub tag: String,
     /// Cor da etiqueta.
     pub tag_color: String,
+    /// Estado do pagamento: `paid` ou `pending`.
+    pub status: Option<String>,
     /// Quando aconteceu.
     pub date: OffsetDateTime,
     /// Quem lançou.
@@ -109,6 +113,8 @@ pub struct TransactionChange {
     pub tag: Option<String>,
     /// Cor da etiqueta.
     pub tag_color: Option<String>,
+    /// Estado do pagamento.
+    pub status: Option<String>,
     /// Quando aconteceu.
     pub date: Option<OffsetDateTime>,
 }
