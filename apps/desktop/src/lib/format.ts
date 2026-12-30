@@ -12,7 +12,7 @@
  * Fuso: `America/Sao_Paulo` é o padrão do app (o calendário declara o fuso na
  * topbar). Quem quiser o fuso do sistema passa `fuso` explicitamente.
  */
-import { definirIdiomaAtivo, idiomaEmUso, type Idioma } from "./i18n";
+import { definirIdiomaAtivo, idiomaEmUso, type Idioma } from "../i18n";
 
 export { definirIdiomaAtivo, idiomaEmUso };
 

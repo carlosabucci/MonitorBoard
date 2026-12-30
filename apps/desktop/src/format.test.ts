@@ -14,7 +14,7 @@ import {
   formatarPeriodoDoTrimestre,
   formatarRelativo,
   simboloMoeda,
-} from "./format";
+} from "./lib/format";
 
 /** O Intl usa espaço não separável em alguns locales; o teste compara espaço comum. */
 const normal = (s: string) => s.replace(/\u00a0/g, " ");

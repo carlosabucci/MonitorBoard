@@ -15,7 +15,7 @@ import {
   type CreateTransactionPayload,
 } from "./api";
 
-import { formatarComFormato, formatarMoeda, formatarMoedaCompacta } from "./format";
+import { formatarComFormato, formatarMoeda, formatarMoedaCompacta } from "./lib/format";
 // ─── EXTENDED API ─────────────────────────────────────────────────────────────
 const BASE = import.meta.env.DEV
   ? "http://localhost:3000/api/v1"
