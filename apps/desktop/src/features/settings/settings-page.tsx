@@ -589,7 +589,7 @@ export function SettingsPage({
       ) : null}
       <CabecalhoPagina
         titulo={texto("preferencias.titulo")}
-        subtitulo={SECOES.find((s) => s.chave === secao)?.rotulo ?? texto("preferencias.resumo")}
+        subtitulo={texto("preferencias.resumo")}
       />
 
       {erroSalvar ? (
@@ -601,8 +601,10 @@ export function SettingsPage({
       {/* Barra da referência: o que se está editando à esquerda, a ação de
           salvar à direita, colada no formulário. */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <PilulaFiltro seta={false} icone={<IconeSecao chave={secao} />}>
-          {SECOES.find((s) => s.chave === secao)?.rotulo ?? texto("preferencias.titulo")}
+        {/* A pílula é fixa na referência: engrenagem e "Preferências da conta",
+            não o nome da seção aberta. */}
+        <PilulaFiltro seta={false} icone={<IconeSecao chave="conta" />}>
+          {texto("preferencias.barra")}
         </PilulaFiltro>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 14 }}>
           <button
