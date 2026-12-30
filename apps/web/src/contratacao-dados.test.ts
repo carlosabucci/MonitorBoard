@@ -125,3 +125,25 @@ describe("contratacao-dados · o que a vaga mostra (#952)", () => {
     expect(legivel(formatarRemuneracao(vaga({ remuneracaoMin: 60, moeda: "USD", periodoRemuneracao: "hora" })))).toBe("US$ 60 por hora");
   });
 });
+
+/**
+ * O cartão mostra onde a pessoa trabalha e qual a senioridade (#954): o modelo
+ * sozinho não diz onde, então presencial e híbrido levam a cidade junto.
+ */
+describe("contratacao-dados · modelo e senioridade no cartão (#954)", () => {
+  it("híbrido leva a cidade na etiqueta", () => {
+    const { candidatos } = montarContratacao([vaga({ modeloTrabalho: "hibrido", cidade: "Londrina", senioridade: "pleno" })]);
+    expect(candidatos[0].tags).toContain("Híbrido · Londrina");
+    expect(candidatos[0].tags).toContain("Pleno");
+  });
+
+  it("remoto não inventa cidade", () => {
+    const { candidatos } = montarContratacao([vaga({ modeloTrabalho: "remoto" })]);
+    expect(candidatos[0].tags).toContain("Remoto");
+  });
+
+  it("vaga antiga, sem modelo nem senioridade, continua com as etiquetas de antes", () => {
+    const { candidatos } = montarContratacao([vaga()]);
+    expect(candidatos[0].tags).toEqual(["Engenharia", "Normal"]);
+  });
+});
