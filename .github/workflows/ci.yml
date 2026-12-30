@@ -93,7 +93,7 @@ jobs:
           {
             echo "### Cobertura da API"
             echo ""
-            echo "Piso do gate: linhas 17%, statements 17%, funções 12%, branches 14% (rampa da #168; alvo 70%)."
+            echo "Piso do gate: linhas 58%, statements 58%, funções 26%, branches 24% (rampa da #168; alvo 70%)."
             echo ""
             echo '```'
             sed -n '/^File /,/^$/p' /tmp/cobertura-api.txt | tail -20
