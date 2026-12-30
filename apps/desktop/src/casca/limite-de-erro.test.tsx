@@ -26,6 +26,21 @@ describe("LimiteDeErro", () => {
     expect(screen.getByText("Não foi possível abrir Feedback")).toBeInTheDocument();
   });
 
+  it("não vira caixa no layout quando a tela está sã", () => {
+    const { container } = render(
+      <div style={{ display: "flex" }}>
+        <LimiteDeErro nome="Feedback">
+          <span>conteúdo</span>
+        </LimiteDeErro>
+      </div>,
+    );
+    // O wrapper existe só para o `key` remontar; no layout ele não pode contar,
+    // ou a tela perde o `flex: 1` (mesma classe do bug do compositor, #633).
+    const wrapper = (container.firstElementChild as HTMLElement).firstElementChild as HTMLElement;
+    expect(wrapper.style.display).toBe("contents");
+    expect(screen.getByText("conteúdo")).toBeInTheDocument();
+  });
+
   it("não derruba o que está fora dele", () => {
     render(
       <>
