@@ -28,6 +28,19 @@
   --_h: 20px;
 }
 
+/* Variante lisa: a referência desenha a presença da pessoa como `.st`, bolinha
+   de 6px e texto de 12px em `--text-3`, sem fundo e sem altura fixa. Gestão usa
+   assim na coluna Status. */
+.mb-badge--lisa {
+  height: auto;
+  padding: 0;
+  gap: 5px;
+  background: transparent;
+  color: var(--mb-text-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 /* Tom pinta a bolinha, nunca o fundo. */
 .mb-badge--success {
   --_tom: var(--mb-accent);
