@@ -43,7 +43,7 @@ jobs:
         run: docker build --tag monitorboard-api:ci server/nest-api
 
       - name: Vulnerabilidades da imagem (HIGH e CRITICAL com correção)
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: monitorboard-api:ci
@@ -54,7 +54,7 @@ jobs:
           exit-code: '0'
 
       - name: SBOM do repositório (CycloneDX)
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
