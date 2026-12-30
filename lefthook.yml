@@ -1,0 +1,39 @@
+# Git hooks do monorepo (#874). Instala sozinho: `npm ci` roda `prepare`, que
+# roda `lefthook install`. O hook do subprojeto Rust continua em
+# `server/backend/lefthook.yml`, com os checks de lá.
+#
+# Regra geral: hook roda no que mudou, não no repositório inteiro. Hook que
+# demora vira `--no-verify`, e `--no-verify` vira rotina.
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{ts,tsx,js,mjs,json,jsonc,css}"
+      run: npx biome check --no-errors-on-unmatched {staged_files}
+    app-lint:
+      root: "apps/web/"
+      glob: "*.{ts,tsx}"
+      run: npx eslint --max-warnings=0 {staged_files}
+    estrutura:
+      run: node scripts/check-structure.mjs
+    adrs:
+      run: node scripts/check-adrs.mjs
+    i18n:
+      root: "apps/web/"
+      glob: "*.{ts,tsx}"
+      run: node scripts/i18n-scan.mjs
+    segredos:
+      run: gitleaks protect --staged --redact --no-banner
+
+commit-msg:
+  commands:
+    formato:
+      run: node scripts/check-commit-msg.mjs {1}
+
+pre-push:
+  commands:
+    tipos:
+      root: "apps/web/"
+      run: npx tsc --noEmit -p tsconfig.json
+    testes-relacionados:
+      run: node scripts/testes-relacionados.mjs {push_files}
