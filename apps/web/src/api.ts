@@ -1043,13 +1043,38 @@ export interface VagaContratacao {
 /** Urgência da vaga como chave estável; o rótulo quem traduz é a tela. */
 export type UrgenciaDaVaga = "baixa" | "normal" | "alta";
 
-/** O que o formulário de vaga entrega para a API gravar (#800). */
+/**
+ * Tipo de contrato da vaga (#952). A lista é fechada e depende do país:
+ * `clt|pj|estagio|temporario` no Brasil, `w2|1099|c2c|estagio` nos Estados
+ * Unidos. O mapa país → contratos mora no serviço da API; a tela usa o mesmo
+ * recorte para não oferecer o que a API vai recusar.
+ */
+export type TipoDeContrato = "clt" | "pj" | "estagio" | "temporario" | "w2" | "1099" | "c2c";
+
+/** Período da remuneração: "R$ 5.000" sem período não significa nada (#952). */
+export type PeriodoRemuneracao = "hora" | "dia" | "mes" | "ano";
+
+/** O que o formulário de vaga entrega para a API gravar (#800, #952). */
 export interface NovaVaga {
   titulo: string;
   departamento: string;
   urgencia: UrgenciaDaVaga;
   /** Dia do prazo como o `<input type="date">` devolve (`2026-12-30`). */
   prazo?: string;
+  /** Link do anúncio, já validado como http(s). */
+  linkVaga?: string;
+  /** País em ISO 3166-1 alpha-2 (`BR`, `US`). */
+  pais: string;
+  /** Estado ou província, quando muda o contrato. */
+  regiao?: string;
+  tipoContrato: TipoDeContrato;
+  /** Valor fixo quando só ele vem; piso quando vem com o máximo. */
+  remuneracaoMin?: number;
+  /** Teto da faixa. Ausente = valor único. */
+  remuneracaoMax?: number;
+  /** ISO 4217 (`BRL`, `USD`). */
+  moeda?: string;
+  periodoRemuneracao?: PeriodoRemuneracao;
 }
 
 /** A cor da etiqueta de urgência no cartão do quadro. */
@@ -1093,6 +1118,16 @@ export const hiringApi = {
       dept: dados.departamento,
       urgency: dados.urgencia,
       urgencyColor: COR_DA_URGENCIA[dados.urgencia],
+      // #952: o que o dono pediu no formulário — link do anúncio, país e
+      // região, contrato do país e remuneração com moeda e período.
+      linkVaga: dados.linkVaga,
+      pais: dados.pais,
+      regiao: dados.regiao,
+      tipoContrato: dados.tipoContrato,
+      remuneracaoMin: dados.remuneracaoMin,
+      remuneracaoMax: dados.remuneracaoMax,
+      moeda: dados.moeda,
+      periodoRemuneracao: dados.periodoRemuneracao,
       // O `HiringRoleSchema` pede data-hora; o formulário tem dia. Meio-dia
       // local evita a vaga que "vence ontem" por fuso.
       deadline: dados.prazo ? new Date(`${dados.prazo}T12:00:00`).toISOString() : undefined,

@@ -49,6 +49,11 @@ const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "nav.pulse",
   "nav.feedback",
   "painel.coluna.status",
+  // Siglas de contrato: são a mesma sigla nos três idiomas.
+  "contratacao.contrato.clt",
+  "contratacao.contrato.w2",
+  "contratacao.contrato.1099",
+  "contratacao.contrato.c2c",
 ]);
 
 /**

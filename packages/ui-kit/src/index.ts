@@ -39,6 +39,9 @@ export type { EmptyStateProps } from "./EmptyState";
 export { Field } from "./Field";
 export type { FieldProps } from "./Field";
 
+export { Select } from "./Select";
+export type { SelectProps, SelectOpcao } from "./Select";
+
 export { Shimmer } from "./Shimmer";
 export type { ShimmerProps, ShimmerRaio } from "./Shimmer";
 
