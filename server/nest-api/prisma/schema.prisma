@@ -203,6 +203,8 @@ model User {
   projects         ProjectMember[]
   hrNotes          HrNote[]           @relation("HrNoteSubject")
   hrNotesCreated   HrNote[]           @relation("HrNoteAuthor")
+  personCommentsReceived PersonComment[] @relation("PersonCommentSubject")
+  personCommentsWritten  PersonComment[] @relation("PersonCommentAuthor")
 
   inviteCodesCreated InviteCode[] @relation("InviteCreatedBy")
   inviteCodesUsed    InviteCode[] @relation("InviteUsedBy")
@@ -619,4 +621,24 @@ model FeedbackAccess {
   grantedAt DateTime @default(now())
 
   @@index([userId])
+}
+
+/// Comentário na página da pessoa (página da pessoa).
+///
+/// O mockup (`docs/design/mockups/detalhe.html`, bloco `.comment`) mostra uma
+/// caixa de texto e o aviso "só você e o time veem este comentário": não é nota
+/// de RH (`HrNote`, que é privada e tem título). Guarda o texto, quem escreveu e
+/// quando — nada além do que a tela mostra.
+model PersonComment {
+  id        String   @id @default(uuid())
+  subjectId String
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subject User @relation("PersonCommentSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+  author  User @relation("PersonCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId, createdAt])
 }
