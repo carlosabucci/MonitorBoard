@@ -65,6 +65,20 @@
   outline-offset: var(--mb-focus-offset);
 }
 
+/* Anel por dentro onde o elemento encosta na borda do que rola (#173).
+   Célula de tabela e célula do calendário encostam na borda de um contêiner com
+   `overflow`: com o anel para fora (2px de espessura + 2px de afastamento), o
+   lado que encosta é cortado e o foco aparece pela metade. `outline-offset`
+   negativo desenha o mesmo anel dentro do elemento: nada é cortado e nenhuma
+   medida de tela muda.
+
+   O escopo é o elemento que encosta, não o cartão inteiro: dentro de um cartão
+   há muito botão com folga, e nele o anel continua por fora. */
+.mb-table .mb-table__td :focus-visible,
+.mb-calendario-dia:focus-visible {
+  outline-offset: -2px;
+}
+
 /* Tema escuro: os mesmos nomes de token, valores trocados. Componente nenhum
    precisa saber que existe tema, ele só usa o token. */
 [data-mb-tema="escuro"] {
