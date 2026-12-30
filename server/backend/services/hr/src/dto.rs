@@ -151,6 +151,36 @@ pub struct HiringRoleResponse {
     pub urgency_color: String,
     /// Se está aberta.
     pub open: bool,
+    /// Anúncio da vaga.
+    #[serde(rename = "linkVaga")]
+    pub link_vaga: Option<String>,
+    /// País do contrato.
+    pub pais: Option<String>,
+    /// Unidade federativa.
+    pub regiao: Option<String>,
+    /// Contrato do país.
+    #[serde(rename = "tipoContrato")]
+    pub tipo_contrato: Option<String>,
+    /// Como o trabalho acontece.
+    #[serde(rename = "modeloTrabalho")]
+    pub modelo_trabalho: Option<String>,
+    /// Cidade onde a pessoa trabalha.
+    pub cidade: Option<String>,
+    /// Senioridade.
+    pub senioridade: Option<String>,
+    /// Requisitos, na ordem digitada.
+    pub requisitos: Vec<String>,
+    /// Remuneração mínima.
+    #[serde(rename = "remuneracaoMin")]
+    pub remuneracao_min: Option<i32>,
+    /// Remuneração máxima.
+    #[serde(rename = "remuneracaoMax")]
+    pub remuneracao_max: Option<i32>,
+    /// Moeda do valor.
+    pub moeda: Option<String>,
+    /// Período do valor.
+    #[serde(rename = "periodoRemuneracao")]
+    pub periodo_remuneracao: Option<String>,
     /// Criação.
     #[serde(rename = "createdAt")]
     pub created_at: String,
@@ -171,6 +201,18 @@ impl From<&HiringRole> for HiringRoleResponse {
             urgency: vaga.urgency.clone(),
             urgency_color: vaga.urgency_color.clone(),
             open: vaga.open,
+            link_vaga: vaga.link_vaga.clone(),
+            pais: vaga.pais.clone(),
+            regiao: vaga.regiao.clone(),
+            tipo_contrato: vaga.tipo_contrato.clone(),
+            modelo_trabalho: vaga.modelo_trabalho.clone(),
+            cidade: vaga.cidade.clone(),
+            senioridade: vaga.senioridade.clone(),
+            requisitos: vaga.requisitos.clone(),
+            remuneracao_min: vaga.remuneracao_min,
+            remuneracao_max: vaga.remuneracao_max,
+            moeda: vaga.moeda.clone(),
+            periodo_remuneracao: vaga.periodo_remuneracao.clone(),
             created_at: iso8601(vaga.created_at),
             updated_at: iso8601(vaga.updated_at),
         }

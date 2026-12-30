@@ -36,6 +36,11 @@ const NOTA: &str = r#"SELECT "id" AS id, "subjectId" AS subject_id, "authorId" A
 const VAGAS: &str = r#"SELECT "id" AS id, "title" AS title, "dept" AS dept, "stage"::text AS stage,
         "candidates" AS candidates, "deadline" AS deadline, "urgency" AS urgency,
         "urgencyColor" AS urgency_color, "open" AS open,
+        "linkVaga" AS link_vaga, "pais" AS pais, "regiao" AS regiao,
+        "tipoContrato" AS tipo_contrato, "modeloTrabalho" AS modelo_trabalho,
+        "cidade" AS cidade, "senioridade" AS senioridade, "requisitos" AS requisitos,
+        "remuneracaoMin" AS remuneracao_min, "remuneracaoMax" AS remuneracao_max,
+        "moeda" AS moeda, "periodoRemuneracao" AS periodo_remuneracao,
         "createdAt" AS created_at, "updatedAt" AS updated_at
     FROM "HiringRole"
     ORDER BY "createdAt" DESC"#;
@@ -44,6 +49,11 @@ const VAGAS: &str = r#"SELECT "id" AS id, "title" AS title, "dept" AS dept, "sta
 const VAGA: &str = r#"SELECT "id" AS id, "title" AS title, "dept" AS dept, "stage"::text AS stage,
         "candidates" AS candidates, "deadline" AS deadline, "urgency" AS urgency,
         "urgencyColor" AS urgency_color, "open" AS open,
+        "linkVaga" AS link_vaga, "pais" AS pais, "regiao" AS regiao,
+        "tipoContrato" AS tipo_contrato, "modeloTrabalho" AS modelo_trabalho,
+        "cidade" AS cidade, "senioridade" AS senioridade, "requisitos" AS requisitos,
+        "remuneracaoMin" AS remuneracao_min, "remuneracaoMax" AS remuneracao_max,
+        "moeda" AS moeda, "periodoRemuneracao" AS periodo_remuneracao,
         "createdAt" AS created_at, "updatedAt" AS updated_at
     FROM "HiringRole"
     WHERE "id" = $1"#;
@@ -117,6 +127,18 @@ struct HiringRow {
     urgency: String,
     urgency_color: String,
     open: bool,
+    link_vaga: Option<String>,
+    pais: Option<String>,
+    regiao: Option<String>,
+    tipo_contrato: Option<String>,
+    modelo_trabalho: Option<String>,
+    cidade: Option<String>,
+    senioridade: Option<String>,
+    requisitos: Vec<String>,
+    remuneracao_min: Option<i32>,
+    remuneracao_max: Option<i32>,
+    moeda: Option<String>,
+    periodo_remuneracao: Option<String>,
     created_at: PrimitiveDateTime,
     updated_at: PrimitiveDateTime,
 }
@@ -137,6 +159,18 @@ impl HiringRow {
             urgency: self.urgency,
             urgency_color: self.urgency_color,
             open: self.open,
+            link_vaga: self.link_vaga,
+            pais: self.pais,
+            regiao: self.regiao,
+            tipo_contrato: self.tipo_contrato,
+            modelo_trabalho: self.modelo_trabalho,
+            cidade: self.cidade,
+            senioridade: self.senioridade,
+            requisitos: self.requisitos,
+            remuneracao_min: self.remuneracao_min,
+            remuneracao_max: self.remuneracao_max,
+            moeda: self.moeda,
+            periodo_remuneracao: self.periodo_remuneracao,
             created_at: self.created_at.assume_utc(),
             updated_at: self.updated_at.assume_utc(),
         })
@@ -386,8 +420,12 @@ impl HrRepository for HrStore {
             let (id,): (String,) = sqlx::query_as(
                 r#"INSERT INTO "HiringRole"
                        ("id", "title", "dept", "stage", "candidates", "deadline", "urgency",
-                        "urgencyColor", "open", "createdAt", "updatedAt")
-                   VALUES (gen_random_uuid()::text, $1, $2, $3::"HiringStage", $4, $5, $6, $7, $8, $9, $9)
+                        "urgencyColor", "open", "linkVaga", "pais", "regiao", "tipoContrato",
+                        "modeloTrabalho", "cidade", "senioridade", "requisitos",
+                        "remuneracaoMin", "remuneracaoMax", "moeda", "periodoRemuneracao",
+                        "createdAt", "updatedAt")
+                   VALUES (gen_random_uuid()::text, $1, $2, $3::"HiringStage", $4, $5, $6, $7, $8,
+                           $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21)
                    RETURNING "id""#,
             )
             .bind(&nova.title)
@@ -398,6 +436,18 @@ impl HrRepository for HrStore {
             .bind(&nova.urgency)
             .bind(&nova.urgency_color)
             .bind(nova.open)
+            .bind(&nova.link_vaga)
+            .bind(&nova.pais)
+            .bind(&nova.regiao)
+            .bind(&nova.tipo_contrato)
+            .bind(&nova.modelo_trabalho)
+            .bind(&nova.cidade)
+            .bind(&nova.senioridade)
+            .bind(&nova.requisitos)
+            .bind(nova.remuneracao_min)
+            .bind(nova.remuneracao_max)
+            .bind(&nova.moeda)
+            .bind(&nova.periodo_remuneracao)
             .bind(now)
             .fetch_one(&self.pool)
             .await
@@ -426,7 +476,19 @@ impl HrRepository for HrStore {
                        "urgency"      = COALESCE($7, "urgency"),
                        "urgencyColor" = COALESCE($8, "urgencyColor"),
                        "open"         = COALESCE($9, "open"),
-                       "updatedAt"    = $10
+                       "linkVaga"           = COALESCE($10, "linkVaga"),
+                       "pais"               = COALESCE($11, "pais"),
+                       "regiao"             = COALESCE($12, "regiao"),
+                       "tipoContrato"       = COALESCE($13, "tipoContrato"),
+                       "modeloTrabalho"     = COALESCE($14, "modeloTrabalho"),
+                       "cidade"             = COALESCE($15, "cidade"),
+                       "senioridade"        = COALESCE($16, "senioridade"),
+                       "requisitos"         = COALESCE($17, "requisitos"),
+                       "remuneracaoMin"     = COALESCE($18, "remuneracaoMin"),
+                       "remuneracaoMax"     = COALESCE($19, "remuneracaoMax"),
+                       "moeda"              = COALESCE($20, "moeda"),
+                       "periodoRemuneracao" = COALESCE($21, "periodoRemuneracao"),
+                       "updatedAt"    = $22
                    WHERE "id" = $1"#,
             )
             .bind(&id)
@@ -438,6 +500,18 @@ impl HrRepository for HrStore {
             .bind(change.urgency)
             .bind(change.urgency_color)
             .bind(change.open)
+            .bind(change.link_vaga)
+            .bind(change.pais)
+            .bind(change.regiao)
+            .bind(change.tipo_contrato)
+            .bind(change.modelo_trabalho)
+            .bind(change.cidade)
+            .bind(change.senioridade)
+            .bind(change.requisitos)
+            .bind(change.remuneracao_min)
+            .bind(change.remuneracao_max)
+            .bind(change.moeda)
+            .bind(change.periodo_remuneracao)
             .bind(now)
             .execute(&self.pool)
             .await

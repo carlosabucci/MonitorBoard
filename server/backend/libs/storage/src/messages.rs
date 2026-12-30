@@ -77,7 +77,9 @@ macro_rules! destinatario {
         r#"r."id"             AS recipient_id_col,
         r."name"           AS recipient_name,
         r."initials"       AS recipient_initials,
-        r."avatarGradient" AS recipient_avatar_gradient"#
+        r."avatarGradient" AS recipient_avatar_gradient,
+        r."roleName"::text  AS recipient_role_name,
+        r."dept"::text      AS recipient_dept"#
     };
 }
 
@@ -167,6 +169,8 @@ struct MessageRow {
     recipient_name: Option<String>,
     recipient_initials: Option<String>,
     recipient_avatar_gradient: Option<String>,
+    recipient_role_name: Option<String>,
+    recipient_dept: Option<String>,
 }
 
 impl MessageRow {
@@ -193,6 +197,8 @@ impl MessageRow {
                 name,
                 initials,
                 avatar_gradient: self.recipient_avatar_gradient.unwrap_or_default(),
+                role_name: self.recipient_role_name.unwrap_or_default(),
+                dept: self.recipient_dept.unwrap_or_default(),
             }),
             _ => None,
         };

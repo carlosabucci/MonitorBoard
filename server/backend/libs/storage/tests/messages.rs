@@ -53,6 +53,13 @@ async fn a_direct_message_walks_the_whole_cycle() {
     let store = MessageStore::new(database.pool().clone());
     let now = OffsetDateTime::now_utc();
 
+    // `unread_count` conta broadcast de outra pessoa como não lido para todo
+    // mundo, e os testes desta suíte dividem o mesmo banco rodando em paralelo:
+    // um broadcast criado por outro teste aparece aqui. A conta é medida em
+    // relação ao que já existia, que é o que este teste quer provar — a
+    // mensagem criada entra como não lida, e sai depois do `set_read`.
+    let nao_lidas_antes = store.unread_count(&destinatario).await.unwrap();
+
     let criada = store
         .create(
             NewMessage {
@@ -92,13 +99,31 @@ async fn a_direct_message_walks_the_whole_cycle() {
             .any(|linha| linha.message.id == criada.message.id)
     );
 
-    assert_eq!(store.unread_count(&destinatario).await.unwrap(), 1);
+    // A conta é global por destinatário e inclui broadcast de qualquer remetente,
+    // então aqui ela só pode ser comparada na direção: a mensagem criada soma.
+    let com_a_nova = store.unread_count(&destinatario).await.unwrap();
+    assert!(
+        com_a_nova > nao_lidas_antes,
+        "a mensagem criada tinha que contar como não lida: antes {nao_lidas_antes}, depois {com_a_nova}"
+    );
 
     store
         .set_read(&criada.message.id, OffsetDateTime::now_utc())
         .await
         .unwrap();
-    assert_eq!(store.unread_count(&destinatario).await.unwrap(), 0);
+
+    // O que prova o ciclo é o estado desta mensagem, não o total: o total divide
+    // o banco com os outros testes da suíte, que rodam em paralelo.
+    let lida = store.find(&criada.message.id).await.unwrap().unwrap();
+    assert!(
+        lida.message.read_at.is_some(),
+        "marcar como lida não gravou"
+    );
+    let depois = store.unread_count(&destinatario).await.unwrap();
+    assert!(
+        depois < com_a_nova,
+        "marcar como lida tinha que tirar a mensagem da conta: era {com_a_nova}, ficou {depois}"
+    );
 
     // A estrela alterna.
     store
