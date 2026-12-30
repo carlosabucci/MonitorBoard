@@ -137,14 +137,22 @@ export class UsersService {
   async suspend(id: string, actorId: string, ip: string) {
     if (id === actorId) throw new ForbiddenException('Não pode suspender a própria conta');
     await this.findOne(id);
-    const user = await this.prisma.user.update({
-      where: { id },
-      data: { accountStatus: 'suspended', refreshToken: null },
-      select: this.selectPublic,
-    });
-    await this.prisma.auditLog.create({
-      data: { userId: actorId, action: 'user_suspend', resource: 'users', resourceId: id, ipAddress: ip },
-    });
+    // Suspender encerra as sessões de verdade (#revisão): zerar só a coluna única
+    // deixava as linhas de `Session` de pé, e cada aparelho continuava renovando
+    // pelo caminho por dispositivo. A suspensão e a auditoria vão na mesma
+    // transação: conta suspensa sem rastro, ou rastro sem a suspensão, são os
+    // dois estados que não podem existir.
+    const [user] = await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id },
+        data: { accountStatus: 'suspended', refreshToken: null, refreshTokenExp: null },
+        select: this.selectPublic,
+      }),
+      this.prisma.session.deleteMany({ where: { userId: id } }),
+      this.prisma.auditLog.create({
+        data: { userId: actorId, action: 'user_suspend', resource: 'users', resourceId: id, ipAddress: ip },
+      }),
+    ]);
     this.events.emit('user.suspended', { userId: id });
     return user;
   }
