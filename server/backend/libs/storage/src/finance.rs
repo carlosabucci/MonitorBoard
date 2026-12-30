@@ -8,9 +8,8 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    PaymentStatus,
-    FinanceRepository, FinanceStoreError, FinanceTransaction, NewTransaction, PayrollUser,
-    TransactionChange, TransactionPage, TransactionQuery, TransactionType,
+    FinanceRepository, FinanceStoreError, FinanceTransaction, NewTransaction, PaymentStatus,
+    PayrollUser, TransactionChange, TransactionPage, TransactionQuery, TransactionType,
 };
 use sqlx::{FromRow, PgPool, Postgres, QueryBuilder};
 use time::{OffsetDateTime, PrimitiveDateTime};
@@ -27,7 +26,7 @@ macro_rules! colunas {
         t."category"    AS category,
         t."tag"         AS tag,
         t."tagColor"    AS tag_color,
-        t."status"      AS status,
+        t."status"::text AS status,
         t."date"        AS date,
         t."createdById" AS created_by_id,
         t."createdAt"   AS created_at"#

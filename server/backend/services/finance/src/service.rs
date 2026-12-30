@@ -466,9 +466,7 @@ fn valor(objeto: &Map<String, Value>, chave: &str) -> Result<Option<f64>, Financ
 }
 
 /// O estado do pagamento, quando veio. Valor fora da lista é 400, como o tipo.
-fn estado_de_pagamento(
-    objeto: &Map<String, Value>,
-) -> Result<Option<PaymentStatus>, FinanceError> {
+fn estado_de_pagamento(objeto: &Map<String, Value>) -> Result<Option<PaymentStatus>, FinanceError> {
     match objeto.get("status").filter(|valor| !valor.is_null()) {
         Some(valor) => Ok(Some(
             PaymentStatus::from_db(
