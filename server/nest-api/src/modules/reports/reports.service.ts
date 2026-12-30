@@ -103,7 +103,7 @@ export class ReportsService {
     const byMonth: Record<string, { revenue: number; expenses: number }> = {};
 
     txs.forEach(t => {
-      const key = new Date(t.date).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+      const key = new Date(t.date).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit', timeZone: 'UTC' });
       if (!byMonth[key]) byMonth[key] = { revenue: 0, expenses: 0 };
       if (t.type === 'revenue') byMonth[key].revenue += Number(t.amount);
       if (t.type === 'expense') byMonth[key].expenses += Number(t.amount);

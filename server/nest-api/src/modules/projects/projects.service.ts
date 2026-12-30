@@ -45,7 +45,7 @@ export class ProjectsService {
       team:       p.members.map(m => m.user.initials),
       teamFull:   p.members.map(m => m.user),
       taskCount:  p._count.tasks,
-      deadline:   p.deadline ? new Date(p.deadline).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }) : null,
+      deadline:   p.deadline ? new Date(p.deadline).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : null,
       statusBg:   'var(--blue-tint)',
       statusColor: 'var(--blue)',
     }));
