@@ -41,7 +41,8 @@ export const ARQUIVOS_DO_SRC = new Set(["main.tsx", "App.tsx", "App.css", "vite-
 
 /** A raiz do repositório só tem o que está aqui (ADR 0009, regra da lista branca). */
 export const RAIZ_PERMITIDA = {
-  pastas: new Set(["apps", "packages", "server", "docs", "scripts", ".github", ".git"]),
+  // `.devcontainer` fica na raiz porque o VS Code e o Codespaces só olham ali (#873).
+  pastas: new Set(["apps", "packages", "server", "docs", "scripts", ".github", ".git", ".devcontainer"]),
   arquivos: new Set([
     ".gitattributes",
     ".gitignore",
