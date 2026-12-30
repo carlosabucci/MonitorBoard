@@ -20,6 +20,24 @@
     border-color var(--mb-t-quick) var(--mb-ease-out);
 }
 
+.mb-card--pad-none {
+  padding: 0;
+}
+
+.mb-card--pad-sm {
+  padding: 12px;
+}
+
+.mb-card--pad-md {
+  padding: 16px;
+}
+
+/* Fundo um degrau acima do cartão: para bloco apoiado dentro de outro bloco.
+   A borda continua a mesma, é ela que separa nos dois temas. */
+.mb-card--tom-surface-2 {
+  background: var(--mb-surface-2);
+}
+
 .mb-card--kpi {
   height: 86px;
   padding: 14px 16px;

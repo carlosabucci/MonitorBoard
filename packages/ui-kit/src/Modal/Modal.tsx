@@ -18,6 +18,8 @@ export type ModalProps = {
    * diálogo modal sem saída pelo teclado é armadilha de foco.
    */
   fecharNoVeu?: boolean;
+  /** Nome acessível do X do cabeçalho. Chega traduzido de quem usa. */
+  rotuloFechar?: string;
 };
 
 /**
@@ -27,7 +29,17 @@ export type ModalProps = {
  * dentro enquanto está aberto e volta para onde estava ao fechar. Esc e clique
  * no fundo fecham; clique dentro do cartão não.
  */
-export function Modal({ aberto, onFechar, titulo, descricao, children, acoes, tamanho = "md", fecharNoVeu = true }: ModalProps) {
+export function Modal({
+  aberto,
+  onFechar,
+  titulo,
+  descricao,
+  children,
+  acoes,
+  tamanho = "md",
+  fecharNoVeu = true,
+  rotuloFechar = "Fechar",
+}: ModalProps) {
   const cartaoRef = useRef<HTMLDivElement>(null);
   const focoAnterior = useRef<HTMLElement | null>(null);
   // O nome do diálogo vem do título por `aria-labelledby`: é o texto que está
@@ -82,9 +94,16 @@ export function Modal({ aberto, onFechar, titulo, descricao, children, acoes, ta
       // Não rouba o foco de quem já está digitando: se o cursor já entrou no
       // cartão, o foco inicial não é mais necessário.
       if (cartaoRef.current?.contains(document.activeElement)) return;
-      const alvo = cartaoRef.current?.querySelector<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      );
+      // O foco entra no conteúdo, não no X do cabeçalho: em modal de formulário
+      // o primeiro campo é o que a pessoa veio preencher, e o X fica a um
+      // Shift+Tab de distância. Sem conteúdo focável, o X é o alvo.
+      const alvo =
+        cartaoRef.current?.querySelector<HTMLElement>(
+          '.mb-modal__corpo button, .mb-modal__corpo [href], .mb-modal__corpo input, .mb-modal__corpo select, .mb-modal__corpo textarea, .mb-modal__corpo [tabindex]:not([tabindex="-1"])',
+        ) ??
+        cartaoRef.current?.querySelector<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
       alvo?.focus();
     }, 30);
 
@@ -114,8 +133,25 @@ export function Modal({ aberto, onFechar, titulo, descricao, children, acoes, ta
         aria-describedby={descricao ? idDescricao : undefined}
       >
         <header className="mb-modal__cabecalho">
-          <h2 className="mb-modal__titulo" id={idTitulo}>{titulo}</h2>
-          {descricao ? <p className="mb-modal__descricao" id={idDescricao}>{descricao}</p> : null}
+          <div className="mb-modal__titulos">
+            <h2 className="mb-modal__titulo" id={idTitulo}>{titulo}</h2>
+            {descricao ? <p className="mb-modal__descricao" id={idDescricao}>{descricao}</p> : null}
+          </div>
+          <button type="button" className="mb-modal__fechar" aria-label={rotuloFechar} onClick={onFechar}>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
         </header>
         <div className="mb-modal__corpo">{children}</div>
         {acoes ? <footer className="mb-modal__acoes">{acoes}</footer> : null}
