@@ -170,12 +170,23 @@ resumo do job. O job `Rust (Cargo.lock)` faz o mesmo para `apps/desktop/src-taur
 `server/backend/Cargo.lock` com `cargo audit` — dependência de Rust não aparece em `npm audit`. É **relatório**: quem bloqueia dependência nova é o `Vulnerabilidade em dependência nova`
 (dependency-review).
 
-Estado de 29/12/2026:
+Estado de 30/12/2026 (`npm run auditoria`):
 
 | pacote | produção | desenvolvimento |
 | --- | --- | --- |
-| app (`apps/desktop`) | 0 | 7 (2 críticos: `tinypool` e `vitest`) |
-| API (`server/nest-api`) | 10 moderados | 19 (10 altos: cadeia do `@typescript-eslint` 6, `glob`, `minimatch`, `tmp`) |
+| app (`apps/desktop`) | 0 | 7 (2 críticos: `tinypool` e `vitest`, 5 moderados) |
+| API (`server/nest-api`) | 10 moderados | 14 (4 altos: cadeia do `@nestjs/cli` 10, 7 moderados, 3 baixos) |
+
+Os 10 altos de 29/12 caíram para 4: a cadeia do `@typescript-eslint` 6 saiu na atualização da
+ferramenta. Os 4 que ficaram são todos da cadeia do `@nestjs/cli` 10 — `@angular-devkit/core`,
+`@angular-devkit/schematics`, `glob`, `picomatch`, `tmp` —, e o `npm audit` só sabe corrigir
+subindo o `@nestjs/cli` para a 12 (major).
+
+**Exceção em vigor, revisão em 15/01/2027 (#214):** os 4 altos de desenvolvimento da API e os 2
+críticos de desenvolvimento do app (`vitest`/`tinypool`) ficam abertos até a atualização da
+ferramenta — `@nestjs/cli` 12 pelo Dependabot, `vitest` na atualização da ferramenta de teste. Nenhum
+deles roda em produção: a auditoria de produção segue em zero alto e zero crítico nos dois pacotes.
+Se a revisão passar sem atualização, a exceção não se renova sozinha: o número volta a ser bloqueio.
 
 Regra: **aviso alto ou crítico em dependência de produção é PR de correção antes de qualquer feature**.
 Aviso em ferramenta de build entra na atualização da ferramenta (#34 para a API) ou vira exceção com
