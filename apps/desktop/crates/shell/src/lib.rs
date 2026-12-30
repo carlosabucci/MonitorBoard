@@ -113,8 +113,8 @@ pub fn run(
             let open_item = MenuItemBuilder::with_id("open", "Abrir MonitorBoard").build(app)?;
             let new_task = MenuItemBuilder::with_id("new_task", "Nova tarefa").build(app)?;
             let palette = MenuItemBuilder::with_id("palette", "Paleta de comandos").build(app)?;
-            let silence = CheckMenuItemBuilder::with_id("toggle_silence", "Modo silencioso")
-                .build(app)?;
+            let silence =
+                CheckMenuItemBuilder::with_id("toggle_silence", "Modo silencioso").build(app)?;
             let check_updates =
                 MenuItemBuilder::with_id("check_updates", "Verificar atualizações").build(app)?;
             let quit_item = MenuItemBuilder::with_id("quit", "Sair").build(app)?;

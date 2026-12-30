@@ -113,7 +113,10 @@ mod testes {
     fn todo_atalho_padrao_tem_acao_e_nao_se_repete() {
         let mut vistos = std::collections::HashSet::new();
         for atalho in ATALHOS_PADRAO {
-            assert!(acao_do_atalho(atalho).is_some(), "atalho sem ação: {atalho}");
+            assert!(
+                acao_do_atalho(atalho).is_some(),
+                "atalho sem ação: {atalho}"
+            );
             assert!(vistos.insert(atalho), "atalho repetido: {atalho}");
         }
     }
