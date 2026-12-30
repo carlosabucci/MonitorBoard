@@ -1,0 +1,82 @@
+{
+  "atualizadoEm": "2026-12-30",
+  "observacao": "Fonte da verdade dos números. O docs/requisitos.md explica cada um; o teste scripts/bench.test.mjs reprova quando os dois divergem.",
+  "app": [
+    {
+      "chave": "bundle-js",
+      "titulo": "Bundle JS (soma de todos os chunks)",
+      "unidade": "B",
+      "meta": 900000,
+      "medido": 769658,
+      "medidoEm": "2026-12-30",
+      "comoMedir": "npx vite build em apps/web, soma do tamanho de dist/assets/*.js"
+    },
+    {
+      "chave": "bundle-css",
+      "titulo": "CSS (soma de todos os arquivos)",
+      "unidade": "B",
+      "meta": 240000,
+      "medido": 191137,
+      "medidoEm": "2026-12-30",
+      "comoMedir": "npx vite build em apps/web, soma do tamanho de dist/assets/*.css"
+    },
+    {
+      "chave": "maior-chunk",
+      "titulo": "Maior chunk JS",
+      "unidade": "B",
+      "meta": 520000,
+      "medido": 478137,
+      "medidoEm": "2026-12-30",
+      "comoMedir": "npx vite build em apps/web, o maior arquivo de dist/assets/*.js"
+    }
+  ],
+  "api": [
+    {
+      "chave": "api-p95",
+      "titulo": "p95 das rotas quentes",
+      "unidade": "ms",
+      "meta": 250,
+      "medido": null,
+      "medidoEm": null,
+      "comoMedir": "k6, cenário de carga (#832), por rota"
+    },
+    {
+      "chave": "api-erro",
+      "titulo": "Taxa de erro sob carga",
+      "unidade": "%",
+      "meta": 1,
+      "medido": null,
+      "medidoEm": null,
+      "comoMedir": "k6, taxa de http_req_failed"
+    },
+    {
+      "chave": "api-memoria",
+      "titulo": "Memória residente da API em repouso",
+      "unidade": "MB",
+      "meta": 300,
+      "medido": null,
+      "medidoEm": null,
+      "comoMedir": "process.memoryUsage().rss depois de 100 requisições"
+    }
+  ],
+  "appExecucao": [
+    {
+      "chave": "abertura",
+      "titulo": "Abertura da janela até a primeira tela útil",
+      "unidade": "ms",
+      "meta": 1500,
+      "medido": null,
+      "medidoEm": null,
+      "comoMedir": "Playwright, performance.timing até o conteúdo da Visão geral"
+    },
+    {
+      "chave": "instalador",
+      "titulo": "Instalador NSIS",
+      "unidade": "MB",
+      "meta": 12,
+      "medido": null,
+      "medidoEm": null,
+      "comoMedir": "npm --prefix apps/desktop run tauri -- build, tamanho do .exe gerado"
+    }
+  ]
+}
