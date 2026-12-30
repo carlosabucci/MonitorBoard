@@ -89,6 +89,12 @@ pub enum RefreshError {
     /// O refresh passou da validade gravada.
     #[error("Sessão expirada. Faça login novamente.")]
     Expired,
+    /// A conta foi suspensa depois do login: não renova.
+    #[error("Conta suspensa. Entre em contato com o administrador.")]
+    Suspended,
+    /// A conta foi removida depois do login: não renova e não conta o motivo.
+    #[error("Sessão inválida. Faça login novamente.")]
+    Deleted,
     /// O banco não respondeu.
     #[error("banco indisponivel: {0}")]
     Store(String),
@@ -336,6 +342,23 @@ impl SessionService {
             return Err(RefreshError::NoSession);
         };
 
+        // Conta suspensa ou removida não renova. O acesso já era recusado na leitura do
+        // token (`session.rs`), mas o refresh continuava entregando token novo e mantendo
+        // a sessão viva: aqui a sessão morre junto com a recusa.
+        match account.user.account_status {
+            AccountStatus::Suspended => {
+                self.encerrar_sessoes(&account.user.id).await?;
+
+                return Err(RefreshError::Suspended);
+            }
+            AccountStatus::Deleted => {
+                self.encerrar_sessoes(&account.user.id).await?;
+
+                return Err(RefreshError::Deleted);
+            }
+            AccountStatus::Active | AccountStatus::Pending => {}
+        }
+
         // A sessão do dispositivo, quando ela existe: token do Rust. Token emitido pelo
         // Nest não tem linha aqui, e cai na coluna única logo abaixo.
         if let (Some(devices), Some(session_id)) = (self.devices.as_ref(), claims.jti.as_deref())
@@ -387,6 +410,23 @@ impl SessionService {
                 now,
             )
             .map_err(|error| RefreshError::Store(error.to_string()))
+    }
+
+    /// Fecha a sessão da coluna única e todas as de dispositivo da conta.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RefreshError::Store`] when the database does not answer.
+    async fn encerrar_sessoes(&self, user_id: &str) -> Result<(), RefreshError> {
+        self.users.clear_refresh_token(user_id).await?;
+
+        if let Some(devices) = self.devices.as_ref() {
+            for sessao in devices.list(user_id).await? {
+                devices.close(&sessao.id).await?;
+            }
+        }
+
+        Ok(())
     }
 
     /// As sessões abertas da conta, da mais recente para a mais antiga.
