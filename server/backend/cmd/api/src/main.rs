@@ -31,6 +31,7 @@ use monitorboard_okr::{OkrService, OkrState};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_roles::RolesState;
+use monitorboard_stats::{StatsService, StatsState};
 use monitorboard_storage::{
     ActivityStore, AnnouncementStore, AuditStore, CalendarStore, Database, FeedbackStore,
     FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore, OkrStore, PeopleStore,
@@ -38,7 +39,6 @@ use monitorboard_storage::{
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
-use monitorboard_stats::{StatsService, StatsState};
 use monitorboard_team::{TeamService, TeamState};
 use monitorboard_users::{PeopleService, PeopleState};
 use tower_http::cors::{AllowOrigin, CorsLayer};

@@ -4,8 +4,8 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{Dashboard, StatsRepository, StatsStoreError};
-use sqlx::postgres::PgPool;
 use sqlx::Row;
+use sqlx::postgres::PgPool;
 
 /// Os sete contadores.
 ///
