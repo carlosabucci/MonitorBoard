@@ -633,7 +633,7 @@ const TEXTOS = {
   "gestao.verTodas": { pt: "Ver todas", en: "View all", es: "Ver todas" },
   "gestao.pessoas.titulo": { pt: "Pessoas", en: "People", es: "Personas" },
   "gestao.pessoas.nota": { pt: "{n} na visão atual", en: "{n} in the current view", es: "{n} en la vista actual" },
-  "exportar.indisponivel": { pt: "A exportação em arquivo ainda não está disponível no app de desktop", en: "File export isn't available in the desktop app yet", es: "La exportación a archivo todavía no está disponible en la app de escritorio" },
+  "exportar.falhou": { pt: "Não deu para salvar o arquivo", en: "Couldn't save the file", es: "No se pudo guardar el archivo" },
   "exportar.feito": { pt: "Arquivo salvo: {arquivo}", en: "File saved: {arquivo}", es: "Archivo guardado: {arquivo}" },
   "gestao.exportar": { pt: "Exportar pessoas", en: "Export people", es: "Exportar personas" },
   "gestao.coluna.pessoa": { pt: "Pessoa", en: "Person", es: "Persona" },

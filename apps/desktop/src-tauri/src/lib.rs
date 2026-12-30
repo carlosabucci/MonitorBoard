@@ -27,6 +27,41 @@ fn open_devtools(window: tauri::WebviewWindow) {
     window.open_devtools();
 }
 
+/// Salva um arquivo de texto escolhido pelo usuário, pelo diálogo do sistema.
+///
+/// O download por âncora (`<a download>`) não grava nada no WebKitGTK sem um
+/// handler de download no Rust, então a exportação em CSV do app empacotado
+/// passa por aqui: abre o "salvar como", escreve e devolve o caminho. `None`
+/// quando a pessoa cancela — cancelar não é erro.
+#[tauri::command]
+async fn salvar_csv(
+    app: tauri::AppHandle,
+    nome: String,
+    conteudo: String,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let escolhido = app
+        .dialog()
+        .file()
+        .set_file_name(&nome)
+        .add_filter("CSV", &["csv"])
+        .blocking_save_file();
+
+    let Some(destino) = escolhido else {
+        return Ok(None);
+    };
+
+    let mut caminho = destino.into_path().map_err(|e| e.to_string())?;
+    // O filtro do diálogo é sugestão, não regra: se a pessoa digitar um nome
+    // sem extensão (ou trocar a extensão), o arquivo sairia sem `.csv`.
+    if caminho.extension().and_then(|e| e.to_str()) != Some("csv") {
+        caminho.set_extension("csv");
+    }
+    std::fs::write(&caminho, conteudo).map_err(|e| e.to_string())?;
+    Ok(Some(caminho.display().to_string()))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -39,10 +74,12 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             toggle_autostart,
             get_app_version,
             open_devtools,
+            salvar_csv,
         ])
         .setup(|app| {
             let open_item = MenuItemBuilder::with_id("open", "Abrir MonitorBoard").build(app)?;

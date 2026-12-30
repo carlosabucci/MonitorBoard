@@ -11,9 +11,8 @@ import {
   IconButton,
   Menu,
   PilulaFiltro,
-  useToast,
 } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "./csv";
+import { useExportarCsv } from "./use-exportar";
 import { formatarPeriodoDoTrimestre } from "./format";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 
@@ -172,15 +171,11 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
 
   const totalResultados = visiveis.reduce((soma, o) => soma + (o.resultados?.length ?? 0), 0);
 
-  const { show } = useToast();
+  const exportar = useExportarCsv();
 
   // O arquivo leva o recorte da tela: trimestre e escopo valem aqui também.
   function exportarOkrs() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("okrs.titulo"),
       [
         { titulo: texto("okrs.coluna.objetivo"), valor: (o: ObjetivoOkr) => o.titulo },
@@ -191,7 +186,6 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
       ],
       visiveis,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (
