@@ -45,14 +45,14 @@ export class HrController {
   @Post('hiring')
   @ApiOperation({ summary: '🔒 Criar vaga' })
   @ApiOkResponse({ type: VagaRespostaDto })
-  createHiringRole(@Body() body: any) {
+  createHiringRole(@Body() body: unknown) {
     return this.hrService.createHiringRole(body);
   }
 
   @Patch('hiring/:id')
   @ApiOperation({ summary: '🔒 Atualizar vaga' })
   @ApiOkResponse({ type: VagaRespostaDto })
-  updateHiringRole(@Param('id') id: string, @Body() body: any) {
+  updateHiringRole(@Param('id') id: string, @Body() body: unknown) {
     return this.hrService.updateHiringRole(id, body);
   }
 
