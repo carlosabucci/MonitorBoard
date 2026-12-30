@@ -15,15 +15,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type Task } from "../../api";
 import type { MembroEquipe } from "./team-page";
 
-const { getNotes, createNote } = vi.hoisted(() => ({ getNotes: vi.fn(), createNote: vi.fn() }));
+const { getNotes, createNote, listarComentarios, comentar } = vi.hoisted(() => ({
+  getNotes: vi.fn(),
+  createNote: vi.fn(),
+  listarComentarios: vi.fn(),
+  comentar: vi.fn(),
+}));
 // O `ApiError` é a classe real: o teste tem que rejeitar com o mesmo tipo que a
 // tela usa para decidir permissão, não com um `Error` genérico.
 vi.mock("../../api", async (original) => ({
   ...(await original<typeof import("../../api")>()),
   hrApi: { getNotes, createNote },
+  comentariosApi: { listar: listarComentarios, comentar },
 }));
 
 import { PersonPage } from "./person-page";
+
+// Os comentários são carregados ao abrir a página: sem uma lista padrão, os
+// testes que não falam de comentário receberiam `undefined` e a página cairia.
+listarComentarios.mockResolvedValue([]);
 
 const membro: MembroEquipe = {
   id: "u-001",
@@ -200,5 +210,77 @@ describe("PersonPage", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Editar função" }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(screen.getByLabelText("Departamento")).toHaveValue("Design");
+  });
+});
+
+/**
+ * Comentários da linha do tempo (#918).
+ *
+ * A caixa é a da referência (`detalhe.html`): escreve, comenta, e o comentário
+ * entra na lista sem recarregar a página. O que os testes prendem: não dá para
+ * mandar vazio, o texto vai sem espaços nas pontas e o erro fica na tela.
+ */
+describe("PersonPage · comentários (#918)", () => {
+  beforeEach(() => {
+    getNotes.mockResolvedValue([]);
+    listarComentarios.mockResolvedValue([]);
+    comentar.mockReset();
+  });
+
+  const montarComentarios = () =>
+    render(
+      <ToastProvider>
+        <PersonPage membro={membro} tarefas={[]} aoVoltar={() => {}} />
+      </ToastProvider>,
+    );
+
+  it("o botão só habilita com texto, e o comentário entra na lista", async () => {
+    comentar.mockResolvedValue({
+      id: "c-1",
+      body: "Combinado para segunda.",
+      createdAt: new Date().toISOString(),
+      author: { id: "u-002", name: "Bruno Lima", initials: "BL", avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)" },
+    });
+    montarComentarios();
+
+    const campo = await screen.findByLabelText("Comentário");
+    const botao = screen.getByRole("button", { name: "Comentar" });
+    expect(botao).toBeDisabled();
+
+    await userEvent.type(campo, "  Combinado para segunda.  ");
+    expect(botao).toBeEnabled();
+    await userEvent.click(botao);
+
+    // Sem espaços nas pontas, como a API grava.
+    await waitFor(() => expect(comentar).toHaveBeenCalledWith("u-001", "Combinado para segunda."));
+    expect(await screen.findByText("Combinado para segunda.")).toBeInTheDocument();
+    expect(campo).toHaveValue("");
+  });
+
+  it("os comentários que vêm da API aparecem com o autor", async () => {
+    listarComentarios.mockResolvedValue([
+      {
+        id: "c-9",
+        body: "Falamos no 1:1.",
+        createdAt: new Date().toISOString(),
+        author: { id: "u-002", name: "Bruno Lima", initials: "BL", avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)" },
+      },
+    ]);
+    montarComentarios();
+
+    expect(await screen.findByText("Falamos no 1:1.")).toBeInTheDocument();
+    expect(screen.getByText("Bruno Lima")).toBeInTheDocument();
+  });
+
+  it("quando o envio falha, o erro fica na tela e o texto não se perde", async () => {
+    comentar.mockRejectedValue(new Error("sem rede"));
+    montarComentarios();
+
+    const campo = await screen.findByLabelText("Comentário");
+    await userEvent.type(campo, "Vamos revisar");
+    await userEvent.click(screen.getByRole("button", { name: "Comentar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível comentar agora.");
+    expect(campo).toHaveValue("Vamos revisar");
   });
 });
