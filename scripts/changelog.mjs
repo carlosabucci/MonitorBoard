@@ -48,7 +48,8 @@ export function agrupar(titulos) {
     const item = lerTitulo(titulo);
     if (!item) { ignorados.push(titulo); continue; }
     // `chore(deps)`, `build(deps)` e afins são Dependabot, não mudança de produto.
-    const tipo = item.escopo === "deps" ? "deps" : item.tipo;
+    // Dependabot usa `deps` e `deps-dev`: os dois são manutenção automática (#736).
+    const tipo = item.escopo?.startsWith("deps") ? "deps" : item.tipo;
     if (!SECOES.some((s) => s.chave === tipo)) { ignorados.push(titulo); continue; }
     item.tipo = tipo;
     if (!grupos.has(item.tipo)) grupos.set(item.tipo, []);

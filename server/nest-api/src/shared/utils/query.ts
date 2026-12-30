@@ -8,13 +8,18 @@ import { BadRequestException } from '@nestjs/common';
  * "página 1" silenciosa: `+page` de `abc` vira `NaN`, e `NaN || 1` devolvia a primeira
  * página como se o pedido tivesse sido entendido.
  */
-export function inteiro(valor: string | undefined, nome: string, padrao: number): number {
+export function inteiro(valor: string | undefined, nome: string, padrao: number, minimo?: number): number {
   const bruto = (valor ?? '').trim();
   if (bruto === '') return padrao;
 
   const numero = Number(bruto);
   if (!Number.isInteger(numero)) {
     throw new BadRequestException(`${nome} precisa ser um número inteiro`);
+  }
+  // `page=0` e `page=-1` são erro do cliente, não "primeira página": o banco
+  // devolvia 500 porque `skip` negativo estoura no driver (#702).
+  if (minimo !== undefined && numero < minimo) {
+    throw new BadRequestException(`${nome} precisa ser no mínimo ${minimo}`);
   }
 
   return numero;
