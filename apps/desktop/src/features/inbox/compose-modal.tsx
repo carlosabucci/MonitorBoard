@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
 import { messagesApi } from "../../api";
+import { texto } from "../../i18n";
 
 /**
  * Compor mensagem, a partir da caixa de entrada.
@@ -58,9 +59,9 @@ export function ComposeModal({
   }
 
   async function enviar() {
-    if (!assunto.trim()) { setErro("Escreva um assunto."); return; }
-    if (!corpo.trim()) { setErro("Escreva a mensagem."); return; }
-    if (!transmitir && !destinatario) { setErro("Escolha quem recebe."); return; }
+    if (!assunto.trim()) { setErro(texto("inbox.compor.erroAssunto")); return; }
+    if (!corpo.trim()) { setErro(texto("inbox.compor.erroCorpo")); return; }
+    if (!transmitir && !destinatario) { setErro(texto("inbox.compor.erroDestinatario")); return; }
 
     setEnviando(true);
     setErro(null);
@@ -73,7 +74,7 @@ export function ComposeModal({
       setEnviado(true);
       aoEnviar?.();
     } catch (e) {
-      setErro(e instanceof Error && e.message ? e.message : "Não foi possível enviar. Tente de novo.");
+      setErro(e instanceof Error && e.message ? e.message : texto("inbox.compor.erroEnviar"));
     } finally {
       setEnviando(false);
     }
@@ -83,17 +84,17 @@ export function ComposeModal({
     <Modal
       aberto={aberto}
       onFechar={fechar}
-      titulo="Escrever mensagem"
-      descricao="Mensagem direta para uma pessoa ou comunicado para toda a empresa."
+      titulo={texto("inbox.compor.titulo")}
+      descricao={texto("inbox.compor.descricao")}
       tamanho="md"
       acoes={
         enviado ? (
-          <Button variante="primaria" onClick={fechar}>Pronto</Button>
+          <Button variante="primaria" onClick={fechar}>{texto("comum.pronto")}</Button>
         ) : (
           <>
-            <Button variante="fantasma" onClick={fechar}>Cancelar</Button>
+            <Button variante="fantasma" onClick={fechar}>{texto("comum.cancelar")}</Button>
             <Button variante="primaria" carregando={enviando} onClick={() => void enviar()}>
-              {transmitir ? "Enviar comunicado" : "Enviar"}
+              {transmitir ? texto("inbox.compor.enviarComunicado") : texto("comum.enviar")}
             </Button>
           </>
         )
@@ -101,20 +102,20 @@ export function ComposeModal({
     >
       {enviado ? (
         <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
-          {transmitir ? "Comunicado enviado para toda a empresa." : "Mensagem enviada."}
+          {transmitir ? texto("inbox.compor.comunicadoEnviado") : texto("inbox.compor.mensagemEnviada")}
         </p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {podeTransmitir ? (
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--mb-text)" }}>
               <input type="checkbox" checked={transmitir} onChange={(e) => setTransmitir(e.target.checked)} />
-              Enviar como comunicado para toda a empresa
+              {texto("inbox.compor.comoComunicado")}
             </label>
           ) : null}
 
           {transmitir ? null : (
             <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13, color: "var(--mb-text-2)" }}>
-              Para
+              {texto("comum.para")}
               <select
                 value={destinatario}
                 onChange={(e) => setDestinatario(e.target.value)}
@@ -123,7 +124,7 @@ export function ComposeModal({
                   background: "var(--mb-surface)", color: "var(--mb-text)", padding: "0 8px", fontSize: 13,
                 }}
               >
-                <option value="">Escolha uma pessoa</option>
+                <option value="">{texto("comum.escolhaPessoa")}</option>
                 {pessoas.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
@@ -131,8 +132,8 @@ export function ComposeModal({
             </label>
           )}
 
-          <Field rotulo="Assunto" value={assunto} onChange={(e) => setAssunto(e.target.value)} dica="Uma linha que diga do que se trata." />
-          <Field rotulo="Mensagem" multilinha rows={6} value={corpo} onChange={(e) => setCorpo(e.target.value)} erro={erro ?? undefined} />
+          <Field rotulo={texto("inbox.compor.assunto")} value={assunto} onChange={(e) => setAssunto(e.target.value)} dica={texto("inbox.compor.assuntoDica")} />
+          <Field rotulo={texto("inbox.compor.mensagem")} multilinha rows={6} value={corpo} onChange={(e) => setCorpo(e.target.value)} erro={erro ?? undefined} />
         </div>
       )}
     </Modal>

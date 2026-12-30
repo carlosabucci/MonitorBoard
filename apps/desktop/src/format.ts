@@ -227,6 +227,22 @@ export function formatarIntervalo(
   return `${f.format(a)} – ${f.format(b)}`;
 }
 
+/**
+ * Só o símbolo da moeda, no idioma ativo: `R$` nos três.
+ *
+ * O campo que pede dinheiro mostrava "R$" cravado no JSX, então a moeda não
+ * seguia o idioma como o resto do app. `formatToParts` é o que dá o símbolo
+ * sem o número junto.
+ */
+export function simboloMoeda(idioma: Idioma = idiomaEmUso(), moeda: string = MOEDA_PADRAO): string {
+  const partes = numeroFormatter(idioma, {
+    style: "currency",
+    currency: moeda,
+    currencyDisplay: "narrowSymbol",
+  }).formatToParts(0);
+  return partes.find((p) => p.type === "currency")?.value ?? moeda;
+}
+
 /** Só para teste: quantos formatters estão em cache. */
 export function _tamanhoDoCache(): number {
   return cacheData.size + cacheNumero.size;

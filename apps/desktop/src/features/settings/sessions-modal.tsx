@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Modal } from "@monitorboard/ui-kit";
 import { desdeQuando } from "./desde-quando";
+import { texto } from "../../i18n";
 
 /**
  * Sessões ativas, na tela nova de Preferências.
@@ -44,7 +45,7 @@ export function SessionsModal({ aberto, aoFechar, aoCarregar, aoEncerrar, aoEnce
         if (vivo) setSessoes(Array.isArray(lista) ? lista : []);
       })
       .catch(() => {
-        if (vivo) setErro("Não foi possível carregar as sessões.");
+        if (vivo) setErro(texto("preferencias.sessoes.erroCarregar"));
       })
       .finally(() => {
         if (vivo) setCarregando(false);
@@ -61,7 +62,7 @@ export function SessionsModal({ aberto, aoFechar, aoCarregar, aoEncerrar, aoEnce
       await aoEncerrar(id);
       setSessoes((p) => p.filter((s) => s.id !== id));
     } catch {
-      setErro("Não foi possível encerrar a sessão.");
+      setErro(texto("preferencias.sessoes.erroEncerrar"));
     } finally {
       setEncerrando(null);
     }
@@ -74,7 +75,7 @@ export function SessionsModal({ aberto, aoFechar, aoCarregar, aoEncerrar, aoEnce
       await aoEncerrarTodas();
       setSessoes((p) => p.filter((s) => s.current));
     } catch {
-      setErro("Não foi possível encerrar as outras sessões.");
+      setErro(texto("preferencias.sessoes.erroEncerrarOutras"));
     } finally {
       setEncerrando(null);
     }
@@ -86,27 +87,27 @@ export function SessionsModal({ aberto, aoFechar, aoCarregar, aoEncerrar, aoEnce
     <Modal
       aberto={aberto}
       onFechar={aoFechar}
-      titulo="Sessões ativas"
-      descricao="Encerre o que você não reconhece."
+      titulo={texto("preferencias.sessoes.titulo")}
+      descricao={texto("preferencias.sessoes.descricao")}
       tamanho="md"
       acoes={
         <>
           {outras > 0 ? (
             <Button variante="fantasma" carregando={encerrando === "todas"} onClick={() => void encerrarTodas()}>
-              Encerrar as outras
+              {texto("preferencias.sessoes.encerrarOutras")}
             </Button>
           ) : null}
           <Button variante="primaria" onClick={aoFechar}>
-            Fechar
+            {texto("comum.fechar")}
           </Button>
         </>
       }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {carregando ? (
-          <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>Carregando sessões…</p>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>{texto("preferencias.sessoes.carregando")}</p>
         ) : sessoes.length === 0 && !erro ? (
-          <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>Nenhuma sessão ativa.</p>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>{texto("preferencias.sessoes.vazio")}</p>
         ) : (
           sessoes.map((s) => (
             <div
@@ -122,17 +123,17 @@ export function SessionsModal({ aberto, aoFechar, aoCarregar, aoEncerrar, aoEnce
             >
               <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                 <span style={{ fontSize: 13, fontWeight: 600 }}>
-                  {[s.browser, s.os].filter(Boolean).join(" · ") || "Dispositivo desconhecido"}
-                  {s.current ? " (esta)" : ""}
+                  {[s.browser, s.os].filter(Boolean).join(" · ") || texto("preferencias.sessoes.dispositivo")}
+                  {s.current ? ` ${texto("preferencias.sessoes.esta")}` : ""}
                 </span>
                 <span style={{ fontSize: 12, color: "var(--mb-text-2)" }}>
-                  {[s.location, s.ip].filter(Boolean).join(" · ") || "sem localização"} · {desdeQuando(s.lastUsed)}
+                  {[s.location, s.ip].filter(Boolean).join(" · ") || texto("preferencias.sessoes.semLocalizacao")} · {desdeQuando(s.lastUsed)}
                 </span>
               </div>
               {s.current ? null : (
                 <div style={{ marginLeft: "auto" }}>
                   <Button tamanho="sm" variante="secundaria" carregando={encerrando === s.id} onClick={() => void encerrar(s.id)}>
-                    Encerrar
+                    {texto("preferencias.sessoes.encerrar")}
                   </Button>
                 </div>
               )}

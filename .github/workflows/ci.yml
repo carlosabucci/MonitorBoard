@@ -29,6 +29,13 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Texto de interface fora do dicionário
+        # Gate da #177: texto de tela sempre pelo dicionário, nunca literal no
+        # JSX. Lê o JSX com o parser do TypeScript; a lista de exceção (arquivo
+        # legado, unidade, dado de demonstração) está no próprio script.
+        run: npm run i18n:scan
+      - name: Testar a varredura
+        run: npm run test:scripts
       - name: Tipos e build
         run: npm run build
       - name: Testes e cobertura

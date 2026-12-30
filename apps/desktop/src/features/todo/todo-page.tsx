@@ -466,21 +466,21 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       <Modal
         aberto={confirmando !== null}
         onFechar={() => setConfirmando(null)}
-        titulo="Excluir tarefa"
-        descricao={confirmando ? `"${confirmando.titulo}" sai da lista para todo mundo.` : undefined}
+        titulo={texto("tarefas.excluir.titulo")}
+        descricao={confirmando ? texto("tarefas.excluir.descricao", undefined, { titulo: confirmando.titulo }) : undefined}
         tamanho="sm"
         acoes={
           <>
             <Button variante="fantasma" onClick={() => setConfirmando(null)}>
-              Cancelar
+              {texto("comum.cancelar")}
             </Button>
             <Button variante="primaria" onClick={() => void excluirConfirmado()}>
-              Excluir
+              {texto("comum.excluir")}
             </Button>
           </>
         }
       >
-        <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>Não dá para desfazer.</p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>{texto("tarefas.excluir.consequencia")}</p>
       </Modal>
     </div>
   );

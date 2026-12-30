@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
+import { texto } from "../../i18n";
 
 /**
  * Alterar senha, na tela nova de Preferências.
@@ -42,9 +43,9 @@ export function ChangePasswordModal({ aberto, aoFechar, aoAlterarSenha }: Change
 
   async function salvar() {
     setErro(null);
-    if (!senhaAtual) return setErro("Informe a senha atual.");
-    if (novaSenha.length < 8) return setErro("A nova senha precisa de pelo menos 8 caracteres.");
-    if (novaSenha !== confirmacao) return setErro("As senhas não coincidem.");
+    if (!senhaAtual) return setErro(texto("preferencias.senha.erroAtual"));
+    if (novaSenha.length < 8) return setErro(texto("preferencias.senha.erroCurta"));
+    if (novaSenha !== confirmacao) return setErro(texto("preferencias.senha.erroDiferente"));
 
     setSalvando(true);
     try {
@@ -54,7 +55,7 @@ export function ChangePasswordModal({ aberto, aoFechar, aoAlterarSenha }: Change
       setNovaSenha("");
       setConfirmacao("");
     } catch (e) {
-      setErro(e instanceof Error && e.message ? e.message : "Não foi possível alterar a senha.");
+      setErro(e instanceof Error && e.message ? e.message : texto("preferencias.senha.erro"));
     } finally {
       setSalvando(false);
     }
@@ -64,21 +65,21 @@ export function ChangePasswordModal({ aberto, aoFechar, aoAlterarSenha }: Change
     <Modal
       aberto={aberto}
       onFechar={fechar}
-      titulo="Alterar senha"
-      descricao="A nova senha vale no próximo login."
+      titulo={texto("preferencias.senha.titulo")}
+      descricao={texto("preferencias.senha.descricao")}
       tamanho="sm"
       acoes={
         trocada ? (
           <Button variante="primaria" onClick={fechar}>
-            Pronto
+            {texto("comum.pronto")}
           </Button>
         ) : (
           <>
             <Button variante="fantasma" onClick={fechar}>
-              Cancelar
+              {texto("comum.cancelar")}
             </Button>
             <Button variante="primaria" carregando={salvando} onClick={() => void salvar()}>
-              Alterar senha
+              {texto("preferencias.senha.titulo")}
             </Button>
           </>
         )
@@ -86,27 +87,27 @@ export function ChangePasswordModal({ aberto, aoFechar, aoAlterarSenha }: Change
     >
       {trocada ? (
         <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
-          Senha alterada. Use a nova no próximo login.
+          {texto("preferencias.senha.feito")}
         </p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <Field
-            rotulo="Senha atual"
+            rotulo={texto("preferencias.senha.atual")}
             type="password"
             autoComplete="current-password"
             value={senhaAtual}
             onChange={(e) => setSenhaAtual(e.target.value)}
           />
           <Field
-            rotulo="Nova senha"
+            rotulo={texto("preferencias.senha.nova")}
             type="password"
             autoComplete="new-password"
             value={novaSenha}
             onChange={(e) => setNovaSenha(e.target.value)}
-            dica="Pelo menos 8 caracteres."
+            dica={texto("preferencias.senha.dica")}
           />
           <Field
-            rotulo="Confirmar nova senha"
+            rotulo={texto("preferencias.senha.confirmar")}
             type="password"
             autoComplete="new-password"
             value={confirmacao}

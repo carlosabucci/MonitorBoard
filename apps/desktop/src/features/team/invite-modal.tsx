@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
 import { invitesApi, type InviteCode } from "../../api";
+import { texto } from "../../i18n";
 
 /**
  * Convite de pessoa, a partir da tela de equipe.
@@ -38,7 +39,7 @@ export function InviteModal({ aberto, aoFechar, aoCriar }: InviteModalProps) {
   async function gerar() {
     const expira = Number(horas);
     if (!Number.isFinite(expira) || expira < EXPIRACAO_MIN || expira > EXPIRACAO_MAX) {
-      setErro(`A expiração vai de ${EXPIRACAO_MIN} a ${EXPIRACAO_MAX} horas.`);
+      setErro(texto("equipe.convite.horasErro", undefined, { min: EXPIRACAO_MIN, max: EXPIRACAO_MAX }));
       return;
     }
     setCriando(true);
@@ -48,7 +49,7 @@ export function InviteModal({ aberto, aoFechar, aoCriar }: InviteModalProps) {
       setCodigo(convite.code);
       aoCriar?.(convite);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível gerar o convite. Tente de novo.");
+      setErro(e instanceof Error ? e.message : texto("equipe.convite.erro"));
     } finally {
       setCriando(false);
     }
@@ -58,21 +59,21 @@ export function InviteModal({ aberto, aoFechar, aoCriar }: InviteModalProps) {
     <Modal
       aberto={aberto}
       onFechar={fechar}
-      titulo="Convidar pessoa"
-      descricao="Gera um código de convite para alguém entrar na empresa."
+      titulo={texto("equipe.convite.titulo")}
+      descricao={texto("equipe.convite.descricao")}
       tamanho="sm"
       acoes={
         codigo ? (
           <Button variante="primaria" onClick={fechar}>
-            Pronto
+            {texto("comum.pronto")}
           </Button>
         ) : (
           <>
             <Button variante="fantasma" onClick={fechar}>
-              Cancelar
+              {texto("comum.cancelar")}
             </Button>
             <Button variante="primaria" carregando={criando} onClick={gerar}>
-              Gerar código
+              {texto("equipe.convite.gerar")}
             </Button>
           </>
         )
@@ -81,7 +82,7 @@ export function InviteModal({ aberto, aoFechar, aoCriar }: InviteModalProps) {
       {codigo ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
-            Código gerado. Ele aparece uma vez aqui — copie e mande para a pessoa.
+            {texto("equipe.convite.gerado")}
           </p>
           <code
             style={{
@@ -102,19 +103,19 @@ export function InviteModal({ aberto, aoFechar, aoCriar }: InviteModalProps) {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <Field
-            rotulo="Expira em (horas)"
+            rotulo={texto("equipe.convite.horas")}
             type="number"
             min={EXPIRACAO_MIN}
             max={EXPIRACAO_MAX}
             value={horas}
             onChange={(e) => setHoras(e.target.value)}
-            dica={`De ${EXPIRACAO_MIN} a ${EXPIRACAO_MAX} horas. Depois disso o código não vale mais.`}
+            dica={texto("equipe.convite.horasDica", undefined, { min: EXPIRACAO_MIN, max: EXPIRACAO_MAX })}
           />
           <Field
-            rotulo="Nota (opcional)"
+            rotulo={texto("equipe.convite.nota")}
             value={nota}
             onChange={(e) => setNota(e.target.value)}
-            dica="Para quem é este convite. Só você vê."
+            dica={texto("equipe.convite.notaDica")}
             erro={erro ?? undefined}
           />
         </div>
