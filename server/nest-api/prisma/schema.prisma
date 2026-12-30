@@ -109,6 +109,7 @@ enum AuditAction {
   api_key_revoke
   invite_create
   invite_revoke
+  hr_note_delete
 }
 
 enum TransactionType {

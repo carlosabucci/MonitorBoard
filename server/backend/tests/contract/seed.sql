@@ -91,7 +91,13 @@ VALUES
      '44444444-4444-4444-8444-444444444444', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 INSERT INTO "PulseSurvey" ("id", "week", "year", "satisfaction", "responseCount", "totalExpected", "createdAt")
-VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 51, 2026, 74, 12, 20, CURRENT_TIMESTAMP);
+VALUES
+    -- A mais recente tem só 2 respondentes: abaixo do mínimo de 3, então
+    -- `GET /hr/pulse` tem que devolver os números nulos (não expor resposta
+    -- individual por dedução). É o caso que o contrato compara com a Nest.
+    ('cccccccc-cccc-4ccc-8ccc-ccccccccccc2', 52, 2026, 60, 2, 20, CURRENT_TIMESTAMP + interval '1 hour'),
+    -- A anterior tem 12: é a que dá número para comparar.
+    ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 51, 2026, 74, 12, 20, CURRENT_TIMESTAMP);
 
 -- RH: uma nota (owner escreveu sobre a employee), uma vaga e dois kudos no mês.
 INSERT INTO "HrNote" ("id", "subjectId", "authorId", "title", "body", "private", "createdAt", "updatedAt")

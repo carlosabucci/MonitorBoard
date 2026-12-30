@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use monitorboard_domain::{
-    HiringRole, HiringRoleChange, HiringStage, HrNote, HrNoteView, HrPerson, HrRepository,
+    HiringRole, HiringRoleChange, HiringStage, HrAudit, HrNote, HrNoteView, HrPerson, HrRepository,
     HrStoreError, Kudos, NewHiringRole, NewHrNote, PulseSurvey,
 };
 use serde_json::{Map, Value};
@@ -118,7 +118,24 @@ impl HrService {
             return Err(HrError::Forbidden("Apenas o autor pode remover"));
         }
 
-        self.hr.delete_note(id).await?;
+        // A remoção de nota de RH deixa rastro: quem apagou, de quem era e qual
+        // era o título (#158 §7). O corpo da nota não vai para a auditoria. O
+        // `AuditLog` é a tabela que o Nest já usa para isso, e a gravação é na
+        // mesma transação do delete — uma sem a outra não pode acontecer.
+        self.hr
+            .delete_note(
+                id,
+                HrAudit {
+                    actor_id: requester.to_owned(),
+                    action: "hr_note_delete",
+                    note_id: id.to_owned(),
+                    old_value: Some(serde_json::json!({
+                        "subjectId": nota.subject_id,
+                        "title": nota.title,
+                    })),
+                },
+            )
+            .await?;
 
         Ok("Nota removida".to_owned())
     }
@@ -272,7 +289,12 @@ async fn agregados(
         pessoas_reconhecidas: i64::try_from(contagem.len()).unwrap_or(0),
         pessoas_total,
         top_reconhecidos,
-        saude: survey.map(|pesquisa| pesquisa.satisfaction),
+        // A saúde do time é a satisfação da última pesquisa, mas ela só sai com
+        // respondentes suficientes: abaixo do mínimo o número identifica quem
+        // respondeu (#158 §7).
+        saude: survey
+            .filter(|pesquisa| pesquisa.publica())
+            .map(|pesquisa| pesquisa.satisfaction),
         categorias_mes: None,
         reacoes_enviadas: None,
     })

@@ -252,14 +252,14 @@ pub struct SurveyResponse {
     pub week: i32,
     /// Ano.
     pub year: i32,
-    /// Satisfação.
-    pub satisfaction: i32,
-    /// Carga de trabalho.
-    pub workload: i32,
-    /// Reconhecimento.
-    pub recognition: i32,
-    /// Alinhamento.
-    pub alignment: i32,
+    /// Satisfação; `null` com respondentes de menos.
+    pub satisfaction: Option<i32>,
+    /// Carga de trabalho; `null` com respondentes de menos.
+    pub workload: Option<i32>,
+    /// Reconhecimento; `null` com respondentes de menos.
+    pub recognition: Option<i32>,
+    /// Alinhamento; `null` com respondentes de menos.
+    pub alignment: Option<i32>,
     /// Quantos responderam.
     #[serde(rename = "responseCount")]
     pub response_count: i32,
@@ -273,14 +273,20 @@ pub struct SurveyResponse {
 
 impl From<&PulseSurvey> for SurveyResponse {
     fn from(pesquisa: &PulseSurvey) -> Self {
+        // Pulse é anônimo por desenho: com menos de três respondentes o número
+        // identifica quem respondeu, então ele não sai. O que identifica a
+        // pesquisa (semana, ano, quantos responderam) continua.
+        let publica = pesquisa.publica();
+        let nota = |valor: i32| if publica { Some(valor) } else { None };
+
         Self {
             id: pesquisa.id.clone(),
             week: pesquisa.week,
             year: pesquisa.year,
-            satisfaction: pesquisa.satisfaction,
-            workload: pesquisa.workload,
-            recognition: pesquisa.recognition,
-            alignment: pesquisa.alignment,
+            satisfaction: nota(pesquisa.satisfaction),
+            workload: nota(pesquisa.workload),
+            recognition: nota(pesquisa.recognition),
+            alignment: nota(pesquisa.alignment),
             response_count: pesquisa.response_count,
             total_expected: pesquisa.total_expected,
             created_at: iso8601(pesquisa.created_at),
