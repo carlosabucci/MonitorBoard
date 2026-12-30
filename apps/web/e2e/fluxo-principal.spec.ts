@@ -26,6 +26,10 @@ test("criar tarefa, andar pelas telas e sair", async ({ page }) => {
   await expect(dialogo).toBeVisible();
   await dialogo.locator("input").first().fill(titulo);
   await dialogo.getByRole("button", { name: /criar/i }).click();
+  // A tabela pagina de 10 em 10 e ordena por prazo: a tarefa recém-criada não
+  // cai necessariamente na primeira página. A busca é o caminho de quem procura
+  // o que acabou de criar, e prova as duas coisas de uma vez.
+  await page.getByRole("textbox", { name: /buscar/i }).fill(titulo);
   await expect(page.getByRole("row", { name: new RegExp(titulo) })).toBeVisible({
     timeout: 20_000,
   });
