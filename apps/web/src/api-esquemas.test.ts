@@ -115,33 +115,42 @@ describe("esquemas das outras rotas (#836)", () => {
 });
 
 describe("lista de projetos (#836)", () => {
-  const projetoDaLista = {
+  const projeto = {
     id: "p-001",
     name: "Redesign do app",
     color: "#6d5efc",
     progress: 82,
     team: ["AR"],
     owner: "Ana Ribeiro",
-    deadline: "2026-12-28",
+    deadline: "28 de dez.",
     status: "Em dia",
-    tasks: { done: 24, total: 29 },
+    teamFull: [{ id: "u-001", name: "Ana Ribeiro", initials: "AR", avatarGradient: "g" }],
+    taskCount: 29,
+    statusBg: "var(--blue-tint)",
+    statusColor: "var(--blue)",
+    tasks: { total: 29, done: 24, review: 2 },
+    situation: "in_progress",
   };
 
-  it("aceita a forma que a rota devolve hoje", () => {
-    expect(esquemaProjetos.safeParse([projetoDaLista]).success).toBe(true);
+  it("aceita a forma completa que a rota devolve", () => {
+    expect(esquemaProjetos.safeParse([projeto]).success).toBe(true);
   });
 
-  it("aceita projeto sem dono, sem prazo e sem contagem", () => {
-    const { owner: _o, deadline: _d, tasks: _t, ...semExtras } = projetoDaLista;
-    expect(esquemaProjetos.safeParse([semExtras]).success).toBe(true);
+  it("aceita projeto sem dono e sem prazo", () => {
+    const { owner: _o, deadline: _d, ...semExtras } = projeto;
+    expect(esquemaProjetos.safeParse([{ ...semExtras, deadline: null }]).success).toBe(true);
+  });
+
+  it("recusa projeto sem o time detalhado, que a API sempre manda", () => {
+    const { teamFull: _t, ...semTime } = projeto;
+    expect(esquemaProjetos.safeParse([semTime]).success).toBe(false);
   });
 
   it("recusa contagem com campo faltando", () => {
-    expect(esquemaProjetos.safeParse([{ ...projetoDaLista, tasks: { done: 1 } }]).success).toBe(false);
+    expect(esquemaProjetos.safeParse([{ ...projeto, tasks: { done: 1 } }]).success).toBe(false);
   });
 
-  it("o schema detalhado continua existindo para a resposta completa", () => {
-    // `GET /projects/:id` (quando existir) devolve `teamFull`/`taskCount`; a lista não.
-    expect(esquemaProjetosDetalhados.safeParse([]).success).toBe(true);
+  it("o schema detalhado é o mesmo da lista", () => {
+    expect(esquemaProjetosDetalhados.safeParse([projeto]).success).toBe(true);
   });
 });

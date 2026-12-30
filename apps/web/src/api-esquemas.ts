@@ -144,6 +144,8 @@ export const esquemaProjeto = z.object({
   statusColor: z.string(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
+  /** Só o dado de demonstração manda; a API real não tem dono de projeto. */
+  owner: z.string().optional(),
 });
 
 export type ProjectFull = z.infer<typeof esquemaProjeto>;
@@ -156,29 +158,21 @@ export type ProjectFull = z.infer<typeof esquemaProjeto>;
 export const esquemaProjetosDetalhados = z.array(esquemaProjeto);
 
 /**
- * O que `GET /projects` devolve de verdade (#836).
+ * `GET /projects` devolve o formato **completo**: time com nome e iniciais,
+ * contagem de tarefas separando concluídas de em revisão, cores do selo e a
+ * situação derivada pelo servidor (#727).
  *
- * A lista é a forma que o dado de demonstração e o `App` usam: `team` com as
- * iniciais, `owner`, `deadline`, `status` como texto e a contagem em
- * `tasks.done`/`tasks.total`. O tipo `ProjetoItem` da tela é outro (em
- * português) e é montado a partir deste no `App` — antes, `projetosBrutos()`
- * dizia devolver `ProjetoItem[]`, o que nunca foi verdade.
+ * O dado de demonstração foi alinhado a isto — antes ele mandava só o
+ * subconjunto antigo (`team`, `tasks.done/total`), e era isso que impedia a
+ * validação de valer nesta rota.
+ *
+ * `owner` não vem da API real: fica aceito e opcional porque o cartão do
+ * mockup mostra o dono e o `App` lê o campo quando existe.
  */
-export const esquemaProjetoDaLista = z.object({
-  id: z.string(),
-  name: z.string(),
-  color: z.string(),
-  progress: z.number(),
-  team: z.array(z.string()),
-  owner: z.string().optional(),
-  deadline: z.string().nullish(),
-  status: z.string(),
-  situation: z.string().optional(),
-  tasks: z.object({ done: z.number(), total: z.number() }).optional(),
-});
+export const esquemaProjetos = z.array(esquemaProjeto);
 
-export type ProjetoDaLista = z.infer<typeof esquemaProjetoDaLista>;
-export const esquemaProjetos = z.array(esquemaProjetoDaLista);
+/** O mesmo tipo, com o nome que a rota usa. */
+export type ProjetoDaLista = ProjectFull;
 
 /** O usuário que vem no login: só os campos que a sessão guarda. */
 export const esquemaUsuarioDaSessao = z.object({
