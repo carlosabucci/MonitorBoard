@@ -2,7 +2,6 @@ import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { ToastProvider, logoPreto } from "@monitorboard/ui-kit";
 import App from "./App";
-import { CartoesVariacoes, CartoesVariacoes2, UiCatalog } from "./casca/superficies";
 
 // O catálogo do ui-kit vive em `#/ui`, fora do fluxo do produto: serve para
 // revisar primitivo e estado sem precisar entrar em cada tela.
@@ -18,11 +17,30 @@ const variacoes = window.location.hash.startsWith("#/variacoes-cartao");
  * que travam no `worker.start()`, e não há espera antes do primeiro render.
  */
 async function iniciar() {
+  /**
+   * As superfícies de revisão do kit (`#/ui`, `#/variacoes-cartao`) são de
+   * desenvolvimento, não do produto: em produção elas não entram no pacote.
+   * `import.meta.env.DEV` vira `false` no build, e o Rollup descarta o import
+   * dinâmico inteiro junto com as telas de revisão — eram 34 kB que ninguém
+   * abre no app publicado e que empurravam o bundle para cima da meta (#831).
+   */
+  const superficies = import.meta.env.DEV ? await import("./casca/superficies") : undefined;
+
+  const revisao = superficies
+    ? variacoes2
+      ? <superficies.CartoesVariacoes2 somente={Number(window.location.hash.split("/")[2]) || undefined} />
+      : variacoes
+        ? <superficies.CartoesVariacoes />
+        : catalogo
+          ? <superficies.UiCatalog />
+          : null
+    : null;
+
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
       <ToastProvider>
       <Suspense fallback={null}>
-        {variacoes2 ? <CartoesVariacoes2 somente={Number(window.location.hash.split("/")[2]) || undefined} /> : variacoes ? <CartoesVariacoes /> : catalogo ? <UiCatalog /> : <App />}
+        {revisao ?? <App />}
       </Suspense>
       </ToastProvider>
     </React.StrictMode>,
