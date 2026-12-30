@@ -31,7 +31,7 @@ import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
-import { Skeleton } from "@monitorboard/ui-kit";
+import { Shimmer } from "@monitorboard/ui-kit";
 
 
 
@@ -3471,11 +3471,54 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                         }}
                       />
                     ) : (
-                      // Esqueleto com as medidas do conteúdo, não texto: a tela
-                      // não salta quando os números chegam (#169).
-                      <span style={{ display: "block", padding: "8px 0" }}>
-                        <Skeleton linhas={3} height={14} rotulo={texto("comum.carregando")} />
-                      </span>
+                      /*
+                       * O esqueleto mora no mesmo lugar que o conteúdo: o
+                       * container do Financeiro novo (`padding: 0 22px 12px
+                       * 21px`, gap 16), a linha de filtros, a grade de cartões
+                       * (`repeat(auto-fit, minmax(215px, 1fr))`, gap 16) e a
+                       * linha de gráficos. As medidas saíram do próprio
+                       * componente, e o print do carregamento passa a bater com
+                       * o da tela carregada (#169).
+                       */
+                      <div
+                        role="status"
+                        aria-busy="true"
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 16,
+                          padding: "0 22px 12px 21px",
+                        }}
+                      >
+                        {/* Uma área de status por tela: os blocos abaixo são
+                            decorativos, senão cada um vira uma região que o
+                            leitor de tela anuncia (#791). */}
+                        <span className="mb-oculto">{texto("comum.carregando")}</span>
+                        {/* Faixa de título: onde a tela carregada escreve
+                            "Financeiro · Dezembro 2026" e o menu ⋯. */}
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, height: 27 }}>
+                          <Shimmer width={150} height={16} rounded="sm" decorativo />
+                          <Shimmer width={260} height={14} rounded="sm" decorativo />
+                          <span style={{ flex: 1 }} />
+                          <Shimmer width={32} height={32} rounded="full" decorativo />
+                        </div>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", height: 34 }}>
+                          <Shimmer width={168} height={34} rounded="md" decorativo />
+                          <Shimmer width={148} height={34} rounded="md" decorativo />
+                          <span style={{ flex: 1 }} />
+                          <Shimmer width={132} height={34} rounded="md" decorativo />
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+                          {[0, 1, 2, 3].map((i) => (
+                            <Shimmer key={i} height={102} rounded="lg" decorativo />
+                          ))}
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+                          <Shimmer height={300} rounded="lg" decorativo />
+                          <Shimmer height={300} rounded="lg" decorativo />
+                        </div>
+                        <Shimmer height={280} rounded="lg" decorativo />
+                      </div>
                     )}
                   </div>
                 )

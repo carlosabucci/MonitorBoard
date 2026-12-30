@@ -31,6 +31,9 @@ export type { EmptyStateProps } from "./EmptyState";
 export { Field } from "./Field";
 export type { FieldProps } from "./Field";
 
+export { Shimmer } from "./Shimmer";
+export type { ShimmerProps, ShimmerRaio } from "./Shimmer";
+
 export { Skeleton } from "./Skeleton";
 export type { SkeletonProps } from "./Skeleton";
 
