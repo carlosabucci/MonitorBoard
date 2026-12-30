@@ -218,6 +218,10 @@ export function Recrutamento({
               cor={etapa.tom}
               contagem={daEtapa.length}
               vazio={texto("contratacao.colunaVazia")}
+              /* A referência deixa cada coluna do tamanho do conteúdo; o kit
+                 põe min-height 420 para o quadro de Projetos, onde a coluna
+                 vazia ainda é alvo de arraste. */
+              style={{ minHeight: 0 }}
             >
               {daEtapa.map((candidato) => (
                 <CartaoKanban
