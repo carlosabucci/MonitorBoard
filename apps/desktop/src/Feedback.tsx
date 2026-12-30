@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { mocksAtivos } from "./mocks";
@@ -163,10 +163,23 @@ export function Feedback({
       chave: "tipo",
       titulo: texto("feedback.coluna.tipo"),
       largura: "15%",
+      // A referência mostra o tipo como `.tag`: retângulo de 6px de raio, fundo
+      // `--surface-2` e borda, e não a pílula do kit.
       render: (r) => (
-        <Badge tamanho="sm" tom="neutral">
+        <span
+          style={{
+            display: "inline-block",
+            fontSize: 12.5,
+            color: "var(--mb-text-2)",
+            background: "var(--mb-surface-2)",
+            border: "1px solid var(--mb-border)",
+            borderRadius: 6,
+            padding: "1px 6px",
+            whiteSpace: "nowrap",
+          }}
+        >
           {texto(CHAVE_TIPO[r.tipo])}
-        </Badge>
+        </span>
       ),
     },
     {
@@ -288,7 +301,28 @@ export function Feedback({
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.05fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-        <CartaoPainel titulo={texto("feedback.lista.titulo")} subtitulo={texto("feedback.lista.nota", undefined, { n: visiveis.length })}>
+        <CartaoPainel
+          titulo={texto("feedback.lista.titulo")}
+          acoes={
+            <button
+              type="button"
+              onClick={aoNovoRelato ?? (() => undefined)}
+              style={{
+                marginLeft: "auto",
+                fontSize: 13,
+                fontWeight: 500,
+                color: "var(--mb-accent)",
+                background: "none",
+                border: 0,
+                padding: 0,
+                cursor: "pointer",
+                fontFamily: "inherit",
+              }}
+            >
+              {texto("feedback.verTodos")}
+            </button>
+          }
+        >
           <div style={{ marginTop: 8 }}>
             {visiveis.length === 0 ? (
               <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
@@ -301,6 +335,46 @@ export function Feedback({
         </CartaoPainel>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* A referência põe "Por tipo" antes de "Mais votados" e desenha as
+              linhas como `.rl`, com fundo nas ímpares e no total. */}
+          <CartaoPainel titulo={texto("feedback.tipo.titulo")}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 10, fontSize: 13.5 }}>
+              {[
+                { rotulo: texto("feedback.tipo.sugestao"), valor: sugestoes },
+                { rotulo: texto("feedback.tipo.bug"), valor: bugs },
+              ].map((linha, i) => (
+                <div
+                  key={linha.rotulo}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 8,
+                    padding: "7px 8px",
+                    borderRadius: 6,
+                    background: i % 2 === 0 ? "var(--mb-surface-2)" : undefined,
+                  }}
+                >
+                  <span style={{ color: "var(--mb-text-2)" }}>{linha.rotulo}</span>
+                  <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{linha.valor}</span>
+                </div>
+              ))}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  padding: "7px 8px",
+                  borderRadius: 6,
+                  background: "var(--mb-surface-2)",
+                  fontWeight: 600,
+                }}
+              >
+                <span>{texto("feedback.tipo.total")}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{lista.length}</span>
+              </div>
+            </div>
+          </CartaoPainel>
+
           {maisVotados.length > 0 && (
             <CartaoPainel titulo={texto("feedback.maisVotados")}>
               <ListaComBarra
@@ -312,24 +386,6 @@ export function Feedback({
               />
             </CartaoPainel>
           )}
-
-          <CartaoPainel titulo={texto("feedback.tipo.titulo")}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10, fontSize: 12.5 }}>
-              {[
-                { rotulo: texto("feedback.tipo.bug"), valor: bugs },
-                { rotulo: texto("feedback.tipo.sugestao"), valor: sugestoes },
-              ].map((linha) => (
-                <div key={linha.rotulo} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                  <span style={{ color: "var(--mb-text-2)" }}>{linha.rotulo}</span>
-                  <span style={{ fontVariantNumeric: "tabular-nums" }}>{linha.valor}</span>
-                </div>
-              ))}
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, paddingTop: 8, borderTop: "1px solid var(--mb-border)", fontWeight: 600 }}>
-                <span>{texto("feedback.tipo.total")}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{lista.length}</span>
-              </div>
-            </div>
-          </CartaoPainel>
 
           <CartaoPainel titulo={texto("feedback.acesso.titulo")} subtitulo={texto("feedback.acesso.nota")}>
             <div style={{ display: "flex", flexDirection: "column", marginTop: 6 }}>
