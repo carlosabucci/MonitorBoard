@@ -1499,6 +1499,16 @@ export default function App() {
   const handleSalvarPreferencias = async (prefs: PreferenciasSalvas) => {
     // Aplica antes de salvar: a tela responde na hora, e a API confirma depois.
     setIdioma(prefs.idioma);
+    // O tema também. Antes só o idioma era aplicado: quem escolhia "Claro" em
+    // Configurações continuava no escuro até recarregar o app, porque o estado
+    // `dark` só era lido das preferências na abertura. "Automático" segue o
+    // sistema na hora da escolha.
+    setDark(
+      prefs.tema === "escuro" ||
+        (prefs.tema === "automatico" &&
+          typeof window !== "undefined" &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches),
+    );
     await preferencesApi.update({
       dark: prefs.tema === "escuro",
       lang: prefs.idioma,
