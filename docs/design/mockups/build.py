@@ -68,7 +68,6 @@ NAV_FLAT = [("grid", "Visão geral", None), ("inbox", "Caixa de entrada", "12"),
             ("bell", "Notificações", "3"), ("megaphone", "Comunicados", None), ("message", "Feedback", None)]
 
 SIDEBAR_SUB = {}
-SIDEBAR_GLOW = False
 
 def sidebar(active):
     out = [f'''<aside class="sidebar">
@@ -92,7 +91,7 @@ def sidebar(active):
         for sub in SIDEBAR_SUB.get(name, []):
             out.append(f'<a class="subnav-item">{tr(sub)}</a>')
     out.append(f'''  </nav>
-  <div class="sb-foot">{{glow}}
+  <div class="sb-foot">
     <a class="nav-item">{ic("settings")}{tr("Configurações")}</a>
     <div class="org">
       <div class="ava">MC</div>
@@ -101,7 +100,7 @@ def sidebar(active):
     </div>
   </div>
 </aside>''')
-    return "\n".join(out).replace("{glow}", '<div class="sb-glow"></div>' if SIDEBAR_GLOW else "")
+    return "\n".join(out)
 
 MENU_JS = """<script>
 (function(){var b=document.getElementById('mb-more'),m=document.getElementById('mb-menu');if(!b||!m)return;
@@ -649,7 +648,6 @@ page("modal-dark.html", "Visão geral", "Visão geral", "Atualizado hoje às 07:
 
 # ══ 8. DETALHE — PESSOA (Equipe) ════════════════════════════════════════════
 SIDEBAR_SUB = {"Equipe": ["Membros", "Cargas"]}
-SIDEBAR_GLOW = True
 
 def ilustra_docs():
     return '''<svg width="112" height="92" viewBox="0 0 112 92" fill="none" aria-hidden="true">
@@ -740,4 +738,3 @@ body_det = '''<div class="det-head">
 
 page("detalhe.html", "Equipe", "Equipe", "5 de 8 online", "", body_det, topbar_on=False)
 SIDEBAR_SUB = {}
-SIDEBAR_GLOW = False

@@ -32,3 +32,7 @@ coverage
 # Playwright (#163)
 test-results
 playwright-report
+
+# Python dos mockups (#809): rodar o build.py cria __pycache__, que não é fonte
+__pycache__/
+*.pyc
