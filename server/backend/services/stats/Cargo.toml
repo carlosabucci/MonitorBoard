@@ -1,0 +1,26 @@
+[package]
+name = "monitorboard-stats"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+description = "Rota das estatísticas: o painel agregado da home"
+
+[dependencies]
+monitorboard-auth.workspace = true
+monitorboard-domain.workspace = true
+monitorboard-http.workspace = true
+axum.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+serde_json.workspace = true
+time.workspace = true
+tokio.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true

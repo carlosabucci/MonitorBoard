@@ -44,6 +44,7 @@ monitorboard-reports.workspace = true
 monitorboard-roles.workspace = true
 monitorboard-storage.workspace = true
 monitorboard-system.workspace = true
+monitorboard-stats.workspace = true
 monitorboard-tasks.workspace = true
 monitorboard-team.workspace = true
 monitorboard-users.workspace = true
