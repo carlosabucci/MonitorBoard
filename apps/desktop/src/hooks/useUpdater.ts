@@ -1,14 +1,18 @@
-import { check, type Update } from "@tauri-apps/plugin-updater";
-import { relaunch } from "@tauri-apps/plugin-process";
-import { listen } from "@tauri-apps/api/event";
-import { getVersion } from "@tauri-apps/api/app";
-import { useEffect, useCallback, useState, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  aoPedirVerificacao,
+  instalarAtualizacao,
+  verificarAtualizacao,
+  versaoAtual,
+  type Update,
+} from "../platform/updater";
+import { emTauri } from "../platform/tauri";
 
 export type UpdaterState = {
   checking: boolean;
   downloading: boolean;
   available: boolean;
-  checked: boolean;  // true after first successful check
+  checked: boolean; // true after first successful check
   newVersion: string | null;
   currentVersion: string | null;
   error: string | null;
@@ -22,12 +26,10 @@ export type UseUpdaterReturn = {
 };
 
 /**
- * Fora do Tauri não existe runtime de app: `listen` e `getVersion` estouram com
- * `transformCallback` indefinido e derrubam a tela inteira. No navegador
- * (`npm run dev:mock`) o atualizador simplesmente não participa.
+ * O estado do atualizador. As chamadas ao casco ficam em `platform/updater.ts`
+ * (regra 1 do ADR 0009): fora do Tauri elas não fazem nada, então o navegador
+ * (`npm run dev:mock`) e o print continuam funcionando.
  */
-const emTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-
 export function useUpdater(): UseUpdaterReturn {
   const [state, setState] = useState<UpdaterState>({
     checking: false,
@@ -42,65 +44,68 @@ export function useUpdater(): UseUpdaterReturn {
   const pendingUpdate = useRef<Update | null>(null);
 
   const checkForUpdates = useCallback(async () => {
-    setState(s => ({ ...s, checking: true, error: null, available: false }));
+    setState((s) => ({ ...s, checking: true, error: null, available: false }));
     try {
-      const update = await check();
-      if (update?.available) {
+      const update = await verificarAtualizacao();
+      if (update) {
         pendingUpdate.current = update;
-        setState(s => ({ ...s, checking: false, checked: true, available: true, newVersion: update.version }));
+        setState((s) => ({
+          ...s,
+          checking: false,
+          checked: true,
+          available: true,
+          newVersion: update.version,
+        }));
       } else {
         pendingUpdate.current = null;
-        setState(s => ({ ...s, checking: false, checked: true, available: false }));
+        setState((s) => ({ ...s, checking: false, checked: true, available: false }));
       }
-    } catch (err: any) {
-      setState(s => ({
+    } catch (err) {
+      setState((s) => ({
         ...s,
         checking: false,
-        error: err?.message ?? "Falha ao verificar atualizações",
+        error: (err as { message?: string })?.message ?? "Falha ao verificar atualizações",
       }));
     }
   }, []);
 
   const downloadAndInstall = useCallback(async () => {
-    setState(s => ({ ...s, downloading: true, error: null }));
+    setState((s) => ({ ...s, downloading: true, error: null }));
     try {
       // Re-check to get a fresh update object if needed
-      const update = pendingUpdate.current ?? await check();
-      if (update?.available) {
-        await update.downloadAndInstall();
-        await relaunch();
-      }
-    } catch (err: any) {
-      setState(s => ({
+      const update = pendingUpdate.current ?? (await verificarAtualizacao());
+      if (update) await instalarAtualizacao(update);
+    } catch (err) {
+      setState((s) => ({
         ...s,
         downloading: false,
-        error: err?.message ?? "Falha ao instalar atualização",
+        error: (err as { message?: string })?.message ?? "Falha ao instalar atualização",
       }));
     }
   }, []);
 
   const dismissUpdate = useCallback(() => {
-    setState(s => ({ ...s, available: false, error: null }));
+    setState((s) => ({ ...s, available: false, error: null }));
   }, []);
 
   useEffect(() => {
     if (!emTauri) return;
 
-    getVersion()
-      .then(v => setState(s => ({ ...s, currentVersion: v })))
+    versaoAtual()
+      .then((v) => setState((s) => ({ ...s, currentVersion: v })))
       .catch(() => {});
 
     // Verifica atualizações automaticamente ao iniciar (delay para aguardar Tauri inicializar)
     const startupTimer = setTimeout(() => checkForUpdates(), 4000);
 
     // Tray menu "Verificar atualizações" emits this event
-    const unlistenPromise = listen("check-updates", () => {
+    const desinscrever = aoPedirVerificacao(() => {
       checkForUpdates();
     });
 
     return () => {
       clearTimeout(startupTimer);
-      unlistenPromise.then(fn => fn());
+      desinscrever.then((fn) => fn()).catch(() => {});
     };
   }, [checkForUpdates]);
 

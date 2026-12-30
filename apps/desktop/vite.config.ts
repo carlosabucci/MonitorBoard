@@ -70,6 +70,9 @@ export default defineConfig(async () => {
         // O ui-kit é consumido direto da fonte: sem build intermediário, sem
         // pacote publicado. Quem edita o kit vê a mudança no app na hora.
         "@monitorboard/ui-kit": path.resolve(__dirname, "../../packages/ui-kit/src/index.ts"),
+        // O transporte da API também é consumido da fonte (ADR 0004/0009): sem
+        // build intermediário, a mudança no pacote aparece no app na hora.
+        "@monitorboard/api-client": path.resolve(__dirname, "../../packages/api-client/src/index.ts"),
         // Mesma ideia para os dados de demonstração: `npm run dev:mock` importa
         // `@monitorboard/mocks/browser` direto da fonte. Sem o alias o Vite
         // devolvia o index.html no lugar do módulo e o app abria em branco.
@@ -119,6 +122,7 @@ export default defineConfig(async () => {
         "../../packages/ui-kit/src/**/*.test.{ts,tsx}",
         "../../packages/mocks/src/**/*.test.ts",
         "../../packages/a11y/src/**/*.test.{ts,tsx}",
+        "../../packages/api-client/src/**/*.test.ts",
       ],
       restoreMocks: true,
 

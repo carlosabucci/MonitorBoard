@@ -26,7 +26,7 @@ import {
   type CreateFeedbackDto,
   deleteAccount,
 } from "./api";
-import { invoke } from "@tauri-apps/api/core";
+import { abrirDevtools, acaoJanela } from "./platform/tauri";
 import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
@@ -1955,19 +1955,9 @@ function SplashLoader() {
   );
 }
 
-// Controles da janela. A janela do app nao tem mais barra do sistema
-// (decorations: false), entao arrastar, minimizar, maximizar e fechar sao
-// responsabilidade da casca. No navegador (preview e prints) nao existe
-// janela do Tauri: a chamada falha em silencio e o print continua igual.
-type AcaoJanela = "minimize" | "toggleMaximize" | "close";
-async function acaoJanela(acao: AcaoJanela) {
-  try {
-    const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    await getCurrentWindow()[acao]();
-  } catch {
-    /* fora do Tauri: nada a fazer */
-  }
-}
+// Controles da janela: a chamada nativa vive em `platform/tauri.ts` (regra 1 do
+// ADR 0009). No navegador (preview e prints) nao existe janela do Tauri: a
+// funcao nao faz nada e o print continua igual.
 
 /** Traduz o erro da camada de API no tipo que a tela usa para escolher a mensagem. */
 function tipoDoErro(erro: unknown): ApiErrorKind {
@@ -2187,7 +2177,7 @@ export default function App() {
   // F12 → abre DevTools mesmo em produção
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "F12") invoke("open_devtools").catch(() => {});
+      if (e.key === "F12") abrirDevtools().catch(() => {});
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);

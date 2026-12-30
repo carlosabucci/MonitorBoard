@@ -1,17 +1,16 @@
 /**
- * api.ts — Camada de comunicação Tauri ↔ API REST Inserth
+ * api.ts — as rotas da API, e o formato de cada resposta.
+ *
+ * O transporte (prazo, repetição, envelope, `ApiError`) mora em
+ * `@monitorboard/api-client`, ligado ao app por `src/platform/http.ts` (ADR
+ * 0009). Aqui ficam os tipos e uma função por rota; nada de token nem de fetch.
  */
+import { ApiError, classificarErro, httpConfig, renovarToken, request, TokenStore } from "./platform/http";
 
-// Detecta ambiente via import.meta.env.DEV (injetado pelo Vite automaticamente)
-// No modo de demonstração (`npm run dev:mock`) quem responde é o próprio dev
-// server: o plugin `apiDeDemonstracao` do vite.config serve `/api/v1` com os
-// dados de `packages/mocks`. Em dev normal, a API local do Nest.
-const BASE_URL =
-  import.meta.env.VITE_MOCKS === "1"
-    ? "/api/v1"
-    : import.meta.env.DEV
-      ? "http://localhost:3000/api/v1"
-      : "https://monitorboard-api.onrender.com/api/v1";
+// A superfície pública continua a mesma: quem importava daqui não muda.
+export { ApiError, classificarErro, httpConfig, TokenStore };
+export type { ApiErrorKind } from "./platform/http";
+
 
 // ─── TIPOS ────────────────────────────────────────────────────────────────────
 
@@ -206,196 +205,6 @@ export interface ChangePasswordPayload { currentPassword: string; newPassword: s
 export interface Verify2FAPayload { token: string; }
 export interface Setup2FAResult { secret: string; qrCode: string; }
 
-// ─── TOKEN STORE ──────────────────────────────────────────────────────────────
-
-const KEYS = { access: "inserth:accessToken", refresh: "inserth:refreshToken" };
-const REMEMBER_KEY = "inserth:rememberMe";
-
-export const TokenStore = {
-  getAccess:     ()          => localStorage.getItem(KEYS.access),
-  getRefresh:    ()          => localStorage.getItem(KEYS.refresh),
-  setAccess:     (t: string) => localStorage.setItem(KEYS.access,  t),
-  setRefresh:    (t: string) => localStorage.setItem(KEYS.refresh, t),
-  setTokens:     (a: string, r: string) => { TokenStore.setAccess(a); TokenStore.setRefresh(r); },
-  clearTokens:   () => { localStorage.removeItem(KEYS.access); localStorage.removeItem(KEYS.refresh); },
-  isLoggedIn:    () => !!TokenStore.getAccess(),
-  // Persistência de sessão — "Lembrar de mim"
-  setRememberMe: (val: boolean) => val
-    ? localStorage.setItem(REMEMBER_KEY, "1")
-    : localStorage.removeItem(REMEMBER_KEY),
-  isRemembered:  () => localStorage.getItem(REMEMBER_KEY) === "1",
-  hasSession:    () => !!(localStorage.getItem(KEYS.access) || localStorage.getItem(KEYS.refresh)),
-};
-
-// ─── HTTP CLIENT ──────────────────────────────────────────────────────────────
-
-type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-
-// ─── ERROS DE REDE ────────────────────────────────────────────────────────────
-
-/**
- * De onde veio a falha. Antes, toda falha virava a mesma coisa num `catch {}`:
- * a tela não tinha como distinguir rede caída de servidor fora de responder.
- */
-export type ApiErrorKind = "offline" | "timeout" | "http" | "parse";
-
-export class ApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string,
-    public readonly errors?: { field: string; message: string }[],
-    public readonly kind: ApiErrorKind = "http",
-  ) {
-    super(message); this.name = "ApiError";
-  }
-  get userMessage(): string { return this.errors?.length ? this.errors.map(e => e.message).join(". ") : this.message; }
-  /** Vale repetir: resposta que não veio a tempo, ou servidor instável. */
-  get podeRepetir(): boolean { return this.kind === "timeout" || (this.kind === "http" && this.status >= 500); }
-}
-
-/** Qualquer coisa jogada num `catch` vira ApiError, para a tela poder olhar `kind`. */
-export function classificarErro(e: unknown): ApiError {
-  if (e instanceof ApiError) return e;
-  const mensagem = e instanceof Error && e.message ? e.message : "Erro inesperado";
-  return new ApiError(0, mensagem, undefined, "http");
-}
-
-/**
- * Ajustes do cliente HTTP. Exportado para o teste encurtar o prazo e o backoff
- * sem esperar 10 s por caso.
- */
-export const httpConfig = {
-  /** Prazo por tentativa. Uma API que responde em 5 s ainda cabe: aparece esqueleto, não erro. */
-  timeoutMs: 10_000,
-  /** Repetições automáticas — só em timeout e 5xx, e nunca em POST. */
-  repeticoes: 2,
-  /** Espera antes de repetir: 400 ms, depois 800 ms. */
-  esperaBaseMs: 400,
-};
-
-const MENSAGEM_OFFLINE = "Sem conexão com a internet. Verifique sua rede.";
-const MENSAGEM_TIMEOUT = "A API demorou demais para responder.";
-const MENSAGEM_PARSE   = "Resposta inesperada do servidor.";
-
-/** POST fica de fora: repetir um POST pode duplicar o efeito. */
-function repetivel(method: HttpMethod): boolean { return method !== "POST"; }
-
-async function esperar(tentativa: number): Promise<void> {
-  const ms = httpConfig.esperaBaseMs * 2 ** tentativa;
-  if (ms > 0) await new Promise((r) => setTimeout(r, ms));
-}
-
-/** fetch com prazo. Sem prazo, uma conexão pendurada deixa a tela girando para sempre. */
-async function fetchComPrazo(url: string, init: RequestInit): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), httpConfig.timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } catch (e) {
-    if ((e as { name?: string })?.name === "AbortError") throw new ApiError(0, MENSAGEM_TIMEOUT, undefined, "timeout");
-    throw new ApiError(0, MENSAGEM_OFFLINE, undefined, "offline");
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-// ─── HTTP CLIENT ──────────────────────────────────────────────────────────────
-
-let isRefreshing = false;
-let refreshQueue: Array<(token: string) => void> = [];
-
-function flushQueue(token: string) { refreshQueue.forEach(cb => cb(token)); refreshQueue = []; }
-
-async function doRefresh(): Promise<string> {
-  const refreshToken = TokenStore.getRefresh();
-  if (!refreshToken) throw new Error("Sem refresh token");
-  const res = await fetch(`${BASE_URL}/auth/refresh`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refreshToken }),
-  });
-  if (!res.ok) { TokenStore.clearTokens(); throw new Error("Sessão expirada"); }
-  // A API embrulha toda resposta em `{ success, timestamp, data }` (o
-  // TransformInterceptor é global), então o token está em `data`. Lendo
-  // `json.accessToken` o valor vinha `undefined` e a sessão renovada ficava com
-  // "Bearer undefined" na chamada seguinte.
-  const json = await res.json();
-  const data = json?.data ?? json;
-  const novo = data?.accessToken;
-  if (!novo) { TokenStore.clearTokens(); throw new Error("Sessão expirada"); }
-  TokenStore.setAccess(novo);
-  return novo;
-}
-
-async function request<T>(
-  method: HttpMethod, path: string, body?: unknown,
-  options: { auth?: boolean; tempToken?: string } = { auth: true },
-): Promise<T> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (options.tempToken) headers["Authorization"] = `Bearer ${options.tempToken}`;
-  else if (options.auth !== false) {
-    const t = TokenStore.getAccess(); if (t) headers["Authorization"] = `Bearer ${t}`;
-  }
-
-  const enviar = () => fetchComPrazo(`${BASE_URL}${path}`, {
-    method, headers, body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-
-  let res: Response;
-  for (let tentativa = 0; ; tentativa++) {
-    try {
-      res = await enviar();
-    } catch (e) {
-      const erro = classificarErro(e);
-      // Só timeout se repete: rede caída não volta em 400 ms.
-      if (erro.kind === "timeout" && repetivel(method) && tentativa < httpConfig.repeticoes) { await esperar(tentativa); continue; }
-      throw erro;
-    }
-    if (res.status >= 500 && repetivel(method) && tentativa < httpConfig.repeticoes) { await esperar(tentativa); continue; }
-    break;
-  }
-
-  if (res.status === 401 && options.auth !== false && !options.tempToken) {
-    if (isRefreshing) {
-      await new Promise<string>((resolve, reject) => {
-        refreshQueue.push(resolve);
-        setTimeout(() => reject(new Error("Timeout no refresh")), 10_000);
-      });
-      return request<T>(method, path, body, options);
-    }
-    isRefreshing = true;
-    try {
-      const newToken = await doRefresh();
-      flushQueue(newToken);
-      headers["Authorization"] = `Bearer ${newToken}`;
-      const retry = await fetch(`${BASE_URL}${path}`, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
-      if (!retry.ok) { const err = await retry.json().catch(() => ({})); throw new ApiError(retry.status, (err as { message?: string }).message ?? "Erro na requisição"); }
-      const rj = await retry.json();
-      return (rj?.data !== undefined ? rj.data : rj) as T;
-    } finally { isRefreshing = false; }
-  }
-
-  if (!res.ok) {
-    const p = (await res.json().catch(() => ({}))) as ErroDaApi;
-    throw new ApiError(res.status, p.message ?? p.data?.message ?? "Erro na requisição", p.errors ?? p.data?.errors);
-  }
-  if (res.status === 204) return undefined as T;
-  try {
-    const json = await res.json();
-    return (json?.data !== undefined ? json.data : json) as T;
-  } catch {
-    throw new ApiError(res.status, MENSAGEM_PARSE, undefined, "parse");
-  }
-}
-
-/** Corpo de erro que a API devolve: mensagem direta ou aninhada em `data`. */
-type ErroDeCampo = { field: string; message: string };
-
-type ErroDaApi = {
-  message?: string;
-  errors?: ErroDeCampo[];
-  data?: { message?: string; errors?: ErroDeCampo[] };
-};
-
 /** Tarefa como chega da API: campos soltos, às vezes aninhados em `assignee`/`project`. */
 type TarefaDaApi = {
   id: string;
@@ -534,7 +343,7 @@ export const authApi = {
     TokenStore.setTokens(result.accessToken, result.refreshToken);
     return result;
   },
-  refreshToken: () => doRefresh(),
+  refreshToken: () => renovarToken(),
   logout: async () => { try { await request<void>("POST", "/auth/logout"); } finally { TokenStore.clearTokens(); } },
   me: () => request<User>("GET", "/auth/me"),
   changePassword: (p: ChangePasswordPayload) => request<{ message: string }>("PATCH", "/auth/change-password", p),
@@ -554,7 +363,7 @@ export const authApi = {
       return await authApi.me();             // access token ainda válido
     } catch {
       try {
-        await doRefresh();                   // access expirou → renovar silenciosamente
+        await renovarToken();                // access expirou → renovar silenciosamente
         return await authApi.me();
       } catch {
         TokenStore.clearTokens();
@@ -934,78 +743,35 @@ export interface InviteStats {
   total: number; active: number; used: number; revoked: number; expired: number;
 }
 
-// ─── API GENÉRICA COM TOKEN (para uso fora do request() principal) ────────────
-
-export async function apiPost<T = unknown>(
-  path: string,
-  body: Record<string, unknown>,
-): Promise<{ data?: T; error?: string }> {
-  try {
-    const res = await fetch(`${BASE_URL}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-      const json = (await res.json().catch(() => ({}))) as ErroDaApi;
-      return { error: json.message || `Erro ${res.status}` };
-    }
-    return { data: await res.json() };
-  } catch (e) {
-    return { error: e instanceof Error && e.message ? e.message : "Falha na conexão com o servidor." };
-  }
-}
-
-// Helper interno reutilizável (lê token do localStorage)
-async function authedReq<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const token = TokenStore.getAccess();
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const err = (await res.json().catch(() => ({}))) as ErroDaApi;
-    throw new Error(err.message ?? err.data?.message ?? `Erro ${res.status}`);
-  }
-  if (res.status === 204) return undefined as T;
-  const json = await res.json();
-  return (json?.data !== undefined ? json.data : json) as T;
-}
-
 // ─── USERS API (admin) ────────────────────────────────────────────────────────
 
 export const usersApi = {
   list: (limit = 200) =>
-    authedReq<ApiUser[] | { data?: ApiUser[] }>("GET", `/users?limit=${limit}`),
+    request<ApiUser[] | { data?: ApiUser[] }>("GET", `/users?limit=${limit}`),
 
   getActivity: (limit = 30) =>
-    authedReq<Record<string, unknown>[] | { data?: Record<string, unknown>[] }>("GET", `/activity?limit=${limit}`),
+    request<Record<string, unknown>[] | { data?: Record<string, unknown>[] }>("GET", `/activity?limit=${limit}`),
 
   getAudit: (userId: string, limit = 30) =>
-    authedReq<RegistroDeAuditoria[] | { data?: RegistroDeAuditoria[] }>("GET", `/audit?userId=${userId}&limit=${limit}`),
+    request<RegistroDeAuditoria[] | { data?: RegistroDeAuditoria[] }>("GET", `/audit?userId=${userId}&limit=${limit}`),
 
   updateRole: (userId: string, roleName: string) =>
-    authedReq<void>("PATCH", `/users/${userId}/role`, { roleName }),
+    request<void>("PATCH", `/users/${userId}/role`, { roleName }),
 
   updateProfile: (userId: string, payload: { name?: string; dept?: string; avatarUrl?: string | null }) =>
-    authedReq<ApiUser>("PATCH", `/users/${userId}`, payload),
+    request<ApiUser>("PATCH", `/users/${userId}`, payload),
 
   suspend: (userId: string) =>
-    authedReq<void>("PATCH", `/users/${userId}/suspend`),
+    request<void>("PATCH", `/users/${userId}/suspend`),
 
   restore: (userId: string) =>
-    authedReq<void>("PATCH", `/users/${userId}/restore`),
+    request<void>("PATCH", `/users/${userId}/restore`),
 
   remove: (userId: string) =>
-    authedReq<void>("DELETE", `/users/${userId}`),
+    request<void>("DELETE", `/users/${userId}`),
 
   sendMessage: (recipientId: string, name: string, body: string) =>
-    authedReq<void>("POST", "/messages", {
+    request<void>("POST", "/messages", {
       recipientId,
       subject: `Msg: ${name}`,
       body,
@@ -1016,28 +782,28 @@ export const usersApi = {
 
 export const invitesApi = {
   list: () =>
-    authedReq<InviteCode[]>("GET", "/invites"),
+    request<InviteCode[]>("GET", "/invites"),
 
   stats: () =>
-    authedReq<InviteStats>("GET", "/invites/stats"),
+    request<InviteStats>("GET", "/invites/stats"),
 
   create: (expiresInHours: number, note?: string) =>
-    authedReq<InviteCode>("POST", "/invites", {
+    request<InviteCode>("POST", "/invites", {
       expiresInHours,
       ...(note?.trim() ? { note: note.trim() } : {}),
     }),
 
   revoke: (code: string) =>
-    authedReq<void>("DELETE", "/invites/revoke", { code }),
+    request<void>("DELETE", "/invites/revoke", { code }),
 
   revokeAll: () =>
-    authedReq<{ message: string }>("DELETE", "/invites/revoke-all"),
+    request<{ message: string }>("DELETE", "/invites/revoke-all"),
 
   cleanup: () =>
-    authedReq<{ message: string }>("DELETE", "/invites/cleanup"),
+    request<{ message: string }>("DELETE", "/invites/cleanup"),
 
   updateExpiry: (code: string, expiresInHours: number) =>
-    authedReq<InviteCode>("PATCH", `/invites/${code}`, { expiresInHours }),
+    request<InviteCode>("PATCH", `/invites/${code}`, { expiresInHours }),
 };
 
 // ─── REPORTS API ──────────────────────────────────────────────────────────────
@@ -1103,28 +869,28 @@ export interface FullReport {
 
 export const reportsApi = {
   getFull:     (period?: string) =>
-    authedReq<FullReport>("GET", `/reports${period ? `?period=${period}` : ""}`),
+    request<FullReport>("GET", `/reports${period ? `?period=${period}` : ""}`),
 
   getOverview: (period?: string) =>
-    authedReq<ReportOverview>("GET", `/reports/overview${period ? `?period=${period}` : ""}`),
+    request<ReportOverview>("GET", `/reports/overview${period ? `?period=${period}` : ""}`),
 
   getTeam:     () =>
-    authedReq<TeamPerformanceMember[]>("GET", "/reports/team"),
+    request<TeamPerformanceMember[]>("GET", "/reports/team"),
 
   getFinancial:(months = 6) =>
-    authedReq<FinancialTrendPoint[]>("GET", `/reports/financial?months=${months}`),
+    request<FinancialTrendPoint[]>("GET", `/reports/financial?months=${months}`),
 
   getExpenses: () =>
-    authedReq<ExpenseBreakdownItem[]>("GET", "/reports/expenses"),
+    request<ExpenseBreakdownItem[]>("GET", "/reports/expenses"),
 
   getActivity: () =>
-    authedReq<WeeklyActivityDay[]>("GET", "/reports/activity"),
+    request<WeeklyActivityDay[]>("GET", "/reports/activity"),
 
   getNps:      () =>
-    authedReq<NpsBreakdown>("GET", "/reports/nps"),
+    request<NpsBreakdown>("GET", "/reports/nps"),
 
   getOperations: () =>
-    authedReq<OperationsStatus>("GET", "/reports/operations"),
+    request<OperationsStatus>("GET", "/reports/operations"),
 };
 // ─── FINANCE TYPES ────────────────────────────────────────────────────────────
 
@@ -1194,13 +960,13 @@ export interface TransactionListResult {
 
 export const financeApi = {
   getOverview: () =>
-    authedReq<FinanceOverview>("GET", "/finances/overview"),
+    request<FinanceOverview>("GET", "/finances/overview"),
 
   getHealth: () =>
-    authedReq<FinanceHealthStats>("GET", "/finances/health"),
+    request<FinanceHealthStats>("GET", "/finances/health"),
 
   getTeamPayroll: () =>
-    authedReq<FinanceTeamPayroll>("GET", "/finances/payroll"),
+    request<FinanceTeamPayroll>("GET", "/finances/payroll"),
 
   getTransactions: (params: TransactionListParams = {}) => {
     const q = new URLSearchParams();
@@ -1209,14 +975,14 @@ export const financeApi = {
     if (params.type)            q.set("type",   params.type);
     if (params.search)          q.set("search", params.search);
     const qs = q.toString();
-    return authedReq<TransactionListResult>("GET", `/finances/transactions${qs ? `?${qs}` : ""}`);
+    return request<TransactionListResult>("GET", `/finances/transactions${qs ? `?${qs}` : ""}`);
   },
 
   createTransaction: (payload: CreateTransactionPayload) =>
-    authedReq<FinanceTransaction>("POST", "/finances/transactions", payload),
+    request<FinanceTransaction>("POST", "/finances/transactions", payload),
 
   deleteTransaction: (id: string) =>
-    authedReq<{ message: string }>("DELETE", `/finances/transactions/${id}`),
+    request<{ message: string }>("DELETE", `/finances/transactions/${id}`),
 };
 
 // ─── HR / Kudos ───────────────────────────────────────────────────────────────
@@ -1246,8 +1012,8 @@ export interface PulseData {
 }
 
 export const hrApi = {
-  getPulse:     ()                                  => authedReq<PulseData>("GET",  "/hr/pulse"),
-  createKudos:  (toId: string, message: string)    => authedReq<ApiKudos>("POST", "/hr/kudos", { toId, message }),
+  getPulse:     ()                                  => request<PulseData>("GET",  "/hr/pulse"),
+  createKudos:  (toId: string, message: string)    => request<ApiKudos>("POST", "/hr/kudos", { toId, message }),
 };
 
 // ─── PREFERENCES API ──────────────────────────────────────────────────────────
@@ -1286,9 +1052,9 @@ export interface UserPreferences {
 
 export const preferencesApi = {
   get: () =>
-    authedReq<{ preferences: UserPreferences }>("GET", "/users/me/preferences"),
+    request<{ preferences: UserPreferences }>("GET", "/users/me/preferences"),
   update: (preferences: Partial<UserPreferences>) =>
-    authedReq<{ preferences: UserPreferences }>("PATCH", "/users/me/preferences", preferences),
+    request<{ preferences: UserPreferences }>("PATCH", "/users/me/preferences", preferences),
 };
 
 // ─── FEEDBACK TYPES ───────────────────────────────────────────────────────────
@@ -1338,29 +1104,29 @@ export interface CreateFeedbackDto {
 
 export const feedbackApi = {
   checkAccess: () =>
-    authedReq<{ hasAccess: boolean; isOwner: boolean }>("GET", "/feedback/access/check"),
+    request<{ hasAccess: boolean; isOwner: boolean }>("GET", "/feedback/access/check"),
 
   getAccessList: () =>
-    authedReq<FeedbackAccessEntry[]>("GET", "/feedback/access"),
+    request<FeedbackAccessEntry[]>("GET", "/feedback/access"),
 
   getUsers: () =>
-    authedReq<FeedbackAccessUser[]>("GET", "/feedback/access/users"),
+    request<FeedbackAccessUser[]>("GET", "/feedback/access/users"),
 
   grantAccess: (userId: string) =>
-    authedReq<FeedbackAccessEntry>("POST", "/feedback/access", { userId }),
+    request<FeedbackAccessEntry>("POST", "/feedback/access", { userId }),
 
   revokeAccess: (userId: string) =>
-    authedReq<{ message: string }>("DELETE", `/feedback/access/${userId}`),
+    request<{ message: string }>("DELETE", `/feedback/access/${userId}`),
 
   list: () =>
-    authedReq<Feedback[]>("GET", "/feedback"),
+    request<Feedback[]>("GET", "/feedback"),
 
   create: (dto: CreateFeedbackDto) =>
-    authedReq<Feedback>("POST", "/feedback", dto),
+    request<Feedback>("POST", "/feedback", dto),
 
   updateStatus: (id: string, status: FeedbackStatus) =>
-    authedReq<Feedback>("PATCH", `/feedback/${id}/status`, { status }),
+    request<Feedback>("PATCH", `/feedback/${id}/status`, { status }),
 
   delete: (id: string) =>
-    authedReq<{ message: string }>("DELETE", `/feedback/${id}`),
+    request<{ message: string }>("DELETE", `/feedback/${id}`),
 };
