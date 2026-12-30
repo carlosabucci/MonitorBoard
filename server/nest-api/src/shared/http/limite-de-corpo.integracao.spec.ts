@@ -1,7 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
-import { AppModule } from '../../app.module';
 import { PrismaService } from '../../config/prisma.module';
 import { requestIdMiddleware } from '../middleware/request-id.middleware';
 import { aplicarLimiteDeCorpo, limiteLegivel } from './body-limits';
@@ -61,6 +60,14 @@ async function subirApi(limiteDoAmbiente: string | undefined): Promise<{
   app: INestApplication;
   limite: number;
 }> {
+  Object.assign(process.env, AMBIENTE);
+
+  // O `AppModule` valida o ambiente quando é **importado**: o
+  // `ConfigModule.forRoot({ validate })` roda na decoração do módulo, não no
+  // boot. Import no topo do arquivo roda antes de qualquer `beforeAll`, então o
+  // ambiente tem de estar no lugar antes deste `require`.
+  const { AppModule } = require('../../app.module') as typeof import('../../app.module');
+
   const modulo = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PrismaService)
     .useValue(prismaFalso)
