@@ -49,6 +49,12 @@ test("nenhuma tela piora a acessibilidade em relação ao baseline", async ({ pa
   await expect(navegacao).toBeVisible({ timeout: 30_000 });
 
   const encontrado: Record<string, number> = {};
+  /**
+   * O seletor de cada nó que entrou na conta. O baseline guarda só o número, e
+   * "Feedback|color-contrast: 2" não diz qual elemento é: sem esta lista, quem
+   * for corrigir o contraste não sabe onde olhar (#744).
+   */
+  const alvos: Record<string, string[]> = {};
   const naoAnalisadas: string[] = [];
 
   for (const tela of TELAS) {
@@ -77,6 +83,7 @@ test("nenhuma tela piora a acessibilidade em relação ao baseline", async ({ pa
       if (v.impact !== "serious" && v.impact !== "critical") continue;
       const chave = `${tela}|${v.id}`;
       encontrado[chave] = (encontrado[chave] ?? 0) + v.nodes.length;
+      (alvos[chave] ??= []).push(...v.nodes.map((n) => n.target.join(" ")));
     }
   }
 
@@ -94,6 +101,9 @@ test("nenhuma tela piora a acessibilidade em relação ao baseline", async ({ pa
   }
 
   if (naoAnalisadas.length > 0) console.log(`NÃO ANALISADAS: ${naoAnalisadas.join(", ")}`);
+  for (const [chave, seletores] of Object.entries(alvos)) {
+    console.log(`ALVOS ${chave}: ${seletores.join(" · ")}`);
+  }
   if (melhorou.length > 0) console.log(`MELHOROU (baixe o baseline): ${melhorou.join(" · ")}`);
 
   expect(piorou, `acessibilidade piorou:\n${piorou.join("\n")}`).toEqual([]);

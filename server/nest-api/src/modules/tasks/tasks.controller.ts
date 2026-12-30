@@ -25,8 +25,8 @@ export class TasksController {
     return this.tasksService.findAll(
       userId,
       roleName,
-      inteiro(page, 'page', 1),
-      inteiro(limit, 'limit', 20),
+      inteiro(page, 'page', 1, 1),
+      inteiro(limit, 'limit', 20, 1),
       filter,
     );
   }
