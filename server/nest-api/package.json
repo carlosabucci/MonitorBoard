@@ -1,7 +1,7 @@
 {
   "name": "monitorboard-backend",
   "license": "SEE LICENSE IN LICENSE",
-  "version": "1.0.0",
+  "version": "3.1.0",
   "description": "MonitorBoard — API",
   "author": "Inserth",
   "private": true,

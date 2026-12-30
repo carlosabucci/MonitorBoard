@@ -21,6 +21,8 @@
     "perf:fumaca": "k6 run server/perf/k6/fumaca.js",
     "perf:carga": "k6 run server/perf/k6/carga.js",
     "perf:estresse": "k6 run server/perf/k6/estresse.js",
+    "versao": "node scripts/versao.mjs",
+    "check:versao": "node scripts/check-versao.mjs",
     "test:scripts": "node --test scripts/*.test.mjs",
     "db:backup": "node scripts/db-backup.mjs",
     "db:restore": "node scripts/db-restore.mjs",
