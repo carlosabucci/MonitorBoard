@@ -12,6 +12,16 @@ import react from "@vitejs/plugin-react";
  * handlers do `@monitorboard/mocks`, executados no processo do Vite. Sem
  * worker, sem registro, e o app abre em qualquer navegador.
  */
+/**
+ * Atraso opcional para revisar estado de carregamento.
+ *
+ * Em `dev:mock` os dados de demonstração respondem na hora, então o esqueleto
+ * de carregamento existe por milissegundos e não dá para revisar nem fotografar.
+ * `VITE_MOCKS_DELAY=4000 npm run dev:mock` segura cada resposta esse tanto de
+ * milissegundos. Fora do `dev:mock` a variável não tem efeito.
+ */
+const ATRASO_MS = Number(process.env.VITE_MOCKS_DELAY ?? 0);
+
 function apiDeDemonstracao(): Plugin {
   return {
     name: "monitorboard-api-demonstracao",
@@ -39,6 +49,8 @@ function apiDeDemonstracao(): Plugin {
         // O app pede `/api/...`; os handlers do pacote respondem em `/api/v1/...`.
         // A chamada sai por `fetch` para o próprio processo: quem responde é o
         // `setupServer` do pacote, então handler e msw são a mesma cópia.
+        if (ATRASO_MS > 0) await new Promise((r) => setTimeout(r, ATRASO_MS));
+
         const caminho = req.url.replace(/^\/api(?!\/v1)/, "/api/v1");
         let response: Response;
         try {

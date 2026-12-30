@@ -55,4 +55,22 @@ describe("contraste dos tokens do kit", () => {
       expect(razaoTom, `--mb-danger no ${tema}: ${razaoTom.toFixed(2)}:1`).toBeGreaterThanOrEqual(MINIMO_TEXTO);
     });
   }
+
+/**
+ * O shimmer é decorativo (o leitor de tela não lê a barra), então não entra em
+ * AA — mas ele precisa ser VISTO. No tema claro a barra usava `--mb-surface-2`
+ * (#f7f7f7 sobre branco) e sumia. Aqui os dois tons próprios são medidos contra
+ * a superfície e entre si, nos dois temas.
+ */
+describe("shimmer visível nos dois temas", () => {
+  for (const tema of ["claro", "escuro"] as const) {
+    it(`base e brilho se destacam da superfície no tema ${tema}`, () => {
+      const base = token(tema, "--mb-shimmer-base");
+      const brilho = token(tema, "--mb-shimmer-brilho");
+      const superficie = token(tema, "--mb-surface");
+      expect(razao(base, superficie)).toBeGreaterThan(1.12);
+      expect(razao(brilho, base)).toBeGreaterThan(1.05);
+    });
+  }
+});
 });
