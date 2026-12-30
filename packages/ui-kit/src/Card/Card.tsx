@@ -1,4 +1,4 @@
-import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { forwardRef, useId, type HTMLAttributes, type ReactNode } from "react";
 import "./card.css";
 
 export type CardProps = HTMLAttributes<HTMLDivElement> & {
@@ -15,6 +15,17 @@ export type CardProps = HTMLAttributes<HTMLDivElement> & {
   /** Enquanto carrega, o conteúdo some e fica o brilho, sem mudar a altura. */
   carregando?: boolean;
   desabilitado?: boolean;
+  /**
+   * Respiro interno. `md` é o padrão (16px, o do mockup); `sm` (12px) para
+   * cartão dentro de cartão ou em coluna estreita; `none` quando quem usa já
+   * desenha o próprio padding (tabela ou lista sangrando até a borda).
+   */
+  padding?: "none" | "sm" | "md";
+  /**
+   * Fundo. `surface` é o cartão branco do design; `surface-2` é o cartão
+   * apoiado dentro de outro bloco, um degrau acima do canvas.
+   */
+  tom?: "surface" | "surface-2";
 };
 
 /**
@@ -37,6 +48,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     acoes,
     carregando = false,
     desabilitado = false,
+    padding = "md",
+    tom = "surface",
     className,
     children,
     onKeyDown,
@@ -44,9 +57,13 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   },
   ref,
 ) {
+  const idTitulo = useId();
+  const tituloNaTela = Boolean(titulo);
   const classes = [
     "mb-card",
     `mb-card--${variante}`,
+    `mb-card--pad-${padding}`,
+    tom === "surface-2" ? "mb-card--tom-surface-2" : "",
     interativo ? "mb-card--interativo" : "",
     carregando ? "mb-card--carregando" : "",
     desabilitado ? "mb-card--desabilitado" : "",
@@ -60,6 +77,10 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       ref={ref}
       className={classes}
       role={interativo ? "button" : undefined}
+      // Cartão interativo é um botão: sem `aria-labelledby` ele seria "button"
+      // sem nome, porque o texto do título está num div, não no conteúdo do
+      // botão. O nome vem do título que já está na tela.
+      aria-labelledby={interativo && tituloNaTela ? idTitulo : undefined}
       tabIndex={interativo && !desabilitado ? 0 : undefined}
       aria-disabled={desabilitado || undefined}
       aria-busy={carregando || undefined}
@@ -76,7 +97,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       {titulo || subtitulo || acoes ? (
         <div className="mb-card__topo">
           <div className="mb-card__titulos">
-            {titulo ? <div className="mb-card__titulo">{titulo}</div> : null}
+            {titulo ? <div className="mb-card__titulo" id={idTitulo}>{titulo}</div> : null}
             {subtitulo ? <div className="mb-card__subtitulo">{subtitulo}</div> : null}
           </div>
           {acoes ? <div className="mb-card__acoes">{acoes}</div> : null}

@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
 import { Table, type Coluna } from "./Table";
 
@@ -94,5 +95,88 @@ describe("Table — nome pela legenda", () => {
     // Legenda vazia é pior que nenhuma: o leitor de tela anuncia "tabela" sem
     // nome nenhum e o `caption` ocupa espaço na árvore de acessibilidade.
     expect(container.querySelector("caption")).toBeNull();
+  });
+});
+
+describe("Table — densidade, cabeçalho grudado e número", () => {
+  const numericas: Coluna<Tarefa>[] = [
+    { chave: "titulo", titulo: "Tarefa", render: (l) => l.titulo },
+    { chave: "prazo", titulo: "Prazo", render: (l) => l.prazo, alinhar: "direita", comparar: (a, b) => a.prazo - b.prazo },
+  ];
+
+  it("densidade normal é 40px e compacta é 32px", () => {
+    const normal = render(<Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" />);
+    expect((normal.container.querySelector(".mb-table") as HTMLElement).style.getPropertyValue("--mb-row-h")).toBe("40px");
+    normal.unmount();
+    const compacta = render(
+      <Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" densidade="compacta" />,
+    );
+    expect((compacta.container.querySelector(".mb-table") as HTMLElement).style.getPropertyValue("--mb-row-h")).toBe("32px");
+  });
+
+  it("alturaLinha vence a densidade", () => {
+    const { container } = render(
+      <Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" densidade="compacta" alturaLinha={52} />,
+    );
+    expect((container.querySelector(".mb-table") as HTMLElement).style.getPropertyValue("--mb-row-h")).toBe("52px");
+  });
+
+  it("cabeçalho grudado liga a área de rolagem", () => {
+    const { container } = render(
+      <Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" stickyHeader />,
+    );
+    expect(container.querySelector(".mb-table")?.className).toContain("mb-table--grudado");
+    const scroller = container.querySelector(".mb-table__scroller") as HTMLElement;
+    expect(scroller.style.overflowY).toBe("auto");
+    expect(scroller.style.maxHeight).toBe("440px");
+  });
+
+  it("sem cabeçalho grudado a tabela curta não vira área de rolagem", () => {
+    const { container } = render(<Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" />);
+    const scroller = container.querySelector(".mb-table__scroller") as HTMLElement;
+    expect(scroller.style.overflowY).toBe("");
+  });
+
+  it("coluna alinhada à direita é numérica: tabular-nums e texto à direita", () => {
+    const { container } = render(<Table colunas={numericas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" />);
+    const celula = container.querySelectorAll(".mb-table__td")[1] as HTMLElement;
+    expect(celula.className).toContain("mb-table__celula--numero");
+    expect(celula.style.textAlign).toBe("right");
+    const texto = container.querySelectorAll(".mb-table__td")[0] as HTMLElement;
+    expect(texto.className).not.toContain("mb-table__celula--numero");
+  });
+});
+
+describe("Table — acessibilidade", () => {
+  it("sem violação séria no tema claro", async () => {
+    const { container } = render(
+      <div className="mb-ui" data-mb-tema="claro">
+        <Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" selecionavel aoAbrirLinha={() => undefined} />
+      </div>,
+    );
+    const resultado = await axe.run(container);
+    const serias = resultado.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serias, serias.map((v) => v.id).join(", ")).toHaveLength(0);
+  });
+
+  it("sem violação séria no tema escuro", async () => {
+    const { container } = render(
+      <div className="mb-ui" data-mb-tema="escuro">
+        <Table colunas={colunas} linhas={linhas} chave={(l) => l.id} rotulo="Tarefas" selecionavel aoAbrirLinha={() => undefined} />
+      </div>,
+    );
+    const resultado = await axe.run(container);
+    const serias = resultado.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serias, serias.map((v) => v.id).join(", ")).toHaveLength(0);
+  });
+
+  it("a linha clicável entra na ordem de tabulação e abre com Enter", async () => {
+    const aoAbrirLinha = vi.fn();
+    tabela({ aoAbrirLinha });
+    const linha = screen.getAllByRole("row")[1];
+    expect(linha).toHaveAttribute("tabindex", "0");
+    linha.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(aoAbrirLinha).toHaveBeenCalledWith(linhas[0]);
   });
 });
