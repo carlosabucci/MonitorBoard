@@ -334,6 +334,7 @@ pub fn new_transaction(
         category: texto(objeto, "category").unwrap_or_else(|| DEFAULT_CATEGORY.to_owned()),
         tag: texto(objeto, "tag").unwrap_or_else(|| DEFAULT_TAG.to_owned()),
         tag_color: texto(objeto, "tagColor").unwrap_or_else(|| DEFAULT_TAG_COLOR.to_owned()),
+        status: texto(objeto, "status"),
         date: data(objeto, now)?,
         created_by_id: autor.to_owned(),
     })
@@ -371,6 +372,8 @@ pub fn transaction_change(corpo: &Value) -> Result<TransactionChange, FinanceErr
     if let Some(tag) = texto(objeto, "tag") {
         change.tag = Some(tag);
     }
+    change.status = texto(objeto, "status");
+
     if let Some(cor) = texto(objeto, "tagColor") {
         change.tag_color = Some(cor);
     }
@@ -709,6 +712,7 @@ fn lancamento(tx: &FinanceTransaction) -> TransactionResponse {
         category: tx.category.clone(),
         tag: tx.tag.clone(),
         tag_color: tx.tag_color.clone(),
+        status: tx.status.clone(),
         date: data_ptbr(tx.date),
         raw_date: monitorboard_http::time::iso8601(tx.date),
         val: valor_ptbr(tx.amount, tx.transaction_type),

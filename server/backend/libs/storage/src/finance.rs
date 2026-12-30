@@ -26,6 +26,7 @@ macro_rules! colunas {
         t."category"    AS category,
         t."tag"         AS tag,
         t."tagColor"    AS tag_color,
+        t."status"      AS status,
         t."date"        AS date,
         t."createdById" AS created_by_id,
         t."createdAt"   AS created_at"#
@@ -60,6 +61,7 @@ struct TransactionRow {
     category: String,
     tag: String,
     tag_color: String,
+    status: Option<String>,
     date: PrimitiveDateTime,
     created_by_id: Option<String>,
     created_at: PrimitiveDateTime,
@@ -83,6 +85,7 @@ impl TransactionRow {
             category: self.category,
             tag: self.tag,
             tag_color: self.tag_color,
+            status: self.status,
             date: self.date.assume_utc(),
             created_by_id: self.created_by_id,
             created_at: self.created_at.assume_utc(),
@@ -247,8 +250,8 @@ impl FinanceRepository for FinanceStore {
             let (id,): (String,) = sqlx::query_as(
                 r#"INSERT INTO "FinanceTransaction"
                        ("id", "description", "amount", "type", "category", "tag", "tagColor",
-                        "date", "createdById", "createdAt", "updatedAt")
-                   VALUES (gen_random_uuid()::text, $1, $2::numeric, $3::"TransactionType", $4, $5, $6, $7, $8, $9, $9)
+                        "status", "date", "createdById", "createdAt", "updatedAt")
+                   VALUES (gen_random_uuid()::text, $1, $2::numeric, $3::"TransactionType", $4, $5, $6, $7, $8, $9, $10, $10)
                    RETURNING "id""#,
             )
             .bind(&novo.description)
@@ -257,6 +260,7 @@ impl FinanceRepository for FinanceStore {
             .bind(&novo.category)
             .bind(&novo.tag)
             .bind(&novo.tag_color)
+            .bind(novo.status.as_deref())
             .bind(novo.date)
             .bind(&novo.created_by_id)
             .bind(now)
@@ -286,8 +290,9 @@ impl FinanceRepository for FinanceStore {
                        "category"    = COALESCE($5, "category"),
                        "tag"         = COALESCE($6, "tag"),
                        "tagColor"    = COALESCE($7, "tagColor"),
-                       "date"        = COALESCE($8, "date"),
-                       "updatedAt"   = $9
+                       "status"      = COALESCE($8, "status"),
+                       "date"        = COALESCE($9, "date"),
+                       "updatedAt"   = $10
                    WHERE "id" = $1"#,
             )
             .bind(&id)
@@ -297,6 +302,7 @@ impl FinanceRepository for FinanceStore {
             .bind(change.category)
             .bind(change.tag)
             .bind(change.tag_color)
+            .bind(change.status)
             .bind(change.date)
             .bind(now)
             .execute(&self.pool)

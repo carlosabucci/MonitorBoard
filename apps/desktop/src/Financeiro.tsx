@@ -1,3 +1,4 @@
+import { Badge } from "@monitorboard/ui-kit";
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
@@ -27,6 +28,8 @@ export type Lancamento = {
   categoria: string;
   tipo: TipoLancamento;
   valor: number;
+  /** Estado do pagamento, como a API manda: `paid` ou `pending`. */
+  status?: "paid" | "pending";
 };
 
 export type MesFinanceiro = { rotulo: string; receita: number; despesa: number };
@@ -234,6 +237,25 @@ export function Financeiro({
           {l.tipo === "entrada" ? "+" : "−"} {brl(l.valor)}
         </span>
       ),
+    },
+    {
+      chave: "status",
+      titulo: texto("financeiro.coluna.status"),
+      largura: 116,
+      render: (l) => {
+        // A referência usa palavras diferentes para a mesma ideia: despesa paga
+        // é "Pago", receita recebida é "Recebido", e o que ainda vai acontecer é
+        // "Agendado". Sem estado definido, a célula mostra "—".
+        if (!l.status) return <span style={{ color: "var(--mb-text-3)" }}>—</span>;
+        if (l.status === "pending") {
+          return <Badge tamanho="sm" tom="warn" bolinha>{texto("financeiro.status.agendado")}</Badge>;
+        }
+        return (
+          <Badge tamanho="sm" tom="success" bolinha>
+            {l.tipo === "entrada" ? texto("financeiro.status.recebido") : texto("financeiro.status.pago")}
+          </Badge>
+        );
+      },
     },
   ];
 

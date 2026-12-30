@@ -39,6 +39,8 @@ pub struct TransactionResponse {
     /// Cor da etiqueta.
     #[serde(rename = "tagColor")]
     pub tag_color: String,
+    /// Estado do pagamento: `paid` ou `pending`. Nulo = não definido.
+    pub status: Option<String>,
     /// Data, no rótulo pt-BR que o app mostra.
     pub date: String,
     /// A mesma data em ISO.
