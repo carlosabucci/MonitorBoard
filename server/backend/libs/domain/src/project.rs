@@ -10,7 +10,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 use serde::{Deserialize, Serialize};
-use time::OffsetDateTime;
+use time::{OffsetDateTime, UtcOffset};
 
 /// Estado do projeto, como o enum `ProjectStatus` do Prisma.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -107,6 +107,69 @@ pub struct Project {
     pub members: Vec<ProjectMember>,
     /// Quantas tarefas o projeto tem.
     pub task_count: i64,
+    /// Quantas tarefas já terminaram.
+    pub tasks_done: i64,
+    /// Quantas tarefas estão em revisão.
+    pub tasks_review: i64,
+}
+
+/// O fuso do app: `America/Sao_Paulo`, o mesmo que o e-mail do Nest usa.
+///
+/// O Brasil não tem horário de verão desde 2019, então o deslocamento é fixo em
+/// -03:00. Comparar o dia em UTC marcaria "atrasado" às 21h do dia anterior em São
+/// Paulo, que é o dia que a pessoa ainda está vivendo.
+const APP_OFFSET_SECONDS: i32 = -3 * 3600;
+
+/// O dia de calendário no fuso do app: `(ano, mês, dia)`.
+fn dia_no_app(instante: OffsetDateTime) -> (i32, u8, u8) {
+    let deslocamento = UtcOffset::from_whole_seconds(APP_OFFSET_SECONDS).unwrap_or(UtcOffset::UTC);
+    let local = instante.to_offset(deslocamento);
+
+    (local.year(), u8::from(local.month()), local.day())
+}
+
+/// O dia de calendário do prazo, em UTC.
+///
+/// O prazo é gravado como a data à meia-noite UTC (`2026-12-29T00:00:00Z`), e é essa
+/// data que a tela mostra. Quem compara com "hoje" é o dia do app: o prazo vence
+/// quando o dia em São Paulo passa da data gravada, não quando o relógio UTC vira.
+fn dia_do_prazo(prazo: OffsetDateTime) -> (i32, u8, u8) {
+    (prazo.year(), u8::from(prazo.month()), prazo.day())
+}
+
+impl Project {
+    /// A situação do cartão, derivada do que o projeto já tem.
+    ///
+    /// Não é coluna: sai do estado, do prazo, do progresso e das tarefas. A ordem
+    /// abaixo é a mesma nas duas APIs, e é ela que decide o que o app pinta:
+    /// cancelado, concluído, pausado, atrasado, em revisão, em andamento, a fazer.
+    #[must_use]
+    pub fn situation(&self, now: OffsetDateTime) -> &'static str {
+        if self.status == ProjectStatus::Cancelled {
+            return "cancelled";
+        }
+        // Progresso 100 vence o estado: um projeto com todas as tarefas fechadas está
+        // concluído mesmo que ninguém tenha trocado o `status` para `completed`.
+        if self.status == ProjectStatus::Completed || self.progress >= 100 {
+            return "done";
+        }
+        if self.status == ProjectStatus::OnHold {
+            return "paused";
+        }
+        if self
+            .deadline
+            .is_some_and(|prazo| dia_do_prazo(prazo) < dia_no_app(now))
+        {
+            return "late";
+        }
+        if self.tasks_review > 0 {
+            return "in_review";
+        }
+        if self.progress > 0 || self.tasks_done > 0 {
+            return "in_progress";
+        }
+        "todo"
+    }
 }
 
 /// O que a criação pede.
@@ -190,4 +253,101 @@ pub trait ProjectRepository: Send + Sync {
         id: &str,
         now: OffsetDateTime,
     ) -> Pin<Box<dyn Future<Output = Result<(), ProjectStoreError>> + Send + '_>>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use time::macros::datetime;
+
+    fn projeto(status: ProjectStatus, progress: i32, done: i64, review: i64) -> Project {
+        Project {
+            id: "p1".to_owned(),
+            name: "Projeto".to_owned(),
+            description: None,
+            progress,
+            color: "var(--blue)".to_owned(),
+            status,
+            status_label: "Em andamento".to_owned(),
+            deadline: Some(datetime!(2026-12-20 00:00 UTC)),
+            start_date: None,
+            created_at: None,
+            updated_at: None,
+            members: Vec::new(),
+            task_count: done + review,
+            tasks_done: done,
+            tasks_review: review,
+        }
+    }
+
+    /// Prazo em 20/12 e `now` em 30/12: o cartão tem que virar `late`.
+    #[test]
+    fn prazo_vencido_e_atrasado() {
+        let agora = datetime!(2026-12-30 10:00 UTC);
+
+        assert_eq!(
+            projeto(ProjectStatus::Active, 40, 1, 0).situation(agora),
+            "late"
+        );
+    }
+
+    #[test]
+    fn concluido_ganha_do_prazo() {
+        let agora = datetime!(2026-12-30 10:00 UTC);
+
+        assert_eq!(
+            projeto(ProjectStatus::Completed, 100, 3, 0).situation(agora),
+            "done"
+        );
+        assert_eq!(
+            projeto(ProjectStatus::Active, 100, 3, 0).situation(agora),
+            "done"
+        );
+    }
+
+    #[test]
+    fn revisao_ganha_de_andamento() {
+        let agora = datetime!(2026-12-01 10:00 UTC);
+
+        assert_eq!(
+            projeto(ProjectStatus::Active, 40, 1, 2).situation(agora),
+            "in_review"
+        );
+        assert_eq!(
+            projeto(ProjectStatus::Active, 40, 1, 0).situation(agora),
+            "in_progress"
+        );
+        assert_eq!(
+            projeto(ProjectStatus::Planning, 0, 0, 0).situation(agora),
+            "todo"
+        );
+    }
+
+    /// Prazo em 29/12 e `now` às 21h30 de 29/12 em São Paulo (00h30 UTC do dia 30):
+    /// ainda é o dia do prazo para quem está usando o app.
+    #[test]
+    fn o_dia_do_prazo_conta_no_fuso_do_app() {
+        let mut com_prazo = projeto(ProjectStatus::Active, 40, 1, 0);
+        com_prazo.deadline = Some(datetime!(2026-12-29 00:00 UTC));
+
+        assert_eq!(
+            com_prazo.situation(datetime!(2026-12-30 00:30 UTC)),
+            "in_progress"
+        );
+        assert_eq!(com_prazo.situation(datetime!(2026-12-30 03:30 UTC)), "late");
+    }
+
+    #[test]
+    fn pausado_e_cancelado_nao_viram_atrasado() {
+        let agora = datetime!(2026-12-30 10:00 UTC);
+
+        assert_eq!(
+            projeto(ProjectStatus::OnHold, 10, 1, 0).situation(agora),
+            "paused"
+        );
+        assert_eq!(
+            projeto(ProjectStatus::Cancelled, 10, 1, 0).situation(agora),
+            "cancelled"
+        );
+    }
 }
