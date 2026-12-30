@@ -234,15 +234,15 @@ async function seedFinance(usuarios: any[]) {
 
 async function seedHr(usuarios: any[]) {
   const vagas = [
-    { slug: 'vaga-1', title: 'Pessoa Desenvolvedora Backend (Rust)', dept: 'Desenvolvimento', stage: HiringStage.technical, candidates: 7,  urgency: 'Alta',   urgencyColor: 'var(--red)',  deadline: diasAtras(-20) },
-    { slug: 'vaga-2', title: 'Designer de Produto Pleno',            dept: 'Design',          stage: HiringStage.interview, candidates: 4,  urgency: 'Normal', urgencyColor: 'var(--blue)', deadline: diasAtras(-35) },
-    { slug: 'vaga-3', title: 'Analista de Dados',                    dept: 'Dados',           stage: HiringStage.screening, candidates: 11, urgency: 'Normal', urgencyColor: 'var(--blue)', deadline: diasAtras(-50) },
+    { slug: 'vaga-1', title: 'Pessoa Desenvolvedora Backend (Rust)', dept: 'Desenvolvimento', stage: HiringStage.technical, candidateCount: 7,  urgency: 'Alta',   urgencyColor: 'var(--red)',  deadline: diasAtras(-20) },
+    { slug: 'vaga-2', title: 'Designer de Produto Pleno',            dept: 'Design',          stage: HiringStage.interview, candidateCount: 4,  urgency: 'Normal', urgencyColor: 'var(--blue)', deadline: diasAtras(-35) },
+    { slug: 'vaga-3', title: 'Analista de Dados',                    dept: 'Dados',           stage: HiringStage.screening, candidateCount: 11, urgency: 'Normal', urgencyColor: 'var(--blue)', deadline: diasAtras(-50) },
   ];
 
   for (const { slug, ...dados } of vagas) {
     await prisma.hiringRole.upsert({
       where: { id: id(slug) },
-      update: { candidates: dados.candidates, stage: dados.stage },
+      update: { candidateCount: dados.candidateCount, stage: dados.stage },
       create: { id: id(slug), ...dados, open: true },
     });
   }
