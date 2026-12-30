@@ -105,7 +105,6 @@ body {
   --p-fundo: #101013;
 }
 
-
 #root { height: 100vh; }
 
 .bg-canvas {
@@ -392,10 +391,6 @@ body::after {
 .topbar-search input::placeholder { color: var(--text4); }
 .search-icon { color: var(--text3); flex-shrink: 0; }
 .search-icon svg { width: 13px; height: 13px; stroke-width: 1.5; }
-
-
-
-
 
 .tb-badge {
   position: absolute; top: 5px; right: 5px;
@@ -1506,23 +1501,6 @@ select.form-input { cursor: pointer; }
 .mf         { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
 .mf:last-child { margin-bottom: 0; }
 .mf-label   { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; }
-.mf-input   {
-  background: var(--input-bg); border: 1.5px solid var(--input-border);
-  border-radius: var(--r-sm); padding: 10px 14px;
-  font-size: 13.5px; font-family: var(--font); color: var(--text);
-  outline: none; transition: all 0.2s var(--ease-spring);
-  letter-spacing: -0.01em; box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);
-  width: 100%;
-}
-.mf-input:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px var(--blue-glow), inset 0 1px 2px rgba(0,0,0,0.03);
-  background: var(--glass-bg-heavy);
-}
-.mf-input::placeholder { color: var(--text4); }
-select.mf-input { cursor: pointer; }
-textarea.mf-input { resize: vertical; min-height: 72px; }
-.mf-input:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Success notice (inside modals) */
 .success-notice {
