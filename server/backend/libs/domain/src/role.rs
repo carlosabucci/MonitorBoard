@@ -427,7 +427,12 @@ mod tests {
                 "manage:users",
                 "invite:member",
             ],
-            "recruiter" => vec!["view:org_chart", "invite:member", "view:hr_notes", "manage:hiring"],
+            "recruiter" => vec![
+                "view:org_chart",
+                "invite:member",
+                "view:hr_notes",
+                "manage:hiring",
+            ],
             "finance" => vec!["view:payroll", "view:finance_reports"],
             "legal" => vec!["view:hr_notes", "view:audit_logs"],
             "data_analyst" => vec!["view:team_performance", "view:finance_reports"],
