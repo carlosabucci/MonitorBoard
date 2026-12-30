@@ -33,7 +33,7 @@
     "@nestjs/jwt": "^10.2.0",
     "@nestjs/passport": "^10.0.3",
     "@nestjs/platform-express": "^10.3.0",
-    "@nestjs/schedule": "^4.0.1",
+    "@nestjs/schedule": "^12.0.5",
     "@nestjs/swagger": "^7.4.2",
     "@nestjs/throttler": "^5.1.1",
     "@prisma/client": "^5.10.0",
@@ -57,7 +57,7 @@
     "rxjs": "^7.8.1",
     "speakeasy": "^2.0.0",
     "swagger-ui-express": "^5.0.1",
-    "uuid": "^9.0.1",
+    "uuid": "^14.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
