@@ -83,7 +83,18 @@ jobs:
         working-directory: server/nest-api
         run: |
           set -euo pipefail
-          npm run start:prod > /tmp/api.log 2>&1 &
+          # O `nest build` põe o entrypoint em `dist/main.js` quando o tsconfig
+          # compila só `src`, e em `dist/src/main.js` quando o `prisma/seed.ts`
+          # entra no programa (o `rootDir` passa a ser a raiz). O `start:prod`
+          # fixa `dist/main`; aqui a entrada é a que o build realmente gerou.
+          ENTRADA=$(ls dist/main.js dist/src/main.js 2>/dev/null | head -1)
+          if [ -z "$ENTRADA" ]; then
+            echo "::error::o build não gerou entrypoint em dist/main.js nem em dist/src/main.js"
+            find dist -maxdepth 3 -name '*.js' | head -20
+            exit 1
+          fi
+          echo "entrada da API: $ENTRADA"
+          node "$ENTRADA" > /tmp/api.log 2>&1 &
           for _ in $(seq 1 30); do
             if curl -sf http://localhost:3000/api/v1/health/live > /dev/null; then exit 0; fi
             sleep 1
