@@ -470,6 +470,9 @@ export function Gestao({
 
       {/* Acesso: escolhe o papel e grava. O diálogo só existe quando há quem
           grave — item desligado não abre promessa vazia. */}
+      </ConteudoDaTela>
+
+      {/* Os modais ficam fora do bloco que a falha substitui (#169). */}
       <Modal
         aberto={acessoDe !== null}
         onFechar={() => setAcessoDe(null)}
@@ -556,7 +559,6 @@ export function Gestao({
           {texto("gestao.remover.consequencia", undefined, { nome: removendo?.nome ?? "" })}
         </p>
       </Modal>
-      </ConteudoDaTela>
     </div>
   );
 }

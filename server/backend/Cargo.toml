@@ -12,6 +12,7 @@ license-file = "../../LICENSE"
 [workspace.dependencies]
 monitorboard-activity = { path = "services/activity" }
 monitorboard-announcements = { path = "services/announcements" }
+monitorboard-approvals = { path = "services/approvals" }
 monitorboard-audit = { path = "services/audit" }
 monitorboard-auth = { path = "libs/auth" }
 monitorboard-auth-service = { path = "services/auth" }

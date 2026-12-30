@@ -2,7 +2,7 @@
 //!
 //! A tabela do Rust vive em `RoleName::permissions`; a do `NestJS`, em
 //! `shared/constants/permissions.ts`. Este teste lê o arquivo do `NestJS` e compara
-//! as 336 células (21 cargos × 16 permissões): se uma célula divergir, a permissão
+//! as 357 células (21 cargos × 17 permissões): se uma célula divergir, a permissão
 //! do app e a da API discordam e o teste quebra no lugar onde isso aconteceu.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -132,5 +132,5 @@ fn the_matrix_of_the_rust_matches_the_nest_cell_by_cell() {
         }
     }
 
-    assert_eq!(comparacoes, 336, "21 cargos × 16 permissões");
+    assert_eq!(comparacoes, 357, "21 cargos × 17 permissões");
 }

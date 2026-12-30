@@ -42,7 +42,7 @@ fn hide_main_window(app: &tauri::AppHandle) {
 
 /// O único lugar que sabe o que cada ação faz. Bandeja e atalho global passam
 /// por aqui — é o que garante que os dois continuem fazendo a mesma coisa.
-fn executar(app: &tauri::AppHandle, acao: Acao) {
+pub fn executar_acao(app: &tauri::AppHandle, acao: Acao) {
     match acao {
         Acao::Abrir => show_main_window(app),
         Acao::AlternarJanela => {
@@ -105,6 +105,7 @@ pub fn run(
             commands::get_app_version,
             commands::open_devtools,
             commands::salvar_csv,
+            commands::trocar_atalho,
         ])
         .setup(move |app| {
             // Os rótulos são os mesmos do dicionário do app (`packages/i18n`);
@@ -134,7 +135,7 @@ pub fn run(
                 let resultado = atalhos.on_shortcut(atalho, move |app, _atalho, evento| {
                     if evento.state() == ShortcutState::Pressed {
                         if let Some(acao) = acao_do_atalho(atalho) {
-                            executar(app, acao);
+                            executar_acao(app, acao);
                         }
                     }
                 });
@@ -149,7 +150,7 @@ pub fn run(
                 .tooltip("MonitorBoard - Inserth")
                 .on_menu_event(|app, event| {
                     if let Some(acao) = acao_do_menu(event.id().as_ref()) {
-                        executar(app, acao);
+                        executar_acao(app, acao);
                     }
                 })
                 .on_tray_icon_event(|tray, event| {
