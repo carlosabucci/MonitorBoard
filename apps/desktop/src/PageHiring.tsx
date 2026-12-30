@@ -6,7 +6,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { type ApiUser, usersApi } from "./api";
-import { formatarComFormato } from "./format";
+import { formatarComFormato } from "./lib/format";
 
 // ─── SVG Icon ─────────────────────────────────────────────────────────────────
 function Icon({ n, s = 15, w = 1.5 }: { n: string; s?: number; w?: number }) {

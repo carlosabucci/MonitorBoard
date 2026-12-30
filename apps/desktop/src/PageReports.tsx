@@ -11,7 +11,7 @@ import {
   type FinanceHealthStats, type FinanceTeamPayroll,
 } from "./api";
 
-import { formatarComFormato, formatarMoedaCompacta } from "./format";
+import { formatarComFormato, formatarMoedaCompacta } from "./lib/format";
 /**
  * A API passou a devolver `null` onde não existe fonte de dado (NPS sem
  * pesquisa, commits, uptime…). Esta tela é a antiga e trabalha com número em

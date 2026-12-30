@@ -1,6 +1,6 @@
 import type { FinanceHealthStats, FinanceOverview, FinanceTeamPayroll } from "./api";
 import type { CategoriaDespesa, Lancamento, MesFinanceiro, PessoaCusto } from "./Financeiro";
-import { formatarComFormato } from "./format";
+import { formatarComFormato } from "./lib/format";
 
 /**
  * Traduz o que a API financeira devolve para as props da tela nova.

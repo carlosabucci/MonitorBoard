@@ -5,7 +5,7 @@ import { texto } from "../../i18n";
 import type { Task } from "../../api";
 import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
 import type { MembroEquipe } from "./team-page";
-import { formatarComFormato } from "../../format";
+import { formatarComFormato } from "../../lib/format";
 
 /**
  * Página da pessoa, fiel a `docs/design/mockups/detalhe.html`.

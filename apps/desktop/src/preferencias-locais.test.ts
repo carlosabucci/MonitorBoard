@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { CHAVE_IDIOMA, CHAVE_TEMA, guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./preferencias-locais";
+import { CHAVE_IDIOMA, CHAVE_TEMA, guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
 
 /**
  * O primeiro render precisa sair com a escolha da pessoa: é o que evita a tela
