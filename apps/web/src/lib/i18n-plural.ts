@@ -23,6 +23,13 @@ import type { Idioma } from "@monitorboard/i18n";
 type Formas = { zero?: string; one: string; other: string };
 
 const PLURAIS = {
+  // O cartão da Contratação diz quantos candidatos a vaga tem: escrito à mão
+  // dava "1 candidatos" em qualquer idioma que não fosse português (#472).
+  "contratacao.candidatosDaVaga": {
+    pt: { one: "{n} candidato", other: "{n} candidatos" },
+    en: { one: "{n} candidate", other: "{n} candidates" },
+    es: { one: "{n} candidato", other: "{n} candidatos" },
+  },
   "contagem.tarefasAbertas": {
     pt: { zero: "nenhuma tarefa aberta", one: "{n} tarefa aberta", other: "{n} tarefas abertas" },
     en: { zero: "no open tasks", one: "{n} open task", other: "{n} open tasks" },

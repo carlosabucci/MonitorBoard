@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { CSSProperties, DragEvent, KeyboardEvent, ReactNode } from "react";
 import "./kanban.css";
 
@@ -27,6 +27,7 @@ export type ColunaKanbanProps = {
 };
 
 export function ColunaKanban({ titulo, cor, contagem, vazio, children, style, aoReceber }: ColunaKanbanProps) {
+  const idTitulo = useId();
   const temFilhos = Array.isArray(children) ? children.length > 0 : Boolean(children);
   const [sobre, setSobre] = useState(false);
 
@@ -37,7 +38,10 @@ export function ColunaKanban({ titulo, cor, contagem, vazio, children, style, ao
   };
 
   return (
-    <div
+    // A coluna é uma região com nome: quem usa leitor de tela precisa saber em
+    // que etapa está ao entrar nos cartões, e o título é o nome dela.
+    <section
+      aria-labelledby={idTitulo}
       className={sobre && aoReceber ? "mb-kanban-coluna mb-kanban-coluna--alvo" : "mb-kanban-coluna"}
       onDragOver={aceitaSolta}
       onDragLeave={() => setSobre(false)}
@@ -63,7 +67,12 @@ export function ColunaKanban({ titulo, cor, contagem, vazio, children, style, ao
     >
       <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         {cor ? <span style={{ width: 7, height: 7, borderRadius: 999, background: cor }} aria-hidden="true" /> : null}
-        <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--p-texto, var(--mb-text))" }}>{titulo}</span>
+        <h2
+          id={idTitulo}
+          style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: "var(--p-texto, var(--mb-text))" }}
+        >
+          {titulo}
+        </h2>
         <span
           style={{
             fontSize: 12,
@@ -86,7 +95,7 @@ export function ColunaKanban({ titulo, cor, contagem, vazio, children, style, ao
       ) : (
         <div style={{ fontSize: 12.5, color: "var(--p-suave, var(--mb-text-2))", padding: "10px 2px" }}>{vazio}</div>
       )}
-    </div>
+    </section>
   );
 }
 
