@@ -2535,20 +2535,18 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               )}
             </Pagina>
             <Pagina nome={texto("nav.caixaDeEntrada")} ativa={page === "inbox"} visitada={visitadas.has("inbox")}>
-              <EstadoDaTela
+              {/* O aviso de falha mora dentro da tela (#169): assim o cabeçalho
+                  com título, pílulas e "Nova mensagem" continua na tela. */}
+              <InboxPage
+                mensagens={dadosReaisDoInbox}
+                aoEscrever={() => setComporAberto(true)}
+                aoResponder={(m) => setRespondendo(m)}
+                aoEncaminhar={(m) => setEncaminhando(m)}
+                aoMarcarTodasLidas={handleMarcarTodasMensagens}
+                nomeDoUsuario={user?.name}
                 falha={Boolean(falhasDeFundo.caixa)}
-                vazio={dadosReaisDoInbox.length === 0}
                 aoTentarDeNovo={() => carregarDadosDeFundo()}
-              >
-                <InboxPage
-                  mensagens={dadosReaisDoInbox}
-                  aoEscrever={() => setComporAberto(true)}
-                  aoResponder={(m) => setRespondendo(m)}
-                  aoEncaminhar={(m) => setEncaminhando(m)}
-                  aoMarcarTodasLidas={handleMarcarTodasMensagens}
-                  nomeDoUsuario={user?.name}
-                />
-              </EstadoDaTela>
+              />
             </Pagina>
             <Pagina nome={texto("nav.tarefas")} ativa={page === "todo"} visitada={visitadas.has("todo")}>
               <TodoPage
@@ -2587,13 +2585,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.equipe")} ativa={page === "team"} visitada={visitadas.has("team")}>
-              <EstadoDaTela
-                falha={Boolean(falhasDeFundo.painel)}
-                vazio={dadosReaisDeListas.membros.length === 0}
-                aoTentarDeNovo={() => void recarregarPainel()}
-              >
-                <TeamPage
+              <TeamPage
                   membros={dadosReaisDeListas.membros}
+                  falha={Boolean(falhasDeFundo.painel)}
+                  aoTentarDeNovo={() => void recarregarPainel()}
                   tarefas={tasks}
                   projetos={dadosReaisDeListas.projetos}
                   atividades={dadosReaisDeListas.atividadesEquipe}
@@ -2605,17 +2600,15 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   // recorte de cargo mora aqui até a #315 (permissão por ação).
                   podeEditarFuncao={["owner", "admin", "manager", "hr"].includes(user?.roleName ?? "")}
                   pessoaInicialId={pessoaParaAbrir}
-                />
-              </EstadoDaTela>
+              />
             </Pagina>
             <Pagina nome={texto("nav.projetos")} ativa={page === "projects"} visitada={visitadas.has("projects")}>
-              <EstadoDaTela
+              <ProjectsPage
+                projetos={dadosReaisDeListas.projetos}
+                aoExcluir={handleExcluirProjeto}
                 falha={Boolean(falhasDeFundo.painel)}
-                vazio={dadosReaisDeListas.projetos.length === 0}
                 aoTentarDeNovo={() => void recarregarPainel()}
-              >
-                <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
-              </EstadoDaTela>
+              />
             </Pagina>
             <Pagina nome={texto("nav.okr")} ativa={page === "okr"} visitada={visitadas.has("okr")}>
               <EstadoDaTela
@@ -2793,14 +2786,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               )}
             </Pagina>
             <Pagina nome={texto("nav.gestao")} ativa={page === "management"} visitada={visitadas.has("management")}>
-              <EstadoDaTela
-                falha={Boolean(falhasDeFundo.painel)}
-                vazio={dadosReaisDeListas.membros.length === 0}
-                aoTentarDeNovo={() => void recarregarPainel()}
-              >
-                {(
+              {(
                   <Gestao
                     membros={dadosReaisDeListas.membros}
+                    falha={Boolean(falhasDeFundo.painel)}
+                    aoTentarDeNovo={() => void recarregarPainel()}
                     convites={dadosReaisDeConvites}
                     // "Abrir" no menu da linha leva para a pessoa, na tela de Equipe (#877).
                     aoAbrirPessoa={(membro) => {
@@ -2811,7 +2801,6 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                     aoRemoverPessoa={podeRemoverConta ? handleRemoverPessoa : undefined}
                   />
                 )}
-              </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.feedback")} ativa={page === "feedback"} visitada={visitadas.has("feedback")}>
               <EstadoDaTela

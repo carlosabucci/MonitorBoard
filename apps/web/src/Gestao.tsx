@@ -16,6 +16,7 @@ import { useExportarCsv } from "./use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import { mocksAtivos } from "./mocks";
+import { ConteudoDaTela } from "./components/conteudo-da-tela";
 
 /**
  * Gestão — refeita fiel a `docs/design/mockups/gestao.html`.
@@ -43,6 +44,10 @@ export type Convite = {
 
 export type GestaoProps = {
   membros?: MembroEquipe[];
+  /** A busca da tela falhou: o aviso entra no lugar do conteúdo (#169). */
+  falha?: boolean;
+  /** Refaz a busca da tela. Sem ele, o aviso aparece sem o botão. */
+  aoTentarDeNovo?: () => void;
   convites?: Convite[];
   expiracaoPadraoHoras?: number;
   aoConvidar?: () => void;
@@ -153,6 +158,8 @@ export function Gestao({
   aoAbrirPessoa,
   aoMudarAcesso,
   aoRemoverPessoa,
+  falha = false,
+  aoTentarDeNovo,
 }: GestaoProps) {
   const [papel, setPapel] = useState<PapelEquipe | "todos">("todos");
   /** Pessoa com o diálogo de acesso aberto; `null` quando fechado. */
@@ -345,6 +352,8 @@ export function Gestao({
         }
       />
 
+      {/* Falha sem dado: o aviso entra no lugar do conteúdo e o cabeçalho fica (#169). */}
+      <ConteudoDaTela falha={falha} vazio={membros.length === 0} aoTentarDeNovo={aoTentarDeNovo}>
       <div style={grade("k4")}>
         <CartaoNumero titulo={texto("gestao.kpi.pessoas")} valor={String(membros.length)} forma="equipe" variacao="compacto" />
         <CartaoNumero titulo={texto("gestao.kpi.admins")} valor={String(admins)} forma="reta" variacao="compacto" />
@@ -547,6 +556,7 @@ export function Gestao({
           {texto("gestao.remover.consequencia", undefined, { nome: removendo?.nome ?? "" })}
         </p>
       </Modal>
+      </ConteudoDaTela>
     </div>
   );
 }
