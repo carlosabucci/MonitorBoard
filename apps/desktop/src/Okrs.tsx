@@ -212,10 +212,11 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
                             </span>
                             <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{pct}%</span>
                           </div>
-                          <BarraProgresso pct={pct} altura={4} mt={0} cor="var(--p-verde, var(--mb-accent))" />
+                          {/* Na referência a linha de apoio vem antes da barra. */}
                           <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>
                             {r.nota ?? texto("okrs.meta", undefined, { alvo: r.alvo, atual: r.atual })}
                           </span>
+                          <BarraProgresso pct={pct} altura={4} mt={2} cor="var(--p-verde, var(--mb-accent))" />
                         </div>
                       );
                     })}
