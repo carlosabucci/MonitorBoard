@@ -11,9 +11,11 @@ import {
   IconButton,
   Menu,
   PilulaFiltro,
+  useToast,
 } from "@monitorboard/ui-kit";
+import { downloadConfiavel, exportarCsv } from "./csv";
 import { formatarPeriodoDoTrimestre } from "./format";
-import { texto } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**
  * OKR — refeita fiel a `docs/design/mockups/okr.html`.
@@ -81,6 +83,12 @@ export type OkrsProps = {
 };
 
 
+
+const CHAVE_ESTADO_OKR: Record<EstadoOkr, ChaveSemVariaveis> = {
+  andamento: "okrs.estado.andamento",
+  risco: "okrs.estado.risco",
+  concluido: "okrs.estado.concluido",
+};
 
 const COR_ESTADO: Record<EstadoOkr, string> = {
   andamento: "var(--mb-accent)",
@@ -164,6 +172,28 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
 
   const totalResultados = visiveis.reduce((soma, o) => soma + (o.resultados?.length ?? 0), 0);
 
+  const { show } = useToast();
+
+  // O arquivo leva o recorte da tela: trimestre e escopo valem aqui também.
+  function exportarOkrs() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
+    const arquivo = exportarCsv(
+      texto("okrs.titulo"),
+      [
+        { titulo: texto("okrs.coluna.objetivo"), valor: (o: ObjetivoOkr) => o.titulo },
+        { titulo: texto("okrs.coluna.dono"), valor: (o: ObjetivoOkr) => o.dono },
+        { titulo: texto("okrs.coluna.trimestre"), valor: (o: ObjetivoOkr) => o.trimestre },
+        { titulo: texto("okrs.coluna.progresso"), valor: (o: ObjetivoOkr) => `${o.progresso}%` },
+        { titulo: texto("okrs.coluna.estado"), valor: (o: ObjetivoOkr) => texto(CHAVE_ESTADO_OKR[o.estado]) },
+      ],
+      visiveis,
+    );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
@@ -178,7 +208,7 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
             <Menu
               rotulo={texto("okrs.acoes")}
               itens={[
-                { rotulo: texto("okrs.exportar"), onSelect: () => undefined },
+                { rotulo: texto("okrs.exportar"), onSelect: exportarOkrs },
                 { rotulo: texto("okrs.historico"), onSelect: () => undefined },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("okrs.acoes")} icone={<IconeTresPontos />} />}
