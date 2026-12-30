@@ -763,6 +763,7 @@ mod tests {
             notifications: None,
             announcements: None,
             activity: None,
+            team: None,
             messages: None,
             audit: None,
         }
