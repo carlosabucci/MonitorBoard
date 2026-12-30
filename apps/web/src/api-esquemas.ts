@@ -73,3 +73,114 @@ export const esquemaListaDeTarefas = z.union([
 ]);
 
 export type ListaDeTarefasDaApi = z.infer<typeof esquemaListaDeTarefas>;
+
+// ─── Notificação, equipe, projeto e login (#836, segunda fatia) ───────────────
+
+export const esquemaNotificacao = z.object({
+  id: z.string(),
+  icon: z.string(),
+  iconBg: z.string(),
+  iconColor: z.string(),
+  title: z.string(),
+  body: z.string(),
+  time: z.string(),
+  isNew: z.boolean(),
+});
+
+export type Notification = z.infer<typeof esquemaNotificacao>;
+export const esquemaNotificacoes = z.array(esquemaNotificacao);
+
+export const esquemaMembroDaEquipe = z.object({
+  id: z.string(),
+  name: z.string(),
+  initials: z.string(),
+  role: z.string(),
+  roleBg: z.string(),
+  roleColor: z.string(),
+  dept: z.string(),
+  status: z.enum(["online", "offline", "away"]),
+  avatarGradient: z.string(),
+  avatarUrl: z.string().nullish(),
+  // A página da pessoa (#815) mostra e copia o e-mail, o "no time desde" e as
+  // horas da semana; a demonstração também manda a carga atual. São opcionais
+  // porque a API de produção ainda não serve todos.
+  email: z.string().nullish(),
+  createdAt: z.string().nullish(),
+  horasSemana: z.number().nullish(),
+  carga: z.number().nullish(),
+});
+
+export type TeamMember = z.infer<typeof esquemaMembroDaEquipe>;
+export const esquemaEquipe = z.array(esquemaMembroDaEquipe);
+
+/** Contagem de tarefas do projeto, do servidor (#727). */
+const contagemDeTarefas = z.object({ total: z.number(), done: z.number(), review: z.number() });
+
+export const esquemaMembroDoProjeto = z.object({
+  id: z.string(),
+  name: z.string(),
+  initials: z.string(),
+  avatarGradient: z.string(),
+});
+
+export type ProjectMember = z.infer<typeof esquemaMembroDoProjeto>;
+
+export const esquemaProjeto = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+  color: z.string(),
+  progress: z.number(),
+  status: z.string(),
+  statusLabel: z.string().optional(),
+  situation: z.string().optional(),
+  tasks: contagemDeTarefas.optional(),
+  deadline: z.string().nullable(),
+  startDate: z.string().nullish(),
+  team: z.array(z.string()),
+  teamFull: z.array(esquemaMembroDoProjeto),
+  taskCount: z.number(),
+  statusBg: z.string(),
+  statusColor: z.string(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+});
+
+export type ProjectFull = z.infer<typeof esquemaProjeto>;
+
+/**
+ * Ainda não ligado em `GET /projects`: o dado de demonstração não devolve
+ * `teamFull`, `taskCount`, `statusBg` nem `statusColor`, e ligar a validação
+ * derrubaria o modo demo (e o e2e). O schema descreve o tipo declarado; quando o
+ * mock e o tipo se encontrarem, é só passar `esquema: esquemaProjetos`.
+ */
+export const esquemaProjetos = z.array(esquemaProjeto);
+
+/** O usuário que vem no login: só os campos que a sessão guarda. */
+export const esquemaUsuarioDaSessao = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  initials: z.string(),
+  dept: z.string(),
+  roleName: z.string(),
+  avatarGradient: z.string(),
+});
+
+export const esquemaLogin = z.object({
+  accessToken: z.string(),
+  refreshToken: z.string(),
+  user: esquemaUsuarioDaSessao,
+});
+
+export type LoginResult = z.infer<typeof esquemaLogin>;
+
+export const esquemaLogin2FA = z.object({
+  requires2FA: z.boolean(),
+  tempToken: z.string(),
+});
+
+export type Login2FAResult = z.infer<typeof esquemaLogin2FA>;
+
+/** `POST /auth/login` responde uma coisa ou outra, dependendo do 2FA. */
+export const esquemaResultadoLogin = z.union([esquemaLogin, esquemaLogin2FA]);

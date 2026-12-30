@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { esquemaListaDeTarefas, esquemaTarefa } from "./api-esquemas";
+import {
+  esquemaEquipe,
+  esquemaListaDeTarefas,
+  esquemaNotificacoes,
+  esquemaProjetos,
+  esquemaResultadoLogin,
+  esquemaTarefa,
+} from "./api-esquemas";
 
 const tarefa = { id: "t1", title: "Revisar o contrato" };
 
@@ -36,5 +43,72 @@ describe("esquema da tarefa (#836)", () => {
     expect(esquemaListaDeTarefas.safeParse([tarefa]).success).toBe(true);
     expect(esquemaListaDeTarefas.safeParse({ data: [tarefa] }).success).toBe(true);
     expect(esquemaListaDeTarefas.safeParse({ data: [{ title: "sem id" }] }).success).toBe(false);
+  });
+});
+
+const notificacao = {
+  id: "n1",
+  icon: "bell",
+  iconBg: "#eee",
+  iconColor: "#333",
+  title: "Nova tarefa",
+  body: "Ana atribuiu uma tarefa a você",
+  time: "há 2 min",
+  isNew: true,
+};
+
+const membro = {
+  id: "u1",
+  name: "Ana Ribeiro",
+  initials: "AR",
+  role: "Designer",
+  roleBg: "#eef",
+  roleColor: "#33f",
+  dept: "Produto",
+  status: "online",
+  avatarGradient: "g",
+};
+
+const projeto = {
+  id: "p1",
+  name: "Redesenho do site",
+  color: "#0f7a4f",
+  progress: 40,
+  status: "ativo",
+  deadline: null,
+  team: ["u1"],
+  teamFull: [{ id: "u1", name: "Ana", initials: "AR", avatarGradient: "g" }],
+  taskCount: 12,
+  statusBg: "#eef",
+  statusColor: "#33f",
+};
+
+describe("esquemas das outras rotas (#836)", () => {
+  it("lista de notificações válida e inválida", () => {
+    expect(esquemaNotificacoes.safeParse([notificacao]).success).toBe(true);
+    expect(esquemaNotificacoes.safeParse([{ ...notificacao, isNew: "sim" }]).success).toBe(false);
+  });
+
+  it("equipe: status fora do enum é recusado", () => {
+    expect(esquemaEquipe.safeParse([membro]).success).toBe(true);
+    expect(esquemaEquipe.safeParse([{ ...membro, status: "ocupado" }]).success).toBe(false);
+  });
+
+  it("projeto: prazo nulo é válido, campo obrigatório faltando não", () => {
+    expect(esquemaProjetos.safeParse([projeto]).success).toBe(true);
+    const semNome = { ...projeto } as Record<string, unknown>;
+    delete semNome.name;
+    expect(esquemaProjetos.safeParse([semNome]).success).toBe(false);
+  });
+
+  it("login: aceita sessão e aceita o pedido de 2FA, mas não um terceiro formato", () => {
+    const sessao = {
+      accessToken: "a",
+      refreshToken: "r",
+      user: { id: "u1", name: "Ana", email: "a@b.c", initials: "AR", dept: "Produto", roleName: "admin", avatarGradient: "g" },
+    };
+    expect(esquemaResultadoLogin.safeParse(sessao).success).toBe(true);
+    expect(esquemaResultadoLogin.safeParse({ requires2FA: true, tempToken: "t" }).success).toBe(true);
+    expect(esquemaResultadoLogin.safeParse({ accessToken: "a" }).success).toBe(false);
   });
 });
