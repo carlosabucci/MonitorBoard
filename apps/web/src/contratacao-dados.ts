@@ -1,4 +1,4 @@
-import type { EtapaVaga, VagaContratacao } from "./api";
+import type { EtapaVaga, PeriodoRemuneracao, TipoDeContrato, VagaContratacao } from "./api";
 import type { Candidato, Etapa } from "./Recrutamento";
 import { textoPlural } from "./lib/i18n-plural";
 import { idiomaEmUso, texto } from "@monitorboard/i18n";
@@ -38,6 +38,59 @@ function rotuloDaUrgencia(urgencia: string): string {
   return chave ? texto(chave) : urgencia;
 }
 
+/**
+ * Rótulo do contrato (#952). É a mesma lista fechada do serviço: `clt` só
+ * existe no Brasil, `w2` só nos Estados Unidos, e a vaga antiga não tem nenhum.
+ */
+const ROTULO_DO_CONTRATO: Record<TipoDeContrato, "contratacao.contrato.clt" | "contratacao.contrato.pj" | "contratacao.contrato.estagio" | "contratacao.contrato.temporario" | "contratacao.contrato.w2" | "contratacao.contrato.1099" | "contratacao.contrato.c2c"> = {
+  clt: "contratacao.contrato.clt",
+  pj: "contratacao.contrato.pj",
+  estagio: "contratacao.contrato.estagio",
+  temporario: "contratacao.contrato.temporario",
+  w2: "contratacao.contrato.w2",
+  "1099": "contratacao.contrato.1099",
+  c2c: "contratacao.contrato.c2c",
+};
+
+const ROTULO_DO_PERIODO: Record<PeriodoRemuneracao, "contratacao.periodo.hora" | "contratacao.periodo.dia" | "contratacao.periodo.mes" | "contratacao.periodo.ano"> = {
+  hora: "contratacao.periodo.hora",
+  dia: "contratacao.periodo.dia",
+  mes: "contratacao.periodo.mes",
+  ano: "contratacao.periodo.ano",
+};
+
+/**
+ * A faixa como a pessoa lê: "R$ 5.000–7.000 por mês", "US$ 60 por hora".
+ *
+ * O número é inteiro e a moeda é ISO 4217: quem formata é o `Intl`, com o
+ * idioma da tela, para o símbolo e o separador de milhar saírem certos. Sem
+ * valor não há linha — vaga antiga não mostra "R$ 0".
+ */
+export function formatarRemuneracao(vaga: VagaContratacao): string | undefined {
+  const { remuneracaoMin, remuneracaoMax, moeda, periodoRemuneracao } = vaga;
+  if (remuneracaoMin == null && remuneracaoMax == null) return undefined;
+  if (!moeda || !periodoRemuneracao) return undefined;
+  const formatadorMoeda = new Intl.NumberFormat(idiomaEmUso(), {
+    style: "currency",
+    currency: moeda,
+    maximumFractionDigits: 0,
+  });
+  // O teto da faixa vai sem o símbolo: "R$ 5.000–7.000", não "R$ 5.000–R$ 7.000".
+  const formatadorNumero = new Intl.NumberFormat(idiomaEmUso(), { maximumFractionDigits: 0 });
+  const valores = [remuneracaoMin, remuneracaoMax]
+    .filter((valor): valor is number => valor != null)
+    .map((valor, indice) => (indice === 0 ? formatadorMoeda.format(valor) : formatadorNumero.format(valor)));
+  // `–` e não `-`: é faixa, não subtração.
+  const faixa = valores.join("–");
+  return `${faixa} ${texto(ROTULO_DO_PERIODO[periodoRemuneracao])}`;
+}
+
+/** "BR · SP": o país e a região da vaga, quando existem. */
+function lugarDaVaga(vaga: VagaContratacao): string | undefined {
+  const partes = [vaga.pais, vaga.regiao].filter((parte): parte is string => Boolean(parte));
+  return partes.length > 0 ? partes.join(" · ") : undefined;
+}
+
 /** A etapa do servidor na coluna do quadro. `rejected` fica de fora (`null`). */
 export function etapaDaVaga(stage: EtapaVaga): Etapa | null {
   switch (stage) {
@@ -69,14 +122,25 @@ export function montarContratacao(vagas: VagaContratacao[]): DadosContratacao {
     const etapa = etapaDaVaga(vaga.stage);
     if (!etapa) continue;
 
+    // O cartão mostra o que a vaga guarda (#952): quantos candidatos e a área
+    // na linha de contexto, e a remuneração junto — é o que a pessoa procura
+    // antes de abrir o anúncio. Contrato e lugar vão nas etiquetas.
+    const remuneracao = formatarRemuneracao(vaga);
+    const contrato = vaga.tipoContrato ? texto(ROTULO_DO_CONTRATO[vaga.tipoContrato]) : undefined;
+    const lugar = lugarDaVaga(vaga);
+
     candidatos.push({
       id: vaga.id,
       vaga: vaga.title,
       etapa,
-      // O servidor não guarda modalidade nem data da próxima entrevista: o
-      // cartão mostra o que existe (quantos candidatos e a área), nada além.
-      meta: `${textoPlural("contratacao.candidatosDaVaga", idiomaEmUso(), vaga.candidates)} · ${vaga.dept}`,
-      tags: [vaga.dept, rotuloDaUrgencia(vaga.urgency)].filter((tag) => Boolean(tag)),
+      meta: [
+        `${textoPlural("contratacao.candidatosDaVaga", idiomaEmUso(), vaga.candidates)} · ${vaga.dept}`,
+        remuneracao,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      tags: [vaga.dept, contrato, lugar, rotuloDaUrgencia(vaga.urgency)].filter((tag): tag is string => Boolean(tag)),
+      link: vaga.linkVaga ? { href: vaga.linkVaga, rotulo: texto("contratacao.vaga.verAnuncio") } : undefined,
       // A vaga não tem dono no schema: o avatar só aparece quando houver.
       donoNome: "",
       donoIniciais: "",

@@ -118,9 +118,15 @@ export type CartaoKanbanProps = {
   aoMover?: (id: string, direcao: -1 | 1) => void;
   /** Gravação em curso: o cartão já andou na tela e o servidor ainda não confirmou. */
   salvando?: boolean;
+  /**
+   * Link de fora do cartão (o anúncio da vaga, #952). Fica abaixo do contexto e
+   * acima das etiquetas: é o que a pessoa clica quando quer ler o anúncio
+   * inteiro, e o cartão em si não abre nada.
+   */
+  link?: { href: string; rotulo: string };
 };
 
-export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover, salvando = false }: CartaoKanbanProps) {
+export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover, salvando = false, link }: CartaoKanbanProps) {
   const [arrastando, setArrastando] = useState(false);
   const [pego, setPego] = useState(false);
   const podeArrastar = Boolean(id);
@@ -179,6 +185,26 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover,
       */}
       <div style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.45, color: "var(--p-texto, var(--mb-text))" }}>{titulo}</div>
       {meta ? <div style={{ fontSize: 12, lineHeight: 1.45, color: "var(--p-suave, var(--mb-text-3))" }}>{meta}</div> : null}
+      {link ? (
+        <a
+          href={link.href}
+          target="_blank"
+          rel="noreferrer noopener"
+          // O cartão é arrastável: sem isto, o arraste que começa no link
+          // levanta o link em vez do cartão.
+          draggable={false}
+          onPointerDown={(evento) => evento.stopPropagation()}
+          style={{
+            alignSelf: "flex-start",
+            fontSize: 12,
+            color: "var(--p-acento, var(--mb-accent))",
+            textDecoration: "underline",
+            textUnderlineOffset: 2,
+          }}
+        >
+          {link.rotulo}
+        </a>
+      ) : null}
       {tags.length > 0 ? (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {tags.map((tag) => (
