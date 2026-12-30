@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
+import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 const HrNoteSchema = z.object({
   subjectId: z.string().uuid(),
@@ -36,7 +37,7 @@ export class HrService {
   }
 
   async createNote(dto: any, authorId: string) {
-    const data = HrNoteSchema.parse(dto);
+    const data = parseInput(HrNoteSchema, dto);
     const user = await this.prisma.user.findUnique({ where: { id: data.subjectId } });
     if (!user) throw new NotFoundException('Usuário não encontrado');
     return this.prisma.hrNote.create({ data: { ...data, authorId } as any });
@@ -55,14 +56,14 @@ export class HrService {
   }
 
   async createHiringRole(dto: any) {
-    const data = HiringRoleSchema.parse(dto);
+    const data = parseInput(HiringRoleSchema, dto);
     return this.prisma.hiringRole.create({
       data: { ...data, deadline: data.deadline ? new Date(data.deadline) : undefined } as any,
     });
   }
 
   async updateHiringRole(id: string, dto: any) {
-    const data = HiringRoleSchema.partial().parse(dto);
+    const data = parseInput(HiringRoleSchema.partial(), dto);
 
     // Id que não existe é 404, não erro do servidor (divergência 16 do
     // `docs/contract-divergences.md`): o `update` do Prisma estourava e virava 500.

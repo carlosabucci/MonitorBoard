@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
+import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 const AnnouncementSchema = z.object({
   title:    z.string().min(1).max(300),
@@ -24,7 +25,7 @@ export class AnnouncementsService {
   }
 
   async create(dto: any, authorId: string) {
-    const data = AnnouncementSchema.parse(dto);
+    const data = parseInput(AnnouncementSchema, dto);
     const ann  = await this.prisma.announcement.create({ data: { ...data, authorId } as any });
     await this.prisma.activity.create({
       data: { userId: authorId, text: `publicou o comunicado {${ann.title}}`, boldParts: [ann.title], dotColor: 'var(--orange)' },
@@ -35,7 +36,7 @@ export class AnnouncementsService {
   async update(id: string, dto: any) {
     const exists = await this.findOne(id);
     if (!exists) throw new NotFoundException('Comunicado não encontrado');
-    return this.prisma.announcement.update({ where: { id }, data: AnnouncementSchema.partial().parse(dto) as any });
+    return this.prisma.announcement.update({ where: { id }, data: parseInput(AnnouncementSchema.partial(), dto) as any });
   }
 
   async remove(id: string) {

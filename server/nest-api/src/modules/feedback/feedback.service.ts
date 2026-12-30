@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
+import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 // ── Zod Schemas ───────────────────────────────────────────────────────────────
 
@@ -137,7 +138,7 @@ export class FeedbackService {
 
   async createFeedback(dto: unknown, authorId: string, roleName: string) {
     await this.assertAccess(authorId, roleName);
-    const data = CreateFeedbackSchema.parse(dto);
+    const data = parseInput(CreateFeedbackSchema, dto);
     return (this.prisma as any).feedback.create({
       data: { ...data, authorId },
       include: {
