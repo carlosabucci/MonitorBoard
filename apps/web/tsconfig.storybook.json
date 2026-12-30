@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["vite/client"],
+    "paths": {
+      "@monitorboard/ui-kit": ["../../packages/ui-kit/src/index.ts"],
+      "@monitorboard/api-client": ["../../packages/api-client/src/index.ts"],
+      "@monitorboard/i18n": ["../../packages/i18n/src/index.ts"],
+      "@monitorboard/mocks": ["../../packages/mocks/src/index.ts"],
+      "@monitorboard/a11y": ["../../packages/a11y/src/index.ts"],
+      "react": ["./node_modules/@types/react"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
+      "react-dom": ["./node_modules/@types/react-dom"],
+      "@monitorboard/mocks/browser": ["../../packages/mocks/src/browser.ts"],
+      "@monitorboard/mocks/server": ["../../packages/mocks/src/server.ts"],
+      "@monitorboard/mocks/handlers": ["../../packages/mocks/src/handlers.ts"],
+      "msw": ["./node_modules/msw/lib/core/index.d.mts"],
+      "msw/browser": ["./node_modules/msw/lib/browser/index.d.mts"],
+      "msw/node": ["./node_modules/msw/lib/node/index.d.mts"],
+      "@storybook/react-vite": ["./node_modules/@storybook/react-vite/dist/index.d.ts"]
+    }
+  },
+  "include": [".storybook/**/*.ts", ".storybook/**/*.tsx", "../../packages/ui-kit/src/**/*.stories.tsx"]
+}

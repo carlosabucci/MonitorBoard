@@ -29,6 +29,12 @@ export default tseslint.config(
     },
   },
   {
+    // Stories e config do Storybook (#830): exportam `meta` e `render`, que não
+    // são componentes — a regra de fast refresh não vale aqui.
+    files: ["**/*.stories.{ts,tsx}", ".storybook/**/*.{ts,tsx}"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
+  {
     // A camada de API não tem mais `any` (#43). Fica travado aqui: `any` novo
     // neste arquivo reprova o lint, em vez de voltar silenciosamente.
     files: ["src/api.ts"],
