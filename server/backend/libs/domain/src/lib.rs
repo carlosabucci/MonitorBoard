@@ -7,6 +7,7 @@ pub mod activity;
 pub mod actor;
 pub mod announcement;
 pub mod approval;
+pub mod attachment;
 pub mod audit;
 pub mod build;
 pub mod calendar;
@@ -40,6 +41,9 @@ pub use announcement::{
 pub use approval::{
     Approval, ApprovalKind, ApprovalQuery, ApprovalRepository, ApprovalStoreError, Decision,
     NewApproval, Requester,
+};
+pub use attachment::{
+    Attachment, AttachmentRepository, AttachmentStoreError, NewAttachment, Purpose,
 };
 pub use audit::{
     AuditPage, AuditQuery, AuditRecord, AuditRepository, AuditStoreError, AuditSummary, AuditUser,

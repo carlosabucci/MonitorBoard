@@ -242,6 +242,22 @@ const EXPECTED_COLUMNS: &[(&str, &[Column])] = &[
         ],
     ),
     (
+        "Attachment",
+        &[
+            ("id", "text", false),
+            ("ownerId", "text", false),
+            ("purpose", "USER-DEFINED", false),
+            ("key", "text", false),
+            ("filename", "text", false),
+            ("contentType", "text", false),
+            ("byteSize", "integer", false),
+            ("sha256", "text", true),
+            ("createdAt", "timestamp without time zone", false),
+            ("completedAt", "timestamp without time zone", true),
+            ("deletedAt", "timestamp without time zone", true),
+        ],
+    ),
+    (
         "HrNote",
         &[
             ("id", "text", false),
@@ -369,6 +385,7 @@ const EXPECTED_INDEXES: &[&str] = &[
     "FinanceTransaction_date_idx",
     "FinanceTransaction_type_idx",
     "Approval_decision_createdAt_idx",
+    "Attachment_key_key",
     "PersonComment_subjectId_createdAt_idx",
     "HiringRole_open_createdAt_idx",
     "HrNote_authorId_idx",
