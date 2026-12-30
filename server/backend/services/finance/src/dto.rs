@@ -3,6 +3,7 @@
 //! Os agregados (visão geral, saúde, folha) nascem aqui porque são só o formato de
 //! saída de um cálculo: não existe linha de banco para eles no domínio.
 
+use monitorboard_domain::PaymentStatus;
 use serde::{Serialize, Serializer};
 
 /// Serializa um número como o JavaScript: inteiro sem `.0`, decimal como está.
@@ -40,7 +41,7 @@ pub struct TransactionResponse {
     #[serde(rename = "tagColor")]
     pub tag_color: String,
     /// Estado do pagamento: `paid` ou `pending`. Nulo = não definido.
-    pub status: Option<String>,
+    pub status: Option<PaymentStatus>,
     /// Data, no rótulo pt-BR que o app mostra.
     pub date: String,
     /// A mesma data em ISO.

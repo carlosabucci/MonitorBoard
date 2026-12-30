@@ -829,9 +829,11 @@ function TxFormModal({ initial, onSave, onClose }: {
           <div>
             <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text4)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>Status</div>
             <div style={{ display: "flex", gap: 7 }}>
-              {(["paid", "pending", "cancelled"] as const).map(s => (
+              {/* Só os dois estados da API: "Cancelado" nunca foi guardado (o
+                  schema descartava o campo) e não existe na referência. */}
+              {(["paid", "pending"] as const).map(s => (
                 <button key={s} onClick={() => upd("status", s)} style={{ flex: 1, padding: "7px", borderRadius: 9, border: `1.5px solid ${form.status === s ? "var(--blue)" : "var(--glass-border)"}`, background: form.status === s ? "var(--blue-tint)" : "var(--surface-inset)", cursor: "pointer", fontSize: 11.5, fontWeight: 700, color: form.status === s ? "var(--blue)" : "var(--text3)" }}>
-                  {s === "paid" ? "Pago" : s === "pending" ? "Pendente" : "Cancelado"}
+                  {s === "paid" ? "Pago" : "Pendente"}
                 </button>
               ))}
             </div>

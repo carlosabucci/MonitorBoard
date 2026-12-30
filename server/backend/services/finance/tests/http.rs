@@ -99,7 +99,7 @@ impl FinanceRepository for Financas {
             category: novo.category,
             tag: novo.tag,
             tag_color: novo.tag_color,
-            status: None,
+            status: novo.status,
             date: novo.date,
             created_by_id: Some(novo.created_by_id),
             created_at: now,
@@ -130,6 +130,9 @@ impl FinanceRepository for Financas {
         }
         if let Some(category) = change.category {
             lancamento.category = category;
+        }
+        if let Some(status) = change.status {
+            lancamento.status = Some(status);
         }
 
         let novo = lancamento.clone();
@@ -613,6 +616,52 @@ async fn the_transaction_list_paginates_and_filters() {
         body["message"],
         serde_json::json!("page precisa ser um número inteiro")
     );
+}
+
+#[tokio::test]
+async fn the_payment_status_accepts_only_paid_or_pending() {
+    let (app, tokens) = app(Financas::com(Vec::new()));
+    let autorizacao = token(&tokens, DONO);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/finances/transactions",
+        Some(serde_json::json!({
+            "description": "Contrato",
+            "amount": 42000,
+            "type": "revenue",
+            "date": "2026-12-27",
+            "status": "paid",
+        })),
+        Some(&autorizacao),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(body["data"]["status"], serde_json::json!("paid"));
+
+    for invalido in ["Pago", "atrasado", ""] {
+        let (status, body) = chamar(
+            app.clone(),
+            "POST",
+            "/finances/transactions",
+            Some(serde_json::json!({
+                "description": "x",
+                "amount": 10,
+                "type": "expense",
+                "status": invalido,
+            })),
+            Some(&autorizacao),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::BAD_REQUEST, "aceitou {invalido:?}");
+        assert_eq!(
+            body["message"],
+            serde_json::json!("Estado de pagamento invalido")
+        );
+    }
 }
 
 #[tokio::test]

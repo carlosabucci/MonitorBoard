@@ -12,7 +12,7 @@ const TransactionSchema = z.object({
   tag:         z.string().default('Geral'),
   tagColor:    z.string().default('var(--blue)'),
   // Estado do pagamento: "paid" (pago) ou "pending" (a pagar). Opcional, como no Rust.
-  status:      z.string().optional(),
+  status:      z.enum(['paid','pending']).optional(),
   date:        z.coerce.date().optional(),
 });
 
