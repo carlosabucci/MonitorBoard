@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Avatar, BarraFiltros, Button, CabecalhoFaixa, CartaoPainel, Field, IconButton, Menu, Modal, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
+import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { mocksAtivos } from "../../mocks";
 
@@ -95,6 +96,7 @@ const IconeMarcarLidas = () => (
 );
 
 export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar, aoMarcarTodasLidas, nomeDoUsuario }: InboxProps) {
+  const exportar = useExportarCsv();
   const [pasta, setPasta] = useState<PastaInbox>(pastaInicial);
   const [aba, setAba] = useState<"todas" | "naoLidas" | "mencoes">("todas");
   const [resposta, setResposta] = useState("");
@@ -145,6 +147,17 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
     { valor: "mencoes", chave: "inbox.aba.mencoes" },
   ];
 
+  // O arquivo leva a pasta e a aba que estão na tela, não a caixa inteira.
+  function exportarConversas() {
+    void exportar(texto("inbox.titulo"), [
+      { titulo: texto("inbox.coluna.remetente"), valor: (m: MensagemInbox) => m.remetente },
+      { titulo: texto("inbox.coluna.assunto"), valor: (m: MensagemInbox) => m.assunto },
+      { titulo: texto("inbox.coluna.previa"), valor: (m: MensagemInbox) => m.previa },
+      { titulo: texto("inbox.coluna.quando"), valor: (m: MensagemInbox) => m.quando },
+      { titulo: texto("inbox.coluna.pasta"), valor: (m: MensagemInbox) => texto(CHAVE_PASTA[m.pasta]) },
+    ], daPasta);
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px", flex: 1, minHeight: 0 }}>
       <CabecalhoFaixa
@@ -163,6 +176,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
             <Menu
               rotulo={texto("inbox.acoes")}
               itens={[
+                { rotulo: texto("inbox.exportarConversas"), onSelect: exportarConversas },
                 { rotulo: texto("inbox.marcarTudo"), onSelect: () => undefined },
                 { rotulo: texto("inbox.configurar"), onSelect: () => undefined },
               ]}

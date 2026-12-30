@@ -890,6 +890,12 @@ const TEXTOS = {
     es: "por tipo de notificación",
   },
   // Inbox
+  "inbox.exportarConversas": { pt: "Exportar conversas", en: "Export conversations", es: "Exportar conversaciones" },
+  "inbox.coluna.remetente": { pt: "Remetente", en: "Sender", es: "Remitente" },
+  "inbox.coluna.assunto": { pt: "Assunto", en: "Subject", es: "Asunto" },
+  "inbox.coluna.previa": { pt: "Prévia", en: "Preview", es: "Vista previa" },
+  "inbox.coluna.quando": { pt: "Quando", en: "When", es: "Cuándo" },
+  "inbox.coluna.pasta": { pt: "Pasta", en: "Folder", es: "Carpeta" },
   "inbox.titulo": { pt: "Caixa de entrada", en: "Inbox", es: "Bandeja de entrada" },
   "inbox.resumo": { pt: "{naoLidas} não lidas", en: "{naoLidas} unread", es: "{naoLidas} sin leer" },
   "inbox.escrever": { pt: "Escrever", en: "Write", es: "Escribir" },
