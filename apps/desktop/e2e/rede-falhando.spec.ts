@@ -43,7 +43,9 @@ test.describe("rede falhando", () => {
 
     // A tela não depende de `/hr/pulse`: mostra o ciclo de referência, e o
     // rótulo é o que impede o número de exemplo de passar por dado da empresa.
-    await expect(page.getByText(/dados de demonstração/)).toBeVisible({ timeout: 20_000 });
+    // O aviso aparece mais de uma vez (cabeçalho e nota do ciclo), então o
+    // teste pega o primeiro em vez de exigir um só.
+    await expect(page.getByText(/dados de demonstração/).first()).toBeVisible({ timeout: 20_000 });
     await expect(page.locator("main")).not.toBeEmpty();
   });
 
