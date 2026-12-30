@@ -34,6 +34,7 @@ if (import.meta.env.DEV) {
 
 
 import { canAccessPage, filterNavLinks } from "./permissions";
+import { LimiteDeErro } from "./casca/LimiteDeErro";
 import { GrupoNavegacao, ItemNavegacao } from "./casca/NavegacaoLateral";
 import { PillPicker } from "./components/PillPicker";
 import { MemberPicker } from "./components/MemberPicker";
@@ -127,10 +128,27 @@ function mensagemDeErro(erro: unknown, padrao: string): string {
  * escondidas por CSS, nenhuma rota preguiçosa economizaria nada — todas as
  * telas carregariam de uma vez, do mesmo jeito de antes.
  */
-function Pagina({ ativa, visitada, children }: { ativa: boolean; visitada: boolean; children: ReactNode }) {
+function Pagina({
+  ativa,
+  visitada,
+  nome,
+  children,
+}: {
+  ativa: boolean;
+  visitada: boolean;
+  /** Nome da tela, usado pela mensagem do limite de erro. */
+  nome: string;
+  children: ReactNode;
+}) {
   return (
     <div className={`page${ativa ? " active" : ""}`}>
-      {visitada ? <Suspense fallback={<EsqueletoTela />}>{children}</Suspense> : null}
+      {visitada ? (
+        // O limite fica por dentro do `Suspense`: erro de render e chunk que
+        // falha ficam contidos na tela, em vez de derrubar a árvore inteira.
+        <LimiteDeErro nome={nome}>
+          <Suspense fallback={<EsqueletoTela />}>{children}</Suspense>
+        </LimiteDeErro>
+      ) : null}
     </div>
   );
 }
@@ -3226,7 +3244,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
 
         <main id="conteudo" className="main" tabIndex={-1}>
           <div className="content content--faixa-cheia">
-            <Pagina ativa={page === "overview"} visitada={visitadas.has("overview")}>
+            <Pagina nome={texto("nav.visaoGeral")} ativa={page === "overview"} visitada={visitadas.has("overview")}>
               {telaNova("overview") ? (
                 <Painel
                   nome={dadosReaisDoPainel.nome}
@@ -3241,7 +3259,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 <PageOverview user={user} stats={stats} messages={messages} tasks={tasks} activity={activity} taskChart={taskChart} messageChart={messageChart} onNav={nav} onNewTask={() => setNewTaskOpen(true)} avatarPhoto={avatarPhoto} />
               )}
             </Pagina>
-            <Pagina ativa={page === "inbox"} visitada={visitadas.has("inbox")}>
+            <Pagina nome={texto("nav.caixaDeEntrada")} ativa={page === "inbox"} visitada={visitadas.has("inbox")}>
               <InboxPage
                 mensagens={dadosReaisDoInbox}
                 aoEscrever={() => setComporAberto(true)}
@@ -3251,7 +3269,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 nomeDoUsuario={user?.name}
               />
             </Pagina>
-            <Pagina ativa={page === "todo"} visitada={visitadas.has("todo")}>
+            <Pagina nome={texto("nav.tarefas")} ativa={page === "todo"} visitada={visitadas.has("todo")}>
               <TodoPage
                 tarefas={dadosReaisDoPainel.tarefasTela}
                 aoCriar={() => setNovaTarefaAberta(true)}
@@ -3260,13 +3278,13 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 aoExcluir={handleExcluirTarefa}
               />
             </Pagina>
-            <Pagina ativa={page === "notifications"} visitada={visitadas.has("notifications")}>
+            <Pagina nome={texto("nav.notificacoes")} ativa={page === "notifications"} visitada={visitadas.has("notifications")}>
               <NotificationsPage
                 notificacoes={dadosReaisDeListas.notificacoes}
                 aoMarcarTodas={handleMarcarTodasNotificacoes}
               />
             </Pagina>
-            <Pagina ativa={page === "calendar"} visitada={visitadas.has("calendar")}>
+            <Pagina nome={texto("nav.calendario")} ativa={page === "calendar"} visitada={visitadas.has("calendar")}>
               {telaNova("calendar") ? <Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} /> : <PageCalendar
               tasks={tasks}
               projects={projects}
@@ -3294,13 +3312,13 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               }}
             />}
             </Pagina>
-            <Pagina ativa={page === "team"} visitada={visitadas.has("team")}>
+            <Pagina nome={texto("nav.equipe")} ativa={page === "team"} visitada={visitadas.has("team")}>
               <TeamPage membros={dadosReaisDeListas.membros} tarefas={tasks} aoConvidar={() => setConviteAberto(true)} />
             </Pagina>
-            <Pagina ativa={page === "projects"} visitada={visitadas.has("projects")}>
+            <Pagina nome={texto("nav.projetos")} ativa={page === "projects"} visitada={visitadas.has("projects")}>
               <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
             </Pagina>
-            <Pagina ativa={page === "okr"} visitada={visitadas.has("okr")}>
+            <Pagina nome={texto("nav.okr")} ativa={page === "okr"} visitada={visitadas.has("okr")}>
               {telaNova("okr") ? (
                 <Okrs
                   objetivos={dadosReaisDeAgenda.objetivos}
@@ -3323,13 +3341,13 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 <PageOKR canManage={hasPermission(safeRoleName, "create:okr")} />
               )}
             </Pagina>
-            <Pagina ativa={page === "reports"} visitada={visitadas.has("reports")}>
+            <Pagina nome={texto("nav.relatorios")} ativa={page === "reports"} visitada={visitadas.has("reports")}>
               {telaNova("reports") ? <Relatorios {...dadosRelatorios} onAbrirQuadro={() => setPage("projects")} /> : <PageReports />}
             </Pagina>
-            <Pagina ativa={page === "announcements"} visitada={visitadas.has("announcements")}>
+            <Pagina nome={texto("nav.comunicados")} ativa={page === "announcements"} visitada={visitadas.has("announcements")}>
               <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />
             </Pagina>
-            <Pagina ativa={page === "finances"} visitada={visitadas.has("finances")}>
+            <Pagina nome={texto("nav.financeiro")} ativa={page === "finances"} visitada={visitadas.has("finances")}>
               {telaNova("finances") ? (
                 financeiro ? (
                   <Financeiro {...financeiro} />
@@ -3372,7 +3390,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 <PageFinances />
               )}
             </Pagina>
-            <Pagina ativa={page === "hiring"} visitada={visitadas.has("hiring")}>
+            <Pagina nome={texto("nav.contratacao")} ativa={page === "hiring"} visitada={visitadas.has("hiring")}>
               {telaNova("hiring") ? (
                 /*
                  * Não existe módulo de contratação no backend (#419). A tela
@@ -3384,7 +3402,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 <PageHiring canManage={hasPermission(safeRoleName, "invite:member")} />
               )}
             </Pagina>
-            <Pagina ativa={page === "pulse"} visitada={visitadas.has("pulse")}>
+            <Pagina nome={texto("nav.pulse")} ativa={page === "pulse"} visitada={visitadas.has("pulse")}>
               {telaNova("pulse") ? (
                 pulse ? (
                   <Pulse demonstracao={!pulse} />
@@ -3422,13 +3440,13 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 <PagePulse team={team} activity={activity} tasks={tasks} />
               )}
             </Pagina>
-            <Pagina ativa={page === "management"} visitada={visitadas.has("management")}>
+            <Pagina nome={texto("nav.gestao")} ativa={page === "management"} visitada={visitadas.has("management")}>
               {telaNova("management") ? <Gestao membros={dadosReaisDeListas.membros} convites={dadosReaisDeConvites} /> : <PageManagement currentUserRoleName={safeRoleName} />}
             </Pagina>
-            <Pagina ativa={page === "feedback"} visitada={visitadas.has("feedback")}>
+            <Pagina nome={texto("nav.feedback")} ativa={page === "feedback"} visitada={visitadas.has("feedback")}>
               {telaNova("feedback") ? <TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} /> : <PageFeedback isOwner={feedbackAccess?.isOwner ?? false} currentUserId={user.id} />}
             </Pagina>
-            <Pagina ativa={page === "settings"} visitada={visitadas.has("settings")}>
+            <Pagina nome={texto("nav.configuracoes")} ativa={page === "settings"} visitada={visitadas.has("settings")}>
               <SettingsPage
                   idioma={idioma}
                   aoSair={handleLogout}
