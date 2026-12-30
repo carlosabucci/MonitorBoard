@@ -40,6 +40,17 @@ Escrita de tarefa:
 - Corpo inválido responde `500`, como o Nest hoje: está em
   [`docs/contract-divergences.md`](../../contract-divergences.md), item 1.
 
+## Atividade
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/api/v1/activity?limit` | `{success, timestamp, data: Atividade[]}`, da mais recente para a mais antiga; exige sessão |
+
+`Atividade` é `{id, text, boldParts, dotColor, time, createdAt, user}`, com `user` = `{id, name,
+initials, avatarGradient}` ou `null` quando a conta saiu. `time` é o texto relativo do Nest
+("Há 5 min", "Há 3h", "Há 3 dias"), e `limit` (padrão 20) que não é inteiro responde `400
+"limit precisa ser um número inteiro"` — o Nest respondia `500` até esta fatia (divergência 22).
+
 ## Cargos
 
 | Método | Rota | Resposta |
