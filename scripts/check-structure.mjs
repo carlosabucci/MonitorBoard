@@ -45,7 +45,9 @@ export const RAIZ_PERMITIDA = {
   arquivos: new Set([
     ".gitattributes",
     ".gitignore",
+    ".gitleaks.toml",
     ".nvmrc",
+    "lefthook.yml",
     "biome.json",
     "package.json",
     "package-lock.json",

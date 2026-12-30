@@ -1,0 +1,30 @@
+# Varredura de segredo (#855). Roda no CI e no hook de commit.
+#
+# As regras são as padrão do gitleaks, mais o que é falso positivo conhecido
+# neste repositório. Cada exceção tem o motivo ao lado: exceção sem motivo vira
+# buraco, porque ninguém lembra mais por que ela existe.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Falsos positivos conhecidos do MonitorBoard"
+
+paths = [
+  # Valores de exemplo, sem serventia: as variáveis de verdade vêm do ambiente.
+  '''(^|/)\.env\.example$''',
+  # O lockfile carrega hashes de integridade, que parecem segredo e não são.
+  '''(^|/)package-lock\.json$''',
+  # Fixture de teste com token inventado, do tipo "x" repetido até 40.
+  '''^apps/web/src/.*\.test\.tsx?$''',
+  '''^server/nest-api/src/.*\.spec\.ts$''',
+]
+
+regexes = [
+  # Marcador de lugar escrito à mão em documentação e em exemplo de ambiente.
+  '''(?i)(troque-me|changeme|sua-chave-aqui|example-secret|segredo-de-teste)''',
+  # Os valores do job de contrato (.github/workflows/contrato.yml): segredos de
+  # mentira, curtos e fixos, que existem para a API subir no CI. O prefixo
+  # `contrato-` é o que os identifica; sem esta linha cada PR que encosta no
+  # arquivo reprova a varredura.
+  '''(?i)contrato-(segredo|outro|chave|2026)''',
+]
