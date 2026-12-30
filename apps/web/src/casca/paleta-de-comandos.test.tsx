@@ -8,7 +8,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { PaletaDeComandos } from "./PaletaDeComandos";
 import { useAtalhoDaPaleta } from "./use-atalho-da-paleta";
 import type { Comando } from "./comandos";
