@@ -132,10 +132,14 @@ a{color:inherit}
 
 /* ── main ────────────────────────────────────────────────── */
 
+/* A faixa do cabeçalho é uma só, sem filete entre a linha do título e a dos
+   filtros: as duas moram no mesmo bloco branco, como na referência. */
 .topbar{
-  height:56px;display:flex;align-items:center;gap:10px;padding:0 20px;
-  background:var(--surface);border-bottom:1px solid var(--border);flex:0 0 56px;
+  display:flex;flex-direction:column;padding:0 20px;
+  background:var(--surface);flex:0 0 auto;
 }
+.tb-row{display:flex;align-items:center;gap:10px;min-height:56px}
+.tb-filtros{min-height:0;padding-bottom:12px;flex-wrap:wrap}
 .tb-line{display:flex;align-items:center;gap:10px;min-width:0}
 .tb-icon{color:var(--text-2);display:flex}
 .tb-title{font-size:16px;font-weight:600;letter-spacing:-.01em}
@@ -170,7 +174,7 @@ a{color:inherit}
 .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{
   height:32px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;
-  border:1px solid transparent;border-radius:999px;background:#f1f1f1;
+  border:1px solid transparent;border-radius:999px;background:#ebebeb;
   font-size:14px;color:var(--text);font-family:inherit;
 }
 [data-theme="dark"] .chip{background:#1e1e22}

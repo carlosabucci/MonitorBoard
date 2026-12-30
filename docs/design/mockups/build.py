@@ -127,11 +127,48 @@ def titlebar():
     """Faixa escura de title bar (34px) acima da sidebar e do conteúdo, com os controles da janela."""
     return f'<div class="titlebar" data-tauri-drag-region>{window_controls()}</div>'
 
-def topbar(title, meta, right=""):
+def topbar(title, meta, right="", filtros=""):
+    """Faixa do cabeçalho: título e ações na mesma linha, filtros na linha de baixo.
+
+    A referência (Shopify) não tem filete separando as duas linhas nem botão na
+    fileira de filtros: o ⋯, o secundário e o primário ficam alinhados à direita
+    do título, e a linha de baixo é só pílula de filtro.
+    """
+    linha_filtros = f'  <div class="tb-row tb-filtros">{filtros}</div>\n' if filtros else ""
     return f'''<header class="topbar">
-  <div class="tb-line"><span class="tb-icon">{ic("grid", 18)}</span><span class="tb-title">{title}</span><span class="tb-meta">{meta}</span></div>
-  <div class="tb-right">{right}</div>
-</header>'''
+  <div class="tb-row">
+    <div class="tb-line"><span class="tb-icon">{ic("grid", 18)}</span><span class="tb-title">{title}</span><span class="tb-meta">{meta}</span></div>
+    <div class="tb-right">{right}</div>
+  </div>
+{linha_filtros}</header>'''
+
+
+def separar_filtros(body):
+    """Tira a fileira de filtros do corpo e a divide em pílulas e ações.
+
+    Todo corpo de tela começa com `<div class="filters">`; o `<div class="spacer">`
+    marca onde acabam os filtros e começam os botões. As pílulas sobem para a
+    faixa do cabeçalho e os botões para a linha do título, que é o desenho da
+    referência. Sem a fileira, o corpo volta inteiro.
+    """
+    marca = '<div class="filters">'
+    if not body.startswith(marca):
+        return "", "", body
+    i, profundidade = len(marca), 1
+    while profundidade:
+        abre = body.find("<div", i)
+        fecha = body.find("</div>", i)
+        if fecha < 0:
+            return "", "", body
+        if 0 <= abre < fecha:
+            profundidade += 1
+            i = abre + 4
+        else:
+            profundidade -= 1
+            i = fecha + 6
+    dentro, resto = body[len(marca):i - 6], body[i:]
+    filtros, _, acoes = dentro.partition('<div class="spacer"></div>')
+    return filtros.strip(), acoes.strip(), resto
 
 MORE_SVG = ('<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">'
             '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>')
@@ -144,6 +181,11 @@ def more_menu(items, label="Mais opções"):
 
 def page(fname, title, active, meta, right, body, theme="", overlay="", topbar_on=True):
     body = body + overlay
+    # As ações que estavam na fileira de filtros sobem para a linha do título,
+    # depois do ⋯: é o alinhamento da referência.
+    filtros, acoes, body = separar_filtros(body) if topbar_on else ("", "", body)
+    if acoes:
+        right = (right + acoes) if right else acoes
     html = f'''<!doctype html>
 <html lang="pt-BR" {f'data-theme="{theme}"' if theme else ''}>
 <head><meta charset="utf-8"><title>{title} — MonitorBoard</title>
@@ -153,7 +195,7 @@ def page(fname, title, active, meta, right, body, theme="", overlay="", topbar_o
 <div class="app">
 {sidebar(active)}
 <div class="frame"><div class="panel">
-{topbar(title, meta, right) if topbar_on else ""}
+{topbar(title, meta, right, filtros) if topbar_on else ""}
 <div class="content{" det" if not topbar_on else ""}">
 {body}
 </div>

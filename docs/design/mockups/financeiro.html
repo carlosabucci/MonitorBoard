@@ -135,10 +135,14 @@ a{color:inherit}
 
 /* ── main ────────────────────────────────────────────────── */
 
+/* A faixa do cabeçalho é uma só, sem filete entre a linha do título e a dos
+   filtros: as duas moram no mesmo bloco branco, como na referência. */
 .topbar{
-  height:56px;display:flex;align-items:center;gap:10px;padding:0 20px;
-  background:var(--surface);border-bottom:1px solid var(--border);flex:0 0 56px;
+  display:flex;flex-direction:column;padding:0 20px;
+  background:var(--surface);flex:0 0 auto;
 }
+.tb-row{display:flex;align-items:center;gap:10px;min-height:56px}
+.tb-filtros{min-height:0;padding-bottom:12px;flex-wrap:wrap}
 .tb-line{display:flex;align-items:center;gap:10px;min-width:0}
 .tb-icon{color:var(--text-2);display:flex}
 .tb-title{font-size:16px;font-weight:600;letter-spacing:-.01em}
@@ -173,7 +177,7 @@ a{color:inherit}
 .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{
   height:32px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;
-  border:1px solid transparent;border-radius:999px;background:#f1f1f1;
+  border:1px solid transparent;border-radius:999px;background:#ebebeb;
   font-size:14px;color:var(--text);font-family:inherit;
 }
 [data-theme="dark"] .chip{background:#1e1e22}
@@ -674,16 +678,15 @@ td.nw,th.nw{white-space:nowrap}
 </aside>
 <div class="frame"><div class="panel">
 <header class="topbar">
-  <div class="tb-line"><span class="tb-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.7" y="3.7" width="6.9" height="6.9" rx="2.6"/><rect x="13.4" y="3.7" width="6.9" height="6.9" rx="2.6"/><rect x="3.7" y="13.4" width="6.9" height="6.9" rx="2.6"/><rect x="13.4" y="13.4" width="6.9" height="6.9" rx="2.6"/></svg></span><span class="tb-title">Financeiro</span><span class="tb-meta">Dezembro 2026 · dados de demonstração</span></div>
-  <div class="tb-right"><div class="menuwrap"><button class="iconbtn" id="mb-more" aria-haspopup="true" aria-label="Mais opções"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="menu" id="mb-menu"><button><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>Fechamento do mês</button><button><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5.2l3.2 1.9"/></svg>Histórico</button></div></div></div>
+  <div class="tb-row">
+    <div class="tb-line"><span class="tb-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.7" y="3.7" width="6.9" height="6.9" rx="2.6"/><rect x="13.4" y="3.7" width="6.9" height="6.9" rx="2.6"/><rect x="3.7" y="13.4" width="6.9" height="6.9" rx="2.6"/><rect x="13.4" y="13.4" width="6.9" height="6.9" rx="2.6"/></svg></span><span class="tb-title">Financeiro</span><span class="tb-meta">Dezembro 2026 · dados de demonstração</span></div>
+    <div class="tb-right"><div class="menuwrap"><button class="iconbtn" id="mb-more" aria-haspopup="true" aria-label="Mais opções"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button><div class="menu" id="mb-menu"><button><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>Fechamento do mês</button><button><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5.2l3.2 1.9"/></svg>Histórico</button></div></div><button class="btn primary"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 5v14M5 12h14"/></svg>Novo lançamento</button></div>
+  </div>
+  <div class="tb-row tb-filtros"><button class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.7" y="5.5" width="16.6" height="14.8" rx="4.4"/><path d="M8.3 3.5v3.2M15.7 3.5v3.2M3.7 10.6h16.6"/><circle cx="8.6" cy="14.7" r=".95" fill="currentColor" stroke="none"/><circle cx="12" cy="14.7" r=".95" fill="currentColor" stroke="none"/><circle cx="15.4" cy="14.7" r=".95" fill="currentColor" stroke="none"/></svg>Dezembro 2026<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.6" y="6.2" width="16.8" height="13" rx="4.6"/><path d="M3.6 10.5h9.6c1.1 0 2 .9 2 2s-.9 2-2 2H3.6"/><circle cx="16.2" cy="12.5" r="1.05" fill="currentColor" stroke="none"/></svg>Toda a empresa<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m6 9 6 6 6-6"/></svg></button></div>
 </header>
 <div class="content">
-<div class="filters">
-  <button class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.7" y="5.5" width="16.6" height="14.8" rx="4.4"/><path d="M8.3 3.5v3.2M15.7 3.5v3.2M3.7 10.6h16.6"/><circle cx="8.6" cy="14.7" r=".95" fill="currentColor" stroke="none"/><circle cx="12" cy="14.7" r=".95" fill="currentColor" stroke="none"/><circle cx="15.4" cy="14.7" r=".95" fill="currentColor" stroke="none"/></svg>Dezembro 2026<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m6 9 6 6 6-6"/></svg></button>
-  <button class="chip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.6" y="6.2" width="16.8" height="13" rx="4.6"/><path d="M3.6 10.5h9.6c1.1 0 2 .9 2 2s-.9 2-2 2H3.6"/><circle cx="16.2" cy="12.5" r="1.05" fill="currentColor" stroke="none"/></svg>Toda a empresa<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m6 9 6 6 6-6"/></svg></button>
-  <div class="spacer"></div>
-  <button class="btn primary"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 5v14M5 12h14"/></svg>Novo lançamento</button>
-</div>
+
 <div class="row k4">
   <div class="card kpi"><div class="label">Receita do mês</div><div class="value">R$ 84.200</div><svg class="spark" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 21.6 C7.2 21.6 7.2 18.6 13.4 18.6 C19.6 18.6 19.6 15.7 25.8 15.7 C32.0 15.7 32.0 12.0 38.2 12.0 C44.4 12.0 44.4 6.8 50.6 6.8 C56.8 6.8 56.8 2.4 63.0 2.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div class="card kpi"><div class="label">Despesas</div><div class="value">R$ 51.480</div><svg class="spark mute" width="64" height="24" viewBox="0 0 64 24"><path d="M1.0 7.2 C7.2 7.2 7.2 16.8 13.4 16.8 C19.6 16.8 19.6 2.4 25.8 2.4 C32.0 2.4 32.0 12.0 38.2 12.0 C44.4 12.0 44.4 16.8 50.6 16.8 C56.8 16.8 56.8 21.6 63.0 21.6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
