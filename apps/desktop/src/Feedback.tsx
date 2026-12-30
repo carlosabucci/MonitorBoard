@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, Table } from "@monitorboard/ui-kit";
+import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { mocksAtivos } from "./mocks";
@@ -15,6 +15,15 @@ import { mocksAtivos } from "./mocks";
  *
  * Os dados vêm por prop; a ligação com a API entra na #286.
  */
+
+/** Funil do chip "Tipo", como na referência. */
+function IconeFunil() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 5h16l-6.2 7.3v6.4L10.2 21v-8.7L4 5Z" />
+    </svg>
+  );
+}
 
 export type TipoRelato = "bug" | "sugestao";
 export type EstadoRelato = "aberto" | "analise" | "resolvido";
@@ -231,39 +240,50 @@ export function Feedback({
       <BarraFiltros
         filtros={
           <>
-            {([
-              { valor: "abertos" as const, chave: "feedback.aba.abertos" as ChaveSemVariaveis },
-              { valor: "todos" as const, chave: "feedback.filtro.todos" as ChaveSemVariaveis },
-              { valor: "resolvidos" as const, chave: "feedback.aba.resolvidos" as ChaveSemVariaveis },
-            ]).map((a) => (
-              <Button key={a.valor} tamanho="sm" variante={aba === a.valor ? "primaria" : "secundaria"} onClick={() => setAba(a.valor)}>
-                {texto(a.chave)}
-              </Button>
-            ))}
-            <span style={{ width: 1, height: 20, background: "var(--mb-border)", margin: "0 4px" }} aria-hidden="true" />
-            {(["bug", "sugestao"] as TipoRelato[]).map((t) => (
-              <Button key={t} tamanho="sm" variante={tipo === t ? "primaria" : "secundaria"} onClick={() => setTipo(tipo === t ? "todos" : t)}>
-                {texto(CHAVE_TIPO[t])}
-              </Button>
-            ))}
+            {/* A referência mostra as três abas no `.seg` e o tipo num único
+                menu "Tipo", não em dois botões soltos. */}
+            <Segmentado
+              rotulo={texto("feedback.abas")}
+              opcoes={[
+                { valor: "abertos" as const, rotulo: texto("feedback.aba.abertos") },
+                { valor: "todos" as const, rotulo: texto("feedback.filtro.todos") },
+                { valor: "resolvidos" as const, rotulo: texto("feedback.aba.resolvidos") },
+              ]}
+              valor={aba}
+              aoMudar={setAba}
+            />
+            <Menu
+              rotulo={texto("feedback.filtro.tipo")}
+              itens={[
+                { rotulo: texto("feedback.filtro.todos"), onSelect: () => setTipo("todos") },
+                ...(["bug", "sugestao"] as TipoRelato[]).map((t) => ({ rotulo: texto(CHAVE_TIPO[t]), onSelect: () => setTipo(t) })),
+              ]}
+              gatilho={(props) => (
+                <PilulaFiltro {...props} icone={<IconeFunil />}>
+                  {tipo === "todos" ? texto("feedback.filtro.tipo") : texto(CHAVE_TIPO[tipo])}
+                </PilulaFiltro>
+              )}
+            />
           </>
         }
       />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
-        <CartaoNumero titulo={texto("feedback.kpi.abertos")} valor={String(abertos)} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("feedback.kpi.resolvidos")} valor={String(demonstracao ? 9 : resolvidosNoMes)} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("feedback.kpi.abertos")} valor={String(abertos)} forma="feedback-abertos" variacao="compacto" />
+        <CartaoNumero titulo={texto("feedback.kpi.resolvidos")} valor={String(demonstracao ? 9 : resolvidosNoMes)} forma="feedback-resolvidos" variacao="compacto" />
         <CartaoNumero
           titulo={texto("feedback.kpi.resposta")}
           valor={demonstracao ? "1,8 dia" : "—"}
           nota={demonstracao ? undefined : texto("feedback.indisponivel")}
-          variacao="sem-faisca"
+          forma="feedback-resposta"
+          variacao="compacto"
         />
         <CartaoNumero
           titulo={texto("feedback.kpi.votos")}
           valor={temVotos ? String(votos) : "—"}
           nota={temVotos ? undefined : texto("feedback.indisponivel")}
-          variacao="sem-faisca"
+          forma="feedback-votos"
+          variacao="compacto"
         />
       </div>
 
