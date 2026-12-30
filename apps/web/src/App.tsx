@@ -26,6 +26,7 @@ import {
   deleteAccount,
 } from "./api";
 import { abrirDevtools, acaoJanela } from "./platform/tauri";
+import { sessaoDoBoot } from "./platform/sessao-do-boot";
 import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
 import { NovidadesModal } from "./features/atualizacao/novidades-modal";
@@ -1182,12 +1183,11 @@ export default function App() {
     // Modo de demonstração: ninguém digita senha. A sessão é aberta com a API
     // de demonstração que o dev server serve; daqui para baixo o caminho é o
     // mesmo de uma sessão restaurada de verdade.
-    (async () => {
-      if (import.meta.env.VITE_MOCKS === "1") {
-        await authApi.login({ email: "demo@inserth.com", password: "demo" }).catch(() => {});
-      }
-      return authApi.tryRestoreSession();
-    })()
+    sessaoDoBoot({
+      demo: import.meta.env.VITE_MOCKS === "1",
+      entrarNaDemo: () => authApi.login({ email: "demo@inserth.com", password: "demo" }),
+      restaurar: () => authApi.tryRestoreSession(),
+    })
       .then(async (userData) => {
         if (userData) {
           // Precarregar todos os dados do painel em paralelo
