@@ -52,7 +52,12 @@ async fn salvar_csv(
         return Ok(None);
     };
 
-    let caminho = destino.into_path().map_err(|e| e.to_string())?;
+    let mut caminho = destino.into_path().map_err(|e| e.to_string())?;
+    // O filtro do diálogo é sugestão, não regra: se a pessoa digitar um nome
+    // sem extensão (ou trocar a extensão), o arquivo sairia sem `.csv`.
+    if caminho.extension().and_then(|e| e.to_str()) != Some("csv") {
+        caminho.set_extension("csv");
+    }
     std::fs::write(&caminho, conteudo).map_err(|e| e.to_string())?;
     Ok(Some(caminho.display().to_string()))
 }

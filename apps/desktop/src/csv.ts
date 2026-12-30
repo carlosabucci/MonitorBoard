@@ -90,9 +90,9 @@ export function downloadConfiavel(): boolean {
 /**
  * Salva o arquivo da tela, do jeito que o ambiente permite.
  *
- * Devolve o nome do arquivo quando salvou, e `null` quando a pessoa cancelou o
- * diálogo do sistema. Erro de escrita sobe como exceção, para a tela avisar em
- * vez de dizer que salvou.
+ * Devolve o caminho do arquivo quando salvou (no navegador, o nome baixado) e
+ * `null` quando a pessoa cancelou o diálogo do sistema. Erro de escrita sobe
+ * como exceção, para a tela avisar em vez de dizer que salvou.
  */
 export async function exportarArquivo<T>(
   tela: string,
@@ -109,6 +109,7 @@ export async function exportarArquivo<T>(
   }
 
   const { invoke } = await import("@tauri-apps/api/core");
-  const salvo = await invoke<string | null>("salvar_csv", { nome, conteudo });
-  return salvo ? nome : null;
+  // O caminho volta do Rust, e não o nome pedido: o diálogo deixa a pessoa
+  // renomear, e o aviso na tela tem de falar do arquivo que existe.
+  return await invoke<string | null>("salvar_csv", { nome, conteudo });
 }

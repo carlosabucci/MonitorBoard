@@ -16,9 +16,13 @@ export function useExportarCsv() {
 
   return async function exportar<T>(tela: string, colunas: ColunaCsv<T>[], linhas: T[]): Promise<void> {
     try {
-      const arquivo = await exportarArquivo(tela, colunas, linhas);
+      const caminho = await exportarArquivo(tela, colunas, linhas);
       // `null` é cancelamento no diálogo do sistema: silêncio é a resposta certa.
-      if (arquivo) show({ title: texto("exportar.feito", undefined, { arquivo }) });
+      if (caminho) {
+        // Só o nome do arquivo: o caminho inteiro no toast não cabe nem ajuda.
+        const arquivo = caminho.split(/[\\/]/).pop() ?? caminho;
+        show({ title: texto("exportar.feito", undefined, { arquivo }) });
+      }
     } catch {
       show({ title: texto("exportar.falhou"), tone: "danger" });
     }
