@@ -1,8 +1,8 @@
 {
   "_comentario": "Violações graves (serious/critical) que existem hoje, por tela e por regra. O teste falha quando aparece uma tela+regra nova ou quando a contagem de uma cresce. Quando a a11y corrigir uma, a contagem cai e a linha pode ser removida daqui — o teste avisa.",
   "Visão geral|color-contrast": 5,
-  "Caixa de entrada|color-contrast": 16,
-  "Tarefas|color-contrast": 18,
+  "Caixa de entrada|color-contrast": 15,
+  "Tarefas|color-contrast": 14,
   "Calendário|color-contrast": 1,
   "Calendário|label-content-name-mismatch": 2
 }

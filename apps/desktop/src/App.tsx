@@ -18,7 +18,6 @@ import {
   fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
   type InviteCode, type InviteStats,
   type ApiSession,
-  ApiError,
   financeApi, feedbackApi, projectsApi, markAllNotificationsRead, hrApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
   deleteAccount,
@@ -2051,7 +2050,7 @@ export default function App() {
    * caixa de entrada e acesso ao feedback. Antes engoliam a falha com
    * `.catch(() => {})` e a tela ficava sem os dados sem dizer nada.
    */
-  const [falhasDeFundo, setFalhasDeFundo] = useState({ calendario: false, caixa: false, feedback: false });
+  const [falhasDeFundo, setFalhasDeFundo] = useState({ calendario: false, caixa: false });
   /**
    * Cada rodada de buscas ganha um número. Resposta de rodada antiga não mexe
    * mais no aviso: sem isso, uma falha atrasada da primeira tentativa reacende
@@ -2170,17 +2169,13 @@ export default function App() {
     feedbackApi
       .checkAccess()
       .then((r) => {
-        if (!atual()) return;
-        setFeedbackAccess(r);
-        setFalhasDeFundo((f) => ({ ...f, feedback: false }));
+        if (atual()) setFeedbackAccess(r);
       })
-      .catch((e) => {
-        if (!atual()) return;
-        setFeedbackAccess({ hasAccess: false, isOwner: false });
-        // 404 é rota que não existe (módulo desligado), não API fora do ar:
-        // avisar "não foi possível carregar" ali seria alarme falso.
-        const naoImplementado = e instanceof ApiError && e.status === 404;
-        setFalhasDeFundo((f) => ({ ...f, feedback: !naoImplementado }));
+      .catch(() => {
+        // Sem resposta, a tela cai no estado "sem acesso" — o mesmo de quando o
+        // módulo está desligado. Não entra no aviso: um módulo que a pessoa não
+        // tem não é "a API não respondeu".
+        if (atual()) setFeedbackAccess({ hasAccess: false, isOwner: false });
       });
   }, []);
 
@@ -3289,7 +3284,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
 
         <main id="conteudo" className="main" tabIndex={-1}>
           <div className="content content--faixa-cheia">
-            {falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.feedback ? (
+            {falhasDeFundo.calendario || falhasDeFundo.caixa ? (
               <div style={{ padding: "12px 22px 0" }}>
                 <EstadoIndisponivel
                   mensagem={texto("comum.apiIndisponivel")}

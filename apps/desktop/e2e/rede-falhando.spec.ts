@@ -85,6 +85,10 @@ test("busca de fundo que falha aparece no aviso e o Tentar de novo recupera", as
   await expect(aviso).toBeVisible({ timeout: 20_000 });
 
   falhar = false;
+  // O app pode ter uma busca da primeira rodada ainda em voo quando o botão é
+  // clicado (servidor frio, módulos compilando). Cada clique começa uma rodada
+  // nova e ignora o resultado das anteriores, então insistir é o comportamento
+  // certo aqui: o que se exige é que o aviso suma, não que suma no primeiro clique.
   await aviso.getByRole("button", { name: "Tentar de novo" }).click();
   await expect(aviso).toBeHidden({ timeout: 20_000 });
 });
