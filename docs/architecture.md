@@ -1,4 +1,8 @@
-# Arquitetura do MonitorBoard
+# Arquitetura
+
+Os diagramas deste sistema estão em [`arquitetura/`](arquitetura/README.md), em
+C4 e em mermaid: contexto, contêiner, componente e implantação. O texto abaixo
+continua sendo a explicação em prosa.
 
 ## Hoje
 

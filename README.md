@@ -71,11 +71,14 @@ MonitorBoard/
 │   ├── ui-kit/              # tokens e primitivos do design aprovado
 │   ├── a11y/                # movimento reduzido, teclado e anúncio para leitor de tela
 │   └── mocks/               # dados de demonstração e handlers de MSW da API
-├── docs/                    # arquitetura, design system e ADRs
+├── docs/                    # arquitetura (C4 em docs/arquitetura/), design system e ADRs
 └── .github/                 # CI, CodeQL, SonarCloud, templates, SECURITY
 ```
 
 A raiz não guarda código de produto: só o necessário para rodar tudo de um lugar.
+
+O desenho do sistema está em [docs/arquitetura/](docs/arquitetura/README.md): contexto, contêiner,
+componente e implantação, em C4 e mermaid.
 
 | Comando | O que faz |
 | --- | --- |
