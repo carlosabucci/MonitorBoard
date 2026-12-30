@@ -53,3 +53,12 @@ export class EstatisticasDaEquipeDto {
   @ApiProperty({ example: 6 })
   offline: number;
 }
+
+/** `PATCH /team/status`: o que a rota devolve depois de gravar a presença. */
+export class StatusDePresencaRespostaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ enum: ['online', 'away', 'offline'], example: 'away' })
+  status: string;
+}

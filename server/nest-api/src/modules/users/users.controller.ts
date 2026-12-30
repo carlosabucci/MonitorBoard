@@ -1,7 +1,12 @@
 import {
   Controller, Get, Patch, Delete, Body, Param, Query, HttpCode, HttpStatus, Version,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery, ApiOkResponse } from '@nestjs/swagger';
+import {
+  PaginaDeUsuariosRespostaDto, UsuarioDetalhadoRespostaDto, UsuarioPublicoRespostaDto,
+  PreferenciasRespostaDto,
+} from './dto/user-response.dto';
+import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';
 import { UsersService } from './users.service';
 import { Auth, CurrentUser, IpAddress, Permissions } from '../../shared/decorators';
 
@@ -17,6 +22,7 @@ export class UsersController {
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
   @ApiQuery({ name: 'search', required: false })
+  @ApiOkResponse({ type: PaginaDeUsuariosRespostaDto })
   findAll(
     @Query('page') page = 1,
     @Query('limit') limit = 20,
@@ -28,19 +34,22 @@ export class UsersController {
   @Get('pending')
   @Permissions('manage:roles')
   @ApiOperation({ summary: 'Usuários aguardando atribuição de cargo' })
+  @ApiOkResponse({ type: [UsuarioPublicoRespostaDto] })
   getPending() {
     return this.usersService.getPendingUsers();
   }
 
   @Get('me/preferences')
   @ApiOperation({ summary: 'Obter preferências do usuário autenticado' })
+  @ApiOkResponse({ type: PreferenciasRespostaDto })
   getPreferences(@CurrentUser('id') userId: string) {
     return this.usersService.getPreferences(userId);
   }
 
   @Patch('me/preferences')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Atualizar preferências do usuário autenticado' })
+  @ApiOperation({ summary: 'Atualizar preferências do usuário autenticado', description: 'Merge raso: a chave que não veio continua gravada.' })
+  @ApiOkResponse({ type: PreferenciasRespostaDto })
   updatePreferences(
     @CurrentUser('id') userId: string,
     @Body() body: Record<string, unknown>,
@@ -50,12 +59,14 @@ export class UsersController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Buscar usuário por ID' })
+  @ApiOkResponse({ type: UsuarioDetalhadoRespostaDto })
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);
   }
 
   @Patch(':id')
   @ApiOperation({ summary: 'Atualizar dados do usuário' })
+  @ApiOkResponse({ type: UsuarioPublicoRespostaDto })
   update(
     @Param('id') id: string,
     @Body() body: any,
@@ -68,6 +79,7 @@ export class UsersController {
   @Patch(':id/role')
   @Permissions('manage:roles')
   @ApiOperation({ summary: 'Atribuir cargo ao usuário (admin/owner)' })
+  @ApiOkResponse({ type: UsuarioPublicoRespostaDto })
   assignRole(
     @Param('id') id: string,
     @Body() body: { roleName: string },
@@ -80,6 +92,7 @@ export class UsersController {
   @Patch(':id/suspend')
   @Permissions('manage:users')
   @ApiOperation({ summary: 'Suspender conta de usuário' })
+  @ApiOkResponse({ type: UsuarioPublicoRespostaDto })
   suspend(
     @Param('id') id: string,
     @CurrentUser('id') actorId: string,
@@ -91,6 +104,7 @@ export class UsersController {
   @Patch(':id/restore')
   @Permissions('manage:users')
   @ApiOperation({ summary: 'Restaurar conta suspensa' })
+  @ApiOkResponse({ type: UsuarioPublicoRespostaDto })
   restore(
     @Param('id') id: string,
     @CurrentUser('id') actorId: string,
@@ -102,6 +116,7 @@ export class UsersController {
   @Delete('me')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Excluir a própria conta (soft delete)' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   deleteOwnAccount(
     @CurrentUser('id') userId: string,
     @IpAddress() ip: string,
@@ -113,6 +128,7 @@ export class UsersController {
   @HttpCode(HttpStatus.OK)
   @Permissions('delete:any')
   @ApiOperation({ summary: 'Remover usuário (soft delete)' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   remove(
     @Param('id') id: string,
     @CurrentUser('id') actorId: string,

@@ -1,5 +1,6 @@
 import { Controller, Get, Query, Version } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
+import { PaginaDeAuditoriaRespostaDto, ResumoDaAuditoriaRespostaDto } from './dto/audit-response.dto';
 import { AuditService } from './audit.service';
 import { Auth } from '../../shared/decorators';
 
@@ -11,6 +12,7 @@ export class AuditController {
 
   @Get()
   @ApiOperation({ summary: '🔒 Logs de auditoria paginados' })
+  @ApiOkResponse({ type: PaginaDeAuditoriaRespostaDto })
   findAll(
     @Query('page') page = 1,
     @Query('limit') limit = 50,
@@ -22,6 +24,7 @@ export class AuditController {
 
   @Get('summary')
   @ApiOperation({ summary: '🔒 Resumo de auditoria dos últimos 7 dias' })
+  @ApiOkResponse({ type: ResumoDaAuditoriaRespostaDto })
   summary() {
     return this.auditService.getSummary();
   }
