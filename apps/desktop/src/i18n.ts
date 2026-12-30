@@ -806,6 +806,7 @@ const TEXTOS = {
   "notificacoes.acoes": { pt: "Ações das notificações", en: "Notification actions", es: "Acciones de notificaciones" },
   "notificacoes.limparLidas": { pt: "Limpar as lidas", en: "Clear read ones", es: "Borrar las leídas" },
   "notificacoes.configurar": { pt: "Preferências", en: "Preferences", es: "Preferencias" },
+  "notificacoes.filtros": { pt: "Filtros de notificações", en: "Notification filters", es: "Filtros de notificaciones" },
   "notificacoes.filtro.todas": { pt: "Todas", en: "All", es: "Todas" },
   "notificacoes.filtro.novas": { pt: "Novas", en: "Unread", es: "Nuevas" },
   "notificacoes.filtro.sistema": { pt: "Sistema", en: "System", es: "Sistema" },
