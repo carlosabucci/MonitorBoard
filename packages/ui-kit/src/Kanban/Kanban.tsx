@@ -67,12 +67,12 @@ export function ColunaKanban({ titulo, cor, contagem, vazio, children, style, ao
     >
       <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         {cor ? <span style={{ width: 7, height: 7, borderRadius: 999, background: cor }} aria-hidden="true" /> : null}
-        <h3
+        <h2
           id={idTitulo}
           style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: "var(--p-texto, var(--mb-text))" }}
         >
           {titulo}
-        </h3>
+        </h2>
         <span
           style={{
             fontSize: 12,
