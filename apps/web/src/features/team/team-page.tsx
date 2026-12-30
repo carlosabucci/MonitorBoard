@@ -51,6 +51,8 @@ export type EquipeProps = {
   /** Feed de atividade do sistema, para a linha do tempo da pessoa. */
   atividades?: AtividadeDaPessoa[];
   aoConvidar?: () => void;
+  /** Importação de CSV (#871): abre o modal de importação de pessoas. */
+  aoImportar?: () => void;
   /** Leva para a tela de Projetos a partir do cartão "Projeto atual". */
   aoVerProjeto?: (id: string) => void;
   /** Quem gerencia a equipe edita a função da pessoa pela página dela. */
@@ -197,7 +199,7 @@ const IconeBusca = () => (
   </svg>
 );
 
-export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoVerProjeto, podeEditarFuncao, pessoaInicialId }: EquipeProps) {
+export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoImportar, aoVerProjeto, podeEditarFuncao, pessoaInicialId }: EquipeProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [busca, setBusca] = useState("");
   /** Pessoa aberta na página de perfil; `null` mostra a lista. */
@@ -371,6 +373,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
               rotulo={texto("equipe.acoes")}
               itens={[
                 { rotulo: texto("equipe.exportar"), onSelect: exportarEquipe },
+                { rotulo: texto("importar.abrir"), onSelect: () => aoImportar?.() },
                 { rotulo: texto("equipe.permissoes"), onSelect: () => undefined },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("equipe.acoes")} icone={<IconeTresPontos />} />}
