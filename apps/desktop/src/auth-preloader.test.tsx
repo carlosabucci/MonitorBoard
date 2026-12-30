@@ -16,9 +16,12 @@ describe("AuthSuccessPreloader", () => {
     const passos = container.querySelectorAll(".auth-preload-step");
     expect(passos.length).toBe(10);
 
-    const barras = container.querySelectorAll('[role="status"].mb-shimmer');
+    // A área de status é a lista de etapas, não cada barra: dez barras
+    // anunciando "carregando" seriam dez regiões para o leitor de tela (#791).
+    const barras = container.querySelectorAll(".mb-shimmer");
     expect(barras.length).toBeGreaterThan(0);
-    expect(barras.length).toBeLessThanOrEqual(10);
+    for (const barra of barras) expect(barra).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
 
     // O rótulo da etapa pendente continua acessível, escondido visualmente.
     const oculto = container.querySelector(".mb-oculto");

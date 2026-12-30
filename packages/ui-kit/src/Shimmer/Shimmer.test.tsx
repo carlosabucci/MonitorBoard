@@ -24,6 +24,22 @@ describe("Shimmer", () => {
     expect(container.querySelector(".mb-shimmer")).toHaveClass("mb-shimmer--parado");
   });
 
+  it("decorativo não cria região de status, só a forma", () => {
+    const { container } = render(
+      <div role="status" aria-busy="true">
+        <Shimmer decorativo />
+        <Shimmer decorativo />
+      </div>,
+    );
+    // Uma área de status para o carregamento inteiro: os blocos somem do
+    // leitor de tela em vez de virarem duas regiões (#791).
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    const blocos = container.querySelectorAll(".mb-shimmer");
+    expect(blocos).toHaveLength(2);
+    for (const bloco of blocos) expect(bloco).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector(".mb-oculto")).toBeNull();
+  });
+
   it("aceita rótulo próprio", () => {
     render(<Shimmer rotulo="Carregando o painel…" />);
     expect(screen.getByRole("status")).toHaveTextContent("Carregando o painel…");

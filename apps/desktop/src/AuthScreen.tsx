@@ -190,8 +190,8 @@ export function AuthSuccessPreloader({
       </div>
       <div className="auth-preload-pct">{pct}%</div>
 
-      {/* Lista de etapas */}
-      <div className="auth-preload-steps">
+      {/* Lista de etapas: a área de status é a lista, não cada barra (#791). */}
+      <div className="auth-preload-steps" role="status" aria-busy="true">
         {LOAD_STEPS.map(s => {
           const isDone = completedSteps.includes(s.key);
           const isCurrent = !isDone && LOAD_STEPS[currentStep]?.key === s.key;
@@ -216,7 +216,7 @@ export function AuthSuccessPreloader({
                     width={Math.max(72, Math.min(168, texto(s.label).length * 7))}
                     height={10}
                     rounded="sm"
-                    rotulo={texto(s.label)}
+                    decorativo
                   />
                 </>
               )}

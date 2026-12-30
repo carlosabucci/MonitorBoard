@@ -14,6 +14,12 @@ export type ShimmerProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
   animate?: boolean;
   /** Texto que o leitor de tela recebe. Padrão "Carregando…". */
   rotulo?: string;
+  /**
+   * Bloco decorativo, dentro de uma área de status que já anuncia o
+   * carregamento. Sem `role`, sem `aria-busy`, sem rótulo: treze blocos de um
+   * esqueleto não podem ser treze regiões de status (#791).
+   */
+  decorativo?: boolean;
 };
 
 const RAIO: Record<ShimmerRaio, string> = {
@@ -35,9 +41,11 @@ const paraCss = (v: number | string | undefined): string | undefined =>
  * do Shimmer Skeleton do unlumen UI (que não declara licença na página, então
  * este é escrito aqui, com os tokens do design aprovado, e não copiado).
  *
- * Acessibilidade igual à do `Skeleton`: o bloco é `role="status"` com
- * `aria-busy`, anuncia "Carregando…" uma vez e não expõe nada além disso; o
- * brilho é `aria-hidden` e vira opacidade estática em `prefers-reduced-motion`.
+ * Acessibilidade: sozinho, o bloco é `role="status"` com `aria-busy`, anuncia
+ * "Carregando…" uma vez e não expõe nada além disso. Dentro de uma tela que já
+ * tem a sua área de status, use `decorativo`: o bloco vira `aria-hidden` e a
+ * tela continua anunciando o carregamento uma vez só. O brilho é sempre
+ * `aria-hidden` e vira opacidade estática em `prefers-reduced-motion`.
  */
 export function Shimmer({
   width,
@@ -45,6 +53,7 @@ export function Shimmer({
   rounded = "md",
   animate = true,
   rotulo = "Carregando…",
+  decorativo = false,
   className,
   style,
   ...rest
@@ -56,14 +65,18 @@ export function Shimmer({
     ...style,
   };
 
+  const classe = ["mb-shimmer", animate ? "" : "mb-shimmer--parado", className ?? ""].filter(Boolean).join(" ");
+
+  if (decorativo) {
+    return (
+      <span className={classe} aria-hidden="true" style={medidas} {...rest}>
+        <span className="mb-shimmer__brilho" aria-hidden="true" />
+      </span>
+    );
+  }
+
   return (
-    <span
-      className={["mb-shimmer", animate ? "" : "mb-shimmer--parado", className ?? ""].filter(Boolean).join(" ")}
-      role="status"
-      aria-busy="true"
-      style={medidas}
-      {...rest}
-    >
+    <span className={classe} role="status" aria-busy="true" style={medidas} {...rest}>
       <span className="mb-oculto">{rotulo}</span>
       <span className="mb-shimmer__brilho" aria-hidden="true" />
     </span>
