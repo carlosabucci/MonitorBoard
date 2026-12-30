@@ -1,0 +1,53 @@
+/*
+ * Movimento de entrada de Comunicados (#147).
+ *
+ * O que anima: os cartões entram em cascata, e o selo de "fixado" dá um pulso
+ * único. O que não anima: texto, contagem e reordenação — nada que o usuário
+ * não pediu para ver mudando.
+ *
+ * Só `transform` e `opacity`: as duas propriedades que a GPU compõe sem
+ * repintar. Duração e curva vêm dos tokens do ui-kit, e o orçamento da tela
+ * fecha em 700ms (o último cartão começa em 200ms e leva 240ms).
+ */
+
+.mb-comunicado-card {
+  animation: mb-comunicado-entra var(--mb-t-base) var(--mb-ease-standard) both;
+}
+
+@keyframes mb-comunicado-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mb-comunicado-selo {
+  animation: mb-comunicado-pulso var(--mb-t-slow) var(--mb-ease-spring) both;
+}
+
+@keyframes mb-comunicado-pulso {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Movimento reduzido desliga de vez, não deixa mais lento. */
+@media (prefers-reduced-motion: reduce) {
+  .mb-comunicado-card,
+  .mb-comunicado-selo {
+    animation: none;
+  }
+}
