@@ -308,8 +308,6 @@ mod tests {
         );
     }
 
-
-
     #[test]
     fn an_out_of_range_progress_is_refused() {
         assert_eq!(
