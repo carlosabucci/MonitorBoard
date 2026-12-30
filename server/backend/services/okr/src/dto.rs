@@ -25,6 +25,8 @@ pub struct OkrResponse {
     /// Projeto.
     #[serde(rename = "projectId")]
     pub project_id: Option<String>,
+    /// Escopo: `company` ou `team`. Nulo quando não definido.
+    pub scope: Option<String>,
     /// Criação.
     #[serde(rename = "createdAt")]
     pub created_at: String,
@@ -62,6 +64,7 @@ impl From<&Okr> for OkrResponse {
             quarter: okr.quarter.clone(),
             year: okr.year,
             project_id: okr.project_id.clone(),
+            scope: okr.scope.clone(),
             created_at: iso8601(okr.created_at),
             updated_at: iso8601(okr.updated_at),
         }

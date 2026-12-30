@@ -10,6 +10,7 @@ import {
   CartaoPainel,
   IconButton,
   Menu,
+  PilulaFiltro,
 } from "@monitorboard/ui-kit";
 import { texto } from "./i18n";
 
@@ -54,6 +55,8 @@ export type ObjetivoOkr = {
   dono: string;
   progresso: number;
   estado: EstadoOkr;
+  /** Escopo do objetivo, como a API manda: `company` ou `team`. Sem valor = não definido. */
+  escopo?: "company" | "team";
   resultados?: ResultadoChave[];
 };
 
@@ -84,6 +87,15 @@ const COR_ESTADO: Record<EstadoOkr, string> = {
   concluido: "var(--mb-text-3)",
 };
 
+const IconeEmpresa = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="9.7" cy="8.5" r="3.5" />
+    <path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7" />
+    <path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5" />
+    <path d="M17.6 15.1c1.7.6 2.8 1.9 2.8 3.9" />
+  </svg>
+);
+
 const IconeTresPontos = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <circle cx="5" cy="12" r="1.7" />
@@ -107,6 +119,7 @@ const IconeMais = () => (
 
 export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazerCheckin }: OkrsProps) {
   const [trimestre, setTrimestre] = useState<string>("todos");
+  const [escopo, setEscopo] = useState<"empresa" | "time">("empresa");
 
   const trimestres = useMemo(() => {
     const vistos: string[] = [];
@@ -114,10 +127,10 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
     return vistos;
   }, [objetivos]);
 
-  const visiveis = useMemo(
-    () => (trimestre === "todos" ? objetivos : objetivos.filter((o) => o.trimestre === trimestre)),
-    [objetivos, trimestre],
-  );
+  const visiveis = useMemo(() => {
+    const porEscopo = escopo === "time" ? objetivos.filter((o) => o.escopo === "team") : objetivos.filter((o) => o.escopo !== "team");
+    return trimestre === "todos" ? porEscopo : porEscopo.filter((o) => o.trimestre === trimestre);
+  }, [objetivos, trimestre, escopo]);
 
   const media = visiveis.length
     ? Math.round(visiveis.reduce((soma, o) => soma + o.progresso, 0) / visiveis.length)
@@ -151,6 +164,20 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
       <BarraFiltros
         filtros={
           <>
+            {/* A referência tem um menu de escopo ("Toda a empresa"); a API
+                passou a devolver o campo, então o filtro existe de verdade. */}
+            <Menu
+              rotulo={texto("okrs.escopo")}
+              itens={[
+                { rotulo: texto("okrs.escopo.empresa"), selecionado: escopo === "empresa", onSelect: () => setEscopo("empresa") },
+                { rotulo: texto("okrs.escopo.time"), selecionado: escopo === "time", onSelect: () => setEscopo("time") },
+              ]}
+              gatilho={(props) => (
+                <PilulaFiltro {...props} icone={<IconeEmpresa />}>
+                  {escopo === "empresa" ? texto("okrs.escopo.empresa") : texto("okrs.escopo.time")}
+                </PilulaFiltro>
+              )}
+            />
             <Button tamanho="sm" variante={trimestre === "todos" ? "primaria" : "secundaria"} onClick={() => setTrimestre("todos")}>
               {texto("okrs.filtro.todos")}
             </Button>

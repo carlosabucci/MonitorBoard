@@ -2876,6 +2876,8 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         dono: (o as unknown as { owner?: string }).owner ?? "—",
         progresso: o.progress,
         estado: o.progress >= 100 ? "concluido" : o.progress < 40 ? "risco" : "andamento",
+        // `scope` é o campo novo da API: `company` ou `team`.
+        escopo: (o as unknown as { scope?: "company" | "team" | null }).scope ?? undefined,
         resultados: ((o as unknown as { keyResults?: { id: string; label: string; note?: string; pct: number }[] }).keyResults ?? []).map(
           (k) => ({ id: k.id, rotulo: k.label, nota: k.note, atual: k.pct, alvo: 100, progresso: k.pct }),
         ),

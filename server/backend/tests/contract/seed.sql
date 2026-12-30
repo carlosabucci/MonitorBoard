@@ -158,7 +158,7 @@ VALUES
      TIMESTAMP '2026-12-25 12:00:00');
 
 -- Dois OKRs com progressos distintos: a lista vem do maior para o menor.
-INSERT INTO "OKR" ("id", "title", "description", "progress", "colorClass", "quarter", "year", "createdAt", "updatedAt")
+INSERT INTO "OKR" ("id", "title", "description", "progress", "colorClass", "quarter", "year", "scope", "createdAt", "updatedAt")
 VALUES
-    ('77777777-7777-4777-8777-777777777701', 'Crescer receita', 'Objetivo do contrato', 60, 'okr-blue', 'Q4', 2026, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('77777777-7777-4777-8777-777777777702', 'Reduzir churn', NULL, 25, 'okr-green', 'Q4', 2026, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    ('77777777-7777-4777-8777-777777777701', 'Crescer receita', 'Objetivo do contrato', 60, 'okr-blue', 'Q4', 2026, 'company', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('77777777-7777-4777-8777-777777777702', 'Reduzir churn', NULL, 25, 'okr-green', 'Q4', 2026, 'team', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
