@@ -118,6 +118,10 @@ services:
     profiles: ['dev']
     build:
       context: ./backend
+      # O Dockerfile mora ao lado do binário que ele constrói: a raiz de
+      # `server/backend` tem lista fechada de arquivos (ADR 0002,
+      # `server/backend/scripts/check-structure.mjs`).
+      dockerfile: cmd/api/Dockerfile
     ports:
       - '8080:8080'
     env_file:
