@@ -10,9 +10,11 @@ import {
   esquemaEquipe,
   esquemaListaDeTarefas,
   esquemaNotificacoes,
+  esquemaProjetos,
   esquemaResultadoLogin,
   type Login2FAResult,
   type LoginResult,
+  type ProjetoDaLista,
   type Notification,
   type ProjectFull,
   type TeamMember,
@@ -20,7 +22,7 @@ import {
 } from "./api-esquemas";
 
 // Quem importava estes tipos daqui continua importando: a fonte é o schema.
-export type { Login2FAResult, LoginResult, Notification, ProjectFull, ProjectMember, TeamMember } from "./api-esquemas";
+export type { Login2FAResult, LoginResult, Notification, ProjetoDaLista, ProjectFull, ProjectMember, TeamMember } from "./api-esquemas";
 
 // A superfície pública continua a mesma: quem importava daqui não muda.
 export { ApiError, classificarErro, httpConfig, TokenStore };
@@ -205,7 +207,6 @@ export interface Setup2FAResult { secret: string; qrCode: string; }
 /** Usuário na busca do "para quem enviar". */
 type UsuarioDaBusca = { id: string; name: string; initials: string; avatarGradient: string; roleName: string; dept: string };
 
-import type { ProjetoItem } from "./features/projects/projects-page";
 import type { ObjetivoOkr } from "./Okrs";
 import type { Comunicado } from "./features/announcements/announcements-page";
 import { formatarComFormato } from "./lib/format";
@@ -267,7 +268,14 @@ export async function tarefasBrutas(filter?: "pending" | "done"): Promise<Task[]
 export async function notificacoesBrutas() { return request<Notification[]>("GET", "/notifications", undefined, { auth: true, esquema: esquemaNotificacoes }); }
 export async function equipeBruta() { return request<TeamMember[]>("GET", "/team", undefined, { auth: true, esquema: esquemaEquipe }); }
 export async function atividadeBruta() { return request<Activity[]>("GET", "/activity"); }
-export async function projetosBrutos() { return request<ProjetoItem[]>("GET", "/projects"); }
+/**
+ * A lista de projetos. O tipo é o do schema (`ProjetoDaLista`), não o da tela:
+ * o `App` monta o `ProjetoItem` a partir daqui, e antes esta função declarava
+ * devolver `ProjetoItem[]` — o que nunca foi verdade e escondia o formato real.
+ */
+export async function projetosBrutos() {
+  return request<ProjetoDaLista[]>("GET", "/projects", undefined, { auth: true, esquema: esquemaProjetos });
+}
 export async function okrsBrutos() { return request<ObjetivoOkr[]>("GET", "/okr"); }
 export async function comunicadosBrutos() { return request<Comunicado[]>("GET", "/announcements"); }
 

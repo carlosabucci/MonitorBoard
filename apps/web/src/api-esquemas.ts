@@ -149,12 +149,36 @@ export const esquemaProjeto = z.object({
 export type ProjectFull = z.infer<typeof esquemaProjeto>;
 
 /**
- * Ainda não ligado em `GET /projects`: o dado de demonstração não devolve
- * `teamFull`, `taskCount`, `statusBg` nem `statusColor`, e ligar a validação
- * derrubaria o modo demo (e o e2e). O schema descreve o tipo declarado; quando o
- * mock e o tipo se encontrarem, é só passar `esquema: esquemaProjetos`.
+ * `ProjectFull` descreve a resposta detalhada (com `teamFull`, `taskCount` e as
+ * cores do selo). Ela **não** é o que `GET /projects` devolve hoje — ver
+ * `esquemaProjetoDaLista` abaixo.
  */
-export const esquemaProjetos = z.array(esquemaProjeto);
+export const esquemaProjetosDetalhados = z.array(esquemaProjeto);
+
+/**
+ * O que `GET /projects` devolve de verdade (#836).
+ *
+ * A lista é a forma que o dado de demonstração e o `App` usam: `team` com as
+ * iniciais, `owner`, `deadline`, `status` como texto e a contagem em
+ * `tasks.done`/`tasks.total`. O tipo `ProjetoItem` da tela é outro (em
+ * português) e é montado a partir deste no `App` — antes, `projetosBrutos()`
+ * dizia devolver `ProjetoItem[]`, o que nunca foi verdade.
+ */
+export const esquemaProjetoDaLista = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: z.string(),
+  progress: z.number(),
+  team: z.array(z.string()),
+  owner: z.string().optional(),
+  deadline: z.string().nullish(),
+  status: z.string(),
+  situation: z.string().optional(),
+  tasks: z.object({ done: z.number(), total: z.number() }).optional(),
+});
+
+export type ProjetoDaLista = z.infer<typeof esquemaProjetoDaLista>;
+export const esquemaProjetos = z.array(esquemaProjetoDaLista);
 
 /** O usuário que vem no login: só os campos que a sessão guarda. */
 export const esquemaUsuarioDaSessao = z.object({

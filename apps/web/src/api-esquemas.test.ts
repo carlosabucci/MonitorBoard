@@ -4,6 +4,7 @@ import {
   esquemaListaDeTarefas,
   esquemaNotificacoes,
   esquemaProjetos,
+  esquemaProjetosDetalhados,
   esquemaResultadoLogin,
   esquemaTarefa,
 } from "./api-esquemas";
@@ -110,5 +111,37 @@ describe("esquemas das outras rotas (#836)", () => {
     expect(esquemaResultadoLogin.safeParse(sessao).success).toBe(true);
     expect(esquemaResultadoLogin.safeParse({ requires2FA: true, tempToken: "t" }).success).toBe(true);
     expect(esquemaResultadoLogin.safeParse({ accessToken: "a" }).success).toBe(false);
+  });
+});
+
+describe("lista de projetos (#836)", () => {
+  const projetoDaLista = {
+    id: "p-001",
+    name: "Redesign do app",
+    color: "#6d5efc",
+    progress: 82,
+    team: ["AR"],
+    owner: "Ana Ribeiro",
+    deadline: "2026-12-28",
+    status: "Em dia",
+    tasks: { done: 24, total: 29 },
+  };
+
+  it("aceita a forma que a rota devolve hoje", () => {
+    expect(esquemaProjetos.safeParse([projetoDaLista]).success).toBe(true);
+  });
+
+  it("aceita projeto sem dono, sem prazo e sem contagem", () => {
+    const { owner: _o, deadline: _d, tasks: _t, ...semExtras } = projetoDaLista;
+    expect(esquemaProjetos.safeParse([semExtras]).success).toBe(true);
+  });
+
+  it("recusa contagem com campo faltando", () => {
+    expect(esquemaProjetos.safeParse([{ ...projetoDaLista, tasks: { done: 1 } }]).success).toBe(false);
+  });
+
+  it("o schema detalhado continua existindo para a resposta completa", () => {
+    // `GET /projects/:id` (quando existir) devolve `teamFull`/`taskCount`; a lista não.
+    expect(esquemaProjetosDetalhados.safeParse([]).success).toBe(true);
   });
 });

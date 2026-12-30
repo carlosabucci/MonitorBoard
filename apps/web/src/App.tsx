@@ -907,7 +907,7 @@ async function buscarDadosDoPainel(): Promise<{ dados: DadosDoPainel; falha: Api
     buscar(notificacoesBrutas, [] as Notification[]),
     buscar(equipeBruta, [] as TeamMember[]),
     buscar(atividadeBruta, [] as Activity[]),
-    buscar(projetosBrutos, [] as ProjetoItem[]),
+    buscar(projetosBrutos, []),
     buscar(okrsBrutos, [] as ObjetivoOkr[]),
     buscar(comunicadosBrutos, [] as Comunicado[]),
   ]);
