@@ -182,6 +182,8 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
   const [busca, setBusca] = useState("");
   /** Pessoa aberta na página de perfil; `null` mostra a lista. */
   const [pessoaAberta, setPessoaAberta] = useState<MembroEquipe | null>(null);
+  // O hook vem antes do `return` da página da pessoa: chamada depois dele seria condicional.
+  const { show } = useToast();
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -305,8 +307,6 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
       />
     );
   }
-
-  const { show } = useToast();
 
   // O arquivo leva o recorte da tela: a busca e o filtro valem aqui também.
   function exportarEquipe() {
