@@ -938,7 +938,15 @@ async function buscarDadosDoPainel(): Promise<{ dados: DadosDoPainel; falha: Api
 
 export default function App() {
   const [sessionChecked, setSessionChecked] = useState(false);
-  const [authed, setAuthed]     = useState(true);
+  /**
+   * A sessão começa **fechada** e quem abre é o boot: `tryRestoreSession`
+   * devolve a pessoa quando há token válido (ou renovável) e `null` quando não
+   * há. Começar em `true` abria a casca do app para quem nunca entrou — tela
+   * vazia, menu sem dado e nenhum login à vista, até alguém achar o "Sair".
+   * No modo de demonstração o login é feito no próprio boot, então a casca
+   * abre do mesmo jeito (#1001).
+   */
+  const [authed, setAuthed]     = useState(false);
   const [page, setPage]         = useState<Page>("overview");
   const [_role, setRole]        = useState<Role>("admin");
   const [roleName, setRoleName] = useState<RoleName>("admin");
