@@ -1380,6 +1380,22 @@ async function main() {
     400,
   );
 
+  // A vaga é a do seed e o caso acima muda a etapa dela: volta para a original, senão
+  // outro caso que espere `screening` quebra dependendo da ordem.
+  const voltouNest = await chamar(NEST, 'PATCH', `/hr/hiring/${VAGA}`, {
+    sub: DONO,
+    corpo: { stage: 'screening' },
+  });
+  const voltouRust = await chamar(RUST, 'PATCH', `/hr/hiring/${VAGA}`, {
+    sub: DONO,
+    corpo: { stage: 'screening' },
+  });
+  comparar(
+    'PATCH /hr/hiring/:id volta a etapa do seed (200 nas duas)',
+    [voltouNest.status, voltouRust.status],
+    [200, 200],
+  );
+
   compararResposta(
     'GET /hr/pulse',
     await chamar(NEST, 'GET', '/hr/pulse', { sub: DONO }),
