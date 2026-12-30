@@ -366,8 +366,16 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
                 whiteSpace: "nowrap",
                 color: T.texto,
                 letterSpacing: "-0.005em",
-                borderBottom: `1px dotted ${T.pontilhado}`,
                 paddingBottom: 1,
+                // O sublinhado do rótulo é o mesmo do mockup nos dois arranjos:
+                // 2px aceso e 3,5px apagado (`.kpi .label` no `app.css`). Com
+                // `borderBottom: dotted` saíam pontos redondos de 1px, que é
+                // outro desenho — e cartão sem `forma`/`serie` aparecia com a
+                // linha diferente do vizinho na mesma tela.
+                backgroundImage: `repeating-linear-gradient(to right, ${T.pontilhado} 0 2px, transparent 2px 5.5px)`,
+                backgroundRepeat: "repeat-x",
+                backgroundPosition: "0 100%",
+                backgroundSize: "100% 2px",
               }}
             >
               {titulo}
