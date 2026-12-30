@@ -775,6 +775,10 @@ export function Calendario({
                     minWidth: 0,
                   }}
                 >
+                  {/* O número do dia não aparece na coluna da semana (só a
+                      data no cabeçalho), então ele entra para quem ouve: sem
+                      isso a célula era um botão chamado só "2 eventos". */}
+                  <span style={SO_LEITOR}>{d.getDate()}</span>
                   <span style={SO_LEITOR}>
                     {textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}
                   </span>

@@ -29,7 +29,8 @@ test("criar tarefa, andar pelas telas e sair", async ({ page }) => {
   // A tabela pagina de 10 em 10 e ordena por prazo: a tarefa recém-criada não
   // cai necessariamente na primeira página. A busca é o caminho de quem procura
   // o que acabou de criar, e prova as duas coisas de uma vez.
-  await page.getByRole("textbox", { name: /buscar/i }).fill(titulo);
+  // O nome exato: a tela de Tarefas também tem um campo de busca.
+  await page.getByRole("textbox", { name: "Buscar", exact: true }).fill(titulo);
   await expect(page.getByRole("row", { name: new RegExp(titulo) })).toBeVisible({
     timeout: 20_000,
   });
