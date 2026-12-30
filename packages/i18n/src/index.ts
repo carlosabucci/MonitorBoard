@@ -263,7 +263,6 @@ const TEXTOS = {
   "contratacao.nova.semTitulo": { pt: "Informe o título da vaga.", en: "Enter the role title.", es: "Indica el título de la vacante." },
   "contratacao.nova.semDepartamento": { pt: "Informe o departamento.", en: "Enter the department.", es: "Indica el departamento." },
   "contratacao.nova.erro": { pt: "Não foi possível criar a vaga.", en: "Could not create the role.", es: "No se pudo crear la vacante." },
-  "contratacao.nova.prazoPlaceholder": { pt: "dd/mm/aaaa", en: "dd/mm/yyyy", es: "dd/mm/aaaa" },
   "contratacao.nova.dataInvalida": { pt: "Data inválida: use dd/mm/aaaa.", en: "Invalid date: use dd/mm/yyyy.", es: "Fecha inválida: usa dd/mm/aaaa." },
   "contratacao.nova.criada": { pt: "Vaga criada", en: "Role created", es: "Vacante creada" },
   "contratacao.urgencia.baixa": { pt: "Baixa", en: "Low", es: "Baja" },
@@ -1310,11 +1309,6 @@ const TEXTOS = {
     pt: "A API demorou demais para responder. O que já estava na tela continua aí.",
     en: "The API took too long to answer. What was already on screen is still there.",
     es: "La API tardó demasiado en responder. Lo que ya estaba en pantalla sigue ahí.",
-  },
-  "tarefas.naoCarregou": {
-    pt: "Não foi possível carregar as tarefas.",
-    en: "Could not load the tasks.",
-    es: "No se pudieron cargar las tareas.",
   },
   "comum.apiIndisponivel": {
     pt: "Não foi possível carregar tudo agora. O que já estava na tela continua aí.",
