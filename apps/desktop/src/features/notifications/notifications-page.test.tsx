@@ -30,4 +30,19 @@ describe("NotificationsPage", () => {
 
     expect(screen.getByText("Tarefa atribuída")).toBeInTheDocument();
   });
+  it("o ícone que a API nomeia vira desenho, não texto", () => {
+    const { container } = render(
+      <NotificationsPage
+        notificacoes={[
+          { id: "n3", tipo: "tarefa", titulo: "Com glifo", corpo: "x", quando: "agora", grupo: "Hoje", icone: "task" },
+          { id: "n4", tipo: "sistema", titulo: "Nome estranho", corpo: "y", quando: "ontem", grupo: "Ontem", icone: "nome-que-nao-existe" },
+        ]}
+      />,
+    );
+
+    // Um svg por notificação, e o nome do ícone não aparece como texto na tela.
+    expect(container.querySelectorAll("svg").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("task")).not.toBeInTheDocument();
+    expect(screen.queryByText("nome-que-nao-existe")).not.toBeInTheDocument();
+  });
 });
