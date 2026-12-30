@@ -156,8 +156,16 @@ function main() {
   console.log("");
   console.log("Gate: app (ESLint). Relatório: api e Biome — a rampa da #219 só bloqueia regra zerada.");
   const biome = resultados.find((r) => r.nome.startsWith("repo"));
+  // "Não disse que está limpo" cobre os dois jeitos de não dar para confiar na
+  // rampa: Biome com problema (cabeçalho não reconhecido) e Biome cuja saída
+  // não trouxe nem resumo (comando que nem rodou). Só "sem problemas" libera a
+  // contagem (#780).
   const rampa = biome
-    ? resumoDaRampa(regrasNomeadasNaConfig(), regrasComDiagnostico(biome.saida), biomeIndicaProblemas(biome.saida))
+    ? resumoDaRampa(
+        regrasNomeadasNaConfig(),
+        regrasComDiagnostico(biome.saida),
+        lerResumo(biome.saida) !== "sem problemas",
+      )
     : null;
   if (rampa) console.log(rampa);
   console.log("Detalhe por regra: `npm run qualidade`.");

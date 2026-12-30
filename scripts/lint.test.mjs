@@ -100,3 +100,12 @@ test("com problema e nenhuma regra lida, a rampa não anuncia tudo em zero", () 
     /2 de 2 regra\(s\) nomeada\(s\) em zero/u,
   );
 });
+
+test("saída do Biome que não trouxe nem resumo também não anuncia rampa", () => {
+  const nomeadas = ["lint/a11y/useButtonType"];
+  // Comando que falhou (npx fora do ar, saída vazia): lerResumo devolve null.
+  assert.equal(lerResumo(""), null);
+  const linha = resumoDaRampa(nomeadas, regrasComDiagnostico(""), lerResumo("") !== "sem problemas");
+  assert.match(linha, /não deu para ler as regras do Biome/u);
+  assert.doesNotMatch(linha, /de \d+ regra\(s\) nomeada\(s\) em zero/u);
+});
