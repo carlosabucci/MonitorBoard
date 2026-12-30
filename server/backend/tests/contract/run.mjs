@@ -2795,8 +2795,8 @@ async function main() {
   comparar('POST /team/:id/comments (status)', comentarioNest.status, comentarioRust.status);
   comparar(
     'POST /team/:id/comments (corpo gravado)',
-    semTimestamp(comentarioNest.json?.data),
-    semTimestamp(comentarioRust.json?.data),
+    semInstaveis(comentarioNest.json?.data),
+    semInstaveis(comentarioRust.json?.data),
   );
   comparar(
     'POST /team/:id/comments (texto sem espaços nas pontas)',
