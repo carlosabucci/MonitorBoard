@@ -247,7 +247,9 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       largura: 128,
       comparar: (a, b) => a.status.localeCompare(b.status),
       render: (p) => (
-        <Badge tom={TOM_STATUS[p.status]} bolinha tamanho="sm">
+        // A referência tinge só o "No prazo" (`.pill.acc`); os outros estados
+        // ficam neutros, com a cor na bolinha.
+        <Badge tom={TOM_STATUS[p.status]} variante={p.status === "emDia" ? "tingida" : "neutra"} bolinha tamanho="sm">
           {texto(CHAVE_STATUS[p.status])}
         </Badge>
       ),
@@ -361,7 +363,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
                 // projeto, não no canto das ações.
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                   {p.nome}
-                  <Badge tom={TOM_STATUS[p.status]} bolinha tamanho="sm">
+                  <Badge tom={TOM_STATUS[p.status]} variante={p.status === "emDia" ? "tingida" : "neutra"} bolinha tamanho="sm">
                     {texto(CHAVE_STATUS[p.status])}
                   </Badge>
                 </span>
