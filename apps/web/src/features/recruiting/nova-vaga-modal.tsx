@@ -87,6 +87,9 @@ const PAISES: Pais[] = [
   },
 ];
 
+/** Moedas oferecidas na vaga: as que aparecem nos anúncios que a tela recebe. */
+const MOEDAS = ["BRL", "USD", "EUR", "GBP", "CAD", "MXN"];
+
 const PERIODOS: { valor: PeriodoRemuneracao; rotulo: ChaveSemVariaveis }[] = [
   { valor: "hora", rotulo: "contratacao.periodo.hora" },
   { valor: "dia", rotulo: "contratacao.periodo.dia" },
@@ -287,7 +290,6 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
           onChange={(e) => setLink(e.target.value)}
           erro={erroLink || undefined}
           inputMode="url"
-          placeholder="https://"
         />
         <div style={linha}>
           <Select
@@ -329,7 +331,7 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
                 className="mb-field__input"
                 type="text"
                 inputMode="numeric"
-                placeholder="dd/mm/aaaa"
+                placeholder={texto("contratacao.nova.prazoPlaceholder")}
                 value={prazo}
                 onChange={(e) => setPrazo(e.target.value)}
                 aria-describedby={erroPrazo ? "nova-vaga-prazo-erro" : undefined}
@@ -350,16 +352,25 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
             onChange={(e) => setUrgencia(e.target.value as UrgenciaDaVaga)}
             opcoes={URGENCIAS.map((u) => ({ valor: u.chave, rotulo: texto(u.rotulo) }))}
           />
-          <Field
+          {/* Moeda é escolha, não texto livre: a lista é curta e é o que a
+              vaga usa de verdade (a sugestão do país sempre está nela). */}
+          <Select
             rotulo={texto("contratacao.nova.campoMoeda")}
+            vazio={texto("contratacao.nova.escolhaMoeda")}
             value={moeda}
-            onChange={(e) => setMoeda(e.target.value.toUpperCase().slice(0, 3))}
+            onChange={(e) => {
+              setMoeda(e.target.value);
+              setErroMoeda("");
+            }}
             erro={erroMoeda || undefined}
-            placeholder="BRL"
-            maxLength={3}
+            opcoes={MOEDAS.map((codigo) => ({ valor: codigo, rotulo: codigo }))}
           />
         </div>
-        <div style={linha}>
+        {/* Remuneração é uma linha só: o valor, o teto opcional e o período
+            ficam juntos porque é assim que a faixa se lê ("R$ 5.000–7.000 por
+            mês"); separar o período numa linha própria deixava um campo sozinho
+            no fim do formulário. */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
           <Field
             rotulo={texto("contratacao.nova.campoRemuneracaoMin")}
             dica={texto("contratacao.nova.remuneracaoDica")}
@@ -376,18 +387,18 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
             inputMode="numeric"
             erro={erroRemuneracao || undefined}
           />
+          <Select
+            rotulo={texto("contratacao.nova.campoPeriodo")}
+            vazio={texto("contratacao.nova.escolhaPeriodo")}
+            value={periodo}
+            onChange={(e) => {
+              setPeriodo(e.target.value);
+              setErroPeriodo("");
+            }}
+            erro={erroPeriodo || undefined}
+            opcoes={PERIODOS.map((p) => ({ valor: p.valor, rotulo: texto(p.rotulo) }))}
+          />
         </div>
-        <Select
-          rotulo={texto("contratacao.nova.campoPeriodo")}
-          vazio={texto("contratacao.nova.escolhaPeriodo")}
-          value={periodo}
-          onChange={(e) => {
-            setPeriodo(e.target.value);
-            setErroPeriodo("");
-          }}
-          erro={erroPeriodo || undefined}
-          opcoes={PERIODOS.map((p) => ({ valor: p.valor, rotulo: texto(p.rotulo) }))}
-        />
         {erro ? (
           <span role="alert" style={{ fontSize: 12.5, color: "var(--mb-danger, #d13b3b)" }}>
             {erro}

@@ -1038,6 +1038,15 @@ export interface VagaContratacao {
   open: boolean;
   createdAt: string;
   updatedAt: string;
+  /** #952: o que a vaga guarda desde que passou a servir de anúncio. Tudo nulo nas vagas antigas. */
+  linkVaga?: string | null;
+  pais?: string | null;
+  regiao?: string | null;
+  tipoContrato?: TipoDeContrato | null;
+  remuneracaoMin?: number | null;
+  remuneracaoMax?: number | null;
+  moeda?: string | null;
+  periodoRemuneracao?: PeriodoRemuneracao | null;
 }
 
 /** Urgência da vaga como chave estável; o rótulo quem traduz é a tela. */

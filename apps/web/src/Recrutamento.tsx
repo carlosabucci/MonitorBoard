@@ -32,6 +32,8 @@ export type Candidato = {
   donoNome: string;
   donoIniciais: string;
   status: string;
+  /** Anúncio da vaga, quando a vaga tem link (#952). */
+  link?: { href: string; rotulo: string };
 };
 
 export type RecrutamentoProps = {
@@ -296,6 +298,7 @@ export function Recrutamento({
                   selo={<SeloEtapa texto={candidato.status || texto(CHAVE_ETAPA[candidato.etapa])} etapa={candidato.etapa} />}
                   aoMover={aoMover ? moverPorTeclado : undefined}
                   salvando={vagasSalvando.includes(candidato.id)}
+                  link={candidato.link}
                 />
               ))}
             </ColunaKanban>

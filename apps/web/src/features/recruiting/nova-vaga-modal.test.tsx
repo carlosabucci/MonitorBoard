@@ -98,8 +98,7 @@ describe("NovaVagaModal", () => {
     await userEvent.selectOptions(screen.getByLabelText(/País/), "BR");
     expect(screen.getByLabelText("Moeda")).toHaveValue("BRL");
 
-    await userEvent.clear(screen.getByLabelText("Moeda"));
-    await userEvent.type(screen.getByLabelText("Moeda"), "usd");
+    await userEvent.selectOptions(screen.getByLabelText("Moeda"), "USD");
     expect(screen.getByLabelText("Moeda")).toHaveValue("USD");
   });
 
@@ -151,7 +150,7 @@ describe("NovaVagaModal", () => {
     abrir(criar);
 
     await preencherObrigatorios();
-    await userEvent.clear(screen.getByLabelText("Moeda"));
+    await userEvent.selectOptions(screen.getByLabelText("Moeda"), "");
     await userEvent.type(screen.getByLabelText("Remuneração"), "5000");
     await userEvent.click(screen.getByRole("button", { name: "Criar vaga" }));
 

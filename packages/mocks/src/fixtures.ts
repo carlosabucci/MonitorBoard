@@ -497,6 +497,15 @@ export type VagaFixture = {
   open: boolean;
   createdAt: string;
   updatedAt: string;
+  /** #952: o que a vaga passou a guardar para servir de anúncio. Nulo na vaga antiga. */
+  linkVaga?: string | null;
+  pais?: string | null;
+  regiao?: string | null;
+  tipoContrato?: "clt" | "pj" | "estagio" | "temporario" | "w2" | "1099" | "c2c" | null;
+  remuneracaoMin?: number | null;
+  remuneracaoMax?: number | null;
+  moeda?: string | null;
+  periodoRemuneracao?: "hora" | "dia" | "mes" | "ano" | null;
 };
 
 const vaga = (
@@ -521,9 +530,30 @@ const vaga = (
 });
 
 export const vagas: VagaFixture[] = [
-  vaga("v-001", "Backend júnior (Rust)", "Engenharia", "screening", 12, "alta"),
+  // As duas primeiras trazem o que a #952 acrescentou, para o quadro mostrar
+  // contrato, faixa e anúncio sem ninguém precisar criar uma vaga na demonstração.
+  {
+    ...vaga("v-001", "Backend júnior (Rust)", "Engenharia", "screening", 12, "alta"),
+    linkVaga: "https://linkedin.com/jobs/123",
+    pais: "BR",
+    regiao: "SP",
+    tipoContrato: "clt",
+    remuneracaoMin: 5000,
+    remuneracaoMax: 7000,
+    moeda: "BRL",
+    periodoRemuneracao: "mes",
+  },
   vaga("v-002", "Frontend pleno", "Engenharia", "technical", 8),
-  vaga("v-003", "Designer de produto", "Design", "interview", 5),
+  {
+    ...vaga("v-003", "Designer de produto", "Design", "interview", 5),
+    linkVaga: "https://boards.greenhouse.io/exemplo/jobs/9",
+    pais: "US",
+    regiao: "CA",
+    tipoContrato: "w2",
+    remuneracaoMin: 60,
+    moeda: "USD",
+    periodoRemuneracao: "hora",
+  },
   vaga("v-004", "Analista de dados", "Dados", "interview", 3),
   vaga("v-005", "Pessoa desenvolvedora sênior", "Engenharia", "offer", 2, "alta"),
   vaga("v-006", "Coordenador de RH", "Pessoas", "hired", 1),
