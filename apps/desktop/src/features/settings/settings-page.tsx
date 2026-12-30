@@ -829,7 +829,7 @@ export function SettingsPage({
             />
             <Linha
               titulo={texto("preferencias.seguranca.sessoes")}
-              descricao={texto("preferencias.seguranca.sessoesNota", "pt", { n: sessoes })}
+              descricao={texto("preferencias.seguranca.sessoesNota", undefined, { n: sessoes })}
               direita={
                 <Button
                   tamanho="sm"

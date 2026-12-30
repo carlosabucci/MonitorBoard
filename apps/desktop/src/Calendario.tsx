@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { BarraFiltros, Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { idiomaEmUso, texto, type ChaveSemVariaveis } from "./i18n";
 import { textoPlural } from "./i18n-plural";
+import { formatarComFormato } from "./format";
 
 /**
  * Calendário — a tela de calendário refeita com os primitivos do kit.
@@ -16,8 +17,6 @@ import { textoPlural } from "./i18n-plural";
  */
 
 export type TipoEvento = "reuniao" | "tarefa" | "prazo" | "evento";
-
-const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 const TIPOS: TipoEvento[] = ["reuniao", "tarefa", "prazo", "evento"];
 
@@ -268,8 +267,8 @@ export function Calendario({
     // Dentro da frase o mes vai em minuscula: "29 de dezembro", como na referencia.
     const mes = texto(MESES[d.getMonth()] as ChaveSemVariaveis).toLowerCase();
     return chave === hoje
-      ? texto("calendario.diaTituloHoje", "pt", { d: d.getDate(), mes })
-      : texto("calendario.diaTitulo", "pt", { dia, d: d.getDate(), mes });
+      ? texto("calendario.diaTituloHoje", undefined, { d: d.getDate(), mes })
+      : texto("calendario.diaTitulo", undefined, { dia, d: d.getDate(), mes });
   };
   const tituloDoDia = () => rotuloDia(diaSelecionado);
 
@@ -461,7 +460,7 @@ export function Calendario({
                   ))}
                   {lista.length > 2 ? (
                     <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", paddingLeft: 7 }}>
-                      {texto("calendario.maisEventos", "pt", { n: lista.length - 2 })}
+                      {texto("calendario.maisEventos", undefined, { n: lista.length - 2 })}
                     </span>
                   ) : null}
                 </div>
@@ -577,7 +576,7 @@ export function Calendario({
                   <div key={e.id} style={{ display: "grid", gridTemplateColumns: "34px minmax(0, 1fr) auto", alignItems: "center", gap: 10 }}>
                     <span style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1.1 }}>
                       <span style={{ fontSize: 10.5, color: "var(--mb-text-3)", textTransform: "uppercase" }}>
-                        {MESES_CURTOS[Number(e.data.slice(5, 7)) - 1] ?? ""}
+                        {formatarComFormato(`${e.data}T12:00:00`, { month: "short" }).replace(/\.$/, "")}
                       </span>
                       <span style={{ fontSize: 14, fontWeight: 600 }}>{e.data.slice(8)}</span>
                     </span>
@@ -590,10 +589,10 @@ export function Calendario({
                     <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>
                       {(() => {
                         const n = diasAte(e.data);
-                        if (n < 0) return texto("calendario.prazos.atrasado", "pt", { n: Math.abs(n) });
+                        if (n < 0) return texto("calendario.prazos.atrasado", undefined, { n: Math.abs(n) });
                         if (n === 0) return texto("calendario.prazos.hoje");
                         if (n === 1) return texto("calendario.prazos.emDia");
-                        return texto("calendario.prazos.emDias", "pt", { n });
+                        return texto("calendario.prazos.emDias", undefined, { n });
                       })()}
                     </span>
                   </div>
@@ -712,7 +711,7 @@ export function Calendario({
                   )}
                   {lista.length > 6 ? (
                     <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", paddingLeft: 7 }}>
-                      {texto("calendario.maisEventos", "pt", { n: lista.length - 6 })}
+                      {texto("calendario.maisEventos", undefined, { n: lista.length - 6 })}
                     </span>
                   ) : null}
                 </div>
