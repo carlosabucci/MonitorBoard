@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
+import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, Segmentado } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 
 /**
@@ -175,19 +175,19 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
       />
 
       <BarraFiltros
-        filtros={FILTROS.map((f) => (
-          <Button
-            key={f}
-            tamanho="sm"
-            variante={!configurando && filtro === f ? "primaria" : "secundaria"}
-            onClick={() => {
+        filtros={
+          /* A referência mostra os filtros no `.seg`: pílula de trilho com a
+             opção ativa em pílula clara, não em botões separados. */
+          <Segmentado
+            rotulo={texto("notificacoes.filtros")}
+            opcoes={FILTROS.map((f) => ({ valor: f, rotulo: texto(CHAVE_FILTRO[f]) }))}
+            valor={filtro}
+            aoMudar={(f) => {
               setFiltro(f);
               setConfigurando(false);
             }}
-          >
-            {texto(CHAVE_FILTRO[f])}
-          </Button>
-        ))}
+          />
+        }
         acoes={
           <Button
             tamanho="sm"
@@ -274,9 +274,9 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
                             alignItems: "center",
                             justifyContent: "center",
                             flex: "0 0 28px",
-                            background: lida ? "var(--p-inset, var(--mb-surface-2))" : "var(--mb-accent-tint)",
+                            background: lida ? "var(--p-inset, var(--mb-surface-2))" : "var(--p-verde-claro)",
                             border: lida ? "1px solid var(--mb-border)" : "1px solid transparent",
-                            color: lida ? "var(--mb-text-2)" : "var(--mb-accent-ink)",
+                            color: lida ? "var(--mb-text-2)" : "var(--p-verde-tinta)",
                           }}
                           aria-hidden="true"
                         >
