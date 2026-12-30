@@ -36,8 +36,8 @@ pub use feedback::{
     TYPES,
 };
 pub use finance::{
-    FinanceRepository, FinanceStoreError, FinanceTransaction, NewTransaction, PayrollUser,
-    TransactionChange, TransactionPage, TransactionQuery, TransactionType,
+    FinanceRepository, FinanceStoreError, FinanceTransaction, NewTransaction, PaymentStatus,
+    PayrollUser, TransactionChange, TransactionPage, TransactionQuery, TransactionType,
 };
 pub use health::{DatabaseProbe, Health, HealthStatus, NoDatabase, ProbeState};
 pub use hr::{

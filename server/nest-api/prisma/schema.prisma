@@ -456,7 +456,7 @@ model FinanceTransaction {
   category    String
   tag         String          @default("Geral")
   tagColor    String          @default("var(--blue)")
-  /// Estado do pagamento: "paid" (pago) ou "pending" (a pagar). Nulo = não definido.
+  /// Estado do pagamento: "paid" ou "pending", com CHECK na migração. Nulo = não definido.
   status      String?
   date        DateTime        @default(now())
   createdById String?

@@ -1132,7 +1132,7 @@ export interface CreateTransactionPayload {
   type: "revenue" | "expense" | "transfer";
   category: string; description: string; amount: number;
   currency?: string; date?: string;
-  status?: "paid" | "pending" | "cancelled"; tags?: string[];
+  status?: "paid" | "pending"; tags?: string[];
 }
 
 export interface TransactionListParams {
