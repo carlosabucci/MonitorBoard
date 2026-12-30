@@ -2426,6 +2426,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 aoConcluir={handleConcluirTarefa}
                 aoReabrir={handleReabrirTarefa}
                 aoExcluir={handleExcluirTarefa}
+                // Falha sem dado em cache: a tela diz o que aconteceu em vez de
+                // afirmar que não há tarefa (#781). Com dado antigo na tela, a
+                // faixa do topo já avisa e o conteúdo continua visível.
+                falha={Boolean(falhasDeFundo.painel)}
+                aoTentarDeNovo={() => void recarregarPainel()}
               />
             </Pagina>
             <Pagina nome={texto("nav.notificacoes")} ativa={page === "notifications"} visitada={visitadas.has("notifications")}>

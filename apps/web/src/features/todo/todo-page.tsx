@@ -16,6 +16,7 @@ import {
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { useExportarCsv } from "../../use-exportar";
+import { EstadoIndisponivel } from "../../components/estado-indisponivel";
 
 /**
  * Tarefas — refeita fiel a `docs/design/mockups/tasks.html`.
@@ -57,6 +58,13 @@ export type TarefasProps = {
   aoConcluir?: (tarefa: TarefaItem) => void | Promise<void>;
   aoReabrir?: (tarefa: TarefaItem) => void | Promise<void>;
   aoExcluir?: (tarefa: TarefaItem) => void | Promise<void>;
+  /**
+   * A busca das tarefas falhou (#781). Sem isto a tela desenhava o vazio e
+   * dizia "nenhuma tarefa" quando o certo era "não deu para carregar".
+   */
+  falha?: boolean;
+  /** Refaz a busca. Sem ele, o aviso de falha aparece sem o botão. */
+  aoTentarDeNovo?: () => void;
 };
 
 
@@ -114,7 +122,7 @@ function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: number }) {
   );
 }
 
-export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExcluir, nomeDoUsuario }: TarefasProps) {
+export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExcluir, nomeDoUsuario, falha = false, aoTentarDeNovo }: TarefasProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
   // A página guarda junto a chave do filtro: quando o filtro ou a busca mudam, a
@@ -450,6 +458,19 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
         }
       />
 
+      {falha && tarefas.length === 0 ? (
+        // Falha sem dado em cache: a tela diz o que aconteceu e oferece refazer,
+        // em vez de afirmar que não há tarefa nenhuma (#781).
+        <Card>
+          <div style={{ padding: "32px 0", display: "flex", justifyContent: "center", fontSize: 13, color: "var(--mb-text-2)" }}>
+            <EstadoIndisponivel
+              mensagem={texto("tarefas.naoCarregou")}
+              aoTentarDeNovo={aoTentarDeNovo ?? (() => undefined)}
+            />
+          </div>
+        </Card>
+      ) : (
+        <>
       <div style={grade("k4")}>
         <CartaoNumero titulo={texto("tarefas.filtro.todo")} valor={String(contar("todo"))} forma="tarefasAFazer" />
         <CartaoNumero titulo={texto("tarefas.filtro.emAndamento")} valor={String(contar("emAndamento"))} forma="tarefasEmAndamento" />
@@ -560,6 +581,8 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       >
         <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>{texto("tarefas.excluir.consequencia")}</p>
       </Modal>
+        </>
+      )}
     </div>
   );
 }
