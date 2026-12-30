@@ -741,9 +741,6 @@ export function Calendario({
                   >
                     {d.getDate()}
                   </span>
-                  <span style={SO_LEITOR}>
-                    {textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}
-                  </span>
                 </div>
               );
             })}
@@ -778,6 +775,9 @@ export function Calendario({
                     minWidth: 0,
                   }}
                 >
+                  <span style={SO_LEITOR}>
+                    {textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}
+                  </span>
                   {lista.length === 0 ? (
                     <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>—</span>
                   ) : (
