@@ -6,9 +6,11 @@ import { expect, type Route, test } from "@playwright/test";
  *
  * O app carrega normalmente e a falha entra depois, na navegação: as telas
  * buscam os dados ao serem visitadas, então é aí que a falha tem que aparecer.
- * Hoje só Financeiro e Pulse têm estado de erro com botão de repetir — as
- * outras telas são conferidas pelo invariante mais fraco que dá para exigir
- * delas: não ficam em branco e não derrubam o app.
+ * Hoje só o Financeiro tem estado de erro com botão de repetir — as outras
+ * telas são conferidas pelo invariante mais fraco que dá para exigir delas:
+ * não ficam em branco e não derrubam o app. O Pulse é um caso à parte: o ciclo
+ * de eNPS não vem de endpoint nenhum, então a tela mostra o conteúdo de
+ * referência rotulado mesmo com a rota de kudos fora do ar.
  */
 test.describe("rede falhando", () => {
   test("offline no Financeiro mostra o erro e o Tentar de novo recupera", async ({ page }) => {
@@ -29,7 +31,7 @@ test.describe("rede falhando", () => {
     await expect(erro).toBeHidden({ timeout: 20_000 });
   });
 
-  test("500 no Pulse mostra o erro e o Tentar de novo recupera", async ({ page }) => {
+  test("500 no Pulse não derruba a tela: o ciclo é de demonstração e ela diz isso", async ({ page }) => {
     await page.route("**/hr/pulse*", (rota) =>
       rota.fulfill({ status: 500, contentType: "application/json", body: '{"message":"erro"}' }),
     );
@@ -39,12 +41,17 @@ test.describe("rede falhando", () => {
 
     await navegacao.getByRole("button", { name: /^Pulse/ }).click();
 
-    const erro = page.getByText(/Não foi possível carregar o Pulse agora/);
-    await expect(erro).toBeVisible({ timeout: 20_000 });
-
-    await page.unroute("**/hr/pulse*");
-    await page.getByRole("button", { name: "Tentar de novo" }).click();
-    await expect(erro).toBeHidden({ timeout: 20_000 });
+    // A tela não depende de `/hr/pulse`: mostra o ciclo de referência, e o
+    // rótulo é o que impede o número de exemplo de passar por dado da empresa.
+    // O aviso aparece mais de uma vez (cabeçalho e nota do ciclo), então o
+    // teste pega o primeiro em vez de exigir um só.
+    // Preso ao subtítulo desta tela: o Painel fica montado em segundo plano e o
+    // selo dele também diz "dados de demonstração", então procurar o texto solto
+    // passaria sem provar nada sobre o Pulse.
+    await expect(page.getByText(/respostas · dados de demonstração/)).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.locator("main")).not.toBeEmpty();
   });
 
   test("com a API em 500, as outras telas não ficam em branco", async ({ page }) => {
