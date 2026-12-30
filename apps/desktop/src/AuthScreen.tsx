@@ -17,6 +17,7 @@ import {
   fetchOKRs, fetchAnnouncements,
 } from "./api";
 import type { PreloadedData } from "./App";
+import { EstadoIndisponivel } from "./components/estado-indisponivel";
 
 // ─── Sub-tipos internos ───────────────────────────────────────────────────────
 type AuthStep = "login" | "register1" | "register2" | "register3" | "register4" | "success" | "2fa";
@@ -77,6 +78,13 @@ function AuthSuccessPreloader({
   onReady: (data: PreloadedData) => void;
 }) {
   const [completedSteps, setCompletedSteps] = useState<string[]>([]);
+  /**
+   * O carregamento do painel é um `Promise.all` de dez buscas: sem catch, uma
+   * falha deixava o app parado no "Preparando…" para sempre, sem dizer nada
+   * (#169). Agora a falha aparece e o botão refaz as dez.
+   */
+  const [falhou, setFalhou] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const [currentStep, setCurrentStep] = useState(0);
   const [done, _setDone] = useState(false);
 
@@ -91,6 +99,7 @@ function AuthSuccessPreloader({
         }
       };
 
+      try {
       const [user, stats, messages, tasks, notifications, team, activity, projects, okrs, announcements] =
         await Promise.all([
           fetchCurrentUser().then(r  => { mark("user");          return r; }),
@@ -121,14 +130,36 @@ function AuthSuccessPreloader({
           announcements: (announcements ?? []) as unknown as PreloadedData["announcements"] 
         });
       }
+      } catch {
+        if (!cancelled) setFalhou(true);
+      }
     }
 
     loadAll();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- TODO(#43): dívida de lint da noite, revisar junto com a tipagem
-  }, []);
+  }, [tentativa]);
 
   const pct = Math.round((completedSteps.length / LOAD_STEPS.length) * 100);
+
+  if (falhou) {
+    return (
+      <div className="auth-success">
+        <div className="auth-success-title">{texto("entrada.sucesso.preparando")}</div>
+        <div className="auth-success-sub">
+          <EstadoIndisponivel
+            mensagem={texto("comum.apiIndisponivel")}
+            aoTentarDeNovo={() => {
+              setFalhou(false);
+              setCompletedSteps([]);
+              setCurrentStep(0);
+              setTentativa((n) => n + 1);
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="auth-success">
