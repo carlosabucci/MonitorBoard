@@ -549,7 +549,7 @@ function Catalogo() {
         <TabsExemplo />
       </Secao>
 
-      <Secao titulo="Tooltip" nota="abre no hover e no foco; no print aparece o gatilho">
+      <Secao titulo="Tooltip" nota="abre no hover e no foco; o print mostra a dica aberta">
         <Tooltip label="Tarefas que passaram para concluída desde o dia 1º">
           <span
             style={{
@@ -633,6 +633,7 @@ function Catalogo() {
           style={{
             position: "relative",
             width: "100%",
+            position: "relative",
             height: 132,
             borderRadius: 12,
             overflow: "hidden",
@@ -643,9 +644,52 @@ function Catalogo() {
             padding: 16,
           }}
         >
-          <div className="mb-glass-1" style={{ flex: 1, height: 84, borderRadius: 10 }} />
-          <div className="mb-glass-2" style={{ flex: 1, height: 84, borderRadius: 10 }} />
-          <div className="mb-glass-3" style={{ flex: 1, height: 84, borderRadius: 10 }} />
+          {/* Textura atrás do vidro: sobre um gradiente liso o desfoque não tem
+              o que desfocar e o print das três camadas sai igual. Círculos e
+              texto de contraste alto deixam a diferença visível. */}
+          <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+            {[
+              { x: "6%", y: "12%", d: 74, cor: "rgba(255,255,255,0.9)" },
+              { x: "22%", y: "58%", d: 46, cor: "rgba(10,10,12,0.55)" },
+              { x: "34%", y: "8%", d: 30, cor: "rgba(255,214,102,0.95)" },
+              { x: "46%", y: "62%", d: 58, cor: "rgba(255,255,255,0.75)" },
+              { x: "58%", y: "18%", d: 36, cor: "rgba(10,10,12,0.5)" },
+              { x: "70%", y: "56%", d: 66, cor: "rgba(255,255,255,0.85)" },
+              { x: "84%", y: "16%", d: 42, cor: "rgba(255,214,102,0.9)" },
+              { x: "92%", y: "64%", d: 34, cor: "rgba(10,10,12,0.5)" },
+            ].map((c, i) => (
+              <span
+                key={i}
+                style={{
+                  position: "absolute",
+                  left: c.x,
+                  top: c.y,
+                  width: c.d,
+                  height: c.d,
+                  borderRadius: 999,
+                  background: c.cor,
+                  filter: "blur(0.4px)",
+                }}
+              />
+            ))}
+            <span
+              style={{
+                position: "absolute",
+                left: "3%",
+                top: "3px",
+                fontSize: 10.5,
+                fontWeight: 600,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                color: "rgba(255,255,255,0.88)",
+              }}
+            >
+              vidro sobre textura
+            </span>
+          </div>
+          <div className="mb-glass-1" style={{ flex: 1, height: 84, borderRadius: 10, position: "relative" }} />
+          <div className="mb-glass-2" style={{ flex: 1, height: 84, borderRadius: 10, position: "relative" }} />
+          <div className="mb-glass-3" style={{ flex: 1, height: 84, borderRadius: 10, position: "relative" }} />
         </div>
       </Secao>
 
