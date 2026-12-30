@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Patch, Body, Param, Version } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse, ApiCreatedResponse } from '@nestjs/swagger';
 import { EstatisticasDaEquipeDto, MembroDaEquipeRespostaDto, StatusDePresencaRespostaDto } from './dto/team-response.dto';
+import { ComentarioDaPessoaRespostaDto } from './dto/team-comment.dto';
 import { TeamService } from './team.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
 
@@ -23,10 +24,12 @@ export class TeamController {
 
   @Get(':id/comments')
   @ApiOperation({ summary: 'Comentários da página da pessoa, mais recentes primeiro' })
+  @ApiOkResponse({ type: [ComentarioDaPessoaRespostaDto] })
   comments(@Param('id') id: string) { return this.teamService.listComments(id); }
 
   @Post(':id/comments')
   @ApiOperation({ summary: 'Comentar na página da pessoa' })
+  @ApiCreatedResponse({ type: ComentarioDaPessoaRespostaDto })
   addComment(@Param('id') id: string, @CurrentUser('id') autorId: string, @Body() corpo: unknown) {
     return this.teamService.addComment(id, autorId, corpo);
   }
