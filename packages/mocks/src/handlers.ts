@@ -26,6 +26,7 @@ import {
   stats,
   tarefas,
   usuarioDemo,
+  vagas,
 } from "./fixtures";
 
 /** O `BASE_URL` de desenvolvimento do app (api.ts) aponta para cá. */
@@ -48,6 +49,7 @@ let listaMensagens = clonar(mensagens);
 let listaProjetos = clonar(projetos);
 let listaOkrs = clonar(okrs);
 let listaEventos = clonar(eventos);
+let listaVagas = clonar(vagas);
 
 const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -158,6 +160,17 @@ export const handlers = [
   http.get(`${API}/finances/overview`, () => responder(ok(financeiro))),
   http.get(`${API}/invites/stats`, () => responder(ok(convites))),
   http.get(`${API}/hr/pulse`, () => responder(ok(pulse))),
+
+  // ─── Contratação (#472): o quadro lê as vagas e o arrastar grava a etapa ─────
+  http.get(`${API}/hr/hiring`, () => responder(ok(listaVagas))),
+  http.patch(`${API}/hr/hiring/:id`, async ({ params, request }) => {
+    const corpo = (await request.json()) as { stage?: string };
+    const alvo = listaVagas.find((v) => v.id === params.id);
+    if (!alvo) return responder(falha("Vaga não encontrada", 404));
+    if (corpo?.stage) alvo.stage = corpo.stage as typeof alvo.stage;
+    alvo.updatedAt = new Date().toISOString();
+    return responder(ok(alvo));
+  }),
 
   // ─── Mensagens: ações, envio e gráfico ───────────────────────────────────────
   http.get(`${API}/messages/chart`, ({ request }) =>
