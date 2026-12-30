@@ -38,7 +38,6 @@ const ATRIBUTOS = new Set([
  */
 const FORA_DO_ESCOPO = new Map([
   ["App.tsx", "ainda carrega as telas antigas inline, que saem com o #286; o que é casca já vem do dicionário"],
-  ["AuthScreen.tsx", "tela de entrada: entra na varredura no PR de i18n dela (#177)"],
   ["UiCatalog.tsx", "catálogo de primitivos para desenvolvimento, não é tela do produto"],
   ["CartoesVariacoes.tsx", "variação de cartão para o catálogo"],
   ["CartoesVariacoes2.tsx", "variação de cartão para o catálogo"],
@@ -47,6 +46,9 @@ const FORA_DO_ESCOPO = new Map([
 /** Ocorrência que é dado ou unidade, não rótulo: exata, com o motivo. */
 const PERMITIDOS = new Map([
   ["h", "unidade de hora ao lado do número"],
+  ["MonitorBoard", "nome do produto, no alt do logo"],
+  ["Inserth", "nome da empresa"],
+  ["Rafael Alves", "nome de exemplo no placeholder do cadastro"],
   ["Migrar o serviço de tarefas para Rust", "conteúdo da tarefa de demonstração do modal"],
   ["API em Rust · responsável Diego Prado · prazo 30 dez", "conteúdo da tarefa de demonstração do modal"],
   ["Em andamento · prioridade alta", "conteúdo da tarefa de demonstração do modal"],
