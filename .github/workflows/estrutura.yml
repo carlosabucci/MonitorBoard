@@ -1,0 +1,63 @@
+name: Estrutura (arquitetura)
+
+# Os ADRs 0009, 0010 e 0011 em forma de gate: camada, formato do ADR e harness.
+#
+# Regra que depende de alguém lembrar na revisão cai no primeiro PR com pressa.
+# Aqui ela reprova sozinha, e o relatório diz exatamente qual arquivo e qual
+# linha. Rampa: `check-structure` só reprova nas regras já zeradas no
+# repositório (a tabela `REGRAS` do script diz quais); o resto é relatório com
+# número, como a rampa do Biome (#219) e a da cobertura (#168).
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: estrutura-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  arquitetura:
+    name: Camadas, ADR e harness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Testar os gates (as regras reprovam o que devem reprovar)
+        run: node --test scripts/check-structure.test.mjs scripts/check-adrs.test.mjs scripts/check-harness.test.mjs
+
+      - name: Estrutura, ADR e harness
+        run: |
+          set -o pipefail
+          {
+            echo "### Estrutura do repositório"
+            echo ""
+            echo '```'
+            node scripts/check-structure.mjs || exit 1
+            node scripts/check-adrs.mjs || exit 1
+            node scripts/check-harness.mjs || exit 1
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Quanto falta para o modo estrito
+        # Não reprova: é o medidor da épica #767. Quando zerar, `--estrito` entra
+        # como gate e a rampa do `check-structure` deixa de existir.
+        continue-on-error: true
+        run: |
+          {
+            echo "### Falta para o `--estrito`"
+            echo ""
+            echo '```'
+            node scripts/check-structure.mjs --estrito || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

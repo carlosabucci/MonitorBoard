@@ -13,6 +13,9 @@
 | `packages/a11y` | movimento reduzido, teclado e anúncio para leitor de tela | consumido da fonte |
 | `docs` | arquitetura, design (`docs/design`) e ADRs (`docs/adr`) | — |
 
+A arquitetura em prosa e os comandos de cada área ficam no [`CLAUDE.md`](CLAUDE.md) — ele é a fonte única
+para agente e para quem chega. Esta página cuida de licença, fluxo e gates.
+
 ## Licença das contribuições
 
 O projeto **não é open source**: é código disponível com uso restrito (veja [LICENSE](LICENSE)). Uso pessoal
@@ -58,6 +61,18 @@ Duas coisas que o lint da API **não** faz, de propósito:
 
 - **não formata**: formatação é do Biome (`biome.json` na raiz). Prettier no ESLint da API e Biome na raiz são dois formatadores disputando o mesmo arquivo. As regras do ESLint aqui são de tipo.
 - **não reprova**: o preset `recommendedTypeChecked` acusa **513 problemas (471 erros, 42 avisos)** num código que nunca passou por lint de tipo. O passo roda no CI, publica o número no resumo e não derruba o PR. `--max-warnings=0` e o gate entram quando a lista zerar, regra por regra, como na rampa do Biome (#219).
+
+**Estrutura — job `Camadas, ADR e harness` (`estrutura.yml`)**
+
+```bash
+npm ci && npm run estrutura
+node --test scripts/check-structure.test.mjs scripts/check-adrs.test.mjs scripts/check-harness.test.mjs
+```
+
+`npm run estrutura` roda os três scripts: camadas do frontend e anatomia (ADR 0009/0010/0011), formato e
+índice dos ADRs, e o harness (`CLAUDE.md` no orçamento, raiz limpa, caminho citado existente). Vale a mesma
+regra da rampa: o script só reprova nas regras já zeradas — `node scripts/check-structure.mjs --estrito`
+mostra tudo o que ainda falta, e o resumo do run traz esse número.
 
 **Rust da API — job `API (Rust + axum)`**
 
