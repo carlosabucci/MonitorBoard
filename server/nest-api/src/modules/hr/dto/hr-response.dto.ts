@@ -302,3 +302,98 @@ export class PulseRespostaDto {
   @ApiProperty({ type: AgregadosDoPulseDto })
   agregados: AgregadosDoPulseDto;
 }
+
+/**
+ * Candidato de uma vaga (#963).
+ *
+ * A etapa é a mesma da vaga (`HiringStage`): triagem, técnica, entrevista,
+ * proposta, contratado ou recusado.
+ */
+export class CandidatoRespostaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  hiringRoleId: string;
+
+  @ApiProperty({ example: 'Ana Ribeiro' })
+  name: string;
+
+  @ApiProperty({ example: 'ana@exemplo.com', description: 'Sempre em minúsculas: a unicidade por vaga depende disso.' })
+  email: string;
+
+  @ApiProperty({ required: false, example: '+55 43 99999-0000' })
+  phone?: string;
+
+  @ApiProperty({ example: 'linkedin' })
+  source: string;
+
+  @ApiProperty({ required: false })
+  linkedinUrl?: string;
+
+  @ApiProperty({ example: 'screening' })
+  stage: string;
+
+  @ApiProperty({ description: 'Quando a etapa mudou pela última vez; é o que mede candidato parado.' })
+  stageChangedAt: Date;
+
+  @ApiProperty({ required: false })
+  rejectedReason?: string;
+
+  @ApiProperty({ required: false, description: 'Quando a pessoa consentiu em guardar o currículo.' })
+  consentAt?: Date;
+
+  @ApiProperty({ required: false, description: 'Até quando o dado pode ficar guardado.' })
+  retentionUntil?: Date;
+
+  @ApiProperty()
+  createdAt: Date;
+
+  @ApiProperty()
+  updatedAt: Date;
+}
+
+/** Quem entrevista: pessoa do time, com o mínimo que a tela mostra. */
+export class EntrevistadorDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ example: 'Ana Ribeiro' })
+  name: string;
+
+  @ApiProperty({ example: 'AR' })
+  initials: string;
+}
+
+/** Entrevista marcada para um candidato (#963). */
+export class EntrevistaRespostaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  candidateId: string;
+
+  @ApiProperty({ description: 'Data e hora de início, em ISO 8601.' })
+  scheduledAt: Date;
+
+  @ApiProperty({ example: 60 })
+  durationMin: number;
+
+  @ApiProperty({ example: 'entrevista' })
+  kind: string;
+
+  @ApiProperty({ required: false })
+  meetingUrl?: string;
+
+  @ApiProperty({ required: false, description: 'O que saiu da entrevista.' })
+  notes?: string;
+
+  @ApiProperty({ type: [EntrevistadorDto], description: 'Quem entrevista, já resolvido em pessoa.' })
+  interviewers: EntrevistadorDto[];
+
+  @ApiProperty()
+  createdAt: Date;
+
+  @ApiProperty()
+  updatedAt: Date;
+}
