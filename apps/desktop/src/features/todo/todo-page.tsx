@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Avatar,
   Badge,
@@ -119,6 +119,11 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
   const [pagina, setPagina] = useState(0);
+  // Trocar o filtro ou a busca recomeça da primeira página: sem isso, quem está
+  // na página 3 e busca uma tarefa volta para a página 3 ao limpar a busca.
+  useEffect(() => {
+    setPagina(0);
+  }, [filtro, busca]);
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
   const [ocupada, setOcupada] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState<TarefaItem | null>(null);
