@@ -633,7 +633,6 @@ function Catalogo() {
           style={{
             position: "relative",
             width: "100%",
-            position: "relative",
             height: 132,
             borderRadius: 12,
             overflow: "hidden",
