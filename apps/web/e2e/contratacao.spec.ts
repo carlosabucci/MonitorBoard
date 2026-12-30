@@ -14,8 +14,11 @@ test("o quadro lê as vagas e mover o cartão grava a etapa", async ({ page }) =
   await expect(navegacao).toBeVisible({ timeout: 30_000 });
   await navegacao.getByRole("button", { name: /contrata/i }).click();
 
-  // A vaga vem do servidor de demonstração, na coluna da etapa dela.
-  const cartao = page.getByText("Backend júnior (Rust)").first();
+  // A vaga vem do servidor de demonstração, na coluna da etapa dela. O alvo é
+  // o cartão (o elemento focável e arrastável), não o texto dentro dele:
+  // `focus()` num `<div>` de texto não move o foco, e o teclado nunca chegava
+  // ao cartão.
+  const cartao = page.locator(".mb-kanban-cartao").filter({ hasText: "Backend júnior (Rust)" }).first();
   await expect(cartao).toBeVisible({ timeout: 20_000 });
 
   // A coluna de origem é a de triagem: conta antes de mover.
@@ -23,8 +26,10 @@ test("o quadro lê as vagas e mover o cartão grava a etapa", async ({ page }) =
   const antes = await triagem.getByText("Backend júnior (Rust)").count();
   expect(antes).toBe(1);
 
-  // Teclado é o mesmo caminho do arrastar, sem mouse.
+  // Teclado é o mesmo caminho do arrastar, sem mouse: Espaço pega o cartão,
+  // seta move (o padrão de arrastar do WAI-ARIA).
   await cartao.focus();
+  await page.keyboard.press("Space");
   await page.keyboard.press("ArrowRight");
 
   // O cartão saiu da coluna de origem e continua na tela: a etapa foi gravada
@@ -39,7 +44,7 @@ test("quando a gravação falha, o cartão volta e a pessoa é avisada", async (
   await expect(navegacao).toBeVisible({ timeout: 30_000 });
   await navegacao.getByRole("button", { name: /contrata/i }).click();
 
-  const cartao = page.getByText("Backend júnior (Rust)").first();
+  const cartao = page.locator(".mb-kanban-cartao").filter({ hasText: "Backend júnior (Rust)" }).first();
   await expect(cartao).toBeVisible({ timeout: 20_000 });
 
   // O servidor recusa a gravação.
@@ -48,6 +53,7 @@ test("quando a gravação falha, o cartão volta e a pessoa é avisada", async (
   );
 
   await cartao.focus();
+  await page.keyboard.press("Space");
   await page.keyboard.press("ArrowRight");
 
   // O cartão volta para a coluna de origem e o aviso aparece.
