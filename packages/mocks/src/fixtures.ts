@@ -225,12 +225,12 @@ export const financeiro = {
     { month: "dez", revenue: 84200, expenses: 51480 },
   ],
   transactions: [
-    { id: "tr-001", description: "Assinatura Render", category: "Infra", amount: -1240, date: "2026-12-28", type: "expense" },
-    { id: "tr-002", description: "Contrato Inserth · mensal", category: "Receita", amount: 42000, date: "2026-12-27", type: "revenue" },
-    { id: "tr-003", description: "Figma · 12 assentos", category: "Ferramentas", amount: -3480, date: "2026-12-26", type: "expense" },
-    { id: "tr-004", description: "Consultoria de arquitetura", category: "Serviços", amount: -8900, date: "2026-12-24", type: "expense" },
-    { id: "tr-005", description: "Contrato Studio Norte", category: "Receita", amount: 18400, date: "2026-12-22", type: "revenue" },
-    { id: "tr-006", description: "Folha de dezembro", category: "Pessoal", amount: -32700, date: "2026-12-20", type: "expense" },
+    { id: "tr-001", description: "Assinatura Render", category: "Infra", amount: -1240, date: "2026-12-28", type: "expense", status: "paid" },
+    { id: "tr-002", description: "Contrato Inserth · mensal", category: "Receita", amount: 42000, date: "2026-12-27", type: "revenue", status: "paid" },
+    { id: "tr-003", description: "Figma · 12 assentos", category: "Ferramentas", amount: -3480, date: "2026-12-26", type: "expense", status: "paid" },
+    { id: "tr-004", description: "Consultoria de arquitetura", category: "Serviços", amount: -8900, date: "2026-12-24", type: "expense", status: "pending" },
+    { id: "tr-005", description: "Contrato Studio Norte", category: "Receita", amount: 18400, date: "2026-12-22", type: "revenue", status: "paid" },
+    { id: "tr-006", description: "Folha de dezembro", category: "Pessoal", amount: -32700, date: "2026-12-20", type: "expense", status: "paid" },
   ],
   byCategory: [
     { category: "Pessoal", val: 32700, pct: 64 },

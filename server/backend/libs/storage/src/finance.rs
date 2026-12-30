@@ -8,8 +8,8 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    FinanceRepository, FinanceStoreError, FinanceTransaction, NewTransaction, PayrollUser,
-    TransactionChange, TransactionPage, TransactionQuery, TransactionType,
+    FinanceRepository, FinanceStoreError, FinanceTransaction, NewTransaction, PaymentStatus,
+    PayrollUser, TransactionChange, TransactionPage, TransactionQuery, TransactionType,
 };
 use sqlx::{FromRow, PgPool, Postgres, QueryBuilder};
 use time::{OffsetDateTime, PrimitiveDateTime};
@@ -85,7 +85,7 @@ impl TransactionRow {
             category: self.category,
             tag: self.tag,
             tag_color: self.tag_color,
-            status: self.status,
+            status: self.status.as_deref().and_then(PaymentStatus::from_db),
             date: self.date.assume_utc(),
             created_by_id: self.created_by_id,
             created_at: self.created_at.assume_utc(),
@@ -260,7 +260,7 @@ impl FinanceRepository for FinanceStore {
             .bind(&novo.category)
             .bind(&novo.tag)
             .bind(&novo.tag_color)
-            .bind(novo.status.as_deref())
+            .bind(novo.status.map(PaymentStatus::as_str))
             .bind(novo.date)
             .bind(&novo.created_by_id)
             .bind(now)
@@ -302,7 +302,7 @@ impl FinanceRepository for FinanceStore {
             .bind(change.category)
             .bind(change.tag)
             .bind(change.tag_color)
-            .bind(change.status)
+            .bind(change.status.map(PaymentStatus::as_str))
             .bind(change.date)
             .bind(now)
             .execute(&self.pool)

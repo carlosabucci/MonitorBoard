@@ -48,6 +48,37 @@ impl TransactionType {
     }
 }
 
+/// Estado do pagamento, como o enum `PaymentStatus` do Prisma.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PaymentStatus {
+    /// Pago (ou recebido, quando o lançamento é receita).
+    Paid,
+    /// Ainda a pagar.
+    Pending,
+}
+
+impl PaymentStatus {
+    /// O texto que o banco guarda.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Paid => "paid",
+            Self::Pending => "pending",
+        }
+    }
+
+    /// O estado a partir do texto do banco.
+    #[must_use]
+    pub fn from_db(valor: &str) -> Option<Self> {
+        match valor {
+            "paid" => Some(Self::Paid),
+            "pending" => Some(Self::Pending),
+            _outro => None,
+        }
+    }
+}
+
 /// Um lançamento como o banco o guarda.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FinanceTransaction {
@@ -66,7 +97,7 @@ pub struct FinanceTransaction {
     /// Cor da etiqueta.
     pub tag_color: String,
     /// Estado do pagamento: `paid` ou `pending`. Nulo = não definido.
-    pub status: Option<String>,
+    pub status: Option<PaymentStatus>,
     /// Quando aconteceu.
     pub date: OffsetDateTime,
     /// Quem lançou.
@@ -91,7 +122,7 @@ pub struct NewTransaction {
     /// Cor da etiqueta.
     pub tag_color: String,
     /// Estado do pagamento: `paid` ou `pending`.
-    pub status: Option<String>,
+    pub status: Option<PaymentStatus>,
     /// Quando aconteceu.
     pub date: OffsetDateTime,
     /// Quem lançou.
@@ -114,7 +145,7 @@ pub struct TransactionChange {
     /// Cor da etiqueta.
     pub tag_color: Option<String>,
     /// Estado do pagamento.
-    pub status: Option<String>,
+    pub status: Option<PaymentStatus>,
     /// Quando aconteceu.
     pub date: Option<OffsetDateTime>,
 }
