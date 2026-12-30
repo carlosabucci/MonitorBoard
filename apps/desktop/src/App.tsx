@@ -2923,8 +2923,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
     const statusProjeto = (status: string): ProjetoItem["status"] => {
       const t = (status || "").toLowerCase();
       if (t.includes("conclu") || t.includes("done") || t.includes("complet")) return "concluido";
-      if (t.includes("risco") || t.includes("atras") || t.includes("late")) return "emRisco";
+      if (t.includes("atras") || t.includes("late")) return "atrasado";
+      if (t.includes("risco")) return "emRisco";
       if (t.includes("paus") || t.includes("hold")) return "pausado";
+      if (t.includes("andamento") || t.includes("progress") || t.includes("ativo")) return "emAndamento";
       return "emDia";
     };
 
