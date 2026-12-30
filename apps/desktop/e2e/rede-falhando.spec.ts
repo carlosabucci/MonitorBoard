@@ -65,6 +65,19 @@ test.describe("rede falhando", () => {
   });
 });
 
+test("resposta lenta não vira erro: a tela espera", async ({ page }) => {
+  // 5 s de espera: abaixo do tempo limite do cliente, então é carregando, não erro.
+  await page.route("**/finances/overview*", async (rota) => {
+    await new Promise((ok) => setTimeout(ok, 5_000));
+    await rota.continue();
+  });
+  await page.goto("/");
+  const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
+  await expect(navegacao).toBeVisible({ timeout: 30_000 });
+  await navegacao.getByRole("button", { name: /^Financeiro/ }).click();
+  await expect(page.getByText(/Não foi possível carregar o financeiro agora/)).toHaveCount(0);
+});
+
 test("busca de fundo que falha aparece no aviso e o Tentar de novo recupera", async ({ page }) => {
   // Calendário e caixa de entrada buscam em segundo plano depois do login. Antes
   // a falha era engolida e a tela ficava sem os dados sem dizer nada (#169).

@@ -17,7 +17,9 @@ import {
   fetchStats, fetchMessages, fetchTasks, fetchNotifications,
   fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
   type InviteCode, type InviteStats,
+  ApiError,
   type ApiSession,
+  type ApiErrorKind,
   financeApi, feedbackApi, projectsApi, markAllNotificationsRead, hrApi, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
   deleteAccount,
@@ -1964,6 +1966,11 @@ async function acaoJanela(acao: AcaoJanela) {
   }
 }
 
+/** Traduz o erro da camada de API no tipo que a tela usa para escolher a mensagem. */
+function tipoDoErro(erro: unknown): ApiErrorKind {
+  return erro instanceof ApiError ? erro.kind : "http";
+}
+
 export default function App() {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [authed, setAuthed]     = useState(true);
@@ -2050,7 +2057,10 @@ export default function App() {
    * caixa de entrada e acesso ao feedback. Antes engoliam a falha com
    * `.catch(() => {})` e a tela ficava sem os dados sem dizer nada.
    */
-  const [falhasDeFundo, setFalhasDeFundo] = useState({ calendario: false, caixa: false });
+  const [falhasDeFundo, setFalhasDeFundo] = useState<{
+    calendario: ApiErrorKind | null;
+    caixa: ApiErrorKind | null;
+  }>({ calendario: null, caixa: null });
   /**
    * Cada rodada de buscas ganha um número. Resposta de rodada antiga não mexe
    * mais no aviso: sem isso, uma falha atrasada da primeira tentativa reacende
@@ -2139,6 +2149,17 @@ export default function App() {
   }, []);
 
   // ── Restaurar sessão salva ("Lembrar de mim") ────────────────────────────
+  /**
+   * A mensagem do aviso muda com o tipo de falha: "sem conexão" quando o
+   * aparelho está offline, "demorou demais" quando estourou o tempo, e a frase
+   * genérica no resto. Antes as três diziam a mesma coisa (#169).
+   */
+  const mensagemDaFalha = useCallback((tipo: ApiErrorKind) => {
+    if (tipo === "offline") return texto("comum.semConexao");
+    if (tipo === "timeout") return texto("comum.apiLenta");
+    return texto("comum.apiIndisponivel");
+  }, []);
+
   /** Carrega (ou recarrega) as buscas de fundo e registra o que falhou. */
   const carregarDadosDeFundo = useCallback((acessoAoFeedback: "checar" | "liberado") => {
     const geracao = ++geracaoDeFundo.current;
@@ -2149,20 +2170,20 @@ export default function App() {
       .then((msgs) => {
         if (!atual()) return;
         if (msgs) setInboxMessages(msgs);
-        setFalhasDeFundo((f) => ({ ...f, caixa: false }));
+        setFalhasDeFundo((f) => ({ ...f, caixa: null }));
       })
-      .catch(() => {
-        if (atual()) setFalhasDeFundo((f) => ({ ...f, caixa: true }));
+      .catch((e) => {
+        if (atual()) setFalhasDeFundo((f) => ({ ...f, caixa: tipoDoErro(e) }));
       });
 
     fetchCalendarEvents()
       .then((evs) => {
         if (!atual()) return;
         setCalendarEvents(evs);
-        setFalhasDeFundo((f) => ({ ...f, calendario: false }));
+        setFalhasDeFundo((f) => ({ ...f, calendario: null }));
       })
-      .catch(() => {
-        if (atual()) setFalhasDeFundo((f) => ({ ...f, calendario: true }));
+      .catch((e) => {
+        if (atual()) setFalhasDeFundo((f) => ({ ...f, calendario: tipoDoErro(e) }));
       });
 
     if (acessoAoFeedback === "liberado") return;
@@ -3302,7 +3323,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             {falhasDeFundo.calendario || falhasDeFundo.caixa ? (
               <div style={{ padding: "12px 22px 0" }}>
                 <EstadoIndisponivel
-                  mensagem={texto("comum.apiIndisponivel")}
+                  mensagem={mensagemDaFalha((falhasDeFundo.calendario ?? falhasDeFundo.caixa) as ApiErrorKind)}
                   aoTentarDeNovo={() => carregarDadosDeFundo("checar")}
                 />
               </div>
