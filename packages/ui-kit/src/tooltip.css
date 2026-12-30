@@ -1,8 +1,8 @@
 /* Tooltip — balão de rótulo. Fundo escuro no tema claro e o inverso no escuro. */
 
 .mb-tooltip {
-  --_fundo: #18181b;
-  --_texto: #f4f4f5;
+  --_fundo: var(--mb-tooltip-fundo);
+  --_texto: var(--mb-tooltip-texto);
 
   z-index: 60;
   max-width: 240px;
@@ -18,10 +18,7 @@
   animation: mb-tooltip-entra var(--mb-t-quick) var(--mb-ease-out);
 }
 
-[data-mb-tema="escuro"] .mb-tooltip {
-  --_fundo: #f4f4f5;
-  --_texto: #18181b;
-}
+/* O par vem dos tokens de `base.css`, que já trocam no tema escuro. */
 
 @keyframes mb-tooltip-entra {
   from {

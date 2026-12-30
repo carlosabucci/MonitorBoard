@@ -550,7 +550,9 @@ function Catalogo() {
       </Secao>
 
       <Secao titulo="Tooltip" nota="abre no hover e no foco; o print mostra a dica aberta">
-        <Tooltip label="Tarefas que passaram para concluída desde o dia 1º">
+        {/* `side="bottom"`: aberto para cima, o balão cobria o título da seção
+            no print, e o print é a documentação do componente. */}
+        <Tooltip label="Tarefas que passaram para concluída desde o dia 1º" side="bottom">
           <span
             style={{
               display: "inline-flex",

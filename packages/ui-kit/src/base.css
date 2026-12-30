@@ -27,6 +27,10 @@
   --mb-warn-ink: #8a4708;
   --mb-danger-tint: #fdecec;
   --mb-danger-ink: #a3111d;
+  /* Balão de rótulo: escuro no tema claro e o inverso no escuro, para ele
+     destacar da superfície em vez de se misturar com ela. */
+  --mb-tooltip-fundo: #18181b;
+  --mb-tooltip-texto: #f4f4f5;
   --mb-radius-pill: 999px;
   --mb-radius-card: 12px;
 
@@ -87,6 +91,8 @@
   --mb-warn-ink: #f0c48a;
   --mb-danger-tint: rgba(232, 17, 35, 0.16);
   --mb-danger-ink: #ff9aa2;
+  --mb-tooltip-fundo: #f4f4f5;
+  --mb-tooltip-texto: #18181b;
 }
 
 /* ── vidro em camadas ─────────────────────────────────────────────────────── */
