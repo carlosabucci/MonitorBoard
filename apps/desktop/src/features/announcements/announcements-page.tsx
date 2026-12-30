@@ -159,9 +159,6 @@ export function AnnouncementsPage({
         subtitulo={texto("comunicados.resumoPublicados", undefined, { p: publicados, a: agendados })}
         acoes={
           <>
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-              {texto("comunicados.novo")}
-            </Button>
             <Menu
               rotulo={texto("comunicados.acoes")}
               itens={[
@@ -188,6 +185,13 @@ export function AnnouncementsPage({
             />
             <PilulaFiltro icone={<IconePessoas />}>{texto("comunicados.filtro.empresa")}</PilulaFiltro>
           </>
+        }
+        acoes={
+          /* A referência põe o botão na faixa de filtros, à direita, e não no
+             cabeçalho da página. */
+          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+            {texto("comunicados.novo")}
+          </Button>
         }
       />
 
