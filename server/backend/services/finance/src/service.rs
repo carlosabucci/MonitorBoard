@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use monitorboard_domain::{
-    FinanceRepository, FinanceStoreError, FinanceTransaction, NewTransaction, PayrollUser,
-    TransactionChange, TransactionQuery, TransactionType,
+    FinanceRepository, FinanceStoreError, FinanceTransaction, NewTransaction, PaymentStatus,
+    PayrollUser, TransactionChange, TransactionQuery, TransactionType,
 };
 use serde_json::{Map, Value};
 use time::{Date, OffsetDateTime, macros::format_description};
@@ -334,7 +334,7 @@ pub fn new_transaction(
         category: texto(objeto, "category").unwrap_or_else(|| DEFAULT_CATEGORY.to_owned()),
         tag: texto(objeto, "tag").unwrap_or_else(|| DEFAULT_TAG.to_owned()),
         tag_color: texto(objeto, "tagColor").unwrap_or_else(|| DEFAULT_TAG_COLOR.to_owned()),
-        status: texto(objeto, "status"),
+        status: estado_de_pagamento(objeto)?,
         date: data(objeto, now)?,
         created_by_id: autor.to_owned(),
     })
@@ -372,7 +372,7 @@ pub fn transaction_change(corpo: &Value) -> Result<TransactionChange, FinanceErr
     if let Some(tag) = texto(objeto, "tag") {
         change.tag = Some(tag);
     }
-    change.status = texto(objeto, "status");
+    change.status = estado_de_pagamento(objeto)?;
 
     if let Some(cor) = texto(objeto, "tagColor") {
         change.tag_color = Some(cor);
@@ -461,6 +461,23 @@ fn valor(objeto: &Map<String, Value>, chave: &str) -> Result<Option<f64>, Financ
 
             Ok(Some(numero))
         }
+        None => Ok(None),
+    }
+}
+
+/// O estado do pagamento, quando veio. Valor fora da lista é 400, como o tipo.
+fn estado_de_pagamento(
+    objeto: &Map<String, Value>,
+) -> Result<Option<PaymentStatus>, FinanceError> {
+    match objeto.get("status").filter(|valor| !valor.is_null()) {
+        Some(valor) => Ok(Some(
+            PaymentStatus::from_db(
+                valor
+                    .as_str()
+                    .ok_or(FinanceError::Invalid("Estado de pagamento invalido"))?,
+            )
+            .ok_or(FinanceError::Invalid("Estado de pagamento invalido"))?,
+        )),
         None => Ok(None),
     }
 }
@@ -712,7 +729,7 @@ fn lancamento(tx: &FinanceTransaction) -> TransactionResponse {
         category: tx.category.clone(),
         tag: tx.tag.clone(),
         tag_color: tx.tag_color.clone(),
-        status: tx.status.clone(),
+        status: tx.status,
         date: data_ptbr(tx.date),
         raw_date: monitorboard_http::time::iso8601(tx.date),
         val: valor_ptbr(tx.amount, tx.transaction_type),

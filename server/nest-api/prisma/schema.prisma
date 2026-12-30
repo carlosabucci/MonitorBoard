@@ -448,6 +448,12 @@ model AuditLog {
   @@index([userId, createdAt])
 }
 
+/// Estado do pagamento de um lançamento: pago, ou ainda a pagar.
+enum PaymentStatus {
+  paid
+  pending
+}
+
 model FinanceTransaction {
   id          String          @id @default(uuid())
   description String
@@ -456,8 +462,8 @@ model FinanceTransaction {
   category    String
   tag         String          @default("Geral")
   tagColor    String          @default("var(--blue)")
-  /// Estado do pagamento: "paid" (pago) ou "pending" (a pagar). Nulo = não definido.
-  status      String?
+  /// Estado do pagamento. Nulo = não definido.
+  status      PaymentStatus?
   date        DateTime        @default(now())
   createdById String?
   createdAt   DateTime        @default(now())
