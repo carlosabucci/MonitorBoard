@@ -1,6 +1,6 @@
 [package]
 name = "monitorboard"
-version = "1.0.1"
+version = "3.1.0"
 description = "MonitorBoard - Inserth Platform"
 authors = ["Carlos Abucci"]
 license-file = "../../../LICENSE"

@@ -16,6 +16,8 @@
     "test:app": "npm --prefix apps/web run test",
     "test:all": "npm --prefix server/nest-api test && npm --prefix apps/web run test",
     "changelog": "node scripts/changelog.mjs",
+    "versao": "node scripts/versao.mjs",
+    "check:versao": "node scripts/check-versao.mjs",
     "test:scripts": "node --test scripts/*.test.mjs",
     "db:backup": "node scripts/db-backup.mjs",
     "db:restore": "node scripts/db-restore.mjs",
