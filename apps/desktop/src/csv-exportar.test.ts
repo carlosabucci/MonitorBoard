@@ -26,7 +26,10 @@ let cliques: HTMLAnchorElement[] = [];
 beforeEach(() => {
   salvarArquivo.mockReset();
   cliques = [];
-  vi.stubGlobal("URL", { createObjectURL: () => "blob:fake", revokeObjectURL: vi.fn() });
+  // Só os dois métodos do blob: trocar o `URL` inteiro quebra o jsdom, que usa
+  // `new URL()` para resolver o `href` da âncora (era o que reprovava no CI).
+  Object.defineProperty(URL, "createObjectURL", { value: () => "blob:fake", configurable: true, writable: true });
+  Object.defineProperty(URL, "revokeObjectURL", { value: vi.fn(), configurable: true, writable: true });
   // Espiona o clique da âncora sem deixar o jsdom navegar.
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
     cliques.push(this);
