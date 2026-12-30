@@ -16,6 +16,11 @@ import { texto } from "../i18n";
 export type LimiteDeErroProps = {
   /** Nome da tela, para a mensagem dizer onde foi. */
   nome: string;
+  /**
+   * Para onde vai o erro. O app passa o coletor dele; sem coletor, o erro fica
+   * no console do webview — que é o que existe hoje, e não um log do app.
+   */
+  aoFalhar?: (erro: Error, info: ErrorInfo) => void;
   children: ReactNode;
 };
 
@@ -29,7 +34,10 @@ export class LimiteDeErro extends Component<LimiteDeErroProps, Estado> {
   }
 
   componentDidCatch(erro: Error, info: ErrorInfo): void {
-    // Em produção isso vira log do app; em desenvolvimento ajuda a achar a tela.
+    // O componente não inventa um coletor: quem monta decide para onde o erro
+    // vai. Sem `aoFalhar`, sobra o console do webview — o suficiente para
+    // depurar, insuficiente para virar registro do app (#721).
+    this.props.aoFalhar?.(erro, info);
     console.error(`[tela ${this.props.nome}]`, erro, info.componentStack);
   }
 
