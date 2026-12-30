@@ -13,5 +13,9 @@ Formato pronto para copiar: [TEMPLATE.md](TEMPLATE.md).
 - [0005 — contracts como fonte dos tipos](0005-contracts-fonte-de-tipos.md): nenhum tipo de API redefinido no app.
 - [0006 — migração incremental para Rust](0006-migracao-incremental-para-rust.md): convivência, critério de troca e de abandono.
 - [0007 — política de dependências](0007-politica-de-dependencias.md): aviso alto é gate.
+- [0008 — estrutura por feature](0008-estrutura-por-feature.md): uma pasta por rota, arquivos em inglês kebab-case.
+- [0009 — camadas do frontend](0009-camadas-do-frontend.md): platform, lib, features, components e pages, com as nove regras.
+- [0010 — casco do desktop em bundle/ e crates/](0010-casco-do-desktop-bundle-e-crates.md): sem `src-tauri`, com portas e adapters.
+- [0011 — a UI em apps/web, o casco em apps/desktop](0011-app-web-separado-do-casco.md): uma fronteira, um repositório.
 
 Escreva um ADR quando: muda contrato entre app e API, escolhe biblioteca estrutural, define padrão que todas as telas vão seguir, ou decide não fazer algo que já foi pedido.

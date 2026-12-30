@@ -5,8 +5,9 @@
 ```
 MonitorBoard/
 ├── apps/desktop/     Tauri 2 + React 19 + Vite (TypeScript)
-│   ├── src/                   16 telas em arquivos únicos (App.tsx tem 5.053 linhas)
-│   ├── src/hooks/             useUpdater, usePresence
+│   ├── src/                   UI e casco no mesmo projeto: 16 telas, App.tsx com 3.575
+│   │                          linhas, App.css com 4.568, api.ts com 1.365
+│   ├── src/features/          6 das 16 rotas já em pasta por feature (ADR 0008)
 │   └── src-tauri/             core em Rust: bandeja, autostart, store, updater
 └── server/nest-api/     NestJS + Prisma + PostgreSQL + Redis (API em producao)
     ├── src/modules/           21 domínios (auth, tasks, projects, finance, hr…)
@@ -16,9 +17,12 @@ MonitorBoard/
 
 O que dói hoje:
 
-- **Sem camada de componentes.** Cada tela monta o próprio botão, cartão e tabela; `App.css` tem 4.521 linhas e
-  30 temas de cor concorrentes. Mudar um espaçamento é editar 16 arquivos.
-- **Sem i18n.** Todo texto está em português dentro do JSX.
+- **Sem fronteira de camada.** `src/` tem três gerações de arquivo na mesma pasta: tela por feature, tela em
+  arquivo único (`PageFinances.tsx`, 1.886 linhas) e módulo solto. `App.css` tem 4.568 linhas e 30 temas de cor
+  concorrentes; mudar um espaçamento é editar 16 arquivos.
+- **Sem fronteira de I/O.** `@tauri-apps/*` é importado em `App.tsx`, `csv.ts` e `hooks/useUpdater.ts`; o
+  transporte HTTP mora em `api.ts` junto com tipos e estado de sessão; `@monitorboard/mocks` é importado por
+  quatro telas, então dado de demonstração pode entrar em produção.
 - **Sem contrato compartilhado.** O app conhece os tipos da API por cópia manual em `src/api.ts`.
 - **Um arquivo por tela.** `App.tsx` concentra shell, RBAC, permissões e estado global.
 - **Backend em TypeScript** com regra de negócio dividida entre controller e service, sem camada de domínio.
@@ -28,13 +32,16 @@ O que dói hoje:
 ```
 MonitorBoard/
 ├── apps/
-│   └── desktop/               Tauri 2: só o invólucro (bandeja, updater, janela)
+│   ├── web/                   a UI: React 19 + Vite, src/{platform,lib,features,components,pages}
+│   └── desktop/               o casco Tauri: bundle/ + crates/{shell,domain} (sem src-tauri)
 ├── packages/
 │   ├── ui-kit/                tokens, primitivos, layout, gráficos
 │   ├── i18n/                  pt-BR, en, es + tipagem das chaves
 │   ├── contracts/             tipos e schemas compartilhados (zod)
+│   ├── api-client/            o transporte HTTP, uma porta só
+│   ├── mocks/                 dados de demonstração e handlers de MSW
 │   ├── config/                tsconfig, eslint, biome, prettier
-│   └── web/                   React: telas e features (consome ui-kit, i18n, contracts)
+│   └── a11y/                  movimento reduzido, teclado, anúncio para leitor de tela
 ├── server/
 │   ├── backend/               Rust + axum: cmd/, services/, lambdas/, libs/ (ver abaixo)
 │   └── nest-api/              NestJS + Prisma: API de produção até o Rust ter paridade
@@ -43,11 +50,30 @@ MonitorBoard/
 
 ### Frontend
 
+Cinco camadas, uma direção de dependência (ADR 0009):
+
+```
+src/platform/    a ÚNICA fronteira de I/O: API nativa (Tauri) e http.ts, a porta da API
+src/lib/         puro: sem DOM, sem fetch, sem Tauri
+src/features/    a lógica de UI de cada área
+src/components/  apresentacional, reutilizável, sem dono de área
+src/pages/       a tela fina de cada rota
+```
+
 - `packages/ui-kit` é a única fonte de cor, espaçamento, tipografia e primitivo. Nenhum componente de tela
-  escreve CSS próprio além de layout.
+  escreve CSS próprio além de layout. Uma pasta por componente, e os tokens são dado (`tokens/*.json`).
 - `packages/i18n` exporta `t()` tipado: chave inexistente quebra o build. Três locales: `pt-BR`, `en`, `es`.
 - `packages/contracts` gera os tipos do cliente a partir dos schemas; o app não redefine tipo de API.
-- Telas passam a ser features: `features/tasks/{components,hooks,api.ts}` em vez de `PageTodo.tsx`.
+- `packages/api-client` é a única porta HTTP; `src/platform/http.ts` liga o cliente ao app (base, token, refresh).
+- `packages/mocks` só é importado por `main.tsx` e por teste.
+- Telas passam a ser features: `features/tasks/{components,hooks,api.ts}` em vez de `PageTodo.tsx`, e a tela
+  fina em `pages/` (ADR 0008).
+- Quem confere as regras é `scripts/check-structure.mjs` (`npm run estrutura`), em CI pelo `estrutura.yml`.
+
+O casco segue a anatomia do `cadence-desktop` (ADR 0010): `bundle/` só empacota (manifesto, `tauri.conf.json`,
+ícones, capabilities) e `crates/shell` guarda `commands/` (entrada fina, que valida), `application/` (casos de uso
+e portas) e `adapters/` (store, keyring, http, notificação); `crates/domain` é Rust puro. A UI e o casco são
+pastas separadas no mesmo repositório (ADR 0011).
 
 ### Backend em Rust
 
@@ -93,3 +119,7 @@ Cada decisão estrutural tem um ADR em [`docs/adr/`](adr/README.md), com context
 - [0005](adr/0005-contracts-fonte-de-tipos.md) — contracts como fonte dos tipos
 - [0006](adr/0006-migracao-incremental-para-rust.md) — migração incremental para Rust
 - [0007](adr/0007-politica-de-dependencias.md) — política de dependências
+- [0008](adr/0008-estrutura-por-feature.md) — uma pasta por feature, arquivos em inglês kebab-case
+- [0009](adr/0009-camadas-do-frontend.md) — camadas do frontend e as doze regras de dependência
+- [0010](adr/0010-casco-do-desktop-bundle-e-crates.md) — casco em `bundle/` e `crates/`, sem `src-tauri`
+- [0011](adr/0011-app-web-separado-do-casco.md) — a UI em `apps/web`, o casco em `apps/desktop`
