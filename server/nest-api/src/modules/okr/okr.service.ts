@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
+import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 const OkrSchema = z.object({
   title:       z.string().min(1).max(300),
@@ -27,13 +28,13 @@ export class OkrService {
   }
 
   create(dto: any) {
-    return this.prisma.oKR.create({ data: OkrSchema.parse(dto) as any });
+    return this.prisma.oKR.create({ data: parseInput(OkrSchema, dto) as any });
   }
 
   async update(id: string, dto: any) {
     const exists = await this.findOne(id);
     if (!exists) throw new NotFoundException('OKR não encontrado');
-    return this.prisma.oKR.update({ where: { id }, data: OkrSchema.partial().parse(dto) as any });
+    return this.prisma.oKR.update({ where: { id }, data: parseInput(OkrSchema.partial(), dto) as any });
   }
 
   async remove(id: string) {

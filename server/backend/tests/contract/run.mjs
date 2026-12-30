@@ -2033,8 +2033,10 @@ async function main() {
   comparar('?page=abc no NestJS vira página 1', paginaInvalidaNest.status, 200);
   comparar('?page=abc no Rust é 400', paginaInvalidaRust.status, 400);
 
-  // O zod do feedback roda dentro do serviço: o `ZodError` não é `HttpException` e cai
-  // no filtro genérico do Nest, então o mesmo corpo inválido é 500 lá e 400 aqui.
+  // O zod que roda dentro do serviço (tarefas, calendário, feedback) não é `HttpException`:
+  // o filtro do Nest traduz o `ZodError` em `400`, como o Rust. O texto ainda difere
+  // (o zod 4 escreve outra frase para a mesma regra) e por isso o contrato compara o
+  // status e a forma da mensagem, não o texto — item 18 do doc.
   const relatoInvalidoNest = await chamar(NEST, 'POST', '/feedback', {
     sub: FUNCIONARIA,
     corpo: { title: 'ab', description: 'curto', type: 'bug_report' },
@@ -2043,8 +2045,13 @@ async function main() {
     sub: FUNCIONARIA,
     corpo: { title: 'ab', description: 'curto', type: 'bug_report' },
   });
-  comparar('POST /feedback fora do schema no NestJS vira 500', relatoInvalidoNest.status, 500);
+  comparar('POST /feedback fora do schema no NestJS é 400', relatoInvalidoNest.status, 400);
   comparar('POST /feedback fora do schema no Rust é 400', relatoInvalidoRust.status, 400);
+  comparar(
+    'POST /feedback fora do schema: mensagem em texto nas duas',
+    typeof relatoInvalidoNest.json?.message,
+    typeof relatoInvalidoRust.json?.message,
+  );
 
   const corpoInvalidoNest = await chamar(NEST, 'POST', '/tasks', {
     corpo: { title: 'x', assigneeIds: [] },
@@ -2052,7 +2059,24 @@ async function main() {
   const corpoInvalidoRust = await chamar(RUST, 'POST', '/tasks', {
     corpo: { title: 'x', assigneeIds: [] },
   });
-  comparar('corpo inválido: mesmo status nas duas', corpoInvalidoNest.status, corpoInvalidoRust.status);
+  comparar('corpo inválido de tarefa no NestJS é 400', corpoInvalidoNest.status, 400);
+  comparar('corpo inválido de tarefa no Rust é 400', corpoInvalidoRust.status, 400);
+  comparar(
+    'corpo inválido de tarefa: mensagem em texto nas duas',
+    typeof corpoInvalidoNest.json?.message,
+    typeof corpoInvalidoRust.json?.message,
+  );
+
+  const eventoInvalidoNest = await chamar(NEST, 'POST', '/calendar/events', {
+    sub: DONO,
+    corpo: { title: '', date: '31/12/2026' },
+  });
+  const eventoInvalidoRust = await chamar(RUST, 'POST', '/calendar/events', {
+    sub: DONO,
+    corpo: { title: '', date: '31/12/2026' },
+  });
+  comparar('POST /calendar/events fora do schema no NestJS é 400', eventoInvalidoNest.status, 400);
+  comparar('POST /calendar/events fora do schema no Rust é 400', eventoInvalidoRust.status, 400);
 
   // #631: o id de requisição vai e volta igual nas duas APIs — cabeçalho da resposta e
   // `requestId` no corpo de erro. Id curto demais é descartado e cada API gera o seu.

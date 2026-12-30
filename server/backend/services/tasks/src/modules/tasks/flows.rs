@@ -193,9 +193,11 @@ fn not_found() -> ApiError {
     ApiError::new(StatusCode::NOT_FOUND, "Tarefa não encontrada")
 }
 
-/// Corpo que o schema recusa: hoje `500`, como o `ZodError` do Nest.
+/// Corpo que o schema recusa: `400` com o campo e o motivo, como o Nest responde
+/// depois de traduzir o `ZodError` do serviço em `400` (`docs/contract-divergences.md`,
+/// itens 1 e 7). Erro do cliente não é erro do servidor.
 fn input_failure(error: &TaskInputError) -> ApiError {
-    tracing::error!(%error, "corpo de tarefa recusado");
+    tracing::debug!(%error, "corpo de tarefa recusado");
 
-    ApiError::internal()
+    ApiError::new(StatusCode::BAD_REQUEST, error.to_string())
 }

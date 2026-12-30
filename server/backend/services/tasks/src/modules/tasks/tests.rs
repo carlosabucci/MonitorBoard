@@ -288,7 +288,7 @@ async fn create_fills_the_defaults_and_logs_the_activity() {
 }
 
 #[tokio::test]
-async fn create_refuses_an_unknown_key_with_a_500_like_the_nest_api() {
+async fn create_refuses_an_unknown_key_with_a_400_like_the_nest_api() {
     let store = FakeStore::with(vec![], 0);
     let actor = Actor::new("u-1", "owner");
 
@@ -300,7 +300,7 @@ async fn create_refuses_an_unknown_key_with_a_500_like_the_nest_api() {
     .await
     .unwrap_err();
 
-    assert_eq!(error.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.status(), StatusCode::BAD_REQUEST);
     assert!(store.seen().draft.is_none());
 }
 
@@ -313,7 +313,7 @@ async fn create_refuses_a_title_that_is_not_a_string() {
         .await
         .unwrap_err();
 
-    assert_eq!(error.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(error.status(), StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]
