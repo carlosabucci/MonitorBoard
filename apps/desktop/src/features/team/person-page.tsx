@@ -115,9 +115,10 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
           {texto("pessoa.equipe")}
         </span>
         <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
-          {/* O pager é uma pílula com borda e dois botões redondos de 28px. */}
-          {aoAnterior || aoProximo ? (
-            <span
+          {/* O pager é uma pílula com borda e dois botões redondos de 28px, e
+              fica sempre no lugar: com uma pessoa só, as duas setas aparecem
+              apagadas, como na referência. */}
+          <span
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -167,8 +168,7 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
               >
                 <IconeSeta paraCima={false} />
               </button>
-            </span>
-          ) : null}
+          </span>
         </span>
       </div>
 
