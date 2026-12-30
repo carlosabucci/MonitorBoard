@@ -69,6 +69,7 @@ import type { Notificacao, TipoNotificacao } from "./features/notifications/noti
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import type { AtividadeDaPessoa } from "./features/team/person-page";
 import { InviteModal } from "./features/team/invite-modal";
+import { ROLE_DE_PAPEL } from "./features/team/papeis";
 import type { ObjetivoOkr } from "./Okrs";
 
 import type { Comunicado } from "./features/announcements/announcements-page";
@@ -1057,6 +1058,28 @@ export default function App() {
   const [paletaAberta, setPaletaAberta] = useState(false);
   // Convite de pessoa, aberto pelo botão da tela de equipe (#382).
   const [conviteAberto, setConviteAberto] = useState(false);
+
+  // Permissões dos itens de menu da Gestão e do convite de recrutador (#877).
+  // Sem a permissão o item fica desligado: a rota também recusa, mas o menu não
+  // promete o que a pessoa não pode fazer.
+  const papelAtual = (user?.roleName as RoleName) ?? "employee";
+  const podeConvidar = hasPermission(papelAtual, "invite:member");
+  const podeMudarAcesso = hasPermission(papelAtual, "manage:roles");
+  const podeRemoverConta = hasPermission(papelAtual, "offboard:member");
+
+  /** Troca o papel da pessoa e recarrega a lista com o que o servidor gravou. */
+  const handleMudarAcesso = async (membro: MembroEquipe, papel: PapelEquipe) => {
+    await usersApi.updateRole(membro.id, ROLE_DE_PAPEL[papel]);
+    show({ title: texto("gestao.acesso.feito", undefined, { nome: membro.nome }) });
+    await recarregarPainel();
+  };
+
+  /** Remove a conta. A confirmação acontece no diálogo da Gestão. */
+  const handleRemoverPessoa = async (membro: MembroEquipe) => {
+    await usersApi.remove(membro.id);
+    show({ title: texto("gestao.remover.feito", undefined, { nome: membro.nome }) });
+    await recarregarPainel();
+  };
   // Pessoa que a tela de Equipe abre: vem do "Abrir" da Gestão (#877).
   const [pessoaParaAbrir, setPessoaParaAbrir] = useState<string | undefined>(undefined);
   // Compositor da caixa de entrada (#381).
@@ -2636,6 +2659,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   aoMover={handleMoverVaga}
                   vagasSalvando={vagasSalvando}
                   aoCriarVaga={handleCriarVaga}
+                  aoConvidarRecrutador={podeConvidar ? () => setConviteAberto(true) : undefined}
                 />
               ) : contratacaoEstado === "pronto" && contratacao ? (
                 <Recrutamento
@@ -2646,6 +2670,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   aoMover={handleMoverVaga}
                   vagasSalvando={vagasSalvando}
                   aoCriarVaga={handleCriarVaga}
+                  aoConvidarRecrutador={podeConvidar ? () => setConviteAberto(true) : undefined}
                 />
               ) : (
                 <div
@@ -2693,6 +2718,8 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                     setPessoaParaAbrir(membro.id);
                     setPage("team");
                   }}
+                  aoMudarAcesso={podeMudarAcesso ? handleMudarAcesso : undefined}
+                  aoRemoverPessoa={podeRemoverConta ? handleRemoverPessoa : undefined}
                 />
               )}
             </Pagina>

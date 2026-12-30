@@ -134,16 +134,25 @@ export const esquemaMembroDoProjeto = z.object({
 
 export type ProjectMember = z.infer<typeof esquemaMembroDoProjeto>;
 
+/**
+ * O projeto da lista (#836, #955).
+ *
+ * Os campos que a API pode mandar nulos são `nullish`, não `optional`: `null` é
+ * resposta legítima — projeto sem descrição, sem situação, sem data — e com
+ * `optional` o Zod recusava o valor e **a lista inteira** caía por causa de um
+ * projeto sem descrição. `optional` só aceita `undefined`; `nullish` aceita os
+ * dois, que é o que a API faz.
+ */
 export const esquemaProjeto = z.object({
   id: z.string(),
   name: z.string(),
-  description: z.string().optional(),
+  description: z.string().nullish(),
   color: z.string(),
   progress: z.number(),
   status: z.string(),
-  statusLabel: z.string().optional(),
-  situation: z.string().optional(),
-  tasks: contagemDeTarefas.optional(),
+  statusLabel: z.string().nullish(),
+  situation: z.string().nullish(),
+  tasks: contagemDeTarefas.nullish(),
   deadline: z.string().nullable(),
   startDate: z.string().nullish(),
   team: z.array(z.string()),
@@ -151,10 +160,10 @@ export const esquemaProjeto = z.object({
   taskCount: z.number(),
   statusBg: z.string(),
   statusColor: z.string(),
-  createdAt: z.string().optional(),
-  updatedAt: z.string().optional(),
+  createdAt: z.string().nullish(),
+  updatedAt: z.string().nullish(),
   /** Só o dado de demonstração manda; a API real não tem dono de projeto. */
-  owner: z.string().optional(),
+  owner: z.string().nullish(),
 });
 
 export type ProjectFull = z.infer<typeof esquemaProjeto>;

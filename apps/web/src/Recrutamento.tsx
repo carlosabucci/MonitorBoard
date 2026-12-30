@@ -32,6 +32,8 @@ export type Candidato = {
   donoNome: string;
   donoIniciais: string;
   status: string;
+  /** Anúncio da vaga, quando a vaga tem link (#952). */
+  link?: { href: string; rotulo: string };
 };
 
 export type RecrutamentoProps = {
@@ -53,6 +55,8 @@ export type RecrutamentoProps = {
    * fechou, e ele não volta por omissão de prop.
    */
   aoCriarVaga?: (dados: NovaVaga) => Promise<void>;
+  /** Abre o convite de recrutador (o mesmo `invitesApi` da Equipe). */
+  aoConvidarRecrutador?: () => void;
 };
 
 /**
@@ -172,6 +176,7 @@ export function Recrutamento({
   aoMover,
   vagasSalvando = [],
   aoCriarVaga,
+  aoConvidarRecrutador,
 }: RecrutamentoProps) {
   const exportar = useExportarCsv();
   const [novaVagaAberta, setNovaVagaAberta] = useState(false);
@@ -235,7 +240,12 @@ export function Recrutamento({
             <Menu
               rotulo={texto("contratacao.titulo")}
               itens={[
-                { rotulo: texto("contratacao.convidar"), icone: <IconePessoaMais />, onSelect: () => undefined },
+                {
+                  rotulo: texto("contratacao.convidar"),
+                  icone: <IconePessoaMais />,
+                  desabilitado: !aoConvidarRecrutador,
+                  onSelect: () => aoConvidarRecrutador?.(),
+                },
                 { rotulo: texto("contratacao.exportarCandidatos"), icone: <IconeDownload />, onSelect: exportarCandidatos },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
@@ -296,6 +306,7 @@ export function Recrutamento({
                   selo={<SeloEtapa texto={candidato.status || texto(CHAVE_ETAPA[candidato.etapa])} etapa={candidato.etapa} />}
                   aoMover={aoMover ? moverPorTeclado : undefined}
                   salvando={vagasSalvando.includes(candidato.id)}
+                  link={candidato.link}
                 />
               ))}
             </ColunaKanban>

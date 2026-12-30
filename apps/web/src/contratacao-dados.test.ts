@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ETAPA_PARA_STAGE, etapaDaVaga, montarContratacao } from "./contratacao-dados";
+import { ETAPA_PARA_STAGE, etapaDaVaga, formatarRemuneracao, montarContratacao } from "./contratacao-dados";
 import type { VagaContratacao } from "./api";
 
 /**
@@ -75,5 +75,53 @@ describe("contratacao-dados", () => {
 
     expect(candidatos.map((c) => c.id)).toEqual(["v1", "v2"]);
     expect(vagasAbertas).toBe(1);
+  });
+});
+
+/**
+ * O cartão da vaga passou a mostrar o que a vaga guarda (#952): a remuneração
+ * na linha de contexto, o contrato e o lugar nas etiquetas e o anúncio como
+ * link. Vaga antiga, sem esses campos, continua desenhando o cartão de antes —
+ * nada de "R$ 0" nem etiqueta vazia.
+ */
+describe("contratacao-dados · o que a vaga mostra (#952)", () => {
+  /** O `Intl` separa símbolo e número com espaço fixo; o teste lê espaço comum. */
+  const legivel = (valor?: string) => valor?.replace(/\u00a0/g, " ");
+
+  it("a remuneração entra na linha de contexto, com moeda e período", () => {
+    const { candidatos } = montarContratacao([
+      vaga({ pais: "BR", regiao: "SP", tipoContrato: "clt", remuneracaoMin: 5000, remuneracaoMax: 7000, moeda: "BRL", periodoRemuneracao: "mes" }),
+    ]);
+    expect(legivel(candidatos[0].meta)).toContain("R$ 5.000–7.000");
+    expect(legivel(candidatos[0].meta)).toContain("por mês");
+  });
+
+  it("contrato e lugar viram etiqueta", () => {
+    const { candidatos } = montarContratacao([
+      vaga({ pais: "US", regiao: "CA", tipoContrato: "w2" }),
+    ]);
+    expect(candidatos[0].tags).toContain("W-2");
+    expect(candidatos[0].tags).toContain("US · CA");
+  });
+
+  it("o anúncio vira link, com o rótulo da tela", () => {
+    const { candidatos } = montarContratacao([vaga({ linkVaga: "https://linkedin.com/jobs/123" })]);
+    expect(candidatos[0].link).toEqual({ href: "https://linkedin.com/jobs/123", rotulo: "Ver anúncio" });
+  });
+
+  it("vaga antiga, sem os campos novos, não inventa etiqueta nem valor", () => {
+    const { candidatos } = montarContratacao([vaga()]);
+    expect(candidatos[0].link).toBeUndefined();
+    expect(candidatos[0].tags).toEqual(["Engenharia", "Normal"]);
+    expect(legivel(candidatos[0].meta)).not.toContain("R$");
+  });
+
+  it("valor sem moeda ou sem período não vira linha de remuneração", () => {
+    expect(formatarRemuneracao(vaga({ remuneracaoMin: 5000 }))).toBeUndefined();
+    expect(formatarRemuneracao(vaga({ remuneracaoMin: 5000, moeda: "BRL" }))).toBeUndefined();
+  });
+
+  it("valor único é valor, não faixa", () => {
+    expect(legivel(formatarRemuneracao(vaga({ remuneracaoMin: 60, moeda: "USD", periodoRemuneracao: "hora" })))).toBe("US$ 60 por hora");
   });
 });

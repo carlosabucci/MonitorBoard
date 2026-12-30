@@ -64,6 +64,15 @@ impl Contas {
         ler(&estado)
     }
 
+    /// Troca o estado da conta, como a suspensão pela administração faria.
+    pub fn definir_status(&self, id: &str, status: AccountStatus) {
+        let mut estado = self.estado.lock().unwrap();
+
+        if let Some(conta) = estado.contas.iter_mut().find(|conta| conta.user.id == id) {
+            conta.user.account_status = status;
+        }
+    }
+
     /// A conta pelo id, do jeito que o banco devolveria agora.
     pub fn conta(&self, id: &str) -> Account {
         self.ver(|estado| {

@@ -29,7 +29,11 @@ on:
 
 concurrency:
   group: contrato-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Na main, não cancela: o contrato é a prova de que as duas APIs batem, e um
+  # merge atrás do outro cancelava a execução anterior — a main ficava sem
+  # resultado nenhum, só com uma pilha de "cancelled". Em PR continua
+  # cancelando, porque ali o commit novo invalida o teste velho.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   contrato:

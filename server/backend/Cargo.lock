@@ -1391,6 +1391,7 @@ dependencies = [
  "http-body-util",
  "monitorboard-activity",
  "monitorboard-announcements",
+ "monitorboard-audit",
  "monitorboard-auth",
  "monitorboard-auth-service",
  "monitorboard-calendar",
@@ -1419,6 +1420,23 @@ dependencies = [
  "tower",
  "tower-http",
  "tracing",
+]
+
+[[package]]
+name = "monitorboard-audit"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
 ]
 
 [[package]]
