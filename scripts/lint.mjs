@@ -29,6 +29,33 @@ export const ETAPAS = [
 ];
 
 /**
+ * Quantos erros e avisos o Biome disse ter encontrado.
+ *
+ * O resumo em texto do Biome não é estável entre versões, mas estas duas linhas
+ * (`Found N errors.` / `Found N warnings.`) são o que ele imprime quando há
+ * problema. É o que separa "não há problema" de "não deu para ler a saída".
+ */
+export function contagemBiome(saida) {
+  const texto = String(saida);
+  return {
+    erros: Number(texto.match(/Found (\d+) errors?\./u)?.[1] ?? 0),
+    avisos: Number(texto.match(/Found (\d+) warnings?\./u)?.[1] ?? 0),
+  };
+}
+
+/**
+ * O Biome acusou problema nesta passada? (#780)
+ *
+ * Serve para não confundir duas situações opostas: saída limpa (nenhuma regra
+ * em diagnóstico porque não há diagnóstico) e parser que não reconheceu o
+ * cabeçalho (nenhuma regra lida com milhares de erros na tela).
+ */
+export function biomeIndicaProblemas(saida) {
+  const { erros, avisos } = contagemBiome(saida);
+  return erros > 0 || avisos > 0;
+}
+
+/**
  * O resumo de cada ferramenta, numa linha.
  *
  * ESLint: `✖ 513 problems (471 errors, 42 warnings)`.
@@ -40,8 +67,7 @@ export function lerResumo(saida) {
   const problemas = saida.match(/✖\s+(\d+)\s+problems?\s+\(([^)]+)\)/u);
   if (problemas) return `${problemas[1]} problema(s) (${problemas[2]})`;
 
-  const erros = Number(saida.match(/Found (\d+) errors?\./u)?.[1] ?? 0);
-  const avisos = Number(saida.match(/Found (\d+) warnings?\./u)?.[1] ?? 0);
+  const { erros, avisos } = contagemBiome(saida);
   if (erros > 0 || avisos > 0) {
     return `${erros} erro(s), ${avisos} aviso(s)`;
   }
@@ -93,10 +119,16 @@ export function regrasNomeadasNaConfig(lerArquivo = (caminho) => readFileSync(ca
  * Regra em zero é a que pode virar bloqueante — e hoje o `npm run lint` só
  * mandava olhar o `npm run qualidade`, sem dizer quais são (#735).
  */
-export function resumoDaRampa(nomeadas, comDiagnostico) {
+export function resumoDaRampa(nomeadas, comDiagnostico, biomeComProblemas = false) {
   const emZero = nomeadas.filter((r) => !comDiagnostico.has(r));
   const total = nomeadas.length;
   if (total === 0) return null;
+  // Nenhuma regra lida + Biome acusando problema = o parser não entendeu a
+  // saída. Anunciar "N de N em zero" aqui seria o falso positivo que promove
+  // uma regra a gate justamente quando a leitura falhou (#780).
+  if (comDiagnostico.size === 0 && biomeComProblemas) {
+    return "Rampa (#219): não deu para ler as regras do Biome — parser desatualizado?";
+  }
   if (emZero.length === 0) {
     return `Rampa (#219): 0 de ${total} regra(s) nomeada(s) em zero — nenhuma pode virar gate ainda.`;
   }
@@ -124,7 +156,9 @@ function main() {
   console.log("");
   console.log("Gate: app (ESLint). Relatório: api e Biome — a rampa da #219 só bloqueia regra zerada.");
   const biome = resultados.find((r) => r.nome.startsWith("repo"));
-  const rampa = biome ? resumoDaRampa(regrasNomeadasNaConfig(), regrasComDiagnostico(biome.saida)) : null;
+  const rampa = biome
+    ? resumoDaRampa(regrasNomeadasNaConfig(), regrasComDiagnostico(biome.saida), biomeIndicaProblemas(biome.saida))
+    : null;
   if (rampa) console.log(rampa);
   console.log("Detalhe por regra: `npm run qualidade`.");
 

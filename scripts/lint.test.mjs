@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ETAPAS, lerResumo, regrasComDiagnostico, regrasNomeadasNaConfig, resumoDaRampa } from "./lint.mjs";
+import {
+  ETAPAS,
+  biomeIndicaProblemas,
+  contagemBiome,
+  lerResumo,
+  regrasComDiagnostico,
+  regrasNomeadasNaConfig,
+  resumoDaRampa,
+} from "./lint.mjs";
 
 test("lê o resumo do ESLint", () => {
   assert.equal(lerResumo("✖ 513 problems (471 errors, 42 warnings)"), "513 problema(s) (471 errors, 42 warnings)");
@@ -60,5 +68,35 @@ test("a rampa diz quais regras nomeadas estão em zero", () => {
   assert.match(
     resumoDaRampa(nomeadas, new Set(nomeadas)),
     /0 de 2 regra\(s\) nomeada\(s\) em zero/,
+  );
+});
+
+test("conta erros e avisos do Biome", () => {
+  assert.deepEqual(contagemBiome("Found 1764 errors.\nFound 1529 warnings.\nFound 49 infos."), { erros: 1764, avisos: 1529 });
+  assert.deepEqual(contagemBiome("Checked 349 files in 1.2s. No fixes applied."), { erros: 0, avisos: 0 });
+});
+
+test("separa saída limpa de parser que não leu as regras", () => {
+  assert.equal(biomeIndicaProblemas("Checked 349 files in 1.2s. No fixes applied."), false);
+  assert.equal(biomeIndicaProblemas("Found 1764 errors."), true);
+  assert.equal(biomeIndicaProblemas("Found 3 warnings."), true);
+});
+
+test("com problema e nenhuma regra lida, a rampa não anuncia tudo em zero", () => {
+  const nomeadas = ["lint/a11y/useButtonType", "lint/correctness/noUnusedImports"];
+  // Cabeçalho de diagnóstico que o parser não reconhece: nenhuma regra lida,
+  // mas o Biome acusou 1764 erros. Sem a guarda do #780, esta chamada imprimia
+  // "2 de 2 em zero" — o sinal de "pode promover a gate".
+  const saida = "Found 1764 errors.\nFound 1529 warnings.\nFound 49 infos.";
+  assert.deepEqual([...regrasComDiagnostico(saida)], []);
+
+  const linha = resumoDaRampa(nomeadas, regrasComDiagnostico(saida), biomeIndicaProblemas(saida));
+  assert.match(linha, /não deu para ler as regras do Biome/u);
+  assert.doesNotMatch(linha, /de \d+ regra\(s\) nomeada\(s\) em zero/u);
+
+  // A mesma saída vazia, com o Biome limpo, continua sendo "tudo em zero".
+  assert.match(
+    resumoDaRampa(nomeadas, new Set(), biomeIndicaProblemas("Checked 349 files in 1.2s. No fixes applied.")),
+    /2 de 2 regra\(s\) nomeada\(s\) em zero/u,
   );
 });
