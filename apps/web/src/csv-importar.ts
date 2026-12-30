@@ -160,6 +160,23 @@ export type MapaDeColunas = Record<string, number>;
  * faltou, e não lança: mapeamento incompleto é conversa com quem está
  * importando, não erro de programação.
  */
+/**
+ * Outros nomes que a mesma coluna costuma ter na planilha de quem exporta de
+ * outro sistema (#871). A planilha raramente chega com o cabeçalho que a tela
+ * usa: `Email`, `E-mail`, `mail` e `correio eletrônico` são a mesma coisa, e
+ * exigir que a pessoa renomeie a coluna antes de importar é trabalho que a tela
+ * pode poupar. Sempre em minúsculas e sem acento — a comparação normaliza.
+ */
+const SINONIMOS: Record<string, string[]> = {
+  nome: ["nome", "name", "nome completo", "full name", "pessoa", "colaborador", "colaboradora"],
+  email: ["email", "e-mail", "e mail", "mail", "correio eletronico", "endereco de email"],
+  dept: ["dept", "departamento", "department", "area", "equipe", "time", "setor", "team"],
+  titulo: ["titulo", "title", "tarefa", "task", "assunto", "nome da tarefa", "descricao"],
+  projeto: ["projeto", "project", "projeto atual", "project name"],
+  responsavel: ["responsavel", "assignee", "owner", "dono", "pessoa responsavel", "assigned to"],
+  prazo: ["prazo", "deadline", "due date", "vencimento", "data de entrega", "data"],
+};
+
 export function mapearColunas(
   cabecalho: string[],
   esperadas: ColunaEsperada[],
@@ -176,7 +193,10 @@ export function mapearColunas(
 
   for (const coluna of esperadas) {
     if (mapa[coluna.chave] !== undefined) continue;
-    const indice = cabecalho.findIndex((titulo) => normalizar(titulo) === normalizar(coluna.titulo));
+    // O título da tela e os sinônimos valem igual: a primeira coluna do arquivo
+    // que casa com qualquer um deles é a coluna daquele campo.
+    const aceitos = new Set([normalizar(coluna.titulo), ...(SINONIMOS[coluna.chave] ?? []).map(normalizar)]);
+    const indice = cabecalho.findIndex((titulo) => aceitos.has(normalizar(titulo)));
     if (indice >= 0) mapa[coluna.chave] = indice;
   }
 
