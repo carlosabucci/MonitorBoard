@@ -2101,30 +2101,33 @@ function quandoDoComunicado(iso: string | null | undefined): string {
    * globais. A lista sai do que já existe (`navLinks`, `nav`, o modal de
    * tarefa) — comando sem efeito não entra.
    */
-  const comandosDaPaleta = useMemo<Comando[]>(() => {
-    const navegar = navLinks.map((l) => ({
+  /**
+   * Sem `useMemo` de propósito: a lista depende de `navLinks`, que só existe
+   * depois do retorno antecipado da sessão (ele estreita `stats`), e hook
+   * depois de `return` muda a ordem entre renders — o `rules-of-hooks` reprova,
+   * com razão. Montar três dezenas de objetos por render custa menos que a
+   * memória do memo, então aqui o cálculo direto é o certo.
+   */
+  const comandosDaPaleta: Comando[] = [
+    ...navLinks.map((l) => ({
       id: `ir-${l.page}`,
       titulo: l.label,
       grupo: texto("casca.paleta.navegar"),
       executar: () => nav(l.page),
-    }));
-
-    return [
-      ...navegar,
-      {
-        id: "ir-settings",
-        titulo: texto("nav.configuracoes"),
-        grupo: texto("casca.paleta.navegar"),
-        executar: () => nav("settings"),
-      },
-      {
-        id: "nova-tarefa",
-        titulo: texto("casca.paleta.novaTarefa"),
-        grupo: texto("casca.paleta.criar"),
-        executar: () => setNovaTarefaAberta(true),
-      },
-    ];
-  }, [navLinks, nav]);
+    })),
+    {
+      id: "ir-settings",
+      titulo: texto("nav.configuracoes"),
+      grupo: texto("casca.paleta.navegar"),
+      executar: () => nav("settings"),
+    },
+    {
+      id: "nova-tarefa",
+      titulo: texto("casca.paleta.novaTarefa"),
+      grupo: texto("casca.paleta.criar"),
+      executar: () => setNovaTarefaAberta(true),
+    },
+  ];
 
   return (
     <>
