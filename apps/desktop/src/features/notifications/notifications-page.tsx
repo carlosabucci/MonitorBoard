@@ -262,7 +262,6 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
                           gap: 11,
                           padding: "11px 0",
                           borderBottom: "1px solid var(--mb-border)",
-                          opacity: lida ? 0.62 : 1,
                         }}
                       >
                         <span
