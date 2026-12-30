@@ -65,3 +65,14 @@ export function falhaForcada(): TipoDeFalha | null {
     return null;
   }
 }
+
+/**
+ * Caminhos que **não** entram na falha forçada.
+ *
+ * Ancorado de propósito: um `\/(auth|health)` solto casaria com
+ * `/users/me/authorities` e a tela de permissões ficaria imune sem ninguém
+ * entender por quê.
+ */
+export function caminhoIsento(caminho: string): boolean {
+  return /^\/(auth|health)(\/|$)/.test(caminho);
+}

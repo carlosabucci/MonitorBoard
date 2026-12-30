@@ -7,7 +7,7 @@
  */
 import { ApiError, classificarErro, criarCliente, httpConfig } from "@monitorboard/api-client";
 import { TokenStore } from "./token-store";
-import { falhaForcada } from "./falha-forcada";
+import { caminhoIsento, falhaForcada } from "./falha-forcada";
 
 // Detecta ambiente via import.meta.env.DEV (injetado pelo Vite automaticamente)
 // No modo de demonstração (`npm run dev:mock`) quem responde é o próprio dev
@@ -72,7 +72,7 @@ export const request: typeof cliente.request = (async (...args: Parameters<typeo
   if (falha) {
     const [metodo, caminho] = args;
     // Login e health não entram: sem eles o app nem chega na tela que se quer ver.
-    const isento = /\/(auth|health)\b/.test(String(caminho));
+    const isento = caminhoIsento(String(caminho));
     if (!isento) {
       if (falha === "offline") throw new ApiError(0, "Sem conexão com a internet.", undefined, "offline");
       if (falha === "timeout") throw new ApiError(0, "A API demorou demais para responder.", undefined, "timeout");

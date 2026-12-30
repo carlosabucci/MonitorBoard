@@ -31,10 +31,11 @@ use monitorboard_okr::{OkrService, OkrState};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_roles::RolesState;
+use monitorboard_stats::{StatsService, StatsState};
 use monitorboard_storage::{
     ActivityStore, AnnouncementStore, AuditStore, CalendarStore, Database, FeedbackStore,
     FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore, OkrStore, PeopleStore,
-    ProjectStore, ReportStore, TaskStore, TeamStore, UserStore,
+    ProjectStore, ReportStore, StatsStore, TaskStore, TeamStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -113,6 +114,8 @@ struct Storage {
     announcements: Option<AnnouncementsState>,
     /// O feed de atividade, montado com o serviço de sessão: ele exige sessão.
     activity: Option<ActivityState>,
+    /// O módulo de estatísticas, montado com o serviço de sessão: ele exige sessão.
+    stats: Option<StatsState>,
     /// O módulo de time, montado com o serviço de sessão: ele exige sessão.
     team: Option<TeamState>,
     /// O módulo de mensagens, montado com o serviço de sessão: ele exige sessão.
@@ -147,6 +150,7 @@ async fn storage(migrate: bool) -> Storage {
             notifications: None,
             announcements: None,
             activity: None,
+            stats: None,
             team: None,
             messages: None,
             audit: None,
@@ -245,6 +249,13 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    let stats = auth.as_ref().map(|servico| {
+        StatsState::new(
+            StatsService::new(Arc::new(StatsStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
     let team = auth.as_ref().map(|servico| {
         TeamState::new(
             TeamService::new(Arc::new(TeamStore::new(database.pool().clone()))),
@@ -296,6 +307,7 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         notifications,
         announcements,
         activity,
+        stats,
         team,
         messages,
         audit,
@@ -464,6 +476,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         notifications,
         announcements,
         activity,
+        stats,
         team,
         messages,
         audit,
@@ -520,6 +533,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(activity) = activity {
         api = api.merge(monitorboard_activity::router(activity));
+    }
+    if let Some(stats) = stats {
+        api = api.merge(monitorboard_stats::router(stats));
     }
     if let Some(team) = team {
         api = api.merge(monitorboard_team::router(team));
@@ -766,6 +782,7 @@ mod tests {
             team: None,
             messages: None,
             audit: None,
+            stats: None,
         }
     }
 
