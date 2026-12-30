@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
+import { atrasoDaCascata } from "../../movimento";
 import "./comunicados.css";
 import { mocksAtivos } from "../../mocks";
 
@@ -237,7 +238,7 @@ export function AnnouncementsPage({
               // A cascata é de 40ms por cartão, limitada a cinco passos: o
               // último entra em 200ms e a tela fecha em 440ms, dentro do
               // orçamento de 700ms mesmo com a lista cheia.
-              <div key={c.id} className="mb-comunicado-card" style={{ animationDelay: `${Math.min(indice, 5) * 40}ms` }}>
+              <div key={c.id} className="mb-comunicado-card" style={{ animationDelay: `${atrasoDaCascata(indice)}ms` }}>
               <CartaoPainel>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <Avatar name={c.autor} size="sm" />

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
+import "./feedback.css";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { mocksAtivos } from "./mocks";
@@ -344,7 +345,7 @@ export function Feedback({
             </button>
           }
         >
-          <div style={{ marginTop: 8 }}>
+          <div className="mb-feedback-lista" style={{ marginTop: 8 }}>
             {visiveis.length === 0 ? (
               <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
                 {texto("feedback.vazio")}

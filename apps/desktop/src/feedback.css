@@ -1,0 +1,57 @@
+/*
+ * Movimento da tela de Feedback (#148).
+ *
+ * O que anima: as linhas da lista entram em cascata e o selo de estado transita
+ * de cor em 180ms quando o estado muda — transita, não pisca. O modal já vem
+ * com a mola do kit (#50), então aqui não se mexe nele.
+ *
+ * O que não anima: texto, contagem, votos e ordenação — nada que o usuário não
+ * pediu para ver mudando.
+ *
+ * Só `transform` e `opacity` na entrada (o que a GPU compõe sem repintar) e
+ * `background-color`/`color` no selo, que é pintura e não muda layout.
+ */
+
+.mb-feedback-lista .mb-table__tabela tbody tr {
+  animation: mb-feedback-linha var(--mb-t-base) var(--mb-ease-standard) both;
+}
+
+/* Cascata de 40ms por linha, com teto: a sexta em diante entra junto, para a
+   lista cheia não terminar depois do orçamento de 700ms. */
+.mb-feedback-lista .mb-table__tabela tbody tr:nth-child(1) { animation-delay: 0ms; }
+.mb-feedback-lista .mb-table__tabela tbody tr:nth-child(2) { animation-delay: 40ms; }
+.mb-feedback-lista .mb-table__tabela tbody tr:nth-child(3) { animation-delay: 80ms; }
+.mb-feedback-lista .mb-table__tabela tbody tr:nth-child(4) { animation-delay: 120ms; }
+.mb-feedback-lista .mb-table__tabela tbody tr:nth-child(5) { animation-delay: 160ms; }
+.mb-feedback-lista .mb-table__tabela tbody tr:nth-child(n + 6) { animation-delay: 200ms; }
+
+@keyframes mb-feedback-linha {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Estado muda por menu: a pílula transita de cor, não pisca. */
+.mb-feedback-lista .mb-badge {
+  transition:
+    background-color var(--mb-t-quick) var(--mb-ease-standard),
+    color var(--mb-t-quick) var(--mb-ease-standard);
+}
+
+/* Movimento reduzido desliga de vez: 1ms é o "sem animação" do app, o mesmo
+   que `base.css` do kit usa — e é o que `movimento-app.test.ts` exige. */
+@media (prefers-reduced-motion: reduce) {
+  .mb-feedback-lista .mb-table__tabela tbody tr {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+  }
+
+  .mb-feedback-lista .mb-badge {
+    transition-duration: 0.01ms !important;
+  }
+}
