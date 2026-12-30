@@ -11,6 +11,7 @@ import {
   formatarMoedaCompacta,
   formatarNumero,
   formatarPercentual,
+  formatarPeriodoDoTrimestre,
   formatarRelativo,
   simboloMoeda,
 } from "./format";
@@ -176,5 +177,26 @@ describe("formatarComFormato", () => {
 
   it("valor inválido vira travessão", () => {
     expect(formatarComFormato(new Date("nao-e-data"), { day: "2-digit" })).toBe("—");
+  });
+});
+
+describe("formatarPeriodoDoTrimestre", () => {
+  it("escreve o período do trimestre como a referência", () => {
+    expect(formatarPeriodoDoTrimestre("Q4 2026", "pt")).toBe("out – dez 2026");
+    expect(formatarPeriodoDoTrimestre("Q1 2027", "pt")).toBe("jan – mar 2027");
+  });
+
+  it("aceita o rótulo já montado e o período sem ano", () => {
+    expect(formatarPeriodoDoTrimestre("Q4 2026 · out – dez", "pt")).toBe("out – dez 2026");
+    expect(formatarPeriodoDoTrimestre("Q4 2026", "pt", { comAno: false })).toBe("out – dez");
+  });
+
+  it("traduz os meses", () => {
+    expect(formatarPeriodoDoTrimestre("Q4 2026", "en")).toBe("Oct – Dec 2026");
+    expect(formatarPeriodoDoTrimestre("Q4 2026", "es")).toBe("oct – dic 2026");
+  });
+
+  it("devolve o valor cru quando não é trimestre", () => {
+    expect(formatarPeriodoDoTrimestre("anual", "pt")).toBe("anual");
   });
 });

@@ -22,6 +22,17 @@ describe("Badge", () => {
     expect(pilula.className).toContain("mb-badge--sm");
   });
 
+  it("a variante tingida pinta a pílula inteira", () => {
+    const { container } = render(
+      <Badge tom="success" variante="tingida" bolinha>
+        Publicado
+      </Badge>,
+    );
+    const pilula = container.querySelector(".mb-badge") as HTMLElement;
+    expect(pilula.className).toContain("mb-badge--tingida");
+    expect(pilula.className).toContain("mb-badge--success");
+  });
+
   it("a bolinha é decorativa, não carrega informação", () => {
     const { container } = render(
       <Badge tom="danger" bolinha>
