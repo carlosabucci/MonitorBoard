@@ -1,0 +1,11 @@
+# Com dois pods, um fora por manutenção ou por nó drenado mantém o serviço de pé.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: monitorboard-api
+  namespace: monitorboard
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: monitorboard-api

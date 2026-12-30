@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Modelo de produção. **Não é o alvo de deploy do projeto** (ADR 0015): existe
+# para a operação estar escrita e revisada no dia em que houver cluster, e para
+# o `kustomize build` provar que o conjunto fecha.
+namespace: monitorboard
+
+resources:
+  - ../../base
+  - ingress.yaml
+
+images:
+  - name: monitorboard-api
+    newName: ghcr.io/carlosabucci/monitorboard-api
+    newTag: 3.1.0
+
+patches:
+  - target:
+      kind: Deployment
+      name: monitorboard-api
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 3

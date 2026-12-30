@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitorboard
+  labels:
+    # O namespace é vitrine: nada aqui é o alvo de deploy do projeto (ADR 0015).
+    app.kubernetes.io/part-of: monitorboard

@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitorboard-api
+  namespace: monitorboard
+  labels:
+    app.kubernetes.io/name: monitorboard-api
+spec:
+  # Dois pods: é o mínimo para o PodDisruptionBudget fazer sentido e para o
+  # rollout não derrubar o serviço.
+  replicas: 2
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: monitorboard-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: monitorboard-api
+    spec:
+      # Maior que o SHUTDOWN_TIMEOUT_MS (10 s): o pod tem tempo de drenar antes do SIGKILL.
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      containers:
+        - name: api
+          image: monitorboard-api:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: monitorboard-api
+            - secretRef:
+                name: monitorboard-api
+                optional: true
+          # As duas sondas apontam para rotas que existem de verdade
+          # (`health.controller.ts`): liveness não reinicia por banco fora, e
+          # readiness tira do balanceamento quando a dependência falta.
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 2
+          # Memória da meta em `docs/requisitos.json` (api-memoria: 300 MB):
+          # o limite fica acima dela, e o request na metade.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: '1'
+              memory: 384Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

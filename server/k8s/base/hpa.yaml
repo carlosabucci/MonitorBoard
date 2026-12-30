@@ -1,0 +1,26 @@
+# Escala por CPU. Precisa do metrics-server no cluster: sem ele o HPA fica com
+# `<unknown>` na coluna de métrica — o manifesto está certo, o cluster é que
+# não tem de onde ler (o runbook diz como instalar no kind).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: monitorboard-api
+  namespace: monitorboard
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: monitorboard-api
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+  behavior:
+    scaleDown:
+      # Descer devagar: uma queda de tráfego de 30 s não justifica perder pod.
+      stabilizationWindowSeconds: 300
