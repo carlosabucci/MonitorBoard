@@ -1406,12 +1406,12 @@ export default function App() {
   const handleMoverVaga = (id: string, etapa: Etapa) => {
     // Guarda a etapa de origem: se o servidor recusar, o cartão volta para ela
     // na hora, sem depender de uma nova leitura para desfazer o movimento.
-    let etapaAnterior: Etapa | undefined;
-    setContratacao((atual) => {
-      if (!atual) return atual;
-      etapaAnterior = atual.candidatos.find((c) => c.id === id)?.etapa;
-      return { ...atual, candidatos: atual.candidatos.map((c) => (c.id === id ? { ...c, etapa } : c)) };
-    });
+    // Lido do estado atual, não de dentro do `setContratacao`: o updater roda
+    // na renderização, e a resposta de erro pode chegar antes dela.
+    const etapaAnterior = contratacao?.candidatos.find((c) => c.id === id)?.etapa;
+    setContratacao((atual) =>
+      atual ? { ...atual, candidatos: atual.candidatos.map((c) => (c.id === id ? { ...c, etapa } : c)) } : atual,
+    );
     hiringApi
       .updateStage(id, ETAPA_PARA_STAGE[etapa])
       .then((vaga) => {
