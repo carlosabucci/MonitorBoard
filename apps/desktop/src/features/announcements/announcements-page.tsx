@@ -96,7 +96,18 @@ const IconePessoas = () => (
 );
 
 /** Linha de resumo do painel lateral: o `.rl` do mockup (7px/8px, 13.5px, total com fundo). */
-function LinhaResumo({ rotulo, valor, total = false }: { rotulo: string; valor: ReactNode; total?: boolean }) {
+function LinhaResumo({
+  rotulo,
+  valor,
+  total = false,
+  indice = 0,
+}: {
+  rotulo: string;
+  valor: ReactNode;
+  total?: boolean;
+  /** Posição na lista: a referência pinta as linhas ímpares (`.rl:nth-child(odd)`). */
+  indice?: number;
+}) {
   return (
     <div
       style={{
@@ -106,7 +117,7 @@ function LinhaResumo({ rotulo, valor, total = false }: { rotulo: string; valor: 
         padding: "7px 8px",
         borderRadius: 6,
         fontSize: 13.5,
-        background: total ? "var(--p-inset, var(--mb-surface-2))" : undefined,
+        background: total || indice % 2 === 0 ? "var(--mb-surface-2)" : undefined,
       }}
     >
       <span style={{ color: "var(--mb-text-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rotulo}</span>
@@ -207,8 +218,8 @@ export function AnnouncementsPage({
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <Avatar name={c.autor} size="sm" />
                   <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600 }}>{c.titulo}</span>
-                    <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{c.titulo}</span>
+                    <span style={{ fontSize: 12.5, color: "var(--mb-text-3)", marginTop: 2 }}>
                       {c.autor} · {c.quando}
                     </span>
                   </div>
@@ -228,10 +239,10 @@ export function AnnouncementsPage({
                 </div>
 
                 {c.corpo ? (
-                  <p style={{ margin: "10px 0 0", fontSize: 13, lineHeight: 1.5, color: "var(--mb-text-2)" }}>{c.corpo}</p>
+                  <p style={{ margin: "10px 0 0", fontSize: 13.5, lineHeight: 1.6, color: "var(--mb-text-2)" }}>{c.corpo}</p>
                 ) : null}
 
-                <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 12, fontSize: 11.5, color: "var(--mb-text-3)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 11, fontSize: 12.5, color: "var(--mb-text-3)" }}>
                   {c.area && c.area !== "—" ? <span>{c.area}</span> : null}
                   {c.etiqueta ? <span>{c.etiqueta}</span> : null}
                   {c.leituras !== undefined ? (
@@ -266,9 +277,10 @@ export function AnnouncementsPage({
               {pendentes.length === 0 ? (
                 <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{texto("comunicados.vazio")}</span>
               ) : (
-                pendentes.map((c) => (
+                pendentes.map((c, indice) => (
                   <LinhaResumo
                     key={c.id}
+                    indice={indice}
                     rotulo={c.titulo}
                     valor={c.estado === "agendado" ? `${texto("comunicados.agendadoEm")} ${c.quando.split(" · ")[0]}` : texto("comunicados.rascunho")}
                   />
@@ -279,9 +291,9 @@ export function AnnouncementsPage({
 
           <CartaoPainel titulo={texto("comunicados.leitura.resumo")}>
             <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 10 }}>
-              <LinhaResumo rotulo={texto("comunicados.kpi.publicados")} valor={publicados} />
-              <LinhaResumo rotulo={texto("comunicados.kpi.leituras")} valor={totalLeituras} />
-              <LinhaResumo rotulo={texto("comunicados.kpi.comentarios")} valor={totalComentarios} />
+              <LinhaResumo indice={0} rotulo={texto("comunicados.kpi.publicados")} valor={publicados} />
+              <LinhaResumo indice={1} rotulo={texto("comunicados.kpi.leituras")} valor={totalLeituras} />
+              <LinhaResumo indice={2} rotulo={texto("comunicados.kpi.comentarios")} valor={totalComentarios} />
               <LinhaResumo rotulo={texto("comunicados.kpi.taxa")} valor={media === null ? "—" : `${media}%`} total />
             </div>
           </CartaoPainel>
