@@ -1524,9 +1524,9 @@ async function main() {
       corpo: { token: TOKEN_PENDENTE, newPassword: 'Senha@1234' },
     }),
   );
-  // Corpo fora do schema: as duas respondem 400. O corpo do erro é o item 18 do doc
-  // de divergências (lista de `campo: motivo` no Nest, mensagem única no Rust), então
-  // aqui só o status é contrato.
+  // Corpo fora do schema: as duas respondem 400 com uma mensagem única `campo: motivo`
+  // (item 18 do doc de divergências). O texto ainda difere — o zod 4 escreve outra
+  // frase para a mesma regra —, então o contrato compara status e a forma da mensagem.
   const senhaFracaNest = await chamar(NEST, 'POST', '/auth/reset-password', {
     corpo: { token: TOKEN_QUE_NAO_EXISTE, newPassword: 'senha' },
   });
@@ -1537,6 +1537,11 @@ async function main() {
     'POST /auth/reset-password com senha fraca (status)',
     senhaFracaNest.status,
     senhaFracaRust.status,
+  );
+  comparar(
+    'POST /auth/reset-password com senha fraca (mensagem em texto nas duas)',
+    typeof senhaFracaNest.json?.message,
+    typeof senhaFracaRust.json?.message,
   );
 
   const tokenInvalidoNest = await chamar(NEST, 'POST', '/auth/reset-password', {
