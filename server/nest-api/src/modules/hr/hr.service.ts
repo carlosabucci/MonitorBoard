@@ -13,9 +13,21 @@ import { CandidatoSchema, EntrevistaSchema, EtapaDoCandidatoSchema } from './can
  */
 const MESES_DE_RETENCAO = 24;
 
+/**
+ * A mesma data, `meses` à frente — sem escorregar para o mês seguinte.
+ *
+ * `setMonth` transborda: 31 de janeiro + 1 mês vira 3 de março, porque 31 de
+ * fevereiro não existe. Para prazo de retenção, isso é dado guardado mais tempo
+ * do que a pessoa consentiu. Aqui o dia é limitado ao último do mês de destino.
+ */
 function daquiAMeses(base: Date, meses: number): Date {
   const data = new Date(base);
+  const dia = data.getDate();
+  data.setDate(1);
   data.setMonth(data.getMonth() + meses);
+  // Dia 0 do mês seguinte é o último dia do mês de destino.
+  const ultimoDia = new Date(data.getFullYear(), data.getMonth() + 1, 0).getDate();
+  data.setDate(Math.min(dia, ultimoDia));
   return data;
 }
 
@@ -265,11 +277,14 @@ export class HrService {
     await this.exigirCandidato(candidatoId);
     const data = parseInput(EntrevistaSchema, dto);
 
-    // Entrevistador tem que existir de verdade. A chave estrangeira também
-    // recusaria, mas com erro de banco; aqui a resposta diz qual campo está errado.
-    const existentes = await this.prisma.user.count({ where: { id: { in: data.interviewerIds } } });
+    // Entrevistador tem que existir **e** estar ativo: a chave estrangeira
+    // recusaria só o inexistente, e escalar conta desativada deixa a entrevista
+    // sem quem faça. O erro diz qual campo está errado em vez de estourar a FK.
+    const existentes = await this.prisma.user.count({
+      where: { id: { in: data.interviewerIds }, accountStatus: 'active' },
+    });
     if (existentes !== data.interviewerIds.length) {
-      throw new BadRequestException('Entrevistador não encontrado');
+      throw new BadRequestException('Entrevistador não encontrado ou inativo');
     }
 
     return this.prisma.interview.create({
