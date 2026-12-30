@@ -128,10 +128,18 @@ export const FAISCAS = {
     "M1.0 21.6 C5.4 21.6 5.4 21.6 9.9 21.6 C14.3 21.6 14.3 12.0 18.7 12.0 C23.1 12.0 23.1 12.0 27.6 12.0 C32.0 12.0 32.0 12.0 36.4 12.0 C40.9 12.0 40.9 2.4 45.3 2.4 C49.7 2.4 49.7 2.4 54.1 2.4 C58.6 2.4 58.6 2.4 63.0 2.4",
   horas:
     "M1.0 17.8 C5.4 17.8 5.4 21.6 9.9 21.6 C14.3 21.6 14.3 13.9 18.7 13.9 C23.1 13.9 23.1 17.8 27.6 17.8 C32.0 17.8 32.0 10.1 36.4 10.1 C40.9 10.1 40.9 13.9 45.3 13.9 C49.7 13.9 49.7 6.2 54.1 6.2 C58.6 6.2 58.6 2.4 63.0 2.4",
+  // Os três traços da Gestão, copiados de `docs/design/mockups/gestao.html`
+  // (mesmo viewBox, mesmo traço). São desenhos da tela, não curvas geradas.
+  equipe:
+    "M1.0 21.6 C6.2 21.6 6.2 16.8 11.3 16.8 C16.5 16.8 16.5 16.8 21.7 16.8 C26.8 16.8 26.8 12.0 32.0 12.0 C37.2 12.0 37.2 7.2 42.3 7.2 C47.5 7.2 47.5 7.2 52.7 7.2 C57.8 7.2 57.8 2.4 63.0 2.4",
+  reta:
+    "M1.0 21.6 C6.2 21.6 6.2 21.6 11.3 21.6 C16.5 21.6 16.5 21.6 21.7 21.6 C26.8 21.6 26.8 21.6 32.0 21.6 C37.2 21.6 37.2 21.6 42.3 21.6 C47.5 21.6 47.5 21.6 52.7 21.6 C57.8 21.6 57.8 21.6 63.0 21.6",
+  degrau:
+    "M1.0 21.6 C6.2 21.6 6.2 21.6 11.3 21.6 C16.5 21.6 16.5 2.4 21.7 2.4 C26.8 2.4 26.8 2.4 32.0 2.4 C37.2 2.4 37.2 2.4 42.3 2.4 C47.5 2.4 47.5 2.4 52.7 2.4 C57.8 2.4 57.8 2.4 63.0 2.4",
 } as const;
 
 /** Faísca decorativa (sem dado): o traço do mockup, no mesmo viewBox. */
-const FAISCAS_APAGADAS: Array<keyof typeof FAISCAS> = ["projetos", "horas"];
+const FAISCAS_APAGADAS: Array<keyof typeof FAISCAS> = ["projetos", "horas", "reta", "degrau"];
 
 export function FaiscaForma({ forma, cor = "var(--p-faisca, #8a8a8a)" }: { forma: keyof typeof FAISCAS; cor?: string }) {
   return (
@@ -219,7 +227,7 @@ export type CartaoNumeroProps = {
    * Variações do mesmo cartão. `padrao` é o da Visão geral; as outras trocam o
    * que acompanha o número, sem mexer na caixa do título nem na altura.
    */
-  variacao?: "padrao" | "sem-faisca" | "serie" | "delta" | "nota" | "barra";
+  variacao?: "padrao" | "sem-faisca" | "serie" | "delta" | "nota" | "barra" | "compacto";
   /** Variação percentual para `variacao="delta"`. */
   delta?: number;
 };
@@ -238,6 +246,10 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
   // O mockup usa o mesmo cartão em toda tela: rótulo 18px/600 em cima, valor
   // 18px/400 embaixo. Vale para a faísca decorativa e para a de série.
   const arranjoAprovado = (forma !== undefined || serie !== undefined) && variacao !== "delta";
+  // A Gestão usa o mesmo cartão sem altura fixa: no mockup o `.kpi` só tem
+  // `padding:15px 22px`, então a caixa é do tamanho do conteúdo (~77px). A
+  // Visão geral aprovada mantém os 102px, que é o que a tela de lá mostra.
+  const alturaDoCartao = variacao === "compacto" ? undefined : 102;
   const caixaDoValor = useRef<HTMLDivElement | null>(null);
   const valorExibido = useContagemAoEntrar(valor, caixaDoValor);
 
@@ -246,7 +258,7 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
       style={{
         ...cartaoPainel,
         padding: "15px 22px",
-        height: 102,
+        height: alturaDoCartao,
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
@@ -332,7 +344,7 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
           <FaiscaSerie valores={serie} cor={corFaisca} />
         </span>
       ) : null}
-      {variacao === "padrao" && !serie && forma ? (
+      {(variacao === "padrao" || variacao === "compacto") && !serie && forma ? (
         // `.kpi .spark{position:absolute;right:20px;bottom:13px}` no mockup: fora do
         // fluxo, para o rótulo de 18px usar a largura inteira do cartão.
         <span style={{ position: "absolute", right: 20, bottom: 13, display: "inline-flex" }}>

@@ -102,10 +102,23 @@ function IconeAcesso() {
   );
 }
 
-function IconeMais() {
+/** O glifo do mockup para "Convidar pessoa": pessoa com um "+" ao lado. */
+function IconePessoaMais() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" />
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="10" cy="8.5" r="3.6" />
+      <path d="M3.9 19.6c0-2.9 2.7-4.8 6.1-4.8 1 0 2 .2 2.9.5" />
+      <path d="M18 13.6v5M15.5 16.1h5" />
+    </svg>
+  );
+}
+
+/** O glifo de recarregar do mockup, no botão de reenviar convites. */
+function IconeRecarregar() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true">
+      <path d="M21 12a9 9 0 1 1-2.6-6.4" />
+      <path d="M21 3v5h-5" />
     </svg>
   );
 }
@@ -235,7 +248,7 @@ export function Gestao({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "1px 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("gestao.titulo")}
         subtitulo={texto("gestao.resumoPessoas", undefined, { pessoas: membros.length, admins })}
@@ -278,20 +291,20 @@ export function Gestao({
           </>
         }
         acoes={
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoConvidar}>
+          <Button variante="primaria" icone={<IconePessoaMais />} onClick={aoConvidar}>
             {texto("gestao.convidar")}
           </Button>
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
-        <CartaoNumero titulo={texto("gestao.kpi.pessoas")} valor={String(membros.length)} forma="abertas" />
-        <CartaoNumero titulo={texto("gestao.kpi.admins")} valor={String(admins)} forma="horas" />
-        <CartaoNumero titulo={texto("gestao.kpi.pendentes")} valor={String(demoConvites ? CONVITES_DEMO.length : pendentes.length)} forma="projetos" />
-        <CartaoNumero titulo={texto("gestao.kpi.ultimoAcesso")} valor={ultimoAcesso} forma="horas" />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 12 }}>
+        <CartaoNumero titulo={texto("gestao.kpi.pessoas")} valor={String(membros.length)} forma="equipe" variacao="compacto" />
+        <CartaoNumero titulo={texto("gestao.kpi.admins")} valor={String(admins)} forma="reta" variacao="compacto" />
+        <CartaoNumero titulo={texto("gestao.kpi.pendentes")} valor={String(demoConvites ? CONVITES_DEMO.length : pendentes.length)} forma="degrau" variacao="compacto" />
+        <CartaoNumero titulo={texto("gestao.kpi.ultimoAcesso")} valor={ultimoAcesso} forma="reta" variacao="compacto" />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 12, alignItems: "start" }}>
         <CartaoPainel
           titulo={texto("gestao.pessoas.titulo")}
           acoes={
@@ -316,7 +329,7 @@ export function Gestao({
           </div>
         </CartaoPainel>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <CartaoPainel
             titulo={texto("gestao.convitesPendentes")}
           >
@@ -332,7 +345,7 @@ export function Gestao({
                         <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{c.time}</span>
                       </div>
                     ))}
-                    <Button tamanho="sm" variante="secundaria" onClick={aoConvidar}>
+                    <Button tamanho="sm" variante="secundaria" icone={<IconeRecarregar />} onClick={aoConvidar}>
                       {texto("gestao.reenviar")}
                     </Button>
                   </>
