@@ -71,7 +71,7 @@ import type { Comunicado } from "./features/announcements/announcements-page";
 import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
-import { definirIdiomaAtivo, formatarComFormato, mesAno } from "./lib/format";
+import { definirIdiomaAtivo, formatarComFormato, formatarRelativo, mesAno } from "./lib/format";
 import { prazoDoProjeto } from "./lib/prazo";
 import { mocksAtivos } from "./mocks";
 import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
@@ -1868,9 +1868,12 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         iniciais: m.initials,
         cargo: m.role,
         departamento: m.dept,
-        papel: (m as unknown as { acesso?: PapelEquipe }).acesso ?? papelEquipe(m.role),
+        // Ordem: cargo interno da API, papel da demonstração, e só então o
+        // rótulo. Antes o `acesso` era lido por cast e o zod já tinha
+        // descartado o campo, então a tela caía sempre no rótulo.
+        papel: papelEquipe(m.roleName ?? m.acesso ?? m.role),
         email: m.email ?? "",
-        ultimoAcesso: (m as unknown as { ultimoLogin?: string }).ultimoLogin ?? (m.status === "online" ? "agora" : "—"),
+        ultimoAcesso: m.ultimoLogin ?? (m.lastLoginAt ? formatarRelativo(m.lastLoginAt) : m.status === "online" ? "agora" : "—"),
         online: m.status === "online",
         situacao: "ativo",
         // O tempo de casa sai do cadastro. Sem ele, o número não entra.

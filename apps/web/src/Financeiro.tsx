@@ -241,7 +241,9 @@ export function Financeiro({
             color: l.tipo === "entrada" ? VERDE : "var(--mb-text)",
           }}
         >
-          {l.tipo === "entrada" ? "+" : "−"} {brl(l.valor)}
+          {/* O sinal já está no prefixo; o valor entra em módulo. A API manda
+              despesa negativa, e a linha saía "− -R$ 1.240,00". */}
+          {l.tipo === "entrada" ? "+" : "−"} {brl(Math.abs(l.valor))}
         </span>
       ),
     },

@@ -108,6 +108,15 @@ export const esquemaMembroDaEquipe = z.object({
   createdAt: z.string().nullish(),
   horasSemana: z.number().nullish(),
   carga: z.number().nullish(),
+  // O papel do membro. A API de produção manda `roleName` (o cargo interno) e
+  // a demonstração manda `acesso`; os dois sumiam daqui porque o zod descarta
+  // chave que o schema não declara — e a Gestão, que lê o papel, contava zero
+  // administradores e escrevia "Membro" em todo mundo (#897).
+  roleName: z.string().nullish(),
+  acesso: z.enum(["owner", "admin", "manager", "techLead", "pessoas", "recrutamento", "financeiro", "membro"]).nullish(),
+  // Último acesso: a API manda a data ISO, a demonstração manda o texto pronto.
+  lastLoginAt: z.string().nullish(),
+  ultimoLogin: z.string().nullish(),
 });
 
 export type TeamMember = z.infer<typeof esquemaMembroDaEquipe>;
