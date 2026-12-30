@@ -1,5 +1,10 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery, ApiOkResponse } from '@nestjs/swagger';
+import {
+  RelatorioCompletoRespostaDto, VisaoGeralDoRelatorioRespostaDto, DesempenhoDaPessoaDto,
+  DiaDeAtividadeDto, NpsRespostaDto, OperacoesRespostaDto,
+} from './dto/reports-response.dto';
+import { CategoriaDoBreakdownDto, PontoDaTendenciaDto } from '../finance/dto/finance-response.dto';
 import { ReportsService } from './reports.service';
 import { Auth } from '../../shared/decorators';
 
@@ -15,6 +20,7 @@ export class ReportsController {
    */
   @Get()
   @ApiOperation({ summary: '🔒 Relatório completo (KPIs, equipe, financeiro, operações)' })
+  @ApiOkResponse({ type: RelatorioCompletoRespostaDto })
   @ApiQuery({ name: 'period', required: false, description: 'Ex: fev, jan, q1, 2024' })
   getFullReport(@Query('period') period?: string) {
     return this.reportsService.getFullReport(period);
@@ -26,6 +32,7 @@ export class ReportsController {
    */
   @Get('overview')
   @ApiOperation({ summary: '🔒 KPIs gerais do período' })
+  @ApiOkResponse({ type: VisaoGeralDoRelatorioRespostaDto })
   @ApiQuery({ name: 'period', required: false })
   getOverview(@Query('period') period?: string) {
     return this.reportsService.getOverview(period);
@@ -37,6 +44,7 @@ export class ReportsController {
    */
   @Get('team')
   @ApiOperation({ summary: '🔒 Desempenho por membro da equipe' })
+  @ApiOkResponse({ type: [DesempenhoDaPessoaDto] })
   getTeamPerformance() {
     return this.reportsService.getTeamPerformance();
   }
@@ -47,6 +55,7 @@ export class ReportsController {
    */
   @Get('financial')
   @ApiOperation({ summary: '🔒 Tendência financeira mensal' })
+  @ApiOkResponse({ type: [PontoDaTendenciaDto] })
   @ApiQuery({ name: 'months', required: false, description: 'Número de meses retroativos (default: 6)' })
   getFinancialTrend(@Query('months') months?: string) {
     return this.reportsService.getFinancialTrend(months ? +months : 6);
@@ -58,6 +67,7 @@ export class ReportsController {
    */
   @Get('expenses')
   @ApiOperation({ summary: '🔒 Breakdown de despesas por categoria' })
+  @ApiOkResponse({ type: [CategoriaDoBreakdownDto] })
   getExpenseBreakdown() {
     return this.reportsService.getExpenseBreakdown();
   }
@@ -68,6 +78,7 @@ export class ReportsController {
    */
   @Get('activity')
   @ApiOperation({ summary: '🔒 Atividade semanal (tarefas, mensagens, commits)' })
+  @ApiOkResponse({ type: [DiaDeAtividadeDto] })
   getWeeklyActivity() {
     return this.reportsService.getWeeklyActivity();
   }
@@ -78,6 +89,7 @@ export class ReportsController {
    */
   @Get('nps')
   @ApiOperation({ summary: '🔒 NPS Score e distribuição de respondentes' })
+  @ApiOkResponse({ type: NpsRespostaDto })
   getNps() {
     return this.reportsService.getNpsBreakdown();
   }
@@ -88,6 +100,7 @@ export class ReportsController {
    */
   @Get('operations')
   @ApiOperation({ summary: '🔒 Status de sistemas e métricas operacionais' })
+  @ApiOkResponse({ type: OperacoesRespostaDto })
   getOperations() {
     return this.reportsService.getOperationsStatus();
   }

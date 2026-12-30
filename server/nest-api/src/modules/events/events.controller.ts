@@ -4,7 +4,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiQuery, ApiTags, ApiOkResponse, ApiProduces } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { EventsBusService } from './events.service';
@@ -34,6 +34,8 @@ export class EventsController {
   @Sse()
   @ApiOperation({ summary: 'Stream de eventos em tempo real (SSE)' })
   @ApiQuery({ name: 'token', required: true, description: 'JWT access token' })
+  @ApiProduces('text/event-stream')
+  @ApiOkResponse({ description: 'Fluxo SSE: cada evento é um JSON em `data:`.', content: { 'text/event-stream': { schema: { type: 'string' } } } })
   stream(@Query('token') token: string): Observable<MessageEvent> {
     if (!token) throw new UnauthorizedException('Token obrigatório');
 

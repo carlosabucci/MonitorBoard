@@ -5,6 +5,7 @@ import {
   ApiOkResponse,
   ApiServiceUnavailableResponse,
 } from '@nestjs/swagger';
+import { ProntidaoRespostaDto, SinalDeVidaRespostaDto } from './dto/health-response.dto';
 import { Request, Response } from 'express';
 import { hasObservabilityToken } from '../observability/observability-token.guard';
 import { ShutdownService } from '../../shared/lifecycle/shutdown.service';
@@ -108,6 +109,7 @@ export class HealthController {
   /** GET /health/live — liveness: responde enquanto o processo estiver de pé. */
   @Get('live')
   @ApiOperation({ summary: 'Liveness: o processo está de pé' })
+  @ApiOkResponse({ type: SinalDeVidaRespostaDto })
   live() {
     return { status: 'ok', timestamp: new Date().toISOString() };
   }
@@ -122,6 +124,8 @@ export class HealthController {
    */
   @Get('ready')
   @ApiOperation({ summary: 'Prontidão: a API consegue atender (banco responde, não está desligando)' })
+  @ApiOkResponse({ type: ProntidaoRespostaDto })
+  @ApiServiceUnavailableResponse({ type: ProntidaoRespostaDto, description: 'banco fora ou desligando' })
   async ready(@Res({ passthrough: true }) res: Response) {
     if (this.shutdown.desligandoAgora) {
       res.status(HttpStatus.SERVICE_UNAVAILABLE);

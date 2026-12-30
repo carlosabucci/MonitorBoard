@@ -1,6 +1,7 @@
 import { Controller, Get, Patch, Param, Version } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import { ContagemDeNaoLidasDto, NotificacaoRespostaDto } from './dto/notification-response.dto';
+import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';
 import { NotificationsService } from './notifications.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
 
@@ -26,14 +27,14 @@ export class NotificationsController {
 
   @Patch('read-all')
   @ApiOperation({ summary: 'Marcar todas como lidas' })
-  @ApiOkResponse({ schema: { type: 'object', properties: { message: { type: 'string' } } } })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   markAllRead(@CurrentUser('id') uid: string) {
     return this.notificationsService.markAllRead(uid);
   }
 
   @Patch(':id/read')
   @ApiOperation({ summary: 'Marcar notificação como lida' })
-  @ApiOkResponse({ schema: { type: 'object', properties: { message: { type: 'string' } } } })
+  @ApiOkResponse({ type: ContagemDeNaoLidasDto })
   markRead(@Param('id') id: string, @CurrentUser('id') uid: string) {
     return this.notificationsService.markRead(id, uid);
   }
