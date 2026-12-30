@@ -567,3 +567,92 @@ async fn the_login_opens_a_device_session_and_the_refresh_uses_it() {
         "o logout fecha a sessão do dispositivo"
     );
 }
+
+#[tokio::test]
+async fn a_suspended_account_cannot_refresh_and_the_session_dies_with_it() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Active).await;
+
+    let Ok(LoginOutcome::Session(sessao)) =
+        servico.login("u1@teste.local", SENHA, None, agora()).await
+    else {
+        panic!("login deveria abrir a sessão");
+    };
+
+    // A suspensão acontece depois do login, que é o caso que escapava: o refresh
+    // continuava entregando token novo para uma conta já suspensa.
+    contas.definir_status("u1", AccountStatus::Suspended);
+
+    let erro = servico
+        .refresh(&sessao.refresh_token, agora())
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, RefreshError::Suspended);
+    assert_eq!(
+        erro.to_string(),
+        "Conta suspensa. Entre em contato com o administrador."
+    );
+    assert!(
+        contas.conta("u1").refresh_token.is_none(),
+        "a sessão da coluna única é encerrada junto com a recusa"
+    );
+
+    // E o mesmo token, reapresentado, também não passa.
+    assert!(
+        servico
+            .refresh(&sessao.refresh_token, agora())
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn a_deleted_account_cannot_refresh_and_does_not_learn_why() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Active).await;
+
+    let Ok(LoginOutcome::Session(sessao)) =
+        servico.login("u1@teste.local", SENHA, None, agora()).await
+    else {
+        panic!("login deveria abrir a sessão");
+    };
+
+    contas.definir_status("u1", AccountStatus::Deleted);
+
+    let erro = servico
+        .refresh(&sessao.refresh_token, agora())
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, RefreshError::Deleted);
+    assert_eq!(erro.to_string(), "Sessão inválida. Faça login novamente.");
+    assert!(contas.conta("u1").refresh_token.is_none());
+}
+
+#[tokio::test]
+async fn a_suspended_account_also_loses_the_device_sessions() {
+    let (contas, servico) = com_conta("u1", AccountStatus::Active).await;
+    let sessoes = Sessoes::default();
+    let servico = servico.with_devices(Arc::new(sessoes.clone()));
+
+    let Ok(LoginOutcome::Session(sessao)) = servico
+        .login("u1@teste.local", SENHA, Some("203.0.113.9"), agora())
+        .await
+    else {
+        panic!("login deveria abrir a sessão");
+    };
+
+    assert_eq!(sessoes.linhas.lock().unwrap().len(), 1);
+
+    contas.definir_status("u1", AccountStatus::Suspended);
+
+    let erro = servico
+        .refresh(&sessao.refresh_token, agora())
+        .await
+        .unwrap_err();
+
+    assert_eq!(erro, RefreshError::Suspended);
+    assert!(
+        sessoes.linhas.lock().unwrap().is_empty(),
+        "a sessão do dispositivo é fechada junto com a recusa"
+    );
+}
