@@ -2768,6 +2768,22 @@ async function main() {
   comparar('id curto descartado (Nest)', curtoNest.headers.get('x-request-id') === 'curto', false);
   comparar('id curto descartado (Rust)', curtoRust.headers.get('x-request-id') === 'curto', false);
 
+  // ── Estatísticas: o painel agregado da home ──────────────────────────────────
+  //
+  // Sete contadores que saem de mensagens, tarefas, notificações e pessoas. É a
+  // rota que a home abre primeiro, e um contador discordando entre as duas APIs
+  // aparece como número errado na tela.
+  compararResposta(
+    'GET /stats',
+    await chamar(NEST, 'GET', '/stats', { sub: DONO }),
+    await chamar(RUST, 'GET', '/stats', { sub: DONO }),
+  );
+  comparar(
+    'GET /stats sem sessao',
+    (await chamar(NEST, 'GET', '/stats', {})).status,
+    (await chamar(RUST, 'GET', '/stats', {})).status,
+  );
+
   // ── Time: os membros, os contadores, os comentários da pessoa e a presença ───
   //
   // O time é a mesma pessoa que o RH enxerga, sem dado de RH. O cargo vira rótulo

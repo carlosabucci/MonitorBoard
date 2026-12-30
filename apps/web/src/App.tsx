@@ -2500,6 +2500,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             {falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.painel ? (
               <div style={{ padding: "12px 22px 0" }}>
                 <EstadoIndisponivel
+                  arranjo="linha"
                   mensagem={
                     mensagemDoAviso(
                       [falhasDeFundo.calendario, falhasDeFundo.caixa, falhasDeFundo.painel],

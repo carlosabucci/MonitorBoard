@@ -24,6 +24,7 @@ pub mod project;
 pub mod report;
 pub mod role;
 pub mod session;
+pub mod stats;
 pub mod task;
 pub mod task_input;
 pub mod team;
@@ -81,6 +82,7 @@ pub use report::{
 };
 pub use role::{AccountStatus, Permission, RoleName};
 pub use session::{DeviceSession, SessionRepository, browser_of, os_of};
+pub use stats::{Dashboard, StatsRepository, StatsStoreError};
 pub use task::{
     Task, TaskActivity, TaskFilter, TaskPage, TaskPriority, TaskProject, TaskQuery, TaskStats,
     TaskStatus, TaskUser,
