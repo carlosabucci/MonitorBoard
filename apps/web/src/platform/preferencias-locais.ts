@@ -12,6 +12,8 @@ import type { Idioma } from "@monitorboard/i18n";
 
 export const CHAVE_IDIOMA = "inserth:idioma";
 export const CHAVE_TEMA = "inserth:tema";
+/** Modo silencioso das notificações do sistema (#867). */
+export const CHAVE_SILENCIO = "inserth:notificacoes-silenciosas";
 
 /** Idioma do primeiro render: o guardado, se for um dos três que o app tem. */
 export function idiomaSalvo(): Idioma {
@@ -49,5 +51,26 @@ export function guardarTema(escuro: boolean): void {
     localStorage.setItem(CHAVE_TEMA, escuro ? "escuro" : "claro");
   } catch {
     // idem
+  }
+}
+
+/**
+ * Silêncio das notificações nativas (#867): com ele ligado, nada vai para o
+ * sistema operacional — a central de notificações continua recebendo.
+ * Quem escreve é a tela de Configurações › Notificações.
+ */
+export function silencioLigado(): boolean {
+  try {
+    return localStorage.getItem(CHAVE_SILENCIO) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function guardarSilencio(ligado: boolean): void {
+  try {
+    localStorage.setItem(CHAVE_SILENCIO, ligado ? "1" : "0");
+  } catch {
+    // Sem armazenamento, o silêncio vale só nesta sessão — e não pode derrubar a tela.
   }
 }
