@@ -13,14 +13,16 @@ import {
   type Announcement, type Stats, type CalendarEvent, type InboxMessage,
   type TaskChartDay, type MessageChartDay,
   createTask, fetchCalendarEvents, calendarApi, messagesApi, toggleTask, deleteTask,
+  fetchNotifications,
   usersApi, invitesApi, authApi, preferencesApi, TokenStore,
-  fetchStats, fetchMessages, fetchTasks, fetchNotifications,
-  fetchTeam, fetchActivity, fetchProjects, fetchOKRs, fetchAnnouncements,
   type InviteCode, type InviteStats,
   ApiError,
   type ApiSession,
   type ApiErrorKind,
-  financeApi, feedbackApi, projectsApi, markAllNotificationsRead, type Feedback, type FeedbackAccessUser, type FeedbackStatus,
+  financeApi, feedbackApi, projectsApi, markAllNotificationsRead, tentarApi,
+  statsBruto, mensagensBrutas, tarefasBrutas, notificacoesBrutas, equipeBruta, atividadeBruta,
+  projetosBrutos, okrsBrutos, comunicadosBrutos,
+  type Feedback, type FeedbackAccessUser, type FeedbackStatus,
   type CreateFeedbackDto,
   deleteAccount,
 } from "./api";
@@ -1972,6 +1974,58 @@ function tipoDoErro(erro: unknown): ApiErrorKind {
   return erro instanceof ApiError ? erro.kind : "http";
 }
 
+/** O que o painel precisa para abrir: os dados e o tipo de erro, se algum falhou. */
+type DadosDoPainel = Omit<PreloadedData, "user">;
+
+/**
+ * Busca de uma vez o que o painel mostra ao abrir.
+ *
+ * Cada busca falha sozinha: uma rota fora do ar não pode impedir as outras de
+ * aparecer. A diferença em relação ao `tryApi` é que a falha deixa de ser
+ * silenciosa — `tentarApi` devolve o erro junto, e ele volta para o aviso da
+ * casca, que oferece "Tentar de novo".
+ */
+async function buscarDadosDoPainel(): Promise<{ dados: DadosDoPainel; falha: ApiErrorKind | null }> {
+  const falhas: ApiErrorKind[] = [];
+  /** Roda a busca e guarda o tipo do erro; em falha, entrega o vazio do tipo. */
+  const buscar = async <T,>(fn: () => Promise<T>, vazio: T): Promise<T> => {
+    const r = await tentarApi(fn);
+    if (r.dados === null) {
+      falhas.push(tipoDoErro(r.erro));
+      return vazio;
+    }
+    return r.dados;
+  };
+
+  const [stats, messages, tasks, notifications, team, activity, projects, okrs, announcements] = await Promise.all([
+    buscar(statsBruto, { inbox: 0, inboxUnread: 0, todo: 0, todoPending: 0, notifications: 0, onlineNow: 0, onlineTotal: 0, meetings: 0, teamOnline: 0, openProjects: 0 } as Stats),
+    buscar(mensagensBrutas, [] as Message[]),
+    buscar(() => tarefasBrutas(), [] as Task[]),
+    buscar(notificacoesBrutas, [] as Notification[]),
+    buscar(equipeBruta, [] as TeamMember[]),
+    buscar(atividadeBruta, [] as Activity[]),
+    buscar(projetosBrutos, [] as ProjetoItem[]),
+    buscar(okrsBrutos, [] as ObjetivoOkr[]),
+    buscar(comunicadosBrutos, [] as Comunicado[]),
+  ]);
+
+  const falha = falhas.length === 0 ? null : falhas.every((k) => k === falhas[0]) ? falhas[0] : "http";
+  return {
+    dados: {
+      stats,
+      messages,
+      tasks,
+      notifications,
+      team,
+      activity,
+      projects: projects as unknown as Project[],
+      okrs: okrs as unknown as OKR[],
+      announcements: announcements as unknown as Announcement[],
+    },
+    falha,
+  };
+}
+
 export default function App() {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [authed, setAuthed]     = useState(true);
@@ -2058,7 +2112,9 @@ export default function App() {
   const [falhasDeFundo, setFalhasDeFundo] = useState<{
     calendario: ApiErrorKind | null;
     caixa: ApiErrorKind | null;
-  }>({ calendario: null, caixa: null });
+    /** O que o painel busca ao abrir: tarefas, equipe, projetos, OKRs, comunicados. */
+    painel: ApiErrorKind | null;
+  }>({ calendario: null, caixa: null, painel: null });
   /**
    * Cada rodada de buscas ganha um número. Resposta de rodada antiga não mexe
    * mais no aviso: sem isso, uma falha atrasada da primeira tentativa reacende
@@ -2200,18 +2256,9 @@ export default function App() {
       .then(async (userData) => {
         if (userData) {
           // Precarregar todos os dados do painel em paralelo
-          const [stats, messages, tasks, notifications, team, activity, projects, okrs, announcements] =
-            await Promise.all([
-              fetchStats().catch(() => ({ inbox:0, inboxUnread:0, todo:0, todoPending:0, notifications:0, onlineNow:0, onlineTotal:0, meetings:0, teamOnline:0, openProjects:0 }) as Stats),
-              fetchMessages().catch(() => []),
-              fetchTasks().catch(() => []),
-              fetchNotifications().catch(() => []),
-              fetchTeam().catch(() => []),
-              fetchActivity().catch(() => []),
-              fetchProjects().catch(() => []),
-              fetchOKRs().catch(() => []),
-              fetchAnnouncements().catch(() => []),
-            ]);
+          const { dados, falha } = await buscarDadosDoPainel();
+          setFalhasDeFundo((f) => ({ ...f, painel: falha }));
+          const { stats, messages, tasks, notifications, team, activity, projects, okrs, announcements } = dados;
           // `projects`, `okrs` e `announcements` já vêm tipados da camada de API (#43)
           // com a forma que as telas novas usam. `PreloadedData` ainda fala a forma
           // antiga, das telas que vão sair do repositório — o cast morre com elas.
@@ -2305,6 +2352,17 @@ export default function App() {
     setRole(isAdminRole ? "admin" : "employee");
     setAuthed(true);
   }, [carregarDadosDeFundo]);
+
+  /**
+   * "Tentar de novo" do aviso da casca: refaz a busca do painel e, dando certo,
+   * repovoa as telas com os dados que chegaram.
+   */
+  const recarregarPainel = useCallback(async () => {
+    const { dados, falha } = await buscarDadosDoPainel();
+    setFalhasDeFundo((f) => ({ ...f, painel: falha }));
+    const u = userRef.current;
+    if (u) handleLogin({ user: u, ...dados });
+  }, [handleLogin]);
 
   // Toda tela aberta entra em `visitadas` e passa a ficar montada.
   useEffect(() => {
@@ -3284,11 +3342,19 @@ function quandoDoComunicado(iso: string | null | undefined): string {
 
         <main id="conteudo" className="main" tabIndex={-1}>
           <div className="content content--faixa-cheia">
-            {falhasDeFundo.calendario || falhasDeFundo.caixa ? (
+            {falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.painel ? (
               <div style={{ padding: "12px 22px 0" }}>
                 <EstadoIndisponivel
-                  mensagem={mensagemDoAviso([falhasDeFundo.calendario, falhasDeFundo.caixa]) ?? texto("comum.apiIndisponivel")}
-                  aoTentarDeNovo={() => carregarDadosDeFundo("checar")}
+                  mensagem={
+                    mensagemDoAviso([falhasDeFundo.calendario, falhasDeFundo.caixa, falhasDeFundo.painel]) ??
+                    texto("comum.apiIndisponivel")
+                  }
+                  aoTentarDeNovo={() => {
+                    // `recarregarPainel` repovoa as telas por `handleLogin`, que já
+                    // refaz calendário e caixa: chamar os dois buscaria duas vezes.
+                    if (falhasDeFundo.painel) void recarregarPainel();
+                    else carregarDadosDeFundo("checar");
+                  }}
                 />
               </div>
             ) : null}

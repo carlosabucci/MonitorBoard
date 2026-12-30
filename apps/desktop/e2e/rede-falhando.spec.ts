@@ -54,6 +54,28 @@ test.describe("rede falhando", () => {
     await expect(page.locator("main")).not.toBeEmpty();
   });
 
+  test("500 nas rotas do painel ao abrir mostra o aviso da casca e o Tentar de novo", async ({ page }) => {
+    // As rotas de dado do painel caem; a sessão continua de pé, senão o app nem
+    // chega na casca. É o caminho que antes engolia a falha em `.catch(() => [])`.
+    for (const rota of ["**/stats*", "**/tasks*", "**/team*", "**/projects*", "**/okrs*", "**/announcements*", "**/notifications*", "**/messages*"]) {
+      await page.route(rota, (r) => r.fulfill({ status: 500, contentType: "application/json", body: '{"message":"erro"}' }));
+    }
+    await page.goto("/");
+    const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
+    await expect(navegacao).toBeVisible({ timeout: 30_000 });
+
+    const aviso = page.getByText(/Não foi possível carregar tudo agora/);
+    await expect(aviso).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+
+    // Liberando as rotas, o botão repovoa as telas e o aviso some.
+    for (const rota of ["**/stats*", "**/tasks*", "**/team*", "**/projects*", "**/okrs*", "**/announcements*", "**/notifications*", "**/messages*"]) {
+      await page.unroute(rota);
+    }
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(aviso).toBeHidden({ timeout: 20_000 });
+  });
+
   test("com a API em 500, as outras telas não ficam em branco", async ({ page }) => {
     await page.goto("/");
     const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
