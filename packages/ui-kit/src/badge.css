@@ -42,6 +42,33 @@
   --_tom: var(--mb-text-3);
 }
 
+/* Variante tingida: a referência pinta a pílula inteira (`.pill.acc`) e não só
+   a bolinha. O texto continua dizendo o estado — a cor só reforça. */
+.mb-badge--tingida.mb-badge--neutral {
+  --_tinte: var(--mb-surface-3);
+  --_tinte-ink: var(--mb-text-2);
+}
+
+.mb-badge--tingida.mb-badge--success {
+  --_tinte: var(--mb-accent-tint);
+  --_tinte-ink: var(--mb-accent-ink);
+}
+
+.mb-badge--tingida.mb-badge--warn {
+  --_tinte: var(--mb-warn-tint);
+  --_tinte-ink: var(--mb-warn-ink);
+}
+
+.mb-badge--tingida.mb-badge--danger {
+  --_tinte: var(--mb-danger-tint);
+  --_tinte-ink: var(--mb-danger-ink);
+}
+
+.mb-badge--tingida {
+  background: var(--_tinte, var(--mb-surface-2));
+  color: var(--_tinte-ink, var(--mb-text-2));
+}
+
 .mb-badge__bolinha {
   width: 6px;
   height: 6px;
