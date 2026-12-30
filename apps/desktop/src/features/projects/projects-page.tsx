@@ -18,7 +18,7 @@ import {
   Table,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "../../i18n";
+import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { useExportarCsv } from "../../use-exportar";
 
 /**

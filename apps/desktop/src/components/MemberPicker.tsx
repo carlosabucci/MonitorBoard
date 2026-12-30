@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { TeamMember } from "../api";
-import { texto } from "../i18n";
+import { texto } from "@monitorboard/i18n";
 
 /**
  * Seletor de responsável do formulário de tarefa (#175).

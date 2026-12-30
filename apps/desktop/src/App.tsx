@@ -72,7 +72,7 @@ import type { Relato, AcessoFeedback } from "./Feedback";
 import { definirIdiomaAtivo, formatarComFormato } from "./lib/format";
 import { mocksAtivos } from "./mocks";
 import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
-import { texto, type Idioma } from "./i18n";
+import { texto, type Idioma } from "@monitorboard/i18n";
 
 
 /**

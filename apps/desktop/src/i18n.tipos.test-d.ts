@@ -3,7 +3,7 @@
  * abaixo só passa se a linha seguinte realmente falhar. Se a tipagem afrouxar,
  * o build quebra por diretiva não usada.
  */
-import { texto } from "./i18n";
+import { texto } from "@monitorboard/i18n";
 
 // Caminho feliz: chave de texto fixo, sem variáveis.
 texto("tarefas.titulo");

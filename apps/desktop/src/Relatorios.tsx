@@ -3,7 +3,7 @@ import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, C
 import { useExportarCsv } from "./use-exportar";
 
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { formatarComFormato, formatarNumero } from "./lib/format";
 import type { DadosRelatorios, ProjetoRelatorio, StatusProjetoRelatorio } from "./relatorios-dados";
 import { mocksAtivos } from "./mocks";

@@ -14,7 +14,7 @@ import {
 } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { formatarPeriodoDoTrimestre } from "./lib/format";
-import { texto, type ChaveSemVariaveis } from "./i18n";
+import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 
 /**
  * OKR — refeita fiel a `docs/design/mockups/okr.html`.

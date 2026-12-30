@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { texto } from "../i18n";
+import { texto } from "@monitorboard/i18n";
 
 /**
  * Limite de erro por tela.

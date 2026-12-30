@@ -1,4 +1,4 @@
-import type { Idioma } from "../i18n";
+import type { Idioma } from "@monitorboard/i18n";
 
 /**
  * Idioma e tema guardados no navegador, para a primeira tela já sair certa.

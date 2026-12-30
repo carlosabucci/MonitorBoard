@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DICIONARIO, type ChaveTexto } from "./i18n";
+import { DICIONARIO, type ChaveTexto } from "@monitorboard/i18n";
 
 /**
  * Concordância de gênero no espanhol (#179).
