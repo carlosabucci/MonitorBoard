@@ -647,6 +647,8 @@ const TEXTOS = {
     es: "{abertos} abiertos · {resolvidos} resueltos en el mes",
   },
   "feedback.novoItem": { pt: "Novo item", en: "New item", es: "Nuevo elemento" },
+  "feedback.abas": { pt: "Abas de relatos", en: "Report tabs", es: "Pestañas de reportes" },
+  "feedback.filtro.tipo": { pt: "Tipo", en: "Type", es: "Tipo" },
   "feedback.aba.abertos": { pt: "Abertos", en: "Open", es: "Abiertos" },
   "feedback.aba.resolvidos": { pt: "Resolvidos", en: "Resolved", es: "Resueltos" },
   "feedback.kpi.resposta": {
