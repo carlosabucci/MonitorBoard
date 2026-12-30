@@ -10,11 +10,14 @@
   gap: 6px;
   height: var(--_h);
   padding: 0 8px;
-  border-radius: var(--mb-radius-pill);
-  background: var(--mb-surface-2);
-  color: var(--mb-text-2);
+  /* A pílula da referência (`.pill`): raio 8, fundo `--surface-3` e texto de
+     13px. Com raio de pílula e fundo `--surface-2`, o selo sumia no branco da
+     tabela e a coluna parecia texto solto. */
+  border-radius: 8px;
+  background: var(--mb-surface-3);
+  color: var(--mb-text);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
