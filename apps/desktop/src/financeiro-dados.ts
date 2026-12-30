@@ -22,7 +22,7 @@ export type DadosFinanceiro = {
 };
 
 type Trend = { month?: string; revenue?: number; expenses?: number };
-type Transacao = { id?: string; description?: string; category?: string; type?: string; amount?: number; date?: string };
+type Transacao = { id?: string; description?: string; category?: string; type?: string; amount?: number; date?: string; status?: string };
 
 export function montarFinanceiro(
   overview: FinanceOverview | null,
@@ -54,6 +54,8 @@ export function montarFinanceiro(
     categoria: t.category ?? "—",
     tipo: t.type === "revenue" ? "entrada" : "saida",
     valor: t.amount ?? 0,
+    // `status` é o campo novo da API: "paid" ou "pending". Sem ele, a coluna mostra "—".
+    status: t.status === "paid" ? "paid" : t.status === "pending" ? "pending" : undefined,
   }));
 
   const pessoas: PessoaCusto[] = (folha?.members ?? []).map((m) => ({

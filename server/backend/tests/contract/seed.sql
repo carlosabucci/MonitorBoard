@@ -72,14 +72,14 @@ VALUES
 -- Lançamentos de finanças: três meses, duas categorias de despesa e uma receita.
 -- As datas são distintas para a ordem da lista não depender de empate.
 INSERT INTO "FinanceTransaction"
-    ("id", "description", "amount", "type", "category", "tag", "tagColor", "date", "createdById", "createdAt", "updatedAt")
+    ("id", "description", "amount", "type", "category", "tag", "tagColor", "status", "date", "createdById", "createdAt", "updatedAt")
 VALUES
-    ('99999999-9999-4999-8999-999999999991', 'Contrato anual', 12000.50, 'revenue', 'Vendas', 'Contrato', 'var(--green)', '2026-10-05 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('99999999-9999-4999-8999-999999999992', 'Servidor', 1500.00, 'expense', 'Infra', 'Mensal', 'var(--orange)', '2026-10-20 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('99999999-9999-4999-8999-999999999993', 'Assinatura', 2400.75, 'revenue', 'Vendas', 'Mensal', 'var(--green)', '2026-11-03 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('99999999-9999-4999-8999-999999999994', 'Anúncios', 800.00, 'expense', 'Marketing', 'Campanha', 'var(--purple)', '2026-11-18 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('99999999-9999-4999-8999-999999999995', 'Projeto', 9500.00, 'revenue', 'Vendas', 'Projeto', 'var(--green)', '2026-12-02 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('99999999-9999-4999-8999-999999999996', 'Equipe', 3200.25, 'expense', 'Pessoas', 'Mensal', 'var(--blue)', '2026-12-15 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+    ('99999999-9999-4999-8999-999999999991', 'Contrato anual', 12000.50, 'revenue', 'Vendas', 'Contrato', 'var(--green)', 'paid', '2026-10-05 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('99999999-9999-4999-8999-999999999992', 'Servidor', 1500.00, 'expense', 'Infra', 'Mensal', 'var(--orange)', 'paid', '2026-10-20 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('99999999-9999-4999-8999-999999999993', 'Assinatura', 2400.75, 'revenue', 'Vendas', 'Mensal', 'var(--green)', 'paid', '2026-11-03 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('99999999-9999-4999-8999-999999999994', 'Anúncios', 800.00, 'expense', 'Marketing', 'Campanha', 'var(--purple)', 'pending', '2026-11-18 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('99999999-9999-4999-8999-999999999995', 'Projeto', 9500.00, 'revenue', 'Vendas', 'Projeto', 'var(--green)', 'pending', '2026-12-02 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('99999999-9999-4999-8999-999999999996', 'Equipe', 3200.25, 'expense', 'Pessoas', 'Mensal', 'var(--blue)', 'paid', '2026-12-15 12:00:00', '11111111-1111-4111-8111-111111111111', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- Duas mensagens e uma pesquisa de pulse: os relatórios contam mensagens e leem o
 -- NPS da última pesquisa.
