@@ -6,6 +6,26 @@ import { textoPlural } from "./lib/i18n-plural";
 import { formatarComFormato } from "./lib/format";
 
 /**
+ * Texto que só o leitor de tela lê.
+ *
+ * A célula do dia não leva `aria-label` montado à mão: o nome acessível sai do
+ * próprio conteúdo (o número do dia e os títulos dos eventos). Um rótulo como
+ * "12 · 3 eventos" não contém o texto visível e reprova a regra de rótulo
+ * (WCAG 2.5.3) assim que o mês fica cheio — foi o que o E2E pegou no #824.
+ */
+const SO_LEITOR = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  padding: 0,
+  margin: -1,
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
+} as const;
+
+/**
  * Calendário — a tela de calendário refeita com os primitivos do kit.
  *
  * Antes: três visões empilhadas com cartões de vidro, cor solta por tipo e um
@@ -458,7 +478,6 @@ export function Calendario({
                   className="mb-calendario-dia"
                   role="button"
                   aria-pressed={selecionado}
-                  aria-label={`${d.getDate()} · ${textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}`}
                   /* Só o dia escolhido entra na ordem do Tab e as setas andam
                      entre os dias (#170): sem isso a grade virava 35 paradas de
                      Tab e o teclado não chegava em dia nenhum. */
@@ -494,6 +513,9 @@ export function Calendario({
                     }}
                   >
                     {d.getDate()}
+                  </span>
+                  <span style={SO_LEITOR}>
+                    {textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}
                   </span>
 
                   {lista.slice(0, 2).map((e) => (
@@ -736,7 +758,6 @@ export function Calendario({
                   className="mb-calendario-dia"
                   role="button"
                   aria-pressed={selecionado}
-                  aria-label={`${d.getDate()} · ${textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}`}
                   /* Mesmo caminho do mês: só o dia escolhido entra na ordem do
                      Tab e as setas andam dentro da semana (#170). */
                   tabIndex={selecionado ? 0 : -1}
@@ -754,6 +775,13 @@ export function Calendario({
                     minWidth: 0,
                   }}
                 >
+                  {/* O número do dia não aparece na coluna da semana (só a
+                      data no cabeçalho), então ele entra para quem ouve: sem
+                      isso a célula era um botão chamado só "2 eventos". */}
+                  <span style={SO_LEITOR}>{d.getDate()}</span>
+                  <span style={SO_LEITOR}>
+                    {textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}
+                  </span>
                   {lista.length === 0 ? (
                     <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>—</span>
                   ) : (

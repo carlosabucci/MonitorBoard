@@ -179,7 +179,10 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
   );
 
   const ativos = projetos.filter((p) => p.status !== "concluido" && p.status !== "pausado").length;
-  const emRevisao = projetos.filter((p) => p.status === "emRevisao").length;
+  // "Exigindo atenção": em risco ou atrasado. A referência conta "em revisão",
+  // um estado que nenhum dos oito projetos dela tem — contar zero no cabeçalho
+  // só faria a tela parecer quebrada.
+  const exigindoAtencao = projetos.filter((p) => p.status === "emRisco" || p.status === "atrasado").length;
 
   const donos = useMemo(
     () => [...new Set(projetos.map((p) => p.dono).filter((d): d is string => Boolean(d)))].sort((a, b) => a.localeCompare(b, "pt-BR")),
@@ -330,7 +333,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("projetos.titulo")}
-        subtitulo={texto("projetos.resumo", undefined, { ativos, revisao: emRevisao })}
+        subtitulo={texto("projetos.resumo", undefined, { ativos, atencao: exigindoAtencao })}
         acoes={
           <>
             <Menu

@@ -11,6 +11,19 @@
 
 const hoje = "2026-12-28";
 
+/** Instantes relativos ao dia em que a demonstração roda. */
+const agora = new Date();
+const minutosAtras = (m: number) => new Date(agora.getTime() - m * 60_000).toISOString();
+const ontemAs = (h: number) => {
+  const d = new Date(agora);
+  d.setDate(d.getDate() - 1);
+  d.setHours(h, 0, 0, 0);
+  return d.toISOString();
+};
+
+/** E-mail de demonstração de uma pessoa, a partir do primeiro nome. */
+const emailDemo = (nome: string) => `${nome.split(" ")[0].toLowerCase()}@inserth.com`;
+
 export const usuarioDemo = {
   id: "u-001",
   name: "Ana Ribeiro",
@@ -27,7 +40,7 @@ export const usuarioDemo = {
   createdAt: "2025-03-02T12:00:00.000Z",
 };
 
-export const membros = [
+const membrosBase = [
   { id: "u-001", name: "Ana Ribeiro", initials: "AR", role: "Product Designer", roleBg: "#efe9ff", roleColor: "#5b3df5", dept: "Design", acesso: "admin", ultimoLogin: "hoje 09:02", status: "online" as const, avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)" },
   { id: "u-002", name: "Diego Prado", initials: "DP", role: "Dev sênior", roleBg: "#e7f8ef", roleColor: "#0a7d4f", dept: "Engenharia", acesso: "admin", ultimoLogin: "hoje 08:41", status: "online" as const, avatarGradient: "linear-gradient(135deg,#11998e,#38ef7d)" },
   { id: "u-003", name: "Carla Nunes", initials: "CN", role: "Analista financeiro", roleBg: "#ffe9f2", roleColor: "#c11574", dept: "Financeiro", acesso: "financeiro", ultimoLogin: "ontem", status: "online" as const, avatarGradient: "linear-gradient(135deg,#f857a6,#ff5858)" },
@@ -51,6 +64,18 @@ export const membros = [
   { id: "u-021", name: "Iara Mendes", initials: "IM", role: "People", roleBg: "#efe9ff", roleColor: "#5b3df5", dept: "Pessoas", acesso: "membro", ultimoLogin: "ontem", status: "online" as const, avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)" },
 ];
 
+/**
+ * A equipe como a API devolve, mais o que a página da pessoa mostra: e-mail e
+ * data de entrada em todas, e horas da semana e carga na Ana — os dois números
+ * que a referência do `detalhe.html` traz e que a API ainda não calcula.
+ */
+export const membros = membrosBase.map((m) => ({
+  ...m,
+  email: emailDemo(m.name),
+  createdAt: "2025-03-02T12:00:00.000Z",
+  ...(m.id === "u-001" ? { horasSemana: 32, carga: 88 } : {}),
+}));
+
 export const stats = {
   inbox: 12, inboxUnread: 4, todo: 18, todoPending: 7,
   notifications: 5, onlineNow: 5, onlineTotal: 8, meetings: 3,
@@ -65,31 +90,156 @@ export type TarefaFixture = {
   date: string;
   assigneeInitials: string;
   assigneeColor: string;
+  /** Quem responde pela tarefa: é o que liga a tarefa à página da pessoa. */
+  assigneeId?: string;
   done: boolean;
   priority: "low" | "medium" | "high" | "urgent";
   status: "todo" | "in_progress" | "review" | "done" | "cancelled";
+  /** Quando foi concluída: a tela conta "esta semana" e "hoje" por aqui. */
+  completedAt?: string | null;
   dueDate: string | null;
   projectId: string | null;
   projectName: string | null;
   assigneeName: string;
 };
 
-export const tarefas: TarefaFixture[] = [
-  { id: "t-001", title: "Fechar contrato com a Vitta", tag: "Vendas", tagClass: "tag-vendas", date: "Hoje", assigneeInitials: "BS", assigneeColor: "#2f80ed", done: false, priority: "high", status: "in_progress", dueDate: "2026-12-29", projectId: "p-001", projectName: "Expansão Sul", assigneeName: "Bruno Salles" },
-  { id: "t-002", title: "Revisar proposta do plano anual", tag: "Financeiro", tagClass: "tag-fin", date: "Amanhã", assigneeInitials: "HA", assigneeColor: "#43cea2", done: false, priority: "medium", status: "todo", dueDate: "2026-12-30", projectId: "p-002", projectName: "Plano 2027", assigneeName: "Hugo Alves" },
-  { id: "t-003", title: "Publicar release 3.2", tag: "Engenharia", tagClass: "tag-eng", date: "Hoje", assigneeInitials: "DM", assigneeColor: "#11998e", done: false, priority: "urgent", status: "review", dueDate: "2026-12-28", projectId: "p-003", projectName: "Plataforma", assigneeName: "Diego Matos" },
-  { id: "t-004", title: "Onboarding da nova QA", tag: "Pessoas", tagClass: "tag-pes", date: "26 dez", assigneeInitials: "EP", assigneeColor: "#f2994a", done: true, priority: "low", status: "done", dueDate: "2026-12-26", projectId: null, projectName: null, assigneeName: "Elisa Prado" },
-  { id: "t-005", title: "Testes do quadro de tarefas", tag: "Engenharia", tagClass: "tag-eng", date: "Hoje", assigneeInitials: "GL", assigneeColor: "#ee9ca7", done: false, priority: "medium", status: "in_progress", dueDate: "2026-12-28", projectId: "p-003", projectName: "Plataforma", assigneeName: "Gabi Lima" },
+// ─── Tarefas e projetos de demonstração ─────────────────────────────────────
+
+/**
+ * Os oito projetos da referência (`projetos.html`), com a contagem de tarefas
+ * que os cartões e a tabela mostram.
+ *
+ * `situation` só entra onde o texto do status não basta: "A fazer" não é
+ * reconhecido pelo mapeamento da tela, então vai como `todo`.
+ */
+export const projetos = [
+  { id: "p-001", name: "Redesign do app", color: "#6d5efc", progress: 82, team: ["AR"], owner: "Ana Ribeiro", deadline: "2026-12-28", status: "No prazo", tasks: { done: 24, total: 29 } },
+  { id: "p-002", name: "API em Rust", color: "#2f80ed", progress: 46, team: ["DP"], owner: "Diego Prado", deadline: "2026-12-30", status: "Em risco", tasks: { done: 11, total: 24 } },
+  { id: "p-003", name: "Onboarding", color: "#11998e", progress: 91, team: ["MA"], owner: "Marina Alves", deadline: "2026-12-22", status: "No prazo", tasks: { done: 20, total: 22 } },
+  { id: "p-004", name: "Financeiro 2.0", color: "#f857a6", progress: 34, team: ["CN"], owner: "Carla Nunes", deadline: "2027-01-15", status: "Atrasado", tasks: { done: 7, total: 21 } },
+  { id: "p-005", name: "Contratação", color: "#f2994a", progress: 58, team: ["RL"], owner: "Rafael Lima", deadline: "2027-01-20", status: "Em andamento", tasks: { done: 9, total: 16 } },
+  { id: "p-006", name: "Pulse", color: "#43cea2", progress: 71, team: ["BS"], owner: "Bruno Salles", deadline: "2027-01-10", status: "No prazo", tasks: { done: 12, total: 17 } },
+  { id: "p-007", name: "Migração do design system", color: "#5b3df5", progress: 63, team: ["MA"], owner: "Marina Alves", deadline: "2027-02-08", status: "Em andamento", tasks: { done: 17, total: 27 } },
+  { id: "p-008", name: "Site institucional", color: "#0b62d6", progress: 25, team: ["BS"], owner: "Bruno Salles", deadline: "2027-02-28", status: "A fazer", situation: "todo", tasks: { done: 4, total: 16 } },
 ];
 
-export const projetos = [
-  { id: "p-001", name: "Redesign do app", color: "#6d5efc", progress: 82, team: ["AR"], owner: "Ana Ribeiro", deadline: "2026-12-28", status: "Em dia", tasks: { done: 24, total: 29 } },
-  { id: "p-002", name: "API em Rust", color: "#2f80ed", progress: 46, team: ["DP"], owner: "Diego Prado", deadline: "2026-12-30", status: "Em risco", tasks: { done: 11, total: 24 } },
-  { id: "p-003", name: "Onboarding", color: "#11998e", progress: 91, team: ["MA"], owner: "Marina Alves", deadline: "2026-12-22", status: "Em dia", tasks: { done: 20, total: 22 } },
-  { id: "p-004", name: "Financeiro 2.0", color: "#f857a6", progress: 34, team: ["CN"], owner: "Carla Nunes", deadline: "2027-01-15", status: "Em risco", tasks: { done: 7, total: 21 } },
-  { id: "p-005", name: "Contratação", color: "#f2994a", progress: 58, team: ["RL"], owner: "Rafael Lima", deadline: "2027-01-20", status: "Em dia", tasks: { done: 9, total: 16 } },
-  { id: "p-006", name: "Pulse", color: "#43cea2", progress: 71, team: ["BS"], owner: "Bruno Salles", deadline: "2027-01-10", status: "Em dia", tasks: { done: 12, total: 17 } },
+/** Títulos usados nas tarefas geradas: curtos e no vocabulário da empresa. */
+const TITULOS = [
+  "Revisar tokens do ui-kit", "Migrar módulo de auth", "Fechar folha de dezembro", "Escrever ADR do monorepo",
+  "Traduzir telas para espanhol", "Configurar CI do monorepo", "Revisar contrato do tema escuro", "Documentar endpoints do app",
+  "Testar exportação em CSV", "Onboarding roteiro da semana", "Ajustar contraste do tema escuro", "Publicar release 3.2",
+  "Revisar proposta do plano anual", "Fechar contrato com a Vitta", "Testes do quadro de tarefas", "Onboarding da nova QA",
+  "Mapear cargos e permissões", "Revisar fluxo de convite", "Revisar paginação da lista", "Ajustar foco do modal",
+  "Cobrir formulário de login", "Revisar cache de imagens", "Medir tempo de carga", "Revisar log de auditoria",
+  "Ajustar notificações de prazo", "Revisar relatório semanal", "Documentar rotina de backup", "Revisar sessão expirada",
+  "Ajustar teclado do modal", "Revisar contraste dos botões", "Criar teste de contrato", "Revisar mensagens de erro",
+  "Ajustar grade do calendário", "Revisar anexos da caixa", "Documentar permissões", "Revisar ordem das colunas",
+  "Ajustar busca da equipe", "Revisar cartão de projeto", "Criar semente do banco", "Revisar deploy do app",
 ];
+
+/** Pessoas usadas nas tarefas geradas, na ordem em que são distribuídas. */
+const PESSOAS_DAS_TAREFAS = ["u-002", "u-003", "u-004", "u-005", "u-006", "u-007", "u-008", "u-009", "u-010", "u-011", "u-012", "u-013", "u-014", "u-015", "u-016", "u-017", "u-018", "u-019", "u-020", "u-021"];
+
+const pessoaPorId = (id: string) => membrosBase.find((m) => m.id === id);
+
+/** Data de hoje somada (ou subtraída) de dias, no formato ISO da API. */
+const dia = (dias: number, hora = 12) => {
+  const d = new Date(agora);
+  d.setDate(d.getDate() + dias);
+  d.setHours(hora, 0, 0, 0);
+  return d.toISOString();
+};
+
+/** 98 a fazer, 32 em andamento, 18 em revisão: os 148 abertos da referência. */
+const STATUS_ABERTOS: TarefaFixture["status"][] = [
+  ...Array<TarefaFixture["status"]>(98).fill("todo"),
+  ...Array<TarefaFixture["status"]>(32).fill("in_progress"),
+  ...Array<TarefaFixture["status"]>(18).fill("review"),
+];
+
+type Vaga = { projetoId: string | null; projetoName: string | null };
+
+/** As vagas abertas dos projetos, mais as 80 sem projeto, fecham 148. */
+const vagasAbertas: Vaga[] = [];
+for (const p of projetos) {
+  for (let i = 0; i < p.tasks.total - p.tasks.done; i++) vagasAbertas.push({ projetoId: p.id, projetoName: p.name });
+}
+while (vagasAbertas.length < 148) vagasAbertas.push({ projetoId: null, projetoName: null });
+
+/** As vagas concluídas dos projetos fecham 104: 62 na semana (9 hoje) e 42 antes. */
+const vagasConcluidas: Vaga[] = [];
+for (const p of projetos) {
+  for (let i = 0; i < p.tasks.done; i++) vagasConcluidas.push({ projetoId: p.id, projetoName: p.name });
+}
+
+/** Ana tem as 24 concluídas do Redesign do app; as abertas dela são 9. */
+const ANA = "u-001";
+const INDICES_DA_ANA_ABERTAS = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+
+const tarefasGeradas: TarefaFixture[] = [];
+
+// Concluídas: 62 na semana (9 delas hoje), 42 mais antigas.
+vagasConcluidas.forEach((vaga, i) => {
+  const naSemana = i < 62;
+  const hoje = i < 9;
+  const concluidaEm = hoje ? dia(0, 10) : naSemana ? dia(-(1 + (i % 5)), 16) : dia(-(10 + (i % 30)), 15);
+  const dono = vaga.projetoId === "p-001" ? ANA : PESSOAS_DAS_TAREFAS[i % PESSOAS_DAS_TAREFAS.length];
+  const pessoa = pessoaPorId(dono);
+  tarefasGeradas.push({
+    id: `t-${String(tarefasGeradas.length + 1).padStart(3, "0")}`,
+    title: TITULOS[i % TITULOS.length],
+    tag: vaga.projetoName ?? "Geral",
+    tagClass: "tag-default",
+    date: "concluída",
+    assigneeInitials: pessoa?.initials ?? "??",
+    assigneeColor: pessoa?.avatarGradient ?? "#0071e3",
+    assigneeId: dono,
+    assigneeName: pessoa?.name ?? "—",
+    done: true,
+    completedAt: concluidaEm,
+    priority: "medium",
+    status: "done",
+    dueDate: dia(-(2 + (i % 20)), 12),
+    projectId: vaga.projetoId,
+    projectName: vaga.projetoName,
+  });
+});
+
+// Abertas: 148, com as nove da Ana no começo para a página dela fechar 9.
+const ordemAbertas = [...vagasAbertas];
+ordemAbertas.forEach((vaga, i) => {
+  const status = STATUS_ABERTOS[i];
+  const daAna = INDICES_DA_ANA_ABERTAS.has(i);
+  const semDono = !daAna && i >= 100 && i < 112;
+  const dono = daAna ? ANA : semDono ? null : PESSOAS_DAS_TAREFAS[i % PESSOAS_DAS_TAREFAS.length];
+  const pessoa = dono ? pessoaPorId(dono) : undefined;
+  // Nove atrasadas, como a referência: Ana 2, Carla 4, Diego 3.
+  const atrasada = (daAna && i < 2) || i === 20 || i === 21 || i === 22 || i === 23 || i === 24 || i === 25 || i === 26;
+  const donoAtraso = i === 20 || i === 21 || i === 22 || i === 23 ? "u-003" : i >= 24 && i <= 26 ? "u-002" : dono;
+  const pessoaFinal = donoAtraso ? pessoaPorId(donoAtraso) : pessoa;
+  // Sete sem prazo, como a referência.
+  const semPrazo = i >= 60 && i < 67;
+  tarefasGeradas.push({
+    id: `t-${String(tarefasGeradas.length + 1).padStart(3, "0")}`,
+    title: TITULOS[(i + 7) % TITULOS.length],
+    tag: vaga.projetoName ?? "Geral",
+    tagClass: "tag-default",
+    date: semPrazo ? "" : atrasada ? "ontem" : "Hoje",
+    assigneeInitials: pessoaFinal?.initials ?? "—",
+    assigneeColor: pessoaFinal?.avatarGradient ?? "#71717a",
+    assigneeId: donoAtraso ?? undefined,
+    assigneeName: pessoaFinal?.name ?? "—",
+    done: false,
+    completedAt: null,
+    priority: i % 7 === 0 ? "urgent" : i % 3 === 0 ? "high" : "medium",
+    status,
+    dueDate: semPrazo ? null : atrasada ? dia(-(2 + (i % 6)), 12) : dia(1 + (i % 21), 12),
+    projectId: vaga.projetoId,
+    projectName: vaga.projetoName,
+  });
+});
+
+export const tarefas: TarefaFixture[] = tarefasGeradas;
 
 const pessoasDaCaixa = [
   { id: "u-002", name: "Diego Prado", initials: "DP", avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)", roleName: "Tech Lead", dept: "Engenharia" },
@@ -157,10 +307,52 @@ export const notificacoes = [
   { id: "n-007", icon: "◴", iconBg: "#fdeaf1", iconColor: "#a0104f", title: "Check-in do OKR Migrar a API para Rust pendente", body: "OKR · Rafael Lima", time: "ontem", group: "ontem", isNew: false, kind: "outro" },
 ];
 
-export const eventos = [
-  { id: "e-001", title: "Daily de produto", description: "Sincronizar a semana", date: hoje, time: "09:30", endTime: "09:45", color: "#6d5efc", type: "meeting", createdAt: `${hoje}T08:00:00.000Z`, updatedAt: `${hoje}T08:00:00.000Z`, creator: { id: "u-001", name: "Ana Ribeiro", initials: "AR" }, attendees: [{ id: "u-002", name: "Bruno Salles", initials: "BS", avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)" }] },
-  { id: "e-002", title: "Revisão do plano 2027", description: null, date: "2026-12-30", time: "14:00", endTime: "15:30", color: "#2f80ed", type: "event", createdAt: `${hoje}T08:00:00.000Z`, updatedAt: `${hoje}T08:00:00.000Z`, creator: { id: "u-001", name: "Ana Ribeiro", initials: "AR" }, attendees: [] },
+const TITULOS_DE_AGENDA = [
+  "Daily de produto", "Revisão do plano 2027", "1:1 com o time de design", "Retrospectiva do trimestre",
+  "Planejamento da sprint", "Revisão de contrato", "Entrevista backend júnior", "Alinhamento de arquitetura",
+  "Demonstração do redesign", "Fechamento financeiro", "Revisão de acessibilidade", "Oficina de tokens",
+  "Kickoff do trimestre", "Revisão de métricas", "Comitê de pessoas", "Revisão do roadmap",
 ];
+
+/**
+ * A agenda de demonstração do mês corrente, como a grade cheia da referência:
+ * reuniões curtas de manhã, eventos à tarde e o expediente de sexta mais leve.
+ */
+export const eventos = (() => {
+  const primeiro = new Date(agora.getFullYear(), agora.getMonth(), 1);
+  const ultimoDia = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate();
+  const cores = ["#6d5efc", "#2f80ed", "#11998e", "#f2994a", "#f857a6"];
+  const lista = [];
+  for (let diaDoMes = 1; diaDoMes <= ultimoDia; diaDoMes++) {
+    const data = new Date(primeiro.getFullYear(), primeiro.getMonth(), diaDoMes);
+    const diaDaSemana = data.getDay();
+    if (diaDaSemana === 0 || diaDaSemana === 6) continue;
+    const iso = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(diaDoMes).padStart(2, "0")}`;
+    const quantos = diaDaSemana === 5 ? 1 : diaDoMes % 3 === 0 ? 3 : 2;
+    for (let i = 0; i < quantos; i++) {
+      const titulo = TITULOS_DE_AGENDA[(diaDoMes * 3 + i) % TITULOS_DE_AGENDA.length];
+      const reuniao = i === 0;
+      const inicio = reuniao ? 9 : 13 + i;
+      const hora = `${String(inicio).padStart(2, "0")}:${reuniao ? "30" : "00"}`;
+      const fim = `${String(inicio + (reuniao ? 0 : 1)).padStart(2, "0")}:${reuniao ? "45" : "30"}`;
+      lista.push({
+        id: `e-${String(lista.length + 1).padStart(3, "0")}`,
+        title: titulo,
+        description: reuniao ? "Sincronizar a semana" : null,
+        date: iso,
+        time: hora,
+        endTime: fim,
+        color: cores[(diaDoMes + i) % cores.length],
+        type: reuniao ? "meeting" : "event",
+        createdAt: dia(0, 8),
+        updatedAt: dia(0, 8),
+        creator: { id: "u-001", name: "Ana Ribeiro", initials: "AR" },
+        attendees: i === 0 ? [{ id: "u-002", name: "Bruno Salles", initials: "BS", avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)" }] : [],
+      });
+    }
+  }
+  return lista;
+})();
 
 export const okrs = [
   {
@@ -247,10 +439,24 @@ export const financeiro = {
  * enquanto o mock só rodava em teste de rota; quando o app passou a consumir de
  * verdade, a tela quebrou com `text` indefinido.
  */
+const autorDemo = (id: string) => {
+  const m = membrosBase.find((x) => x.id === id);
+  if (!m) return null;
+  return { id: m.id, name: m.name, initials: m.initials, avatarGradient: m.avatarGradient };
+};
+
+/**
+ * O feed de atividade. Cada item leva o autor e o instante: é o que permite a
+ * linha do tempo de uma pessoa na página dela (Hoje, Ontem, data).
+ */
 export const atividade = [
-  { id: "a-001", dotColor: "var(--green)", text: "Bruno concluiu “Revisar contrato Vitta”", time: "há 12 min" },
-  { id: "a-002", dotColor: "var(--blue)", text: "Ana enviou um comunicado para 8 pessoas", time: "há 40 min" },
-  { id: "a-003", dotColor: "var(--purple)", text: "Gabi entrou no time de Engenharia", time: "ontem" },
+  { id: "a-001", dotColor: "var(--green)", text: "Bruno concluiu “Revisar contrato Vitta”", time: "há 12 min", createdAt: minutosAtras(12), user: autorDemo("u-005") },
+  { id: "a-002", dotColor: "var(--blue)", text: "Ana enviou um comunicado para 8 pessoas", time: "há 40 min", createdAt: minutosAtras(40), user: autorDemo("u-001") },
+  { id: "a-003", dotColor: "var(--purple)", text: "Gabi entrou no time de Engenharia", time: "ontem", createdAt: ontemAs(9), user: autorDemo("u-009") },
+  // A linha do tempo da Ana, como no `detalhe.html`: agora, 12 min e ontem.
+  { id: "a-004", dotColor: "var(--green)", text: "Ana moveu 3 tarefas para Concluída", time: "agora", createdAt: minutosAtras(1), user: autorDemo("u-001") },
+  { id: "a-005", dotColor: "var(--blue)", text: "Ana comentou em Revisar tokens do ui-kit", time: "12 min", createdAt: minutosAtras(12), user: autorDemo("u-001") },
+  { id: "a-006", dotColor: "var(--purple)", text: "Ana entrou no projeto Redesign do app", time: "18h", createdAt: ontemAs(18), user: autorDemo("u-001") },
 ];
 
 export const convites = { total: 12, usados: 7, pendentes: 4, expirados: 1, revogados: 0 };

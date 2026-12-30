@@ -41,7 +41,7 @@ describe("Calendario — cabeçalho e navegação", () => {
     renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
 
     expect(screen.getByText("Hoje · 30 de dezembro")).toBeInTheDocument();
-    expect(screen.getByText("1 evento")).toBeInTheDocument();
+    expect(screen.getAllByText("1 evento")).toHaveLength(2);
     expect(screen.getAllByText("Revisão do plano").length).toBeGreaterThan(1);
     expect(screen.getByText("10:00 · Reunião")).toBeInTheDocument();
   });
@@ -63,12 +63,12 @@ describe("Calendario — cabeçalho e navegação", () => {
     ];
     renderTela(<Calendario mes="2026-12" eventos={dois} hoje="2026-12-30" />);
 
-    expect(screen.getByText("2 eventos")).toBeInTheDocument();
+    expect(screen.getAllByText("2 eventos")).toHaveLength(2);
 
     await userEvent.click(screen.getByRole("button", { name: "Filtrar" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "✓ Prazo" }));
 
-    expect(screen.getByText("1 evento")).toBeInTheDocument();
+    expect(screen.getAllByText("1 evento")).toHaveLength(2);
     expect(screen.queryByText("Fechamento financeiro")).not.toBeInTheDocument();
   });
 
@@ -161,7 +161,15 @@ describe("Calendario — teclado na visão de semana (#170)", () => {
     const celulas = [...container.querySelectorAll<HTMLElement>("[data-dia]")];
     expect(celulas).toHaveLength(7);
     expect(celulas.every((c) => c.getAttribute("role") === "button")).toBe(true);
-    expect(celulas.every((c) => c.hasAttribute("aria-label"))).toBe(true);
+    // O nome acessível vem do conteúdo (número do dia + títulos), não de um
+    // `aria-label`: rótulo à mão não continha o texto visível e reprovava
+    // WCAG 2.5.3 com o mês cheio.
+    expect(celulas.every((c) => !c.hasAttribute("aria-label"))).toBe(true);
+
+    // O nome acessível é o que a célula mostra: o número do dia e os títulos.
+    // É isso que a regra de rótulo exige, e é o que um leitor de tela anuncia.
+    const hoje = container.querySelector<HTMLElement>('[data-dia="2026-12-30"]')!;
+    expect(hoje).toHaveAccessibleName(/30[\s\S]*Revisão do plano/);
 
     const selecionado = container.querySelector<HTMLElement>('[data-dia="2026-12-29"]')!;
     expect(selecionado).toHaveAttribute("tabindex", "0");
