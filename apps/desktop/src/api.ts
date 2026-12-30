@@ -137,6 +137,10 @@ export interface Activity { id: string; dotColor: string; text: string; time: st
 export interface Project {
   id: string; name: string; color: string; progress: number;
   team: string[]; deadline: string; status: string; statusBg: string; statusColor: string;
+  /** Situação derivada pela API (#727). Ver `ProjectFull`. */
+  situation?: string;
+  /** Contagem de tarefas do projeto, do servidor (#727). */
+  tasks?: { total: number; done: number; review: number };
 }
 
 export interface OKR {
