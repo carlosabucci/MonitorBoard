@@ -1,4 +1,4 @@
-import { CartaoNumero, cartaoPainel } from "@monitorboard/ui-kit";
+import { CabecalhoFaixa, CartaoNumero, cartaoPainel } from "@monitorboard/ui-kit";
 import { useState } from "react";
 import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
 import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
@@ -182,49 +182,40 @@ export function Painel(_props: Record<string, unknown>) {
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
       {/* O divisor do cabeçalho vai de ponta a ponta do painel, como no mockup;
           por isso a linha fica no invólucro e o conteúdo mantém o recuo. */}
-      <header style={{ margin: "0 -22px 0 -21px", background: "var(--p-btn, #fff)", borderBottom: `1px solid ${T.linha}` }}>
-      <div style={{
-        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-        minHeight: 56, padding: "0 22px 0 21px",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flex: "0 0 auto", marginRight: 2 }}>
-            <rect x="1" y="1" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
-            <rect x="9.4" y="1" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
-            <rect x="1" y="9.4" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
-            <rect x="9.4" y="9.4" width="5.6" height="5.6" rx="1.4" stroke={T.fraco} strokeWidth="1.2" />
-          </svg>
-          <h1 tabIndex={-1} style={{ margin: 0, fontSize: 16, fontWeight: 600, color: T.texto, letterSpacing: "-0.01em" }}>{texto("nav.visaoGeral")}</h1>
-          <span style={{ fontSize: 14, color: T.suave }}>{texto("painel.atualizado", undefined, { hora: "07:55" })}</span>
-        </div>
-        {/* No mockup o ⋯ é um botão redondo de 32px com borda, não texto solto. */}
-        <button
-          type="button"
-          aria-label={texto("painel.maisOpcoes")}
-          aria-haspopup="menu"
-          style={{
-            width: 32, height: 32, borderRadius: 999, border: `1px solid ${T.linha}`,
-            background: "var(--p-btn, #fff)", display: "inline-flex", alignItems: "center",
-            justifyContent: "center", color: T.suave, padding: 0, cursor: "pointer", flex: "0 0 32px",
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <circle cx="5" cy="12" r="1.7" />
-            <circle cx="12" cy="12" r="1.7" />
-            <circle cx="19" cy="12" r="1.7" />
-          </svg>
-        </button>
-      </div>
-      </header>
-
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <Etiqueta icone={<Icon nome="calendario" />} seta>{periodo}</Etiqueta>
-        <Etiqueta icone={<Icon nome="pessoas" />} seta>{texto("painel.todaEmpresa")}</Etiqueta>
-        <Etiqueta icone={<Icon nome="filtro" />}>{texto("painel.filtros")}</Etiqueta>
-        <div style={{ flex: 1 }} />
-        <Button variante="secundario" icone={<IconeAtualizar cor="var(--p-suave, #6e6e73)" />}>{texto("painel.atualizar")}</Button>
-        <Button variante="primario" icone={<IconeMais />}>{texto("painel.novaTarefa")}</Button>
-      </div>
+      <CabecalhoFaixa
+        titulo={texto("nav.visaoGeral")}
+        meta={texto("painel.atualizado", undefined, { hora: "07:55" })}
+        acoes={
+          <>
+            {/* No mockup o ⋯ é um botão redondo de 32px com borda, não texto solto. */}
+            <button
+              type="button"
+              aria-label={texto("painel.maisOpcoes")}
+              aria-haspopup="menu"
+              style={{
+                width: 32, height: 32, borderRadius: 999, border: `1px solid ${T.linha}`,
+                background: "var(--p-btn, #fff)", display: "inline-flex", alignItems: "center",
+                justifyContent: "center", color: T.suave, padding: 0, cursor: "pointer", flex: "0 0 32px",
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="12" r="1.7" />
+                <circle cx="12" cy="12" r="1.7" />
+                <circle cx="19" cy="12" r="1.7" />
+              </svg>
+            </button>
+            <Button variante="secundario" icone={<IconeAtualizar cor="var(--p-suave, #6e6e73)" />}>{texto("painel.atualizar")}</Button>
+            <Button variante="primario" icone={<IconeMais />}>{texto("painel.novaTarefa")}</Button>
+          </>
+        }
+        filtros={
+          <>
+            <Etiqueta icone={<Icon nome="calendario" />} seta>{periodo}</Etiqueta>
+            <Etiqueta icone={<Icon nome="pessoas" />} seta>{texto("painel.todaEmpresa")}</Etiqueta>
+            <Etiqueta icone={<Icon nome="filtro" />}>{texto("painel.filtros")}</Etiqueta>
+          </>
+        }
+      />
 
       {/* quatro números */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>

@@ -1,4 +1,4 @@
-import { Avatar, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
+import { Avatar, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { texto } from "@monitorboard/i18n";
 
@@ -137,28 +137,25 @@ export function Pulse({ demonstracao = true }: PulseProps) {
         titulo={texto("pulse.titulo")}
         subtitulo={`${texto("pulse.cicloDe", undefined, { ciclo: ciclo.ciclo })} · ${texto("pulse.respostasDe", undefined, { n: ciclo.respostas, total: ciclo.convidados })}${demonstracao ? ` · ${texto("pulse.demo")}` : ""}`}
         acoes={
-          <Menu
-            rotulo={texto("pulse.acoes")}
-            itens={[
-              { rotulo: texto("pulse.exportar"), onSelect: exportarPerguntas },
-              { rotulo: texto("pulse.historico"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("pulse.acoes")} icone={<IconeTresPontos />} />}
-          />
+          <>
+            <Menu
+              rotulo={texto("pulse.acoes")}
+              itens={[
+                { rotulo: texto("pulse.exportar"), onSelect: exportarPerguntas },
+                { rotulo: texto("pulse.historico"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("pulse.acoes")} icone={<IconeTresPontos />} />}
+            />
+            <Button variante="primaria" icone={<IconeMais />} onClick={() => undefined}>
+              {texto("pulse.novoCiclo")}
+            </Button>
+          </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             <PilulaFiltro icone={<IconeCalendario />}>{texto("pulse.cicloDe", undefined, { ciclo: ciclo.ciclo })}</PilulaFiltro>
             <PilulaFiltro icone={<IconePessoas />}>{texto("pulse.filtro.empresa")}</PilulaFiltro>
           </>
-        }
-        acoes={
-          <Button variante="primaria" icone={<IconeMais />} onClick={() => undefined}>
-            {texto("pulse.novoCiclo")}
-          </Button>
         }
       />
 

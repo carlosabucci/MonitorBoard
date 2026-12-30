@@ -3,7 +3,6 @@ import {
   Avatar,
   AvatarGroup,
   Badge,
-  BarraFiltros,
   BarraProgresso,
   Button,
   CabecalhoPagina,
@@ -333,18 +332,29 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
         titulo={texto("projetos.titulo")}
         subtitulo={texto("projetos.resumo", undefined, { ativos, revisao: emRevisao })}
         acoes={
-          <Menu
-            rotulo={texto("projetos.acoes")}
-            itens={[
-              { rotulo: texto("projetos.exportarCsv"), onSelect: exportarProjetos },
-              { rotulo: texto("projetos.arquivar"), onSelect: () => undefined },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("projetos.acoes")} icone={<IconeTresPontos />} />}
-          />
+          <>
+            <Menu
+              rotulo={texto("projetos.acoes")}
+              itens={[
+                { rotulo: texto("projetos.exportarCsv"), onSelect: exportarProjetos },
+                { rotulo: texto("projetos.arquivar"), onSelect: () => undefined },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("projetos.acoes")} icone={<IconeTresPontos />} />}
+            />
+            <Segmentado
+              rotulo={texto("projetos.visao")}
+              valor={visao}
+              aoMudar={setVisao}
+              opcoes={[
+                { valor: "quadro", rotulo: texto("projetos.visao.quadro") },
+                { valor: "lista", rotulo: texto("projetos.visao.lista") },
+              ]}
+            />
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("projetos.novo")}
+            </Button>
+          </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             {/* O mockup tem dois menus aqui. A empresa é a única esfera que a
@@ -377,22 +387,6 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
                 </PilulaFiltro>
               )}
             />
-          </>
-        }
-        acoes={
-          <>
-            <Segmentado
-              rotulo={texto("projetos.visao")}
-              valor={visao}
-              aoMudar={setVisao}
-              opcoes={[
-                { valor: "quadro", rotulo: texto("projetos.visao.quadro") },
-                { valor: "lista", rotulo: texto("projetos.visao.lista") },
-              ]}
-            />
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-              {texto("projetos.novo")}
-            </Button>
           </>
         }
       />

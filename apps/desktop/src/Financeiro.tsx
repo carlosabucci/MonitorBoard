@@ -1,7 +1,7 @@
 import { Badge } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { useMemo, useState } from "react";
-import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
+import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { formatarMoeda, simboloMoeda } from "./lib/format";
@@ -354,39 +354,36 @@ export function Financeiro({
         titulo={texto("financeiro.titulo")}
         subtitulo={`${texto("financeiro.periodo")} · ${texto("financeiro.demo")}`}
         acoes={
-          <Menu
-            rotulo={texto("financeiro.acoes")}
-            itens={[
-              { rotulo: texto("financeiro.exportarCsv"), onSelect: exportarLancamentos },
-              { rotulo: texto("financeiro.exportarXlsx"), onSelect: () => undefined },
-              { rotulo: texto("financeiro.fecharMes"), onSelect: () => undefined },
-              { rotulo: texto(CHAVE_SECAO.pessoas), onSelect: () => setSecao("pessoas") },
-              { rotulo: texto(CHAVE_SECAO.simulador), onSelect: () => setSecao("simulador") },
-              { rotulo: texto(CHAVE_SECAO.precos), onSelect: () => setSecao("precos") },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("financeiro.acoes")} icone={<IconeTresPontos />} />}
-          />
+          <>
+            <Menu
+              rotulo={texto("financeiro.acoes")}
+              itens={[
+                { rotulo: texto("financeiro.exportarCsv"), onSelect: exportarLancamentos },
+                { rotulo: texto("financeiro.exportarXlsx"), onSelect: () => undefined },
+                { rotulo: texto("financeiro.fecharMes"), onSelect: () => undefined },
+                { rotulo: texto(CHAVE_SECAO.pessoas), onSelect: () => setSecao("pessoas") },
+                { rotulo: texto(CHAVE_SECAO.simulador), onSelect: () => setSecao("simulador") },
+                { rotulo: texto(CHAVE_SECAO.precos), onSelect: () => setSecao("precos") },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("financeiro.acoes")} icone={<IconeTresPontos />} />}
+            />
+            <Button
+              tamanho="sm"
+              variante="primaria"
+              icone={<IconeMais />}
+              onClick={aoNovoLancamento}
+              disabled={!aoNovoLancamento}
+              title={aoNovoLancamento ? undefined : "O formulário de lançamento ainda não existe nesta tela."}
+            >
+              {texto("financeiro.novoLancamento")}
+            </Button>
+          </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             <PilulaFiltro icone={<IconeCalendario />}>{texto("financeiro.periodo")}</PilulaFiltro>
             <PilulaFiltro icone={<IconeEmpresa />}>{texto("financeiro.filtro.empresa")}</PilulaFiltro>
           </>
-        }
-        acoes={
-          <Button
-            tamanho="sm"
-            variante="primaria"
-            icone={<IconeMais />}
-            onClick={aoNovoLancamento}
-            disabled={!aoNovoLancamento}
-            title={aoNovoLancamento ? undefined : "O formulário de lançamento ainda não existe nesta tela."}
-          >
-            {texto("financeiro.novoLancamento")}
-          </Button>
         }
       />
 

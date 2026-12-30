@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 /**
  * CabecalhoFaixa — a faixa do cabeçalho de todas as telas.
  *
- * No mockup toda tela abre igual: uma faixa da cor da superfície, com o ícone
- * da tela, o título em 16px, o resumo em 14px e as ações à direita, separada do
- * conteúdo por uma linha de ponta a ponta. O recuo horizontal é negativo para a
+ * No mockup toda tela abre igual: uma faixa branca só, sem filete, com o ícone
+ * da tela, o título em 16px, o resumo em 14px e as ações à direita na primeira
+ * linha, e a fileira de filtros na segunda. O recuo horizontal é negativo para a
  * faixa encostar nas bordas do painel; o conteúdo dentro dela mantém o recuo.
  */
 
@@ -29,9 +29,11 @@ export type CabecalhoFaixaProps = {
   titulo: string;
   meta?: ReactNode;
   acoes?: ReactNode;
+  /** Fileira de filtros, na segunda linha da mesma faixa. */
+  filtros?: ReactNode;
 };
 
-export function CabecalhoFaixa({ icone, titulo, meta, acoes }: CabecalhoFaixaProps) {
+export function CabecalhoFaixa({ icone, titulo, meta, acoes, filtros }: CabecalhoFaixaProps) {
   const marca = icone === undefined ? <IconeGrade /> : icone;
   // `<header>` e não `<div>`: é o cabeçalho da tela, e o leitor de tela precisa
   // poder pular direto para ele (#171). Dentro do `<main>` ele não vira
@@ -41,7 +43,6 @@ export function CabecalhoFaixa({ icone, titulo, meta, acoes }: CabecalhoFaixaPro
       style={{
         margin: "0 -22px 0 -21px",
         background: "var(--p-btn, #fff)",
-        borderBottom: "1px solid var(--p-linha, #ececef)",
       }}
     >
       <div
@@ -67,8 +68,11 @@ export function CabecalhoFaixa({ icone, titulo, meta, acoes }: CabecalhoFaixaPro
           </h1>
           {meta ? <span style={{ fontSize: 14, color: "var(--p-suave, #6e6e73)" }}>{meta}</span> : null}
         </div>
-        {acoes ? <div style={{ display: "flex", alignItems: "center", gap: 8 }}>{acoes}</div> : null}
+        {acoes ? <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "0 0 auto" }}>{acoes}</div> : null}
       </div>
+      {filtros ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "0 22px 12px 21px" }}>{filtros}</div>
+      ) : null}
     </header>
   );
 }

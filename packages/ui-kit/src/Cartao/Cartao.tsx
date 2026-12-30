@@ -31,10 +31,17 @@ const T = {
   pontilhado: "var(--p-pontilhado, var(--mb-border-strong))",
 };
 
+/**
+ * Recuo interno do cartão de número. É o mesmo valor que afasta a faísca das
+ * bordas: a margem do gráfico e o respiro do texto saem daqui, para um não
+ * ficar diferente do outro quando o cartão mudar.
+ */
+const RECUO_CARTAO = { x: 18, y: 15 } as const;
+
 export const cartaoPainel: CSSProperties = {
   background: "var(--p-painel, var(--mb-surface))",
   border: `1px solid ${T.linha}`,
-  borderRadius: 12,
+  borderRadius: 20,
   padding: "18px 18px",
   display: "flex",
   flexDirection: "column",
@@ -176,7 +183,10 @@ export function FaiscaForma({ forma, cor = "var(--p-faisca, #8a8a8a)" }: { forma
       viewBox="0 0 64 24"
       fill="none"
       aria-hidden="true"
-      style={{ flex: "0 0 auto", position: "relative", top: 13, opacity: FAISCAS_APAGADAS.includes(forma) ? 0.55 : 0.85 }}
+      // Sem `top`: o deslocamento que existia aqui empurrava a faísca 13px para
+      // baixo dentro da própria caixa, e era isso que a deixava colada no rodapé
+      // do cartão. A posição dela vem do recuo do cartão, não de um empurrão.
+      style={{ flex: "0 0 auto", opacity: FAISCAS_APAGADAS.includes(forma) ? 0.55 : 0.85 }}
     >
       <path d={FAISCAS[forma]} stroke={cor} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -276,7 +286,11 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
   // A Gestão usa o mesmo cartão sem altura fixa: no mockup o `.kpi` só tem
   // `padding:15px 22px`, então a caixa é do tamanho do conteúdo (~77px). A
   // Visão geral aprovada mantém os 102px, que é o que a tela de lá mostra.
-  const alturaDoCartao = variacao === "compacto" ? undefined : 102;
+  // No mockup o `.kpi` não tem altura fixa: a caixa é do tamanho do conteúdo
+  // (~77px com o rótulo de 14px). A altura fixa de 102 valia para o arranjo
+  // antigo; na Visão geral ela deixava a faísca presa no rodapé, longe do
+  // texto. Aqui o cartão volta a ser do tamanho do conteúdo, com um piso.
+  const alturaDoCartao = variacao === "compacto" || arranjoAprovado ? undefined : 102;
   const caixaDoValor = useRef<HTMLDivElement | null>(null);
   const valorExibido = useContagemAoEntrar(valor, caixaDoValor);
 
@@ -284,11 +298,12 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
     <div
       style={{
         ...cartaoPainel,
-        padding: "15px 22px",
+        padding: `${RECUO_CARTAO.y}px ${RECUO_CARTAO.x}px`,
         height: alturaDoCartao,
+        minHeight: arranjoAprovado ? 77 : undefined,
         flexDirection: "row",
         alignItems: "center",
-        gap: 12,
+        gap: 10,
         position: "relative",
       }}
     >
@@ -303,13 +318,22 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
           <div
             style={{
               width: "fit-content",
-              // O mockup usa o rótulo como protagonista do cartão: 18px/600 com
-              // sublinhado pontilhado de 2px (2px aceso, 3,5px apagado). O valor
-              // vem menor, logo abaixo.
-              fontSize: 18,
+              maxWidth: "100%",
+              // 14px como na referência: é o que faz "Concluídas na semana"
+              // caber em uma linha ao lado da faísca, sem reservar duas. O
+              // sublinhado pontilhado continua sendo 2px aceso e 3,5px apagado,
+              // como no mockup.
+              //
+              // O rótulo é traduzido, e em espanhol e inglês fica mais longo:
+              // `nowrap` sem corte estourava o cartão em vez de encolher. Com
+              // `ellipsis` o rótulo comprido vira reticências em vez de vazar.
+              fontSize: 14,
               fontWeight: 600,
-              lineHeight: 1.2,
+              lineHeight: 1.25,
               color: T.texto,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
               paddingBottom: 1,
               backgroundImage: `repeating-linear-gradient(to right, ${T.pontilhado} 0 2px, transparent 2px 5.5px)`,
               backgroundRepeat: "repeat-x",
@@ -367,14 +391,14 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
       </div>
       {variacao === "serie" && serie && serie.length > 1 ? (
         // `.kpi .spark{position:absolute;right:20px;bottom:13px}` no mockup.
-        <span style={{ position: "absolute", right: 20, bottom: 13, display: "inline-flex" }}>
+        <span style={{ position: "absolute", right: RECUO_CARTAO.x, bottom: RECUO_CARTAO.y, display: "inline-flex" }}>
           <FaiscaSerie valores={serie} cor={corFaisca} />
         </span>
       ) : null}
       {(variacao === "padrao" || variacao === "compacto") && !serie && forma ? (
         // `.kpi .spark{position:absolute;right:20px;bottom:13px}` no mockup: fora do
         // fluxo, para o rótulo de 18px usar a largura inteira do cartão.
-        <span style={{ position: "absolute", right: 20, bottom: 13, display: "inline-flex" }}>
+        <span style={{ position: "absolute", right: RECUO_CARTAO.x, bottom: RECUO_CARTAO.y, display: "inline-flex" }}>
           <FaiscaForma forma={forma} />
         </span>
       ) : null}
