@@ -104,3 +104,18 @@ export class Setup2FARespostaDto {
   @ApiProperty({ description: 'URI `otpauth://` para gerar o QR Code.' })
   qrCode: string;
 }
+
+/** `POST /auth/register`: o cadastro fica pendente até o código ser confirmado. */
+export class RegistroPendenteRespostaDto {
+  @ApiProperty({ example: 'Código de verificação enviado para o seu email. Válido por 10 minutos.' })
+  message: string;
+
+  @ApiProperty({ description: 'Token curto que identifica o cadastro pendente em `/register/verify`.' })
+  pendingToken: string;
+}
+
+/** `POST /auth/refresh`: só o access token é renovado. */
+export class TokenRespostaDto {
+  @ApiProperty({ description: 'Novo access token.' })
+  accessToken: string;
+}

@@ -3,11 +3,12 @@ import {
   UsePipes, Headers,
 } from '@nestjs/common';
 import {
-  ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiOkResponse, ApiExtraModels, getSchemaPath,
+  ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiOkResponse, ApiCreatedResponse, ApiExtraModels, getSchemaPath,
 } from '@nestjs/swagger';
 import {
   Login2FARespostaDto, LoginRespostaDto, MensagemRespostaDto,
-  SessaoRespostaDto, Setup2FARespostaDto, UsuarioRespostaDto,
+  RegistroPendenteRespostaDto, SessaoRespostaDto, Setup2FARespostaDto,
+  TokenRespostaDto, UsuarioRespostaDto,
 } from './dto/auth-response.dto';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
@@ -38,7 +39,7 @@ export class AuthController {
       'Valida o código de convite e envia um **código de 6 dígitos** por email. ' +
       'Retorna um `pendingToken` (válido por 10 min) para usar na etapa 2.',
   })
-  @ApiResponse({ status: 201, description: 'Código enviado. Use `pendingToken` em `/register/verify`.' })
+  @ApiCreatedResponse({ type: RegistroPendenteRespostaDto, description: 'Código enviado. Use `pendingToken` em `/register/verify`.' })
   @ApiResponse({ status: 400, description: 'Código de convite inválido/expirado.' })
   @ApiResponse({ status: 409, description: 'Email já cadastrado.' })
   @ApiResponse({ status: 429, description: 'Muitas tentativas. Aguarde 15 minutos.' })
@@ -62,7 +63,7 @@ export class AuthController {
       'Recebe o `pendingToken` retornado pela etapa 1 e o código de 6 dígitos recebido por email. ' +
       'Cria a conta e envia email de boas-vindas.',
   })
-  @ApiResponse({ status: 201, description: 'Conta criada. Aguarda aprovação do administrador.' })
+  @ApiCreatedResponse({ type: MensagemRespostaDto, description: 'Conta criada. Aguarda aprovação do administrador.' })
   @ApiResponse({ status: 400, description: 'Token expirado ou código incorreto.' })
   @ApiResponse({ status: 409, description: 'Email já cadastrado.' })
   verifyRegister(
@@ -109,7 +110,7 @@ export class AuthController {
   @Throttle({ default: { ttl: 60_000, limit: 20 } })
   @UsePipes(new ZodValidationPipe(RefreshTokenSchema))
   @ApiOperation({ summary: 'Renovar access token' })
-  @ApiResponse({ status: 200, description: 'Novo access token gerado.' })
+  @ApiOkResponse({ type: TokenRespostaDto, description: 'Novo access token gerado.' })
   @ApiResponse({ status: 401, description: 'Refresh token inválido ou sessão expirada.' })
   refresh(@Body() dto: RefreshTokenDto) {
     return this.authService.refreshToken(dto.refreshToken);
@@ -150,7 +151,7 @@ export class AuthController {
   @UsePipes(new ZodValidationPipe(ChangePasswordSchema))
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Alterar senha', description: 'Invalida todas as sessões e envia email de confirmação.' })
-  @ApiResponse({ status: 200, description: 'Senha alterada.' })
+  @ApiOkResponse({ type: MensagemRespostaDto, description: 'Senha alterada.' })
   @ApiResponse({ status: 400, description: 'Senha atual incorreta.' })
   changePassword(
     @CurrentUser('id') id: string,
@@ -171,7 +172,7 @@ export class AuthController {
     summary: 'Solicitar reset de senha',
     description: 'Sempre retorna a mesma mensagem para não expor quais emails estão cadastrados.',
   })
-  @ApiResponse({ status: 200, description: 'Instruções enviadas (se o email existir).' })
+  @ApiOkResponse({ type: MensagemRespostaDto, description: 'Instruções enviadas (se o email existir).' })
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.authService.forgotPassword(dto);
   }
@@ -184,7 +185,7 @@ export class AuthController {
   @Throttle({ default: { ttl: 900_000, limit: 5 } })
   @UsePipes(new ZodValidationPipe(ResetPasswordSchema))
   @ApiOperation({ summary: 'Redefinir senha com token', description: 'Token válido por 1 hora.' })
-  @ApiResponse({ status: 200, description: 'Senha redefinida.' })
+  @ApiOkResponse({ type: MensagemRespostaDto, description: 'Senha redefinida.' })
   @ApiResponse({ status: 400, description: 'Token inválido ou expirado.' })
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto);
@@ -210,7 +211,7 @@ export class AuthController {
   @UsePipes(new ZodValidationPipe(Verify2FASchema))
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Confirmar e ativar 2FA' })
-  @ApiResponse({ status: 200, description: '2FA ativado. Email de confirmação enviado.' })
+  @ApiOkResponse({ type: MensagemRespostaDto, description: '2FA ativado. Email de confirmação enviado.' })
   @ApiResponse({ status: 400, description: 'Código inválido.' })
   enable2FA(
     @CurrentUser('id') id: string,
@@ -228,7 +229,7 @@ export class AuthController {
   @UsePipes(new ZodValidationPipe(Verify2FASchema))
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Desativar 2FA' })
-  @ApiResponse({ status: 200, description: '2FA desativado. Email de alerta enviado.' })
+  @ApiOkResponse({ type: MensagemRespostaDto, description: '2FA desativado. Email de alerta enviado.' })
   @ApiResponse({ status: 401, description: 'Código inválido.' })
   disable2FA(
     @CurrentUser('id') id: string,
@@ -257,7 +258,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Revogar todas as sessões ativas' })
-  @ApiResponse({ status: 200, description: 'Todas as sessões revogadas.' })
+  @ApiOkResponse({ type: MensagemRespostaDto, description: 'Todas as sessões revogadas.' })
   revokeAllSessions(
     @CurrentUser('id') userId: string,
     @IpAddress() ip: string,
@@ -270,7 +271,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Encerrar a sessão de um dispositivo' })
-  @ApiResponse({ status: 200, description: 'Sessão encerrada.' })
+  @ApiOkResponse({ type: MensagemRespostaDto, description: 'Sessão encerrada.' })
   @ApiResponse({ status: 400, description: 'É a sessão atual: use o logout.' })
   @ApiResponse({ status: 404, description: 'Sessão não encontrada.' })
   revokeSession(
@@ -294,7 +295,7 @@ export class AuthController {
     summary: 'Verificar código 2FA após login parcial',
     description: 'Use o `tempToken` como Bearer Token. Retorna `accessToken` e `refreshToken` definitivos.',
   })
-  @ApiResponse({ status: 200, description: 'Autenticação completa. Tokens emitidos.' })
+  @ApiOkResponse({ type: LoginRespostaDto, description: 'Autenticação completa. Tokens emitidos.' })
   @ApiResponse({ status: 401, description: 'Código 2FA inválido.' })
   verify2FA(
     @Body() dto: Verify2FADto,
