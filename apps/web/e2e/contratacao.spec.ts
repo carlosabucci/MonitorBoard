@@ -59,9 +59,14 @@ test("quando a gravação falha, o cartão volta e a pessoa é avisada", async (
 
   const triagem = page.locator("section", { has: page.getByRole("heading", { name: /triagem/i }) }).first();
 
-  // O servidor recusa a gravação.
+  // O servidor recusa a gravação — e só a gravação. O padrão pega toda rota
+  // sob `/hr/hiring/`, então a leitura da lista também cairia no 500, o quadro
+  // viria vazio e o teste acusaria "o cartão não voltou" por um motivo que não
+  // é o dele. Só o PATCH falha; o GET segue para o plugin de demonstração.
   await page.route("**/hr/hiring/*", (rota) =>
-    rota.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ message: "falhou" }) }),
+    rota.request().method() === "PATCH"
+      ? rota.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ message: "falhou" }) })
+      : rota.continue(),
   );
 
   await cartao.focus();
