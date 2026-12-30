@@ -128,12 +128,17 @@ export default defineConfig(async () => {
       // medido só deixa a fila vermelha, então o piso é o medido (um ponto
       // abaixo, para a diferença de máquina do CI não derrubar o job) e sobe
       // junto com o teste. Mesma regra da rampa do Biome (#219).
+      //
+      // `branches` caiu de 80 para 61 no vitest 5: o provider v8 passou a
+      // contar ramo de outra forma (medido 61,77% no CI, com os mesmos testes
+      // que davam 81,91% no vitest 3). Não é cobertura perdida, é contagem
+      // diferente — e o piso acompanha o medido, como manda a rampa.
       coverage: {
         thresholds: {
           lines: 31,
           statements: 31,
           functions: 52,
-          branches: 80,
+          branches: 61,
         },
       },
     },
