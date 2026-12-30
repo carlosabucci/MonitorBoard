@@ -26,6 +26,7 @@ import {
   deleteAccount,
 } from "./api";
 import { abrirDevtools, acaoJanela } from "./platform/tauri";
+import { sessaoDoBoot } from "./platform/sessao-do-boot";
 import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
 import { NovidadesModal } from "./features/atualizacao/novidades-modal";
@@ -938,7 +939,15 @@ async function buscarDadosDoPainel(): Promise<{ dados: DadosDoPainel; falha: Api
 
 export default function App() {
   const [sessionChecked, setSessionChecked] = useState(false);
-  const [authed, setAuthed]     = useState(true);
+  /**
+   * A sessão começa **fechada** e quem abre é o boot: `tryRestoreSession`
+   * devolve a pessoa quando há token válido (ou renovável) e `null` quando não
+   * há. Começar em `true` abria a casca do app para quem nunca entrou — tela
+   * vazia, menu sem dado e nenhum login à vista, até alguém achar o "Sair".
+   * No modo de demonstração o login é feito no próprio boot, então a casca
+   * abre do mesmo jeito (#1001).
+   */
+  const [authed, setAuthed]     = useState(false);
   const [page, setPage]         = useState<Page>("overview");
   const [_role, setRole]        = useState<Role>("admin");
   const [roleName, setRoleName] = useState<RoleName>("admin");
@@ -1174,12 +1183,11 @@ export default function App() {
     // Modo de demonstração: ninguém digita senha. A sessão é aberta com a API
     // de demonstração que o dev server serve; daqui para baixo o caminho é o
     // mesmo de uma sessão restaurada de verdade.
-    (async () => {
-      if (import.meta.env.VITE_MOCKS === "1") {
-        await authApi.login({ email: "demo@inserth.com", password: "demo" }).catch(() => {});
-      }
-      return authApi.tryRestoreSession();
-    })()
+    sessaoDoBoot({
+      demo: import.meta.env.VITE_MOCKS === "1",
+      entrarNaDemo: () => authApi.login({ email: "demo@inserth.com", password: "demo" }),
+      restaurar: () => authApi.tryRestoreSession(),
+    })
       .then(async (userData) => {
         if (userData) {
           // Precarregar todos os dados do painel em paralelo
