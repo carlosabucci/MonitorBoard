@@ -1,4 +1,4 @@
-import { CartaoPainel, IconButton, Table } from "@monitorboard/ui-kit";
+import { CartaoPainel, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 
 import { texto } from "../../i18n";
@@ -80,43 +80,101 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
-      {/* Cabeçalho da referência: voltar em migalha à esquerda, pager à direita,
-          nome grande e a faixa de números logo abaixo — sem cartão em volta. */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      {/* Cabeçalho do `detalhe.html`: botão redondo de voltar (34x34, borda de
+          1px), a migalha "Equipe" com o ícone de pessoas ao lado dele, e o pager
+          numa pílula com borda à direita. */}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
         <button
           type="button"
           onClick={aoVoltar}
+          aria-label={texto("pessoa.voltar")}
           style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 7,
-            height: 30,
-            padding: "0 10px 0 6px",
-            border: 0,
-            borderRadius: 999,
-            background: "transparent",
-            color: "var(--mb-text-2)",
-            fontFamily: "inherit",
-            fontSize: 14,
+            width: 34,
+            height: 34,
+            borderRadius: "50%",
+            border: "1px solid var(--mb-border)",
+            background: "var(--mb-surface)",
+            color: "var(--mb-text)",
+            display: "grid",
+            placeItems: "center",
             cursor: "pointer",
+            padding: 0,
           }}
         >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, color: "var(--mb-text-2)" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m14.5 6.5-5.5 5.5 5.5 5.5" />
+            <circle cx="9.7" cy="8.5" r="3.5" />
+            <path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7" />
+            <path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5" />
+            <path d="M17.6 15.1c1.7.6 2.8 1.9 2.8 3.9" />
           </svg>
           {texto("pessoa.equipe")}
-        </button>
-        <span style={{ flex: 1 }} />
-        {aoAnterior ? (
-          <IconButton rotulo={texto("pessoa.anterior")} icone={<IconeSeta paraCima />} onClick={aoAnterior} />
-        ) : null}
-        {aoProximo ? (
-          <IconButton rotulo={texto("pessoa.proxima")} icone={<IconeSeta paraCima={false} />} onClick={aoProximo} />
-        ) : null}
+        </span>
+        <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+          {/* O pager é uma pílula com borda e dois botões redondos de 28px. */}
+          {aoAnterior || aoProximo ? (
+            <span
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 2,
+                border: "1px solid var(--mb-border)",
+                borderRadius: 999,
+                padding: 2,
+              }}
+            >
+              <button
+                type="button"
+                onClick={aoAnterior}
+                disabled={!aoAnterior}
+                aria-label={texto("pessoa.anterior")}
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: "50%",
+                  border: 0,
+                  background: "transparent",
+                  color: "var(--mb-text-2)",
+                  display: "grid",
+                  placeItems: "center",
+                  cursor: aoAnterior ? "pointer" : "default",
+                  opacity: aoAnterior ? 1 : 0.4,
+                }}
+              >
+                <IconeSeta paraCima />
+              </button>
+              <button
+                type="button"
+                onClick={aoProximo}
+                disabled={!aoProximo}
+                aria-label={texto("pessoa.proxima")}
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: "50%",
+                  border: 0,
+                  background: "transparent",
+                  color: "var(--mb-text-2)",
+                  display: "grid",
+                  placeItems: "center",
+                  cursor: aoProximo ? "pointer" : "default",
+                  opacity: aoProximo ? 1 : 0.4,
+                }}
+              >
+                <IconeSeta paraCima={false} />
+              </button>
+            </span>
+          ) : null}
+        </span>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.02em" }}>{membro.nome}</span>
+      {/* `.det-title` da referência é um `h1` de 28px/600. */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 18 }}>
+        <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.022em", margin: 0 }}>{membro.nome}</h1>
         {[membro.cargo, membro.departamento].filter(Boolean).length > 0 ? (
           <span style={{ fontSize: 13.5, color: "var(--mb-text-2)" }}>
             {[membro.cargo, membro.departamento].filter(Boolean).join(" · ")}
