@@ -6,20 +6,22 @@
  * 0009). Aqui ficam os tipos e uma função por rota; nada de token nem de fetch.
  */
 import { ApiError, classificarErro, httpConfig, renovarToken, request, TokenStore } from "./platform/http";
-import {
-  esquemaEquipe,
-  esquemaListaDeTarefas,
-  esquemaNotificacoes,
-  esquemaProjetos,
-  esquemaResultadoLogin,
-  type Login2FAResult,
-  type LoginResult,
-  type ProjetoDaLista,
-  type Notification,
-  type ProjectFull,
-  type TeamMember,
-  type TarefaDaApi,
+import type {
+  Login2FAResult,
+  LoginResult,
+  Notification,
+  ProjetoDaLista,
+  ProjectFull,
+  TarefaDaApi,
+  TeamMember,
 } from "./api-esquemas";
+
+/**
+ * Os esquemas carregam **sob demanda**: eles trazem o Zod junto, e no chunk
+ * inicial isso custava ~97 kB e estourava a meta de tamanho do app (#831).
+ * O tipo continua estático; só o validador chega depois.
+ */
+const esquemas = () => import("./api-esquemas");
 
 // Quem importava estes tipos daqui continua importando: a fonte é o schema.
 export type { Login2FAResult, LoginResult, Notification, ProjetoDaLista, ProjectFull, ProjectMember, TeamMember } from "./api-esquemas";
@@ -259,14 +261,14 @@ export async function tarefasBrutas(filter?: "pending" | "done"): Promise<Task[]
   const qs = filter ? `?filter=${filter}` : "";
   const res = await request<{ data: TarefaDaApi[] } | TarefaDaApi[]>("GET", `/tasks${qs}`, undefined, {
     auth: true,
-    esquema: esquemaListaDeTarefas,
+    esquema: () => esquemas().then((m) => m.esquemaListaDeTarefas),
   });
   const arr = Array.isArray(res) ? res : res.data ?? [];
   return arr.map(normalizeTask);
 }
 
-export async function notificacoesBrutas() { return request<Notification[]>("GET", "/notifications", undefined, { auth: true, esquema: esquemaNotificacoes }); }
-export async function equipeBruta() { return request<TeamMember[]>("GET", "/team", undefined, { auth: true, esquema: esquemaEquipe }); }
+export async function notificacoesBrutas() { return request<Notification[]>("GET", "/notifications", undefined, { auth: true, esquema: () => esquemas().then((m) => m.esquemaNotificacoes) }); }
+export async function equipeBruta() { return request<TeamMember[]>("GET", "/team", undefined, { auth: true, esquema: () => esquemas().then((m) => m.esquemaEquipe) }); }
 export async function atividadeBruta() { return request<Activity[]>("GET", "/activity"); }
 /**
  * A lista de projetos. O tipo é o do schema (`ProjetoDaLista`), não o da tela:
@@ -274,7 +276,7 @@ export async function atividadeBruta() { return request<Activity[]>("GET", "/act
  * devolver `ProjetoItem[]` — o que nunca foi verdade e escondia o formato real.
  */
 export async function projetosBrutos() {
-  return request<ProjetoDaLista[]>("GET", "/projects", undefined, { auth: true, esquema: esquemaProjetos });
+  return request<ProjetoDaLista[]>("GET", "/projects", undefined, { auth: true, esquema: () => esquemas().then((m) => m.esquemaProjetos) });
 }
 export async function okrsBrutos() { return request<ObjetivoOkr[]>("GET", "/okr"); }
 export async function comunicadosBrutos() { return request<Comunicado[]>("GET", "/announcements"); }
@@ -318,7 +320,7 @@ export const authApi = {
   login: async (p: LoginPayload): Promise<LoginResult | Login2FAResult> => {
     const result = await request<LoginResult | Login2FAResult>("POST", "/auth/login", p, {
       auth: false,
-      esquema: esquemaResultadoLogin,
+      esquema: () => esquemas().then((m) => m.esquemaResultadoLogin),
     });
     if (!("requires2FA" in result)) { const r = result as LoginResult; TokenStore.setTokens(r.accessToken, r.refreshToken); }
     return result;

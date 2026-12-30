@@ -48,8 +48,15 @@ export type OpcoesDoCliente = {
 export type OpcoesDaRequisicao<T = unknown> = {
   auth?: boolean;
   tempToken?: string;
-  esquema?: Validador<T>;
+  /**
+   * O esquema, ou uma função que o carrega. A função existe para o Zod sair do
+   * chunk inicial: ele custa ~97 kB e estourava a meta de tamanho do app (#831).
+   */
+  esquema?: CarregadorDeEsquema<T>;
 };
+
+/** O validador, ou como buscá-lo depois (import dinâmico). */
+export type CarregadorDeEsquema<T> = Validador<T> | (() => Promise<Validador<T>>);
 
 /**
  * Transforma o corpo da resposta no dado, validando quando há esquema.
@@ -58,12 +65,13 @@ export type OpcoesDaRequisicao<T = unknown> = {
  * deixou de mandar vira erro explícito de contrato, com o caminho do campo, em
  * vez de `undefined` renderizado como tela vazia.
  */
-function converter<T>(json: unknown, esquema: Validador<T> | undefined, status: number): T {
+async function converter<T>(json: unknown, esquema: CarregadorDeEsquema<T> | undefined, status: number): Promise<T> {
   const dado = (json as { data?: unknown })?.data !== undefined ? (json as { data: unknown }).data : json;
 
   if (!esquema) return dado as T;
 
-  const resultado = esquema.safeParse(dado);
+  const validador = typeof esquema === "function" ? await esquema() : esquema;
+  const resultado = validador.safeParse(dado);
   if (resultado.success) return resultado.data;
 
   const problemas = resultado.error.issues.slice(0, 5).map((p) => `${caminhoLegivel(p.path)}: ${p.message}`);
@@ -186,7 +194,7 @@ export function criarCliente({ baseUrl, obterToken, renovarToken }: OpcoesDoClie
         } catch {
           throw new ApiError(retry.status, MENSAGENS.parse, undefined, "parse");
         }
-        return converter<T>(rj, options.esquema, retry.status);
+        return await converter<T>(rj, options.esquema, retry.status);
       } finally {
         renovando = false;
       }
@@ -212,7 +220,7 @@ export function criarCliente({ baseUrl, obterToken, renovarToken }: OpcoesDoClie
       throw new ApiError(res.status, MENSAGENS.parse, undefined, "parse");
     }
 
-    return converter<T>(json, options.esquema, res.status);
+    return await converter<T>(json, options.esquema, res.status);
   }
 
   return { request };
