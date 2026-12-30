@@ -361,6 +361,7 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
                 <Table
                   rotulo={texto("relatorios.area.titulo")}
                   colunas={colunasAreas}
+                  semCabecalho
                   linhas={porArea}
                   chave={(a) => a.area}
                 />
