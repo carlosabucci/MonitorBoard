@@ -424,7 +424,9 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
           </div>
         </div>
       </CartaoPainel>
+      </ConteudoDaTela>
 
+      {/* Modal não é conteúdo: fica fora do bloco que a falha substitui (#169). */}
       <Modal
         aberto={tarefaDemoAberta}
         onFechar={() => setTarefaDemoAberta(false)}
@@ -438,7 +440,6 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
           <span style={{ color: "var(--p-suave, var(--mb-text-3))" }}>Em andamento · prioridade alta</span>
         </div>
       </Modal>
-      </ConteudoDaTela>
     </div>
   );
 }
