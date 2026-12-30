@@ -87,6 +87,15 @@ const COR_ESTADO: Record<EstadoOkr, string> = {
   concluido: "var(--mb-text-3)",
 };
 
+/** Alvo do chip de trimestre, o mesmo traço do mockup. */
+const IconeAlvo = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="8.4" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 const IconeEmpresa = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="9.7" cy="8.5" r="3.5" />
@@ -118,7 +127,10 @@ const IconeMais = () => (
 );
 
 export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazerCheckin }: OkrsProps) {
-  const [trimestre, setTrimestre] = useState<string>("todos");
+  // Sem escolha do usuário, o filtro abre no trimestre atual, como a
+  // referência ("Q4 2026 · out – dez" no chip).
+  const [trimestre, setTrimestre] = useState<string | null>(null);
+  const trimestreEfetivo = trimestre ?? trimestreAtual ?? "todos";
   const [escopo, setEscopo] = useState<"empresa" | "time">("empresa");
 
   const trimestres = useMemo(() => {
@@ -127,10 +139,26 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
     return vistos;
   }, [objetivos]);
 
+  /**
+   * O chip mostra o trimestre com o intervalo de meses, como a referência
+   * ("Q4 2026 · out – dez"). Valor fora do formato `Qn AAAA` aparece como veio.
+   */
+  function rotuloDoTrimestre(valor: string): string {
+    const achado = /^Q([1-4])\s*(\d{4})$/.exec(valor.trim());
+    if (!achado) return valor;
+    const meses = [
+      ["jan", "mar"],
+      ["abr", "jun"],
+      ["jul", "set"],
+      ["out", "dez"],
+    ][Number(achado[1]) - 1];
+    return `${valor.trim()} · ${meses[0]} – ${meses[1]}`;
+  }
+
   const visiveis = useMemo(() => {
     const porEscopo = escopo === "time" ? objetivos.filter((o) => o.escopo === "team") : objetivos.filter((o) => o.escopo !== "team");
-    return trimestre === "todos" ? porEscopo : porEscopo.filter((o) => o.trimestre === trimestre);
-  }, [objetivos, trimestre, escopo]);
+    return trimestreEfetivo === "todos" ? porEscopo : porEscopo.filter((o) => o.trimestre === trimestreEfetivo);
+  }, [objetivos, trimestreEfetivo, escopo]);
 
   const media = visiveis.length
     ? Math.round(visiveis.reduce((soma, o) => soma + o.progresso, 0) / visiveis.length)
@@ -146,9 +174,6 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
         subtitulo={trimestreAtual ? texto("okrs.trimestreAtual", undefined, { trimestre: trimestreAtual }) : texto("okrs.todos")}
         acoes={
           <>
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-              {texto("okrs.novo")}
-            </Button>
             <Menu
               rotulo={texto("okrs.acoes")}
               itens={[
@@ -166,6 +191,20 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
           <>
             {/* A referência tem um menu de escopo ("Toda a empresa"); a API
                 passou a devolver o campo, então o filtro existe de verdade. */}
+            {/* A referência tem dois menus na barra, nesta ordem: trimestre e
+                escopo. O trimestre era uma fileira de botões. */}
+            <Menu
+              rotulo={texto("okrs.trimestre")}
+              itens={[
+                { rotulo: texto("okrs.filtro.todos"), selecionado: trimestreEfetivo === "todos", onSelect: () => setTrimestre("todos") },
+                ...trimestres.map((t) => ({ rotulo: rotuloDoTrimestre(t), selecionado: trimestreEfetivo === t, onSelect: () => setTrimestre(t) })),
+              ]}
+              gatilho={(props) => (
+                <PilulaFiltro {...props} icone={<IconeAlvo />}>
+                  {trimestreEfetivo === "todos" ? texto("okrs.filtro.todos") : rotuloDoTrimestre(trimestreEfetivo)}
+                </PilulaFiltro>
+              )}
+            />
             <Menu
               rotulo={texto("okrs.escopo")}
               itens={[
@@ -178,15 +217,12 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
                 </PilulaFiltro>
               )}
             />
-            <Button tamanho="sm" variante={trimestre === "todos" ? "primaria" : "secundaria"} onClick={() => setTrimestre("todos")}>
-              {texto("okrs.filtro.todos")}
-            </Button>
-            {trimestres.map((t) => (
-              <Button key={t} tamanho="sm" variante={trimestre === t ? "primaria" : "secundaria"} onClick={() => setTrimestre(t)}>
-                {t}
-              </Button>
-            ))}
           </>
+        }
+        acoes={
+          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+            {texto("okrs.novo")}
+          </Button>
         }
       />
 
@@ -258,20 +294,42 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
               nova abaixo dos objetivos. */}
           <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           <CartaoPainel titulo={texto("okrs.progressoTrimestre")}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
-              {visiveis.map((o) => (
-                <div key={o.id} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
-                    <span style={{ color: "var(--p-suave, var(--mb-text-2))", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {o.titulo}
-                    </span>
-                    <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-3)" }}>{o.progresso}%</span>
-                  </div>
+            {/* A referência pinta as linhas ímpares (`.rl:nth-child(odd)`) e a
+                linha de média, que fecha o bloco em negrito. */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 10 }}>
+              {visiveis.map((o, indice) => (
+                <div
+                  key={o.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "7px 8px",
+                    borderRadius: 6,
+                    fontSize: 13.5,
+                    background: indice % 2 === 0 ? "var(--mb-surface-2)" : "transparent",
+                  }}
+                >
+                  <span style={{ color: "var(--mb-text-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {o.titulo}
+                  </span>
+                  <span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums", fontWeight: 500 }}>{o.progresso}%</span>
                 </div>
               ))}
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, paddingTop: 8, borderTop: "1px solid var(--mb-border)", fontSize: 12.5, fontWeight: 600 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "7px 8px",
+                  borderRadius: 6,
+                  fontSize: 13.5,
+                  fontWeight: 600,
+                  background: "var(--mb-surface-2)",
+                }}
+              >
                 <span>{texto("okrs.kpi.media")}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{media}%</span>
+                <span style={{ marginLeft: "auto", fontVariantNumeric: "tabular-nums" }}>{media}%</span>
               </div>
             </div>
           </CartaoPainel>
