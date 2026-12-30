@@ -11,6 +11,11 @@ import type { CSSProperties, ReactNode } from "react";
  *
  * O `gap` não é prop de propósito: no mockup ele é o `--gap` (12px) em toda
  * grade, e deixar a tela escolher é como as divergências voltam.
+ *
+ * As colunas saem de variável CSS (`--mb-grade-*`, em `base.css`) e não de
+ * string solta: em tela estreita a coluna lateral desce para baixo do
+ * conteúdo, senão a tabela fica menor que a largura mínima dela e o ⋯ de ações
+ * sai do cartão. A troca acontece num lugar só, sem cada tela repetir a regra.
  */
 export type GradeVariante =
   /** Quatro colunas iguais — a fileira de cartões de número (`.k4`). */
@@ -25,11 +30,11 @@ export type GradeVariante =
   | "split2";
 
 const COLUNAS: Record<GradeVariante, string> = {
-  k4: "repeat(4, minmax(0, 1fr))",
-  k3: "repeat(3, minmax(0, 1fr))",
-  split: "minmax(0, 2.05fr) minmax(0, 1fr)",
-  split3: "minmax(0, 2fr) minmax(0, 1fr)",
-  split2: "minmax(0, 1fr) minmax(0, 1fr)",
+  k4: "var(--mb-grade-k4)",
+  k3: "var(--mb-grade-k3)",
+  split: "var(--mb-grade-split)",
+  split3: "var(--mb-grade-split3)",
+  split2: "var(--mb-grade-split2)",
 };
 
 export type GradeProps = {
