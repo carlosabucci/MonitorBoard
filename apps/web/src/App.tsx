@@ -2226,6 +2226,8 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             <Pagina nome={texto("nav.visaoGeral")} ativa={page === "overview"} visitada={visitadas.has("overview")}>
               {(
                 <Painel
+                  aoAtualizar={recarregarPainel}
+                  aoNovaTarefa={() => setNovaTarefaAberta(true)}
                   nome={dadosReaisDoPainel.nome}
                   pendentes={dadosReaisDoPainel.pendentes}
                   naoLidas={dadosReaisDoPainel.naoLidas}
