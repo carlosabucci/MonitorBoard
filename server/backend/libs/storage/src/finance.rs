@@ -251,7 +251,7 @@ impl FinanceRepository for FinanceStore {
                 r#"INSERT INTO "FinanceTransaction"
                        ("id", "description", "amount", "type", "category", "tag", "tagColor",
                         "status", "date", "createdById", "createdAt", "updatedAt")
-                   VALUES (gen_random_uuid()::text, $1, $2::numeric, $3::"TransactionType", $4, $5, $6, $7, $8::"PaymentStatus", $9, $10, $10)
+                   VALUES (gen_random_uuid()::text, $1, $2::numeric, $3::"TransactionType", $4, $5, $6, $7, $8::text::"PaymentStatus", $9, $10, $10)
                    RETURNING "id""#,
             )
             .bind(&novo.description)
@@ -290,7 +290,7 @@ impl FinanceRepository for FinanceStore {
                        "category"    = COALESCE($5, "category"),
                        "tag"         = COALESCE($6, "tag"),
                        "tagColor"    = COALESCE($7, "tagColor"),
-                       "status"      = COALESCE($8::"PaymentStatus", "status"),
+                       "status"      = COALESCE($8::text::"PaymentStatus", "status"),
                        "date"        = COALESCE($9, "date"),
                        "updatedAt"   = $10
                    WHERE "id" = $1"#,
