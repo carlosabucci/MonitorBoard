@@ -27,6 +27,13 @@ import {
 import { abrirDevtools, acaoJanela } from "./platform/tauri";
 import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
+import { NovidadesModal } from "./features/atualizacao/novidades-modal";
+import {
+  canalDaVersao,
+  marcarNovidadesVistas,
+  novidadesDaVersao,
+  novidadesNaoVistas,
+} from "./features/atualizacao/novidades";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
 import { Button, Field, Shimmer, logoPreto, logoBranco } from "@monitorboard/ui-kit";
@@ -1172,6 +1179,19 @@ export default function App() {
     }, []);
 
   const { state: updaterState, checkForUpdates, downloadAndInstall, dismissUpdate } = useUpdater();
+  /**
+   * "O que mudou" (#876): aberto pelo aviso de atualização e, uma vez por
+   * versão, na primeira abertura depois de instalar. As notas vêm do manifesto
+   * do GitHub Releases e ficam guardadas antes do reinício.
+   */
+  const [novidades, setNovidades] = useState<{ versao: string; notas: string } | null>(null);
+
+  useEffect(() => {
+    const versao = updaterState.currentVersion;
+    if (!versao) return;
+    const notas = novidadesNaoVistas(versao);
+    if (notas) setNovidades({ versao, notas });
+  }, [updaterState.currentVersion]);
 
   useAutoSync({
     enabled:         authed,
@@ -2035,6 +2055,16 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         {roleChangeToast}
       </div>
     )}
+      <NovidadesModal
+        aberto={novidades !== null}
+        versao={novidades?.versao ?? ""}
+        notas={novidades?.notas ?? ""}
+        aoFechar={() => {
+          if (novidades) marcarNovidadesVistas(novidades.versao);
+          setNovidades(null);
+        }}
+      />
+
       {updaterState.available && (
         <div style={{
           position: "fixed", bottom: 24, right: 24, zIndex: 10000,
@@ -2101,6 +2131,22 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               </div>
             </div>
           )}
+
+          {/* As notas da versão, antes de instalar (#876). */}
+          {updaterState.notes ? (
+            <button
+              onClick={() =>
+                setNovidades({ versao: updaterState.newVersion ?? "", notas: updaterState.notes ?? "" })
+              }
+              style={{
+                background: "none", border: "none", padding: 0, marginBottom: 8,
+                color: "var(--blue)", fontSize: 11.5, fontWeight: 600,
+                cursor: "pointer", textAlign: "left",
+              }}
+            >
+              {texto("atualizacao.oQueMudou")}
+            </button>
+          ) : null}
 
           {/* Ações */}
           <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
@@ -2503,6 +2549,12 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   foto={avatarPhoto}
                   aoTrocarFoto={handleAvatarPhoto}
                   versao={updaterState.currentVersion}
+                  canal={canalDaVersao(updaterState.currentVersion)}
+                  aoVerNovidades={() => {
+                    const versao = updaterState.currentVersion;
+                    const notas = versao ? novidadesDaVersao(versao) : null;
+                    if (versao && notas) setNovidades({ versao, notas });
+                  }}
                   atualizacao={{
                     verificando: updaterState.checking,
                     instalando: updaterState.downloading,
