@@ -60,6 +60,21 @@ O `gitleaks` do `pre-commit` precisa estar instalado na máquina
 o commit é de emergência (revert de produção, por exemplo), e diga no PR por que
 usou. O CI roda os mesmos checks de qualquer forma: pular o hook não pula o gate.
 
+## Ambiente em container
+
+`.devcontainer/` deixa uma máquina nova pronta sem instalar nada à mão (#873): Node 22, Rust,
+as bibliotecas de sistema do Tauri e o Docker, com as dependências já baixadas.
+
+- **VS Code ou Codespaces**: abra a pasta e aceite "Reopen in Container". O `postCreateCommand`
+  roda `npm ci` nos três pacotes e `cargo fetch` nos dois crates — nada além disso.
+- **Banco e cache**: sobem no `postStartCommand` (`docker compose -f server/compose.yml up -d`,
+  que sem perfil levanta só Postgres e Redis). Para o ambiente inteiro — migração, seed, API e
+  UI —, rode `npm run ambiente` dentro do container.
+- **Portas encaminhadas**: 1573 (UI), 3000 (API Nest), 3001 (API em Rust), 6006 (Storybook),
+  8025 (Mailpit), 5432 (Postgres) e 6379 (Redis).
+- **A imagem não apodrece**: o workflow `Dev Container` a constrói toda segunda e no PR que
+  mexe em `.devcontainer/`.
+
 ## Gates
 
 Cada gate abaixo tem um jeito de conferir. O nome é o do job no CI (`.github/workflows/`), para achar o log direto.
