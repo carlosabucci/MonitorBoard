@@ -93,6 +93,8 @@ não reprova) e vira gate no PR que a zera. `--estrito` roda todas como gate.
 - **E2E** (`e2e.yml`): Playwright no fluxo principal, sobre os dados de demonstração.
 - **Rust**, **contrato**, **auditoria**, **sonar**, **codeql**, **tauri**, **release**: cada
   um com o seu caminho.
+- **Segurança da imagem** (`seguranca-imagens.yml`): Trivy na imagem da API e SBOM CycloneDX como
+  artefato; relatório até a lista de HIGH/CRITICAL com correção zerar.
 - **Requisitos** (`requisitos.yml`): `npm run bench:check` contra as metas de
   `docs/requisitos.json` (explicadas em `docs/requisitos.md`).
 - **Versão** (`ci.yml`, job `Versão única`): `check-versao` reprova arquivo que declare

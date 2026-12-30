@@ -1,0 +1,70 @@
+name: Segurança da imagem
+
+# O que o `auditoria.yml` não vê (#856): o que vai **dentro** do container — a
+# imagem base e as bibliotecas de sistema — e o SBOM do que foi construído.
+# `npm audit` olha pacote declarado, não a imagem que roda.
+#
+# Rampa, a mesma do resto do repositório: hoje é relatório. A imagem nunca
+# passou por essa peneira, e ligar como gate antes de saber o número só deixa a
+# fila vermelha para quem não tem culpa. Quando a lista zerar, é uma linha:
+# `exit-code: '1'` na varredura da imagem e `continue-on-error` fora.
+#
+# Roda no PR que mexe em dependência ou Dockerfile (é o que muda a imagem), toda
+# quarta e sob demanda. Fora do `ci.yml` porque constrói imagem: caro e sem
+# relação com o código que o PR mudou.
+
+on:
+  pull_request:
+    paths:
+      - 'server/nest-api/Dockerfile'
+      - 'server/nest-api/package.json'
+      - 'server/nest-api/package-lock.json'
+      - '.github/workflows/seguranca-imagens.yml'
+  schedule:
+    - cron: "0 9 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seguranca-imagem-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  imagem:
+    name: Trivy na imagem da API e SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir a imagem da API
+        # A mesma imagem que o Compose usa (`server/compose.yml`, serviço `api`).
+        run: docker build --tag monitorboard-api:ci server/nest-api
+
+      - name: Vulnerabilidades da imagem (HIGH e CRITICAL com correção)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: monitorboard-api:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          # Rampa: vira '1' quando a imagem estiver limpa de HIGH/CRITICAL com correção.
+          exit-code: '0'
+
+      - name: SBOM do repositório (CycloneDX)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: cyclonedx
+          output: sbom.cdx.json
+          exit-code: '0'
+
+      - name: Guardar o SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cdx.json
+          retention-days: 30
