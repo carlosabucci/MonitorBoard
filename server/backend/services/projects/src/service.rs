@@ -286,7 +286,6 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
     use serde_json::json;
-    use time::macros::datetime;
 
     use super::{ProjectError, new_project, project_change};
 
