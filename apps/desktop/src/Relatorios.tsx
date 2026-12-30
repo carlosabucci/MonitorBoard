@@ -223,8 +223,9 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
       comparar: (a, b) => a.progresso - b.progresso,
       render: (l) => (
         <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 110 }}>
-          <span style={{ fontSize: 12, fontVariantNumeric: "tabular-nums" }}>{l.progresso}%</span>
+          {/* No mockup a barra vem primeiro e a porcentagem embaixo dela. */}
           <BarraProgresso pct={l.progresso} altura={5} mt={0} />
+          <span style={{ fontSize: 12, fontVariantNumeric: "tabular-nums" }}>{l.progresso}%</span>
         </span>
       ),
     },
@@ -397,17 +398,17 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
                   centroNota={texto("relatorios.situacao.tarefas")}
                   fatias={[
                     { rotulo: texto("relatorios.situacao.concluidas"), valor: situacao.concluidas, cor: "var(--mb-accent)" },
-                    { rotulo: texto("relatorios.situacao.emAndamento"), valor: situacao.emAndamento, cor: "var(--mb-text-3)" },
-                    { rotulo: texto("relatorios.situacao.aFazer"), valor: situacao.aFazer, cor: "var(--mb-surface-3)" },
-                    { rotulo: texto("relatorios.situacao.atrasadas"), valor: situacao.atrasadas, cor: "var(--p-aviso, #b45309)" },
+                    { rotulo: texto("relatorios.situacao.emAndamento"), valor: situacao.emAndamento, cor: "#3f3f46" },
+                    { rotulo: texto("relatorios.situacao.aFazer"), valor: situacao.aFazer, cor: "#a1a1aa" },
+                    { rotulo: texto("relatorios.situacao.atrasadas"), valor: situacao.atrasadas, cor: "#d4d4d8" },
                   ]}
                 />
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5 }}>
                   {[
                     { rotulo: texto("relatorios.situacao.concluidas"), valor: situacao.concluidas, cor: "var(--mb-accent)" },
-                    { rotulo: texto("relatorios.situacao.emAndamento"), valor: situacao.emAndamento, cor: "var(--mb-text-3)" },
-                    { rotulo: texto("relatorios.situacao.aFazer"), valor: situacao.aFazer, cor: "var(--mb-surface-3)" },
-                    { rotulo: texto("relatorios.situacao.atrasadas"), valor: situacao.atrasadas, cor: "var(--p-aviso, #b45309)" },
+                    { rotulo: texto("relatorios.situacao.emAndamento"), valor: situacao.emAndamento, cor: "#3f3f46" },
+                    { rotulo: texto("relatorios.situacao.aFazer"), valor: situacao.aFazer, cor: "#a1a1aa" },
+                    { rotulo: texto("relatorios.situacao.atrasadas"), valor: situacao.atrasadas, cor: "#d4d4d8" },
                   ].map((linha) => (
                     <span key={linha.rotulo} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
                       <span style={{ width: 8, height: 8, borderRadius: 2, background: linha.cor }} aria-hidden="true" />
