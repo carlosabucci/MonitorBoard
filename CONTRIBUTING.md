@@ -84,14 +84,14 @@ cd server/backend && cargo fmt --all --check && cargo clippy --all-targets -- -D
 **Rust do app (Tauri) — job `Rust (Tauri)`**
 
 ```bash
-cd apps/desktop/src-tauri && cargo fmt --all --check && cargo clippy --all-targets -- -D warnings && cargo test
+cd apps/desktop && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-O `src-tauri` nunca passava por `fmt` nem `clippy` no CI: o Rust do app era o único código do repositório sem gate. O job roda em **Linux e Windows** — clippy só no Linux nunca olha o código de `#[cfg(windows)]`, e Windows é o alvo principal do app.
+O casco nunca passava por `fmt` nem `clippy` no CI: o Rust do app era o único código do repositório sem gate. O job roda em **Linux e Windows** — clippy só no Linux nunca olha o código de `#[cfg(windows)]`, e Windows é o alvo principal do app.
 
 Ele fica no workflow `tauri.yml`, e não no `ci.yml`, porque o build é caro (dois, ~8 min cada). Mas o gatilho **não** usa `paths`: um check que não aparece deixa o PR travado esperando, quando ele for obrigatório (#216). O workflow roda sempre, e um job barato (`O crate mudou?`) decide se o build roda — então o check aparece como `skipped` quando o crate não muda, e `skipped` a proteção de branch aceita.
 
-O filtro olha `apps/desktop/src-tauri/**`, `LICENSE` (o `Cargo.toml` aponta para ele em `license-file`) e o próprio workflow.
+O filtro olha `apps/desktop/bundle/**`, `apps/desktop/crates/**`, o `Cargo.toml` e o `Cargo.lock` do workspace, `LICENSE` (o `Cargo.toml` aponta para ele em `license-file`) e o próprio workflow.
 
 **Migrações — job `Migrações (schema x banco)`**
 
@@ -187,7 +187,7 @@ node --test scripts/auditoria.test.mjs
 ```
 
 O workflow `Auditoria de dependências` roda no PR, toda segunda e sob demanda, e publica a tabela no
-resumo do job. O job `Rust (Cargo.lock)` faz o mesmo para `apps/desktop/src-tauri/Cargo.lock` e
+resumo do job. O job `Rust (Cargo.lock)` faz o mesmo para `apps/desktop/Cargo.lock` e
 `server/backend/Cargo.lock` com `cargo audit` — dependência de Rust não aparece em `npm audit`. É **relatório**: quem bloqueia dependência nova é o `Vulnerabilidade em dependência nova`
 (dependency-review).
 

@@ -53,10 +53,10 @@ automática assinada. Por isso o histórico é real — inclusive os commits em 
 ```
 MonitorBoard/
 ├── apps/
-│   └── desktop/             # app desktop (Tauri 2 + React 19 + Vite)
-│       ├── src/             # 16 telas, cliente da API, permissões, auto-sync
-│       ├── src-tauri/       # core em Rust: bandeja, autostart, store, updater
-│       └── docs/screenshots/  # prints usados nos READMEs
+│   ├── web/                 # a UI (React 19 + Vite): 16 telas, cliente da API
+│   └── desktop/             # o casco Tauri 2
+│       ├── bundle/          # tauri.conf.json, ícones, capabilities, main.rs
+│       └── crates/          # shell (bandeja, autostart, store, updater) e domain
 ├── server/
 │   ├── backend/             # API em Rust + axum: cmd/, services/, lambdas/, libs/
 │   │   ├── cmd/api/         # raiz de composição do processo

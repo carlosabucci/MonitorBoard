@@ -125,17 +125,15 @@ MonitorBoard/
 ├── src/                    # interface React
 │   ├── App.tsx             # shell, navegação, tema e estado global
 │   ├── AuthScreen.tsx      # login, cadastro com convite, 2FA
-│   ├── Page*.tsx           # uma tela por módulo
+│   ├── features/           # uma pasta por tela migrada (ADR 0008)
 │   ├── api.ts              # cliente da API (tipos + refresh)
 │   ├── permissions.ts      # cargos e o que cada um enxerga
 │   ├── useAutoSync.tsx     # sincronização em segundo plano
 │   └── hooks/              # presença e updater
-├── src-tauri/              # core em Rust
-│   ├── src/lib.rs          # plugins, bandeja, comandos
-│   ├── capabilities/       # permissões do app
-│   └── tauri.conf.json     # janela, bundle, updater
-├── public/                 # logos e ícones
+├── e2e/                    # Playwright
 └── docs/screenshots/       # imagens deste README
+
+O casco Tauri fica em `../desktop` (`bundle/` + `crates/`, ADR 0010).
 ```
 
 ## Stack

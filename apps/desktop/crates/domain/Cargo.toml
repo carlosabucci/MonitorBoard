@@ -1,0 +1,8 @@
+[package]
+name = "monitorboard-domain"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Regra pura do casco: sem tauri, sem arquivo, sem rede (regra 1 do ADR 0010).
+[dependencies]

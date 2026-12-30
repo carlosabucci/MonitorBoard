@@ -38,13 +38,13 @@ API e Rust:
 ```bash
 npm --prefix server/nest-api ci && npm --prefix server/nest-api run test
 cd server/backend && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
-cd apps/desktop/src-tauri && cargo fmt --all -- --check && cargo test --workspace
+cd apps/desktop && cargo fmt --all -- --check && cargo test --workspace
 ```
 
 ## Estrutura
 
-A UI é `apps/web` (ADR 0011) e o casco ainda está em `apps/desktop/src-tauri`; o alvo do
-casco é o ADR 0010, na mesma fatia da épica (#767):
+A UI é `apps/web` (ADR 0011) e o casco é `apps/desktop/{bundle,crates}` (ADR 0010), como
+no alvo da épica (#767):
 
 ```
 apps/web/            a UI: React 19 + Vite, src/{platform,lib,features,components,pages}

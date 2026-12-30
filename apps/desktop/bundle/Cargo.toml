@@ -1,0 +1,16 @@
+[package]
+name = "monitorboard"
+version = "1.0.1"
+description = "MonitorBoard - Inserth Platform"
+authors = ["Carlos Abucci"]
+license-file = "../../../LICENSE"
+edition = "2021"
+
+# `bundle/` não tem regra: manifesto, configuração, ícones, capabilities e o
+# `main.rs` que expande o contexto e chama o casco (ADR 0010).
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "devtools"] }
+monitorboard-shell = { path = "../crates/shell" }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

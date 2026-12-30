@@ -8,7 +8,7 @@ name: Release
 #                     sem criar release.
 #
 # A tag é a versão: `v1.0.1` precisa ser igual ao `version` do
-# `apps/desktop/src-tauri/tauri.conf.json`, senão o job de conferência falha
+# `apps/desktop/bundle/tauri.conf.json`, senão o job de conferência falha
 # antes de gastar 15 minutos de build.
 #
 # Segredos obrigatórios (Settings → Secrets and variables → Actions):
@@ -61,7 +61,7 @@ jobs:
         id: versao
         run: |
           set -euo pipefail
-          versao="$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")"
+          versao="$(node -p "require('./apps/desktop/bundle/tauri.conf.json').version")"
           echo "versao=$versao" >> "$GITHUB_OUTPUT"
           echo "tauri.conf.json: $versao"
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
@@ -100,7 +100,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/desktop/src-tauri
+          workspaces: apps/desktop
 
       - name: Instalar dependências
         # Dois projetos: a UI (`apps/web`) e o casco (`apps/desktop`, que tem o CLI do Tauri).
@@ -150,7 +150,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          base="apps/desktop/src-tauri/target/release/bundle"
+          base="apps/desktop/target/release/bundle"
           {
             echo "### Artefatos da versão ${{ needs.conferir.outputs.versao }}"
             echo ""

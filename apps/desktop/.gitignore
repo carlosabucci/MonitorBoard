@@ -2,8 +2,8 @@
 node_modules
 
 # Build do Rust
-src-tauri/target
-src-tauri/gen
+target
+bundle/gen
 
 # Ambiente e segredos
 .env

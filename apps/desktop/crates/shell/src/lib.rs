@@ -1,8 +1,28 @@
+//! O casco do MonitorBoard: janela, bandeja, autostart, store e updater.
+//!
+//! Este crate é o código do casco (ADR 0010). O empacotamento — manifesto,
+//! `tauri.conf.json`, ícones e capabilities — mora em `bundle/`, que chama
+//! [`run`] com o contexto, o ícone da bandeja e a versão do app.
+
+pub mod adapters;
+pub mod application;
+pub mod commands;
+
+use std::sync::OnceLock;
+
 use tauri::{
     menu::{MenuBuilder, MenuItemBuilder},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     Emitter, Manager, WindowEvent,
 };
+
+/// Versão do app, informada pelo `bundle/`: é lá que mora a versão do pacote.
+static VERSAO: OnceLock<String> = OnceLock::new();
+
+/// Versão do app para o comando `get_app_version`.
+pub(crate) fn versao() -> String {
+    VERSAO.get().cloned().unwrap_or_default()
+}
 
 fn show_main_window(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -11,59 +31,15 @@ fn show_main_window(app: &tauri::AppHandle) {
     }
 }
 
-#[tauri::command]
-fn toggle_autostart(enabled: bool) -> Result<(), String> {
-    println!("Autostart toggled: {}", enabled);
-    Ok(())
-}
-
-#[tauri::command]
-fn get_app_version() -> String {
-    env!("CARGO_PKG_VERSION").to_string()
-}
-
-#[tauri::command]
-fn open_devtools(window: tauri::WebviewWindow) {
-    window.open_devtools();
-}
-
-/// Salva um arquivo de texto escolhido pelo usuário, pelo diálogo do sistema.
+/// Sobe o app com as janelas, a bandeja e os plugins do casco.
 ///
-/// O download por âncora (`<a download>`) não grava nada no WebKitGTK sem um
-/// handler de download no Rust, então a exportação em CSV do app empacotado
-/// passa por aqui: abre o "salvar como", escreve e devolve o caminho. `None`
-/// quando a pessoa cancela — cancelar não é erro.
-#[tauri::command]
-async fn salvar_csv(
-    app: tauri::AppHandle,
-    nome: String,
-    conteudo: String,
-) -> Result<Option<String>, String> {
-    use tauri_plugin_dialog::DialogExt;
+/// `contexto` vem do `tauri::generate_context!()` do `bundle/` (é lá que mora o
+/// `tauri.conf.json`), `icone` é o PNG da bandeja e `versao_do_app` é a versão do
+/// pacote empacotado.
+pub fn run(contexto: tauri::Context<tauri::Wry>, icone: Vec<u8>, versao_do_app: &str) {
+    let _ = VERSAO.set(versao_do_app.to_string());
+    let icone = tauri::image::Image::from_bytes(&icone).expect("ícone da bandeja inválido");
 
-    let escolhido = app
-        .dialog()
-        .file()
-        .set_file_name(&nome)
-        .add_filter("CSV", &["csv"])
-        .blocking_save_file();
-
-    let Some(destino) = escolhido else {
-        return Ok(None);
-    };
-
-    let mut caminho = destino.into_path().map_err(|e| e.to_string())?;
-    // O filtro do diálogo é sugestão, não regra: se a pessoa digitar um nome
-    // sem extensão (ou trocar a extensão), o arquivo sairia sem `.csv`.
-    if caminho.extension().and_then(|e| e.to_str()) != Some("csv") {
-        caminho.set_extension("csv");
-    }
-    std::fs::write(&caminho, conteudo).map_err(|e| e.to_string())?;
-    Ok(Some(caminho.display().to_string()))
-}
-
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_autostart::init(
@@ -76,12 +52,12 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            toggle_autostart,
-            get_app_version,
-            open_devtools,
-            salvar_csv,
+            commands::toggle_autostart,
+            commands::get_app_version,
+            commands::open_devtools,
+            commands::salvar_csv,
         ])
-        .setup(|app| {
+        .setup(move |app| {
             let open_item = MenuItemBuilder::with_id("open", "Abrir MonitorBoard").build(app)?;
             let check_updates =
                 MenuItemBuilder::with_id("check_updates", "Verificar atualizações").build(app)?;
@@ -91,7 +67,7 @@ pub fn run() {
                 .build()?;
 
             TrayIconBuilder::new()
-                .icon(tauri::include_image!("icons/32branco.png"))
+                .icon(icone)
                 .menu(&menu)
                 .tooltip("MonitorBoard - Inserth")
                 .on_menu_event(|app, event| match event.id().as_ref() {
@@ -129,6 +105,6 @@ pub fn run() {
                 let _ = window.hide();
             }
         })
-        .run(tauri::generate_context!())
+        .run(contexto)
         .expect("failed to run monitorboard");
 }
