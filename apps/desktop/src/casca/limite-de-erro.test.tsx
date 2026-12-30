@@ -81,4 +81,21 @@ describe("LimiteDeErro", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(screen.getByText("conteúdo de volta")).toBeInTheDocument();
   });
+
+  it("entrega o erro para o coletor de quem monta", () => {
+    // #721: o comentário prometia "log do app" e só havia console.error. Agora
+    // quem monta recebe o erro e decide o destino.
+    const aoFalhar = vi.fn();
+    render(
+      <LimiteDeErro nome="Feedback" aoFalhar={aoFalhar}>
+        <Explode />
+      </LimiteDeErro>,
+    );
+
+    expect(aoFalhar).toHaveBeenCalledTimes(1);
+    const [erro, info] = aoFalhar.mock.calls[0];
+    expect(erro).toBeInstanceOf(Error);
+    expect(String(erro.message)).toBe("quebrou de propósito");
+    expect(String(info.componentStack ?? "")).toContain("Explode");
+  });
 });
