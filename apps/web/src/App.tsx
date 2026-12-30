@@ -44,6 +44,9 @@ import { Button, Field, Shimmer, logoPreto, logoBranco, useToast, grade } from "
 import { canAccessPage, filterNavLinks } from "./lib/permissions";
 import { LimiteDeErro } from "./casca/LimiteDeErro";
 import { GrupoNavegacao, ItemNavegacao } from "./casca/NavegacaoLateral";
+import { PaletaDeComandos } from "./casca/PaletaDeComandos";
+import { useAtalhoDaPaleta } from "./casca/use-atalho-da-paleta";
+import type { Comando } from "./casca/comandos";
 import { PillPicker } from "./components/PillPicker";
 import { MemberPicker } from "./components/MemberPicker";
 import { focarTelaQuandoMontar } from "./a11y/foco-tela";
@@ -1050,6 +1053,8 @@ export default function App() {
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [novaTarefaAberta, setNovaTarefaAberta] = useState(false);
+  /** Paleta de comandos (#869): Ctrl+K abre, Esc fecha. */
+  const [paletaAberta, setPaletaAberta] = useState(false);
   // Convite de pessoa, aberto pelo botão da tela de equipe (#382).
   const [conviteAberto, setConviteAberto] = useState(false);
   // Pessoa que a tela de Equipe abre: vem do "Abrir" da Gestão (#877).
@@ -1277,6 +1282,10 @@ export default function App() {
     setPage(p);
     setSidebarOpen(false);
   }, [roleName]);
+
+  // O atalho da paleta (#869). Fica aqui, e não dentro da paleta, porque o
+  // listener precisa existir antes de a paleta ser montada.
+  useAtalhoDaPaleta(useCallback(() => setPaletaAberta(true), []));
 
   /**
    * Foco na troca de tela (#170): quem navega por teclado ou leitor de tela
@@ -2087,6 +2096,36 @@ function quandoDoComunicado(iso: string | null | undefined): string {
   ];
   const navLinks   = filterNavLinks(navLinksAll, safeRoleName);
 
+  /**
+   * Os comandos da paleta (#869): as telas que o cargo alcança, mais as ações
+   * globais. A lista sai do que já existe (`navLinks`, `nav`, o modal de
+   * tarefa) — comando sem efeito não entra.
+   */
+  const comandosDaPaleta = useMemo<Comando[]>(() => {
+    const navegar = navLinks.map((l) => ({
+      id: `ir-${l.page}`,
+      titulo: l.label,
+      grupo: texto("casca.paleta.navegar"),
+      executar: () => nav(l.page),
+    }));
+
+    return [
+      ...navegar,
+      {
+        id: "ir-settings",
+        titulo: texto("nav.configuracoes"),
+        grupo: texto("casca.paleta.navegar"),
+        executar: () => nav("settings"),
+      },
+      {
+        id: "nova-tarefa",
+        titulo: texto("casca.paleta.novaTarefa"),
+        grupo: texto("casca.paleta.criar"),
+        executar: () => setNovaTarefaAberta(true),
+      },
+    ];
+  }, [navLinks, nav]);
+
   return (
     <>
       <style>{`
@@ -2257,6 +2296,12 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       <div className="bg-canvas">{[1,2,3,4,5].map(i => <div key={i} className="bg-blob" />)}</div>
 
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
+      <PaletaDeComandos
+        aberta={paletaAberta}
+        comandos={comandosDaPaleta}
+        aoFechar={() => setPaletaAberta(false)}
+      />
+
       <NovaTarefaModal
         aberto={novaTarefaAberta}
         aoFechar={() => setNovaTarefaAberta(false)}

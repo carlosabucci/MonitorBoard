@@ -1284,6 +1284,17 @@ const TEXTOS = {
   "casca.pularConteudo": { pt: "Pular para o conteúdo", en: "Skip to content", es: "Saltar al contenido" },
   "casca.buscar": { pt: "Buscar", en: "Search", es: "Buscar" },
   "casca.navPrincipal": { pt: "Navegação principal", en: "Main navigation", es: "Navegación principal" },
+  // Paleta de comandos (#869)
+  "casca.paleta": { pt: "Paleta de comandos", en: "Command palette", es: "Paleta de comandos" },
+  "casca.paleta.buscar": { pt: "Buscar comando", en: "Search commands", es: "Buscar comando" },
+  "casca.paleta.dica": { pt: "O que você quer fazer?", en: "What do you want to do?", es: "¿Qué quieres hacer?" },
+  "casca.paleta.vazio": { pt: "Nenhum comando encontrado.", en: "No commands found.", es: "No se encontró ningún comando." },
+  "casca.paleta.vazioAnuncio": { pt: "Nenhum comando corresponde à busca", en: "No commands match your search", es: "Ningún comando coincide con la búsqueda" },
+  "casca.paleta.umComando": { pt: "1 comando", en: "1 command", es: "1 comando" },
+  "casca.paleta.comandos": { pt: "comandos", en: "commands", es: "comandos" },
+  "casca.paleta.navegar": { pt: "Navegar", en: "Navigate", es: "Navegar" },
+  "casca.paleta.criar": { pt: "Criar", en: "Create", es: "Crear" },
+  "casca.paleta.novaTarefa": { pt: "Nova tarefa", en: "New task", es: "Nueva tarea" },
   "nav.configuracoes": { pt: "Configurações", en: "Settings", es: "Configuración" },
   // Preferências: foto de perfil
   "preferencias.conta.foto": { pt: "Foto do perfil", en: "Profile photo", es: "Foto de perfil" },
