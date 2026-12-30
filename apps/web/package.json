@@ -18,7 +18,8 @@
     "dev:mock": "VITE_MOCKS=1 vite",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "storybook:tipos": "tsc -p tsconfig.storybook.json --noEmit"
+    "storybook:tipos": "tsc -p tsconfig.storybook.json --noEmit",
+    "test:e2e:real": "playwright test --config playwright.real.config.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
