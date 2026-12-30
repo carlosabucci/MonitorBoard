@@ -38,11 +38,21 @@ describe("foco do ui-kit", () => {
     expect(semSubstituto, `arquivos que removem o outline sem substituto: ${semSubstituto.join(", ")}`).toEqual([]);
   });
 
-  it("o deslocamento do anel não fica negativo fora da aba, que precisa ficar dentro", () => {
+  it("o deslocamento negativo do anel fica só onde o anel seria cortado", () => {
+    // Duas exceções, e só elas: a aba, cujo indicador precisa ficar dentro do
+    // trilho, e o elemento que encosta na borda de um contêiner com `overflow`
+    // (célula de tabela e cartão), onde o anel para fora é cortado (#173).
+    const PERMITIDOS = new Set(["tabs.css", "base.css"]);
     for (const arquivo of arquivos) {
       const css = conteudo(arquivo);
       const negativo = /outline-offset:\s*-\d/.test(css);
-      if (negativo) expect(arquivo, "só a aba usa offset negativo").toBe("tabs.css");
+      if (negativo) expect(PERMITIDOS.has(arquivo), `${arquivo} usa offset negativo`).toBe(true);
     }
+    // Em `base.css`, o offset negativo existe apenas no bloco dos dois casos
+    // que encostam na borda — célula de tabela e célula do calendário —, e o
+    // escopo é o elemento, nunca o cartão inteiro (#173, revisão do #718).
+    const base = conteudo("base.css");
+    expect(base).toMatch(/\.mb-table \.mb-table__td :focus-visible[\s\S]*?\.mb-calendario-dia:focus-visible[\s\S]*?outline-offset:\s*-2px/);
+    expect(base, "o anel por dentro não pode pegar o cartão inteiro").not.toMatch(/\.mb-card[^\n]*:focus-visible[^\n]*\n[^}]*outline-offset:\s*-2px/);
   });
 });
