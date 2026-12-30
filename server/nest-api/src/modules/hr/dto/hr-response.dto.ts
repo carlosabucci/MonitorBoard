@@ -189,10 +189,12 @@ export class AgregadosDoPulseDto {
   @ApiProperty({ nullable: true, example: 78, description: 'Satisfação da última pesquisa. Nulo sem pesquisa ou com respondentes de menos.' })
   saude: number | null;
 
-  @ApiProperty({ nullable: true, example: null, description: 'Kudos não têm categoria no schema: nulo em vez de categoria inventada.' })
+  // `type` explícito: a propriedade é `null` em TypeScript, e sem isto o
+  // Swagger tenta resolver o tipo e entra em dependência circular.
+  @ApiProperty({ type: 'object', nullable: true, example: null, description: 'Kudos não têm categoria no schema: nulo em vez de categoria inventada.' })
   categoriasMes: null;
 
-  @ApiProperty({ nullable: true, example: null, description: 'Não existe tabela de reação a kudo: nulo.' })
+  @ApiProperty({ type: 'object', nullable: true, example: null, description: 'Não existe tabela de reação a kudo: nulo.' })
   reacoesEnviadas: null;
 }
 
