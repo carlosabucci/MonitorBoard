@@ -43,6 +43,7 @@ const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "calendario.visao.agenda",
   "financeiro.coluna.score",
   "financeiro.precos.porHora",
+  "entrada.campo.email",
   "nav.okr",
   "nav.pulse",
   "nav.feedback",
@@ -96,9 +97,13 @@ describe("dicionário", () => {
   });
 
   it("não deixa texto em português no inglês nem no espanhol", () => {
+    // Endereço de email não é frase: o `.com` do exemplo batia na regra de
+    // "com" como palavra do português. Placeholder com "@" é dado.
+    const ehEndereco = (texto: string) => texto.includes("@");
+
     const sobrou = CHAVES.flatMap((chave) =>
       (["en", "es"] as const)
-        .filter((idioma) => sobrouPortugues(DICIONARIO[chave][idioma]))
+        .filter((idioma) => !ehEndereco(DICIONARIO[chave][idioma]) && sobrouPortugues(DICIONARIO[chave][idioma]))
         .map((idioma) => `${chave}.${idioma}: ${DICIONARIO[chave][idioma]}`),
     );
 
