@@ -116,9 +116,11 @@ export type CartaoKanbanProps = {
    * +1 a seguinte. Quem conhece a ordem das colunas é a tela.
    */
   aoMover?: (id: string, direcao: -1 | 1) => void;
+  /** Gravação em curso: o cartão já andou na tela e o servidor ainda não confirmou. */
+  salvando?: boolean;
 };
 
-export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover }: CartaoKanbanProps) {
+export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover, salvando = false }: CartaoKanbanProps) {
   const [arrastando, setArrastando] = useState(false);
   const [pego, setPego] = useState(false);
   const podeArrastar = Boolean(id);
@@ -145,7 +147,8 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover 
 
   return (
     <div
-      className={`mb-kanban-cartao${levantado ? " mb-kanban-cartao--arrastando" : ""}`}
+      className={`mb-kanban-cartao${levantado ? " mb-kanban-cartao--arrastando" : ""}${salvando ? " mb-kanban-cartao--salvando" : ""}`}
+      aria-busy={salvando || undefined}
       draggable={podeArrastar}
       tabIndex={podeArrastar ? 0 : undefined}
       onDragStart={(evento) => {
@@ -161,6 +164,9 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover 
         border: "1px solid var(--p-linha, var(--mb-border))",
         borderRadius: 10,
         padding: 10,
+        // Em gravação o cartão fica apagado: ele já andou na tela, o servidor
+        // ainda não confirmou. Sem isso o movimento parece feito e não está.
+        opacity: salvando ? 0.55 : undefined,
         display: "flex",
         flexDirection: "column",
         gap: 7,

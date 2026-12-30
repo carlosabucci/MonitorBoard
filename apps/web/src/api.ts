@@ -1044,7 +1044,14 @@ export const hiringApi = {
    * para a tela mostrar o que foi gravado e não a própria suposição.
    */
   updateStage: async (id: string, stage: EtapaVaga) => {
-    const res = await request<VagaContratacao | { data?: VagaContratacao }>("PATCH", `/hr/hiring/${id}`, { stage });
+    // Movimento de cartão é escrita que a pessoa está vendo: sem repetição e com
+    // prazo curto. Com a política global, um servidor pendurado segurava o
+    // cartão fora da coluna por ~20 s antes do erro aparecer (#890).
+    const res = await request<VagaContratacao | { data?: VagaContratacao }>("PATCH", `/hr/hiring/${id}`, { stage }, {
+      auth: true,
+      semRepeticao: true,
+      prazoMs: 5_000,
+    });
     return (res as { data?: VagaContratacao }).data ?? (res as VagaContratacao);
   },
 };

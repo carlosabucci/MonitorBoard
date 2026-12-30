@@ -42,6 +42,8 @@ export type RecrutamentoProps = {
    * zona de destino: arrastar mostraria um estado que o produto não tem.
    */
   aoMover?: (id: string, etapa: Etapa) => void;
+  /** Vagas com a etapa em gravação: o cartão aparece apagado até o servidor responder (#890). */
+  vagasSalvando?: string[];
 };
 
 /**
@@ -159,6 +161,7 @@ export function Recrutamento({
   vagasAbertas,
   tempoFechamentoDias,
   aoMover,
+  vagasSalvando = [],
 }: RecrutamentoProps) {
   const exportar = useExportarCsv();
   // Demonstração só no modo de demonstração do dev server: sem API e sem
@@ -279,6 +282,7 @@ export function Recrutamento({
                   dono={candidato.donoNome ? { nome: candidato.donoNome, iniciais: candidato.donoIniciais } : undefined}
                   selo={<SeloEtapa texto={candidato.status || texto(CHAVE_ETAPA[candidato.etapa])} etapa={candidato.etapa} />}
                   aoMover={aoMover ? moverPorTeclado : undefined}
+                  salvando={vagasSalvando.includes(candidato.id)}
                 />
               ))}
             </ColunaKanban>
