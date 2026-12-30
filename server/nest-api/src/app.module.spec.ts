@@ -2,7 +2,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
-import request from 'supertest';
+import * as request from 'supertest';
 
 /**
  * O limite de requisições existe de verdade (#876, segurança).
