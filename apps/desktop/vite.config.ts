@@ -121,6 +121,20 @@ export default defineConfig(async () => {
         "../../packages/a11y/src/**/*.test.{ts,tsx}",
       ],
       restoreMocks: true,
+
+      // Gate de cobertura da #168, na rampa. O alvo é 60%; o app mede 32,54%
+      // de linhas, 53,27% de funções e 81,91% de branches hoje. Piso acima do
+      // medido só deixa a fila vermelha, então o piso é o medido (um ponto
+      // abaixo, para a diferença de máquina do CI não derrubar o job) e sobe
+      // junto com o teste. Mesma regra da rampa do Biome (#219).
+      coverage: {
+        thresholds: {
+          lines: 31,
+          statements: 31,
+          functions: 52,
+          branches: 80,
+        },
+      },
     },
 
     server: {
