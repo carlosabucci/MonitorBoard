@@ -40,3 +40,19 @@ test("saída agrupa por seção, na ordem das seções", () => {
   assert.ok(texto.indexOf("### Testes") < texto.indexOf("### Documentação"));
   assert.match(texto, /- \*\*app:\*\* erros tipados \(\[#358\]\(https:\/\/github\.com\/carlosabucci\/MonitorBoard\/pull\/358\)\)/);
 });
+
+test("Dependabot fica em seção própria, separado da manutenção", () => {
+  const texto = formatar({
+    versao: "1.2.0",
+    data: "2026-12-30",
+    titulos: [
+      "✨ feat(app): tela nova (#1)",
+      "⬆️ chore(deps): Bump glob and @nestjs/cli in /server/nest-api (#336)",
+      "🔧 chore(ci): passo de lint (#2)",
+    ],
+  });
+  assert.match(texto, /### Dependências\n\n- \*\*deps:\*\* Bump glob/);
+  assert.match(texto, /### Manutenção\n\n- \*\*ci:\*\* passo de lint/);
+  // A ordem importa: dependência é o último bloco, depois de manutenção.
+  assert.ok(texto.indexOf("### Dependências") > texto.indexOf("### Manutenção"));
+});
