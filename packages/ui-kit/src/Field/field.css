@@ -1,17 +1,20 @@
-/* Campo de formulário — mesma moldura em input e textarea */
+/* Campo de formulário — mesma moldura em input e textarea. Só token. */
 
 .mb-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   min-width: 0;
   font-family: inherit;
 }
 
+/* Rótulo 13/500, 8px acima da moldura — a medida do print do modal. O respiro
+   é margem e não `gap` porque a mensagem abaixo do campo usa 6px: dois espaços
+   diferentes no mesmo empilhamento. */
 .mb-field__label {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  margin-bottom: 8px;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.2;
@@ -25,12 +28,16 @@
 }
 
 .mb-field__control {
+  --_h: var(--mb-control-h-md);
+  /* Altura de 32 é a medida final, com a borda de 1px dentro dela: `div` nasce
+     `content-box`, e sem isto a moldura mediria 34. */
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 8px;
+  height: var(--_h);
+  padding: 0 12px;
+  border-radius: var(--mb-radius-control);
   border: 1px solid var(--mb-border-strong);
   background: var(--mb-surface);
   transition:
@@ -39,11 +46,25 @@
     background-color var(--mb-t-instant) var(--mb-ease-out);
 }
 
+.mb-field--alto .mb-field__control {
+  --_h: var(--mb-control-h-xl);
+}
+
+.mb-field--sm .mb-field__control {
+  --_h: 26px;
+  padding: 0 9px;
+}
+
+.mb-field--sm .mb-field__input {
+  font-size: 12.5px;
+}
+
+/* Área de texto: mesma moldura, 103px de partida como no print do modal. */
 .mb-field__control--multilinha {
   height: auto;
-  min-height: 84px;
+  min-height: var(--mb-control-h-area);
   align-items: flex-start;
-  padding: 9px 10px;
+  padding: 9px 12px;
 }
 
 /*
@@ -53,10 +74,17 @@
  * de destaque de um campo focado quando o ponteiro passava por cima.
  */
 
-/* O anel é do wrapper: ícone, texto e sufixo ficam sob o mesmo contorno. */
+/* O anel é do wrapper: ícone, texto e sufixo ficam sob o mesmo contorno.
+   Halo em camadas do design-system: 1px a 7%, 5px a 12%, 13px a 7% e a
+   projeção de 16px a 22% — o foco acende o campo inteiro, não só a borda. */
 .mb-field__control:focus-within {
   border-color: var(--mb-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mb-accent) 22%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--mb-accent) 7%, transparent),
+    0 0 5px color-mix(in srgb, var(--mb-accent) 12%, transparent),
+    0 0 13px 1px color-mix(in srgb, var(--mb-accent) 7%, transparent),
+    0 6px 16px -8px color-mix(in srgb, var(--mb-accent) 22%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--mb-accent) 3%, transparent);
 }
 
 .mb-field__input {
@@ -102,20 +130,26 @@ textarea.mb-field__input {
   height: 14px;
 }
 
+/* Mensagem de apoio e de erro no mesmo lugar: 12px, 6px abaixo do campo. */
 .mb-field__mensagem {
-  margin: 0;
-  font-size: 12.5px;
+  margin: 6px 0 0;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--mb-text-3);
 }
 
-/* erro: borda e mensagem em vermelho, e o anel de foco acompanha */
+/* erro: borda e mensagem em vermelho, e o halo de foco acompanha */
 .mb-field--erro .mb-field__control {
   border-color: var(--mb-danger);
 }
 
 .mb-field--erro .mb-field__control:focus-within {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mb-danger) 20%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--mb-danger) 7%, transparent),
+    0 0 5px color-mix(in srgb, var(--mb-danger) 12%, transparent),
+    0 0 13px 1px color-mix(in srgb, var(--mb-danger) 7%, transparent),
+    0 6px 16px -8px color-mix(in srgb, var(--mb-danger) 22%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--mb-danger) 3%, transparent);
 }
 
 .mb-field--erro .mb-field__mensagem {
@@ -137,32 +171,27 @@ textarea.mb-field__input {
   cursor: not-allowed;
 }
 
+/* Somente leitura: o valor continua selecionável e legível, mas o campo não se
+   anuncia como editável — fundo de superfície e texto de apoio. */
+.mb-field--somente-leitura .mb-field__control {
+  background: var(--mb-surface-2);
+  border-color: var(--mb-border);
+}
+
+.mb-field--somente-leitura .mb-field__input {
+  color: var(--mb-text-2);
+  cursor: default;
+}
+
 /* Rótulo só para leitor de tela: a busca da barra de filtros é um campo com
-   ícone no desenho, mas continua tendo nome acessível. */
-/* A regra de esconder vive no `base.css` (`.mb-oculto`). */
-
-/*
- * Campo da barra de filtros: 26px, a mesma altura das pílulas e do botão da
- * barra na referência. O campo de formulário continua com 34px.
- */
-.mb-field--sm .mb-field__control {
-  height: 26px;
-  padding: 0 9px;
-}
-
-.mb-field--sm .mb-field__input {
-  font-size: 12.5px;
-}
+   ícone no desenho, mas continua tendo nome acessível.
+   A regra de esconder vive no `base.css` (`.mb-oculto`). */
 
 /* A moldura anima borda, halo e fundo em 120ms. Quem pediu menos movimento vê a
    troca de estado instantânea, sem o meio do caminho. */
 @media (prefers-reduced-motion: reduce) {
   .mb-field__control {
-    /* O componente não tem keyframes hoje, mas a invariante do kit exige o
-       `animation: none` declarado em todo CSS que anima; o que precisa zerar
-       aqui é a transição da moldura. */
     animation: none;
     transition-duration: 1ms;
   }
 }
-

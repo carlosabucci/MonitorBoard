@@ -1,11 +1,11 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import axe from "axe-core";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
-import { Menu, type MenuProps } from "./Menu";
+import { Menu, type MenuItem, type MenuProps } from "./Menu";
 
 function abrir(props: Partial<MenuProps> = {}) {
-  const itens = [
+  const itens: MenuItem[] = [
     { rotulo: "Editar", onSelect: vi.fn() },
     { rotulo: "Duplicar", onSelect: vi.fn() },
     { rotulo: "Excluir", onSelect: vi.fn(), perigo: true },
@@ -23,6 +23,29 @@ function abrir(props: Partial<MenuProps> = {}) {
     />,
   );
   return { ...utils, itens };
+}
+
+function rect(parcial: Partial<DOMRect>): DOMRect {
+  return {
+    x: 0,
+    y: 0,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: 0,
+    height: 0,
+    toJSON: () => ({}),
+    ...parcial,
+  } as DOMRect;
+}
+
+function medir(gatilho: DOMRect, painel: DOMRect) {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    return this.classList.contains("mb-menu") ? painel : gatilho;
+  });
 }
 
 describe("Menu", () => {
@@ -98,10 +121,143 @@ describe("Menu", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it("separador não é item: não recebe foco nem entra na navegação por seta", async () => {
+    render(
+      <Menu
+        rotulo="Ações"
+        itens={[
+          { rotulo: "Editar", onSelect: vi.fn() },
+          { separador: true },
+          { rotulo: "Excluir", onSelect: vi.fn(), perigo: true },
+        ]}
+        gatilho={(p) => (
+          <button {...p} type="button">
+            ⋯
+          </button>
+        )}
+        abertoInicial
+      />,
+    );
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+    const [primeiro, segundo] = screen.getAllByRole("menuitem");
+    primeiro.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(segundo).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(primeiro).toHaveFocus();
+  });
+
+  it("o atalho aparece à direita e fica fora do nome acessível do item", () => {
+    render(
+      <Menu
+        rotulo="Ações"
+        itens={[{ rotulo: "Editar", atalho: "Ctrl+E", onSelect: vi.fn() }]}
+        gatilho={(p) => (
+          <button {...p} type="button">
+            ⋯
+          </button>
+        )}
+        abertoInicial
+      />,
+    );
+    const item = screen.getByRole("menuitem", { name: "Editar" });
+    const atalho = item.querySelector(".mb-menu__atalho");
+    expect(atalho).toHaveTextContent("Ctrl+E");
+    expect(atalho).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("sem espaço à direita, o menu abre para a esquerda", async () => {
+    medir(
+      rect({ left: 170, right: 200, top: 100, bottom: 132 }),
+      rect({ width: 236, height: 200 }),
+    );
+    const { container } = render(
+      <Menu
+        rotulo="Ações"
+        itens={[{ rotulo: "Editar", onSelect: vi.fn() }]}
+        gatilho={(p) => (
+          <button {...p} type="button">
+            ⋯
+          </button>
+        )}
+        abertoInicial
+      />,
+    );
+    await waitFor(() =>
+      expect(container.querySelector(".mb-menu")?.className).toContain("mb-menu--esquerda"),
+    );
+  });
+
+  it("sem espaço embaixo, o menu abre para cima", async () => {
+    medir(
+      rect({ left: 900, right: 1000, top: 700, bottom: 732 }),
+      rect({ width: 236, height: 200 }),
+    );
+    const { container } = render(
+      <Menu
+        rotulo="Ações"
+        itens={[{ rotulo: "Editar", onSelect: vi.fn() }]}
+        gatilho={(p) => (
+          <button {...p} type="button">
+            ⋯
+          </button>
+        )}
+        abertoInicial
+      />,
+    );
+    await waitFor(() =>
+      expect(container.querySelector(".mb-menu")?.className).toContain("mb-menu--acima"),
+    );
+  });
+
+  it("o lado e o alinhamento pedidos vencem a medição", async () => {
+    medir(
+      rect({ left: 900, right: 1000, top: 100, bottom: 132 }),
+      rect({ width: 236, height: 200 }),
+    );
+    const { container } = render(
+      <Menu
+        rotulo="Ações"
+        itens={[{ rotulo: "Editar", onSelect: vi.fn() }]}
+        gatilho={(p) => (
+          <button {...p} type="button">
+            ⋯
+          </button>
+        )}
+        abertoInicial
+        lado="cima"
+        alinhamento="inicio"
+      />,
+    );
+    await waitFor(() => {
+      const classes = container.querySelector(".mb-menu")?.className ?? "";
+      expect(classes).toContain("mb-menu--acima");
+      expect(classes).toContain("mb-menu--esquerda");
+    });
+  });
+
   it("sem violação séria de axe com o menu aberto", async () => {
-    const { container } = abrir({ abertoInicial: true });
+    const { container } = render(
+      <Menu
+        rotulo="Ações"
+        itens={[
+          { rotulo: "Editar", atalho: "Ctrl+E", onSelect: vi.fn() },
+          { separador: true },
+          { rotulo: "Excluir", onSelect: vi.fn(), perigo: true },
+        ]}
+        gatilho={(p) => (
+          <button {...p} type="button">
+            ⋯
+          </button>
+        )}
+        abertoInicial
+      />,
+    );
     const resultado = await axe.run(container);
-    const serias = resultado.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    const serias = resultado.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
     expect(serias, serias.map((v) => v.id).join(", ")).toHaveLength(0);
   });
 });

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import axe from "axe-core";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 import { Field } from "./Field";
 
@@ -36,6 +36,28 @@ describe("Field", () => {
     expect(screen.getByLabelText(/Observações/).tagName).toBe("TEXTAREA");
   });
 
+  it("a altura vem por variante: padrão, alta e sm", () => {
+    const { container, unmount } = render(<Field rotulo="Nome" />);
+    expect(container.querySelector(".mb-field")?.className).toContain("mb-field--padrao");
+    unmount();
+
+    const alto = render(<Field rotulo="Nome" tamanho="alto" />);
+    expect(alto.container.querySelector(".mb-field")?.className).toContain("mb-field--alto");
+    alto.unmount();
+
+    const sm = render(<Field rotulo="Buscar" tamanho="sm" rotuloOculto />);
+    expect(sm.container.querySelector(".mb-field")?.className).toContain("mb-field--sm");
+  });
+
+  it("somente leitura não é editável e não é anunciado como tal", async () => {
+    render(<Field rotulo="Responsável" defaultValue="Marina" readOnly />);
+    const campo = screen.getByLabelText("Responsável");
+    expect(campo).toHaveAttribute("readonly");
+    await userEvent.type(campo, "x");
+    expect(campo).toHaveValue("Marina");
+    expect(campo.closest(".mb-field")?.className).toContain("mb-field--somente-leitura");
+  });
+
   it("desabilitado não aceita digitação", async () => {
     render(<Field rotulo="E-mail" disabled />);
     const campo = screen.getByLabelText("E-mail");
@@ -55,11 +77,14 @@ describe("Field", () => {
     ["normal", {}],
     ["erro", { erro: "Campo obrigatório" }],
     ["desabilitado", { disabled: true }],
+    ["somente leitura", { readOnly: true }],
     ["obrigatório", { obrigatorio: true }],
   ] as const)("sem violação séria de axe no estado %s", async (_nome, props) => {
     const { container } = render(<Field rotulo="Nome" {...props} />);
     const resultado = await axe.run(container);
-    const serias = resultado.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    const serias = resultado.violations.filter(
+      (v) => v.impact === "serious" || v.impact === "critical",
+    );
     expect(serias, serias.map((v) => v.id).join(", ")).toHaveLength(0);
   });
 });
