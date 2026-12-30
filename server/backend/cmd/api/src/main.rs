@@ -23,6 +23,7 @@ use monitorboard_hr::{HrService, HrState};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_invites::InvitesService;
+use monitorboard_messages::{MessageService, MessagesState};
 use monitorboard_notifications::{NotificationService, NotificationsState};
 use monitorboard_observability::{init as init_tracing, trace_layer};
 use monitorboard_okr::{OkrService, OkrState};
@@ -31,8 +32,8 @@ use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_roles::RolesState;
 use monitorboard_storage::{
     ActivityStore, AnnouncementStore, CalendarStore, Database, FeedbackStore, FinanceStore,
-    HrStore, InviteStore, NotificationStore, OkrStore, PeopleStore, ProjectStore, ReportStore,
-    TaskStore, UserStore,
+    HrStore, InviteStore, MessageStore, NotificationStore, OkrStore, PeopleStore, ProjectStore,
+    ReportStore, TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -110,6 +111,8 @@ struct Storage {
     announcements: Option<AnnouncementsState>,
     /// O feed de atividade, montado com o serviço de sessão: ele exige sessão.
     activity: Option<ActivityState>,
+    /// O módulo de mensagens, montado com o serviço de sessão: ele exige sessão.
+    messages: Option<MessagesState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -138,6 +141,7 @@ async fn storage(migrate: bool) -> Storage {
             notifications: None,
             announcements: None,
             activity: None,
+            messages: None,
         };
     };
 
@@ -223,6 +227,13 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    let messages = auth.as_ref().map(|servico| {
+        MessagesState::new(
+            MessageService::new(Arc::new(MessageStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
     let activity = auth.as_ref().map(|servico| {
         ActivityState::new(
             ActivityService::new(Arc::new(ActivityStore::new(database.pool().clone()))),
@@ -260,6 +271,7 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         notifications,
         announcements,
         activity,
+        messages,
     }
 }
 
@@ -423,6 +435,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         notifications,
         announcements,
         activity,
+        messages,
         ..
     } = storage;
 
@@ -476,6 +489,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(activity) = activity {
         api = api.merge(monitorboard_activity::router(activity));
+    }
+    if let Some(messages) = messages {
+        api = api.merge(monitorboard_messages::router(messages));
     }
     // A lista de cargos é pública no Nest; sem autenticador só ela sobe.
     match roles {
@@ -710,6 +726,7 @@ mod tests {
             notifications: None,
             announcements: None,
             activity: None,
+            messages: None,
         }
     }
 

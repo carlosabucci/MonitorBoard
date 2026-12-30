@@ -40,6 +40,23 @@ Escrita de tarefa:
 - Corpo inválido responde `500`, como o Nest hoje: está em
   [`docs/contract-divergences.md`](../../contract-divergences.md), item 1.
 
+## Mensagens
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/api/v1/messages/inbox` | `{success, timestamp, data: Mensagem[]}` — diretas para quem chama e broadcasts dos outros, 100 mais recentes |
+| GET | `/api/v1/messages/sent` | as enviadas por quem chama, menos as que ele apagou da própria caixa |
+| GET | `/api/v1/messages/unread-count` | `{count}` |
+| GET | `/api/v1/messages/:id` | a mensagem crua com `sender` e `recipient`; `404 "Mensagem não encontrada"`, `403 "Acesso negado"` para quem não é remetente nem destinatário |
+| POST | `/api/v1/messages` | `201` com a mensagem; `recipientId` e `body` obrigatórios; `404 "Destinatário não encontrado"` |
+| POST | `/api/v1/messages/broadcast` | `201`; exige `manage:users`; grava também a notificação `📢 assunto` para cada conta ativa, menos o remetente |
+| PATCH | `/api/v1/messages/:id/read` · `/star` · `/archive` | a mensagem sem os recortes de pessoa, como o `prisma.update` sem `include`; a estrela alterna |
+| DELETE | `/api/v1/messages/:id` | `{message: "Mensagem removida"}`; do remetente marca `senderDeleted`, do destinatário marca `deletedAt` |
+
+A caixa de entrada devolve `{id, subject, body, isBroadcast, unread, starred, archived, deleted, time,
+createdAt, folder: "inbox", sender}`; as enviadas devolvem `folder: "sent"` e `recipient`. `time` é o
+texto relativo do Nest ("Agora", "Há 5 min", "Há 3h", "Ontem", "Há 3 dias").
+
 ## Atividade
 
 | Método | Rota | Resposta |

@@ -77,7 +77,8 @@ Rodam no workflow `Rust` do CI.
 | `users`, `projects`, `calendar`, `finance`, `reports`, `okr`, `feedback`, `notifications`, `invites`, `hr` | feito (#150 a #161) |
 | `roles`: lista, permissões do cargo e checagem de permissão | feito (#932): a matriz do domínio, sem tabela |
 | `activity`: o feed recente com o autor | feito (#929) |
-| `messages`, `stats`, `team`, `audit`, `updates` | falta: são os módulos do Nest que ainda não têm crate nem issue própria (o buraco do mapa está na #317) |
+| `messages`: caixa de entrada, enviadas, envio, broadcast e o estado da linha | feito (#928) |
+| `stats`, `team`, `audit`, `updates` | falta: são os módulos do Nest que ainda não têm crate nem issue própria (o buraco do mapa está na #317) |
 | SSE, TLS no processo, métricas | falta (#317) |
 
 Enquanto a coluna da direita tiver item, o NestJS é a API que o app consome.
