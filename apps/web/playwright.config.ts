@@ -9,6 +9,10 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
+  // O login de verdade tem configuração própria (`playwright.real.config.ts`):
+  // ele precisa de API e banco, e aqui quem responde é o modo de demonstração,
+  // onde o app abre autenticado e não existe formulário para preencher.
+  testIgnore: /login-real\.spec\.ts/,
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
