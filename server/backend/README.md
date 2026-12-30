@@ -67,7 +67,7 @@ Rodam no workflow `Rust` do CI.
 | esqueleto, health, versão | feito (#19 fatia 1) |
 | envelope, erro, paginação, request id | feito |
 | HTTPS sempre (falha na subida sem TLS declarado, 308 atrás do proxy) | feito (#317 parcial) |
-| banco, migrations, `schema_parity` | feito (#19 fatia 2): pool, runner na subida, bootstrap e paridade no CI |
+| banco, migrations, `schema_parity` | feito (#19 fatia 2): pool, runner na subida, bootstrap e paridade no CI. As migrations `0008`–`0016` fecham as tabelas que os serviços já liam e a migration nunca criava |
 | `tasks` leitura: listagem, filtro, paginação e recorte por cargo | feito (#19 fatia 3) |
 | `tasks` escrita: `POST`, `PATCH`, `DELETE`, validação e atividade | feito (#19 fatia 4) |
 | `announcements`: lista, detalhe, publicação, edição e remoção | feito (#317) |
