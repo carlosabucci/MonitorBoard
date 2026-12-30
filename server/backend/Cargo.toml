@@ -45,6 +45,7 @@ zeroize = "1.8.1"
 totp-rs = { version = "6.0.0", features = ["otpauth", "gen_secret", "qr"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
+criterion = { version = "0.8.2", default-features = false, features = ["async_tokio", "cargo_bench_support"] }
 thiserror = "2.0.27"
 time = { version = "0.3.55", features = ["formatting", "macros", "parsing"] }
 tokio = { version = "1.55.1", features = ["fs", "macros", "net", "rt-multi-thread", "signal", "time"] }
