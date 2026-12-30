@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
@@ -55,6 +55,11 @@ export type EquipeProps = {
   aoVerProjeto?: (id: string) => void;
   /** Quem gerencia a equipe edita a função da pessoa pela página dela. */
   podeEditarFuncao?: boolean;
+  /**
+   * Id de quem a tela abre ao montar — é o "Abrir" do menu da Gestão (#877).
+   * Quando o id muda, a pessoa aberta muda junto.
+   */
+  pessoaInicialId?: string;
 };
 
 const MEMBROS_DEMO: MembroEquipe[] = [
@@ -192,11 +197,18 @@ const IconeBusca = () => (
   </svg>
 );
 
-export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoVerProjeto, podeEditarFuncao }: EquipeProps) {
+export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoVerProjeto, podeEditarFuncao, pessoaInicialId }: EquipeProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [busca, setBusca] = useState("");
   /** Pessoa aberta na página de perfil; `null` mostra a lista. */
   const [pessoaAberta, setPessoaAberta] = useState<MembroEquipe | null>(null);
+  // "Abrir" na Gestão manda o id; a lista é a fonte do membro inteiro, que é o
+  // que a página da pessoa precisa.
+  useEffect(() => {
+    if (!pessoaInicialId) return;
+    const alvo = membros.find((m) => m.id === pessoaInicialId);
+    if (alvo) setPessoaAberta(alvo);
+  }, [pessoaInicialId, membros]);
   // O hook vem antes do `return` da página da pessoa: chamada depois dele seria condicional.
   const exportar = useExportarCsv();
 

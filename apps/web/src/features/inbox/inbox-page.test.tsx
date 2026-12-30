@@ -74,4 +74,17 @@ describe("InboxPage — ações da mensagem", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ações da conversa" }));
     expect(screen.getByRole("menuitem", { name: "Responder" })).toBeDisabled();
   });
+
+  it('o item "Marcar tudo" do menu do cabeçalho marca as mensagens como lidas', async () => {
+    const marcar = vi.fn();
+    renderTela(<InboxPage mensagens={mensagens} aoMarcarTodasLidas={marcar} />);
+
+    // O item do ⋯ do cabeçalho tinha `onSelect: () => undefined` (#877): o menu
+    // abria, o item tinha rótulo e o clique não fazia nada.
+    const menus = screen.getAllByRole("button", { name: /ações/i });
+    await userEvent.click(menus[0]);
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Marcar tudo/i }));
+
+    expect(marcar).toHaveBeenCalledTimes(1);
+  });
 });

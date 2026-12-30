@@ -177,7 +177,9 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
               rotulo={texto("inbox.acoes")}
               itens={[
                 { rotulo: texto("inbox.exportarConversas"), onSelect: exportarConversas },
-                { rotulo: texto("inbox.marcarTudo"), onSelect: () => undefined },
+                // Mesmo caminho do botão ao lado: o item existia sem comportamento
+                // e o handler já estava na tela (#877).
+                { rotulo: texto("inbox.marcarTudo"), desabilitado: !aoMarcarTodasLidas, onSelect: () => aoMarcarTodasLidas?.() },
                 { rotulo: texto("inbox.configurar"), onSelect: () => undefined },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("inbox.acoes")} icone={<IconeTresPontos />} />}
