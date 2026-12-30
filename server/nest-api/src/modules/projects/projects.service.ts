@@ -20,9 +20,27 @@ const UpdateProjectSchema = CreateProjectSchema.partial().extend({
 /** A situação do cartão, como o app pinta a pílula. */
 export type SituacaoProjeto = 'todo' | 'in_progress' | 'in_review' | 'late' | 'paused' | 'done' | 'cancelled';
 
-/** A data em UTC como número AAAAMMDD: compara o dia sem a hora. */
-function diaUtc(data: Date): number {
-  return data.getUTCFullYear() * 10000 + (data.getUTCMonth() + 1) * 100 + data.getUTCDate();
+/** O fuso do app: `America/Sao_Paulo`, o mesmo que o e-mail do Nest usa. */
+const FUSO_DO_APP = 'America/Sao_Paulo';
+
+/**
+ * A data no fuso do app, como AAAA-MM-DD: compara o dia que a pessoa está vivendo.
+ *
+ * Comparar em UTC marcaria "atrasado" às 21h do dia anterior em São Paulo, que é o
+ * dia que ainda está na tela.
+ */
+function diaNoApp(data: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: FUSO_DO_APP }).format(data);
+}
+
+/**
+ * O dia de calendário do prazo, em UTC: é a data gravada e a que a tela mostra.
+ *
+ * O prazo é meia-noite UTC do dia; quem decide o atraso é o dia do app. O prazo
+ * vence quando o dia em São Paulo passa da data gravada, não quando o relógio UTC vira.
+ */
+function diaDoPrazo(data: Date): string {
+  return data.toISOString().slice(0, 10);
 }
 
 /**
@@ -39,11 +57,13 @@ export function situacaoDoProjeto(
   agora: Date = new Date(),
 ): SituacaoProjeto {
   if (projeto.status === 'cancelled') return 'cancelled';
+  // Progresso 100 vence o estado: um projeto com todas as tarefas fechadas está
+  // concluído mesmo que ninguém tenha trocado o `status` para `completed`.
   if (projeto.status === 'completed' || projeto.progress >= 100) return 'done';
   if (projeto.status === 'on_hold') return 'paused';
 
   const prazo = projeto.deadline ? new Date(projeto.deadline) : null;
-  if (prazo && !Number.isNaN(prazo.getTime()) && diaUtc(prazo) < diaUtc(agora)) return 'late';
+  if (prazo && !Number.isNaN(prazo.getTime()) && diaDoPrazo(prazo) < diaNoApp(agora)) return 'late';
 
   if (tarefas.review > 0) return 'in_review';
   if (projeto.progress > 0 || tarefas.done > 0) return 'in_progress';

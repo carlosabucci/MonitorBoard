@@ -35,10 +35,16 @@ describe('situacaoDoProjeto', () => {
     expect(situacaoDoProjeto(projeto('cancelled', 10), { done: 1, review: 0 }, AGORA)).toBe('cancelled');
   });
 
-  it('o dia do prazo é comparado em UTC, sem a hora', () => {
-    // 30/12 23:00 UTC ainda é o dia do prazo: não venceu.
+  it('o dia do prazo conta no fuso do app, não em UTC', () => {
+    // Prazo em 29/12 e 21h30 de 29/12 em São Paulo: 00h30 UTC do dia 30, mas ainda é
+    // o dia do prazo para quem está usando o app.
+    const comPrazo = projeto('active', 40, '2026-12-29T00:00:00.000Z');
     expect(
-      situacaoDoProjeto(projeto('active', 40, '2026-12-30T23:00:00.000Z'), { done: 0, review: 0 }, AGORA),
+      situacaoDoProjeto(comPrazo, { done: 1, review: 0 }, new Date('2026-12-30T00:30:00.000Z')),
     ).toBe('in_progress');
+    // 00h30 de 30/12 em São Paulo: o dia do prazo passou.
+    expect(
+      situacaoDoProjeto(comPrazo, { done: 1, review: 0 }, new Date('2026-12-30T03:30:00.000Z')),
+    ).toBe('late');
   });
 });
