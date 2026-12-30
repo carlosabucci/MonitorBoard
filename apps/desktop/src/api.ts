@@ -438,6 +438,56 @@ async function tryApi<T>(fn: () => Promise<T>, fallback?: T): Promise<T | undefi
   }
 }
 
+/**
+ * O mesmo dado, com a falha à mostra.
+ *
+ * `tryApi` existe para telas que preferem vazio a erro. Quem precisa distinguir
+ * "não há dado" de "a API não respondeu" (#286) usa este: devolve o dado ou o
+ * erro, e quem chama decide o que fazer — inclusive oferecer "Tentar de novo".
+ */
+export async function tentarApi<T>(
+  fn: () => Promise<T>,
+): Promise<{ dados: T; erro: null } | { dados: null; erro: unknown }> {
+  try {
+    return { dados: await fn(), erro: null };
+  } catch (erro) {
+    return { dados: null, erro };
+  }
+}
+
+/* ─── Versões que lançam, para quem precisa saber que falhou (#286) ─────────── */
+
+export async function statsBruto() { return request<Stats>("GET", "/stats"); }
+
+/** InboxMessage[] → Message[], como o `fetchMessages` faz. */
+export async function mensagensBrutas(): Promise<Message[]> {
+  const inbox = await messagesApi.getInbox();
+  return inbox.map((m): Message => ({
+    id:          m.id,
+    name:        m.sender?.name     ?? "Desconhecido",
+    initials:    m.sender?.initials ?? "??",
+    avatarColor: m.sender?.avatarGradient ?? "#0071e3",
+    preview:     m.subject,
+    time:        m.time,
+    unread:      m.unread,
+    tag:         m.isBroadcast ? "Broadcast" : undefined,
+  }));
+}
+
+export async function tarefasBrutas(filter?: "pending" | "done"): Promise<Task[]> {
+  const qs = filter ? `?filter=${filter}` : "";
+  const res = await request<{ data: TarefaDaApi[] } | TarefaDaApi[]>("GET", `/tasks${qs}`);
+  const arr = Array.isArray(res) ? res : res.data ?? [];
+  return arr.map(normalizeTask);
+}
+
+export async function notificacoesBrutas() { return request<Notification[]>("GET", "/notifications"); }
+export async function equipeBruta() { return request<TeamMember[]>("GET", "/team"); }
+export async function atividadeBruta() { return request<Activity[]>("GET", "/activity"); }
+export async function projetosBrutos() { return request<ProjetoItem[]>("GET", "/projects"); }
+export async function okrsBrutos() { return request<ObjetivoOkr[]>("GET", "/okr"); }
+export async function comunicadosBrutos() { return request<Comunicado[]>("GET", "/announcements"); }
+
 /** Detecta IDs locais/otimistas (ex: "task-1772103494292"). UUIDs reais nunca começam com "task-". */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function isLocalOptimisticId(id: string): boolean {
@@ -531,43 +581,26 @@ export interface ApiSession {
 // ─── FETCH HELPERS ────────────────────────────────────────────────────────────
 
 export async function fetchCurrentUser(_role?: string) { return tryApi(() => authApi.me()); }
-export async function fetchStats() { return tryApi(() => request<Stats>("GET", "/stats")); }
+export async function fetchStats() { return tryApi(statsBruto); }
 /**
  * fetchMessages — normaliza InboxMessage[] → Message[] para o state global.
  * O tipo Message (usado em useAutoSync / overview / inbox card) espera:
  * { id, name, initials, avatarColor, preview, time, unread, tag? }
  */
 export async function fetchMessages(): Promise<Message[] | undefined> {
-  return tryApi(async () => {
-    const inbox = await messagesApi.getInbox();
-    return inbox.map((m): Message => ({
-      id:          m.id,
-      name:        m.sender?.name     ?? "Desconhecido",
-      initials:    m.sender?.initials ?? "??",
-      avatarColor: m.sender?.avatarGradient ?? "#0071e3",
-      preview:     m.subject,
-      time:        m.time,
-      unread:      m.unread,
-      tag:         m.isBroadcast ? "Broadcast" : undefined,
-    }));
-  });
+  return tryApi(mensagensBrutas);
 }
 
 export async function fetchTasks(filter?: "pending" | "done"): Promise<Task[]> {
-  return (await tryApi(async () => {
-    const qs = filter ? `?filter=${filter}` : "";
-    const res = await request<{ data: TarefaDaApi[] } | TarefaDaApi[]>("GET", `/tasks${qs}`);
-    const arr = Array.isArray(res) ? res : res.data ?? [];
-    return arr.map(normalizeTask);
-  })) ?? [];
+  return (await tryApi(() => tarefasBrutas(filter))) ?? [];
 }
 
-export async function fetchNotifications() { return tryApi(() => request<Notification[]>("GET", "/notifications")); }
-export async function fetchTeam() { return tryApi(() => request<TeamMember[]>("GET", "/team")); }
-export async function fetchActivity() { return tryApi(() => request<Activity[]>("GET", "/activity")); }
-export async function fetchProjects() { return tryApi(() => request<ProjetoItem[]>("GET", "/projects")); }
-export async function fetchOKRs() { return tryApi(() => request<ObjetivoOkr[]>("GET", "/okr")); }
-export async function fetchAnnouncements() { return tryApi(() => request<Comunicado[]>("GET", "/announcements")); }
+export async function fetchNotifications() { return tryApi(notificacoesBrutas); }
+export async function fetchTeam() { return tryApi(equipeBruta); }
+export async function fetchActivity() { return tryApi(atividadeBruta); }
+export async function fetchProjects() { return tryApi(projetosBrutos); }
+export async function fetchOKRs() { return tryApi(okrsBrutos); }
+export async function fetchAnnouncements() { return tryApi(comunicadosBrutos); }
 
 export async function updateProfile(name: string, dept: string) { return request<User>("PATCH", "/users/me", { name, dept }); }
 export async function markNotificationRead(id: string) { return request<void>("PATCH", `/notifications/${id}/read`); }
