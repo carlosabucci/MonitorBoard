@@ -2,7 +2,7 @@ import {
   Controller, Get, Post, Patch, Delete,
   Body, Param, Query, HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse, ApiCreatedResponse } from '@nestjs/swagger';
 import { EstatisticasDeTarefasDto, ListaDeTarefasRespostaDto } from './dto/task-response.dto';
 import { TasksService } from './tasks.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
@@ -45,6 +45,7 @@ export class TasksController {
 
   @Post()
   @ApiOperation({ summary: 'Criar tarefa — suporta assigneeIds[] (múltiplos responsáveis)' })
+  @ApiCreatedResponse({ type: TarefaRespostaDto })
   create(
     @Body() body: Record<string, any>,
     @CurrentUser('id') userId: string,
@@ -54,6 +55,7 @@ export class TasksController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Atualizar tarefa — suporta assigneeIds[] para substituir responsáveis' })
+  @ApiOkResponse({ type: TarefaRespostaDto })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: Record<string, any>,
@@ -66,6 +68,7 @@ export class TasksController {
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Remover tarefa (soft-delete com fallback para hard-delete)' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { message: { type: 'string' } } } })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('id') userId: string,

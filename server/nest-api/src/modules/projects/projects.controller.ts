@@ -37,5 +37,6 @@ export class ProjectsController {
   @HttpCode(HttpStatus.OK)
   @Permissions('manage:projects')
   @ApiOperation({ summary: 'Remover projeto' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { message: { type: 'string' } } } })
   remove(@Param('id') id: string) { return this.projectsService.remove(id); }
 }
