@@ -795,6 +795,7 @@ mod tests {
             notifications: None,
             announcements: None,
             activity: None,
+            approvals: None,
             team: None,
             messages: None,
             audit: None,
