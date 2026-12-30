@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "./i18n";
+import { mocksAtivos } from "./mocks";
 
 /**
  * Feedback — a tela de bugs e sugestões refeita com os primitivos do kit.
@@ -27,6 +28,10 @@ export type Relato = {
   prioridade: Prioridade;
   autor: string;
   quando: string;
+  /** Data como o mockup escreve ("26 dez"). Sem ela, a coluna mostra `quando`. */
+  data?: string;
+  /** Votos da equipe. Sem votos, a coluna e o cartão "Mais votados" não aparecem. */
+  votos?: number;
 };
 
 export type AcessoFeedback = {
@@ -58,12 +63,6 @@ const CHAVE_ESTADO: Record<EstadoRelato, ChaveSemVariaveis> = {
   resolvido: "feedback.estado.resolvido",
 };
 
-const CHAVE_PRIORIDADE: Record<Prioridade, ChaveSemVariaveis> = {
-  alta: "feedback.prioridade.alta",
-  media: "feedback.prioridade.media",
-  baixa: "feedback.prioridade.baixa",
-};
-
 function corEstado(e: EstadoRelato): string {
   if (e === "aberto") return "var(--mb-danger)";
   if (e === "analise") return "var(--mb-accent)";
@@ -88,57 +87,81 @@ function IconeTresPontos() {
   );
 }
 
+/**
+ * Conteúdo de demonstração, copiado da referência (`feedback.html`), no mesmo
+ * padrão das outras telas: sem API e com `VITE_MOCKS=1`, a tela mostra o desenho
+ * cheio e diz "dados de demonstração". Com API real, ou vem dado de verdade, ou
+ * a lista fica vazia. Os votos são da referência (somam 48, como o cartão).
+ */
+const DEMO_RELATOS: Relato[] = [
+  { id: "d1", titulo: "Filtro de tarefas por pessoa", tipo: "sugestao", estado: "aberto", prioridade: "media", autor: "Ana Ribeiro", quando: "há 3 dias", data: "26 dez", votos: 12 },
+  { id: "d2", titulo: "Calendário cortando evento de 30 min", tipo: "bug", estado: "analise", prioridade: "alta", autor: "Diego Prado", quando: "há 4 dias", data: "25 dez", votos: 9 },
+  { id: "d3", titulo: "Exportar relatório em CSV", tipo: "sugestao", estado: "resolvido", prioridade: "baixa", autor: "Carla Nunes", quando: "há 1 semana", data: "22 dez", votos: 7 },
+  { id: "d4", titulo: "Tema escuro no login", tipo: "bug", estado: "resolvido", prioridade: "media", autor: "Bruno Salles", quando: "há 1 semana", data: "20 dez", votos: 5 },
+  { id: "d5", titulo: "Atalho para criar tarefa em qualquer tela", tipo: "sugestao", estado: "aberto", prioridade: "media", autor: "Marina Alves", quando: "há 1 semana", data: "19 dez", votos: 11 },
+  { id: "d6", titulo: "Notificação duplicada ao mencionar duas pessoas", tipo: "bug", estado: "aberto", prioridade: "alta", autor: "Rafael Lima", quando: "há 2 semanas", data: "18 dez", votos: 4 },
+];
+
+
 export function Feedback({
-  relatos = [],
+  relatos,
   acessos = [],
   resolvidosNoMes = 0,
   aoNovoRelato,
   aoGerenciarAcesso,
 }: FeedbackProps) {
+  // Demonstração só no modo de demonstração do dev server: sem API e sem
+  // `VITE_MOCKS`, a tela nasce vazia. Produção não abre com relato de exemplo.
+  const demonstracao = relatos === undefined && mocksAtivos();
+  const lista = relatos ?? (demonstracao ? DEMO_RELATOS : []);
+
   const [tipo, setTipo] = useState<TipoRelato | "todos">("todos");
   const [aba, setAba] = useState<"abertos" | "todos" | "resolvidos">("abertos");
 
   const visiveis = useMemo(() => {
-    return relatos
+    return lista
       .filter((r) => (tipo === "todos" ? true : r.tipo === tipo))
       .filter((r) => {
         if (aba === "abertos") return r.estado !== "resolvido";
         if (aba === "resolvidos") return r.estado === "resolvido";
         return true;
       });
-  }, [relatos, tipo, aba]);
+  }, [lista, tipo, aba]);
 
-  const bugs = relatos.filter((r) => r.tipo === "bug").length;
-  const sugestoes = relatos.filter((r) => r.tipo === "sugestao").length;
-  const abertos = relatos.filter((r) => r.estado !== "resolvido").length;
+  const bugs = lista.filter((r) => r.tipo === "bug").length;
+  const sugestoes = lista.filter((r) => r.tipo === "sugestao").length;
+  const abertos = lista.filter((r) => r.estado !== "resolvido").length;
+
+  const votos = lista.reduce((soma, r) => soma + (r.votos ?? 0), 0);
+  const temVotos = lista.some((r) => typeof r.votos === "number");
+  const maisVotados = lista
+    .filter((r) => typeof r.votos === "number")
+    .slice()
+    .sort((a, b) => (b.votos ?? 0) - (a.votos ?? 0))
+    .slice(0, 3);
+  const maiorVoto = maisVotados[0]?.votos ?? 0;
 
   const colunas: Coluna<Relato>[] = [
     {
       chave: "titulo",
       titulo: texto("feedback.coluna.relato"),
-      largura: "44%",
-      render: (r) => (
-        <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <span style={{ fontWeight: 500 }}>{r.titulo}</span>
-          <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>
-            {texto(CHAVE_TIPO[r.tipo])} · {r.autor} · {r.quando}
-          </span>
-        </span>
-      ),
+      largura: "36%",
+      render: (r) => <span style={{ fontWeight: 500 }}>{r.titulo}</span>,
     },
     {
-      chave: "prioridade",
-      titulo: texto("feedback.coluna.prioridade"),
-      largura: "16%",
+      chave: "tipo",
+      titulo: texto("feedback.coluna.tipo"),
+      largura: "12%",
       render: (r) => (
-        <span style={{ fontSize: 12.5, color: r.prioridade === "alta" ? "var(--mb-text)" : "var(--mb-text-2)" }}>
-          {texto(CHAVE_PRIORIDADE[r.prioridade])}
-        </span>
+        <Badge tamanho="sm" tom="neutral">
+          {texto(CHAVE_TIPO[r.tipo])}
+        </Badge>
       ),
     },
     {
       chave: "estado",
       titulo: texto("feedback.coluna.estado"),
+      largura: "16%",
       render: (r) => (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
           <span style={{ width: 6, height: 6, borderRadius: 999, background: corEstado(r.estado), flex: "0 0 auto" }} aria-hidden="true" />
@@ -146,13 +169,46 @@ export function Feedback({
         </span>
       ),
     },
+    {
+      chave: "autor",
+      titulo: texto("feedback.coluna.autor"),
+      largura: "16%",
+      render: (r) => <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{r.autor}</span>,
+    },
+    {
+      chave: "data",
+      titulo: texto("feedback.coluna.data"),
+      largura: "10%",
+      render: (r) => (
+        <span style={{ fontSize: 12.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{r.data ?? r.quando}</span>
+      ),
+    },
+    ...(temVotos
+      ? [
+          {
+            chave: "votos",
+            titulo: texto("feedback.coluna.votos"),
+            largura: "10%",
+            alinhar: "direita" as const,
+            comparar: (a: Relato, b: Relato) => (a.votos ?? 0) - (b.votos ?? 0),
+            render: (r: Relato) => (
+              <span style={{ fontSize: 12.5, fontVariantNumeric: "tabular-nums" }}>{r.votos ?? 0}</span>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("feedback.titulo")}
-        subtitulo={texto("feedback.resumoMes", undefined, { abertos, resolvidos: resolvidosNoMes })}
+        subtitulo={
+          <>
+            {texto("feedback.resumoMes", undefined, { abertos, resolvidos: resolvidosNoMes })}
+            {demonstracao ? ` · ${texto("feedback.demo")}` : ""}
+          </>
+        }
         acoes={
           <>
             <Button variante="primaria" icone={<IconeMais />} onClick={aoNovoRelato ?? (() => undefined)}>
@@ -196,7 +252,12 @@ export function Feedback({
         <CartaoNumero titulo={texto("feedback.kpi.abertos")} valor={String(abertos)} variacao="sem-faisca" />
         <CartaoNumero titulo={texto("feedback.kpi.resolvidos")} valor={String(resolvidosNoMes)} variacao="sem-faisca" />
         <CartaoNumero titulo={texto("feedback.kpi.resposta")} valor="—" nota={texto("feedback.indisponivel")} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("feedback.kpi.votos")} valor="—" nota={texto("feedback.indisponivel")} variacao="sem-faisca" />
+        <CartaoNumero
+          titulo={texto("feedback.kpi.votos")}
+          valor={temVotos ? String(votos) : "—"}
+          nota={temVotos ? undefined : texto("feedback.indisponivel")}
+          variacao="sem-faisca"
+        />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 16, alignItems: "start" }}>
@@ -213,6 +274,19 @@ export function Feedback({
         </CartaoPainel>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {maisVotados.length > 0 && (
+            <CartaoPainel titulo={texto("feedback.maisVotados")}>
+              <ListaComBarra
+                itens={maisVotados.map((r) => ({
+                  nome: r.titulo,
+                  pct: maiorVoto > 0 ? Math.round(((r.votos ?? 0) / maiorVoto) * 100) : 0,
+                  legenda: String(r.votos ?? 0),
+                }))}
+                sufixo=""
+              />
+            </CartaoPainel>
+          )}
+
           <CartaoPainel titulo={texto("feedback.tipo.titulo")}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10, fontSize: 12.5 }}>
               {[
@@ -226,7 +300,7 @@ export function Feedback({
               ))}
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, paddingTop: 8, borderTop: "1px solid var(--mb-border)", fontWeight: 600 }}>
                 <span>{texto("feedback.tipo.total")}</span>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{relatos.length}</span>
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{lista.length}</span>
               </div>
             </div>
           </CartaoPainel>
