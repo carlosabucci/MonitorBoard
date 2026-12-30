@@ -28,12 +28,14 @@
     "lint:biome": "biome check .",
     "bench": "node scripts/bench.mjs",
     "bench:check": "node scripts/bench.mjs --check",
-    "ambiente": "node scripts/dev.mjs"
+    "ambiente": "node scripts/dev.mjs",
+    "prepare": "lefthook install"
   },
   "engines": {
     "node": ">=22"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.12"
+    "@biomejs/biome": "2.6.12",
+    "lefthook": "^2.3.3"
   }
 }

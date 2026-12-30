@@ -38,6 +38,28 @@ para você, não envie a contribuição.
 
 Nada de co-autoria de ferramenta no commit: o autor é sempre `carlosabucci`.
 
+## Hooks de commit
+
+O repositório instala os hooks sozinho: `npm ci` roda `prepare`, que roda
+`lefthook install`. Depois disso, cada commit passa por três momentos:
+
+| Momento | O que roda | Por quê |
+| --- | --- | --- |
+| `pre-commit` | Biome e eslint **nos arquivos que mudaram**, `check-structure`, `check-adrs`, `i18n:scan` e `gitleaks protect --staged` | O que o CI pegaria depois do push aparece antes dele, no arquivo em que você mexeu |
+| `commit-msg` | Formato do commit: gitmoji da lista, `tipo(escopo): descrição` em português, sem co-autoria de ferramenta | O histórico é lido por gente; formato é o que deixa ele legível |
+| `pre-push` | `tsc` do app e os testes **relacionados ao que está indo** (`vitest related`) | Pega o que quebrou sem transformar o hook em castigo |
+
+Os hooks rodam no que mudou, não no repositório inteiro. Se um deles falhar, o
+commit não sai — e é isso que se quer.
+
+O `gitleaks` do `pre-commit` precisa estar instalado na máquina
+(`brew install gitleaks`, ou o binário da release). Sem ele o hook falha com
+`command not found`: instale antes do primeiro commit, em vez de pular o hook.
+
+**`--no-verify` é exceção, não rotina.** Use quando o hook está errado ou quando
+o commit é de emergência (revert de produção, por exemplo), e diga no PR por que
+usou. O CI roda os mesmos checks de qualquer forma: pular o hook não pula o gate.
+
 ## Gates
 
 Cada gate abaixo tem um jeito de conferir. O nome é o do job no CI (`.github/workflows/`), para achar o log direto.
