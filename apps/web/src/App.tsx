@@ -36,7 +36,7 @@ import {
 } from "./features/atualizacao/novidades";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
-import { Button, Field, Shimmer, logoPreto, logoBranco, useToast } from "@monitorboard/ui-kit";
+import { Button, Field, Shimmer, logoPreto, logoBranco, useToast, grade } from "@monitorboard/ui-kit";
 
 
 
@@ -139,7 +139,7 @@ function EsqueletoTela() {
         <div style={barra(240, 26)} />
         <div style={barra(120, 32, { borderRadius: 8 })} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+      <div style={grade("k4")}>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} style={{ ...barra("100%", 79), borderRadius: 12 }} />
         ))}
@@ -2513,7 +2513,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                           <span style={{ flex: 1 }} />
                           <Shimmer width={132} height={34} rounded="md" decorativo />
                         </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+                        <div style={grade("k4")}>
                           {[0, 1, 2, 3].map((i) => (
                             <Shimmer key={i} height={102} rounded="lg" decorativo />
                           ))}

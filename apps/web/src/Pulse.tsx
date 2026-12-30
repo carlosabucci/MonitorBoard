@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, CabecalhoPagina, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, Card, IconButton, Menu, Table, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -322,7 +322,7 @@ export function Pulse({
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16 }}>
+      <div style={grade("k4")}>
         <Card variante="kpi" titulo={texto("pulse.kpi.mes")} subtitulo={texto("pulse.kpi.mesNota")}>
           <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
             {totalMes}
@@ -356,7 +356,7 @@ export function Pulse({
       </div>
 
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+      <div style={grade("split", "start")}>
         <Card titulo={texto("pulse.reconhecimentos.titulo")} subtitulo={texto("pulse.reconhecimentos.nota", undefined, { n: visiveis.length })}>
           {visiveis.length === 0 ? (
             <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>

@@ -1,4 +1,4 @@
-import { Badge } from "@monitorboard/ui-kit";
+import { Badge, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
@@ -397,7 +397,7 @@ export function Financeiro({
 
       {secao === "visao" ? (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+          <div style={grade("k4")}>
             <CartaoNumero titulo={texto("financeiro.kpi.receita")} valor={brl(receita)} forma="abertas" />
             <CartaoNumero titulo={texto("financeiro.kpi.despesa")} valor={brl(despesa)} forma="concluidas" />
             <CartaoNumero titulo={texto("financeiro.kpi.saldo")} valor={brl(lucro)} forma="abertas" />
@@ -405,7 +405,7 @@ export function Financeiro({
             <CartaoNumero titulo={texto("financeiro.kpi.aReceber")} valor={brl(9400)} nota={texto("financeiro.aReceber.demo")} forma="horas" />
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+          <div style={grade("split", "start")}>
             <CartaoPainel
               titulo={texto("financeiro.grafico.titulo")}
               subtitulo={texto("financeiro.grafico.nota")}
@@ -501,7 +501,7 @@ export function Financeiro({
       ) : null}
 
       {secao === "simulador" ? (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+        <div style={grade("split2", "start")}>
           <Card titulo={texto("financeiro.simulador.titulo")} subtitulo={texto("financeiro.simulador.nota")}>
             <div style={{ display: "grid", gap: 12 }}>
               <Field
@@ -576,7 +576,7 @@ export function Financeiro({
       ) : null}
 
       {secao === "precos" ? (
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+        <div style={grade("split2", "start")}>
           <Card titulo={texto("financeiro.precos.titulo")} subtitulo={texto("financeiro.precos.nota")}>
             <div style={{ display: "grid", gap: 12 }}>
               <Field
@@ -606,7 +606,7 @@ export function Financeiro({
           </Card>
 
           <Card titulo={texto("financeiro.precos.resultado")} subtitulo={texto("financeiro.precos.resultadoNota")}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
+            <div style={grade("split2")}>
               {[
                 { rotulo: texto("financeiro.precos.precoHora"), valor: brl(preco.porHora), cor: undefined, classe: undefined },
                 { rotulo: texto("financeiro.precos.precoDia"), valor: brl(preco.porDia), cor: undefined, classe: undefined },

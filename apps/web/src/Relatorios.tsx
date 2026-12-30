@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, Rosca, GraficoLinhas } from "@monitorboard/ui-kit";
+import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, Rosca, GraficoLinhas, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 
 import type { Coluna } from "@monitorboard/ui-kit";
@@ -313,7 +313,7 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+      <div style={grade("k4")}>
         <CartaoKpi
           titulo={texto("relatorios.kpi.concluidasMes")}
           valor={String(concluidasNoMes)}
@@ -338,7 +338,7 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
         />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.05fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+      <div style={grade("split", "start")}>
         <CartaoPainel
           titulo={texto("relatorios.grafico.titulo")}
           subtitulo={texto("relatorios.grafico.nota12")}

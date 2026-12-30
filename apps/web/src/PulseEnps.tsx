@@ -1,4 +1,4 @@
-import { Avatar, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
+import { Avatar, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, PilulaFiltro, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { texto } from "@monitorboard/i18n";
 
@@ -159,14 +159,14 @@ export function Pulse({ demonstracao = true }: PulseProps) {
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
+      <div style={grade("k4")}>
         <CartaoNumero titulo={texto("pulse.kpi.enps")} valor={String(ciclo.enps)} forma="abertas" />
         <CartaoNumero titulo={texto("pulse.kpi.respostas")} valor={`${ciclo.respostas} ${texto("pulse.de")} ${ciclo.convidados}`} forma="concluidas" />
         <CartaoNumero titulo={texto("pulse.kpi.energia")} valor={`${ciclo.energia.toFixed(1).replace(".", ",")} / 5`} forma="projetos" />
         <CartaoNumero titulo={texto("pulse.kpi.comentarios")} valor={String(ciclo.comentarios)} forma="horas" />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 320px", gap: 16, alignItems: "start" }}>
+      <div style={grade("split", "start")}>
         <CartaoPainel
           titulo={texto("pulse.perguntas.titulo")}
           subtitulo={texto("pulse.perguntas.nota", undefined, { n: ciclo.respostas })}
@@ -248,7 +248,7 @@ export function Pulse({ demonstracao = true }: PulseProps) {
         </CartaoPainel>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr)", gap: 16, alignItems: "start" }}>
+      <div style={grade("k3", "start")}>
         <CartaoPainel titulo={texto("pulse.participacao.titulo")}>
           <div style={{ display: "flex", flexDirection: "column", marginTop: 10 }}>
             {[

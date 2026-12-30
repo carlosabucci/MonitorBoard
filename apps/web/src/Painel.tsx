@@ -1,4 +1,4 @@
-import { Button, CabecalhoFaixa, CartaoNumero, IconButton, cartaoPainel } from "@monitorboard/ui-kit";
+import { Button, CabecalhoFaixa, CartaoNumero, IconButton, cartaoPainel, grade } from "@monitorboard/ui-kit";
 import { useState } from "react";
 import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
 import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
@@ -248,7 +248,7 @@ export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
       />
 
       {/* quatro números */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 12 }}>
+      <div style={grade("k4")}>
         <CartaoNumero titulo={texto("painel.kpi.abertas")} valor="148" forma="abertas" />
         <CartaoNumero titulo={texto("painel.kpi.concluidasSemana")} valor="62" forma="concluidas" />
         <CartaoNumero titulo={texto("painel.kpi.projetos")} valor="12" forma="projetos" />
@@ -256,7 +256,7 @@ export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
       </div>
 
       {/* gráfico + resumo */}
-      <div style={{ display: "grid", gridTemplateColumns: "2.05fr 1fr", gap: 12, minHeight: 312 }}>
+      <div style={{ ...grade("split"), minHeight: 312 }}>
         <div style={cartaoPainel}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
@@ -295,7 +295,7 @@ export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
       </div>
 
       {/* projetos + prazos + equipe */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.02fr 1fr 1fr", gap: 13, minHeight: 326 }}>
+      <div style={{ ...grade("k3"), minHeight: 326 }}>
         <div style={cartaoPainel}>
           <CardTitulo acao={<span style={{ fontSize: 13, fontWeight: 500, color: T.verde }}>{texto("painel.verTodos")}</span>}>{texto("painel.porProjeto")}</CardTitulo>
           <ListaComBarra
@@ -353,7 +353,7 @@ export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
       </div>
 
       {/* recentes + carga */}
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 13, alignItems: "start" }}>
+      <div style={grade("split3", "start")}>
         <div style={{ ...cartaoPainel, paddingTop: 10, paddingBottom: 27 }}>
           <CardTitulo tamanho={14} acao={<span style={{ fontSize: 13, fontWeight: 500, color: T.verde }}>{texto("painel.verTodas")}</span>}>{texto("painel.recentes.titulo")}</CardTitulo>
           <div style={{ marginTop: 16 }}>

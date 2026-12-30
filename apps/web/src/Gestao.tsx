@@ -9,8 +9,7 @@ import {
   IconButton,
   Menu,
   PilulaFiltro,
-  Table,
-} from "@monitorboard/ui-kit";
+  Table, grade } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -316,14 +315,14 @@ export function Gestao({
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 12 }}>
+      <div style={grade("k4")}>
         <CartaoNumero titulo={texto("gestao.kpi.pessoas")} valor={String(membros.length)} forma="equipe" variacao="compacto" />
         <CartaoNumero titulo={texto("gestao.kpi.admins")} valor={String(admins)} forma="reta" variacao="compacto" />
         <CartaoNumero titulo={texto("gestao.kpi.pendentes")} valor={String(demoConvites ? CONVITES_DEMO.length : pendentes.length)} forma="degrau" variacao="compacto" />
         <CartaoNumero titulo={texto("gestao.kpi.ultimoAcesso")} valor={ultimoAcesso} forma="reta" variacao="compacto" />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 12, alignItems: "start" }}>
+      <div style={grade("split", "start")}>
         <CartaoPainel
           titulo={texto("gestao.pessoas.titulo")}
           acoes={
