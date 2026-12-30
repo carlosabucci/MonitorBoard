@@ -11,8 +11,10 @@ import {
   Menu,
   PilulaFiltro,
   Table,
+  useToast,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
+import { downloadConfiavel, exportarCsv } from "./csv";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import { mocksAtivos } from "./mocks";
@@ -243,9 +245,32 @@ export function Gestao({
   ];
 
   const acoes: MenuItem[] = [
+    { rotulo: texto("gestao.exportar"), onSelect: exportarPessoas },
     { rotulo: texto("gestao.revogar"), onSelect: () => aoRevogarAtivos?.() },
     { rotulo: texto("gestao.limpar"), onSelect: () => aoLimparExpirados?.() },
   ];
+
+  const { show } = useToast();
+
+  // Exporta a lista como está na tela: o filtro de time e de acesso vale aqui.
+  function exportarPessoas() {
+    const arquivo = exportarCsv(
+      texto("gestao.titulo"),
+      [
+        { titulo: texto("gestao.coluna.pessoa"), valor: (m: MembroEquipe) => m.nome },
+        { titulo: texto("gestao.coluna.cargo"), valor: (m: MembroEquipe) => m.cargo },
+        { titulo: texto("gestao.coluna.time"), valor: (m: MembroEquipe) => m.departamento },
+        { titulo: texto("gestao.coluna.acesso"), valor: (m: MembroEquipe) => texto(CHAVE_PAPEL[m.papel]) },
+        { titulo: texto("gestao.coluna.ultimoLogin"), valor: (m: MembroEquipe) => m.ultimoAcesso },
+        {
+          titulo: texto("gestao.coluna.status"),
+          valor: (m: MembroEquipe) => (m.online ? texto("gestao.status.ativo") : texto("gestao.status.ausente")),
+        },
+      ],
+      pessoas,
+    );
+    if (downloadConfiavel()) show({ title: texto("exportar.feito", undefined, { arquivo }) });
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "1px 22px 12px 21px" }}>

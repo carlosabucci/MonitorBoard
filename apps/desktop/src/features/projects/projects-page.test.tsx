@@ -8,6 +8,8 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
+import { ToastProvider } from "@monitorboard/ui-kit";
 import { describe, expect, it, vi } from "vitest";
 import { ProjectsPage, type ProjetoItem } from "./projects-page";
 
@@ -16,10 +18,13 @@ const projetos: ProjetoItem[] = [
   { id: "p2", nome: "App de campo", cliente: "Norte", progresso: 41, status: "pausado", prazo: "—", equipe: ["RN"] },
 ];
 
+/** As telas usam `useToast`, que precisa do provider do kit. */
+const renderTela = (ui: ReactElement) => render(<ToastProvider>{ui}</ToastProvider>);
+
 describe("ProjectsPage — excluir", () => {
   it("excluir passa pela confirmação e chama a ação com o projeto certo", async () => {
     const excluir = vi.fn().mockResolvedValue(undefined);
-    render(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
+    renderTela(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
 
     await userEvent.click(screen.getAllByRole("button", { name: "Ações do projeto Redesign do painel" })[0]);
     await userEvent.click(screen.getByRole("menuitem", { name: "Excluir projeto" }));
@@ -35,7 +40,7 @@ describe("ProjectsPage — excluir", () => {
 
   it("cancelar não exclui", async () => {
     const excluir = vi.fn();
-    render(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
+    renderTela(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
 
     await userEvent.click(screen.getAllByRole("button", { name: "Ações do projeto App de campo" })[0]);
     await userEvent.click(screen.getByRole("menuitem", { name: "Excluir projeto" }));
@@ -47,7 +52,7 @@ describe("ProjectsPage — excluir", () => {
 
   it("erro ao excluir aparece e o modal continua aberto", async () => {
     const excluir = vi.fn().mockRejectedValue(new Error("Projeto tem tarefas abertas"));
-    render(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
+    renderTela(<ProjectsPage projetos={projetos} aoExcluir={excluir} />);
 
     await userEvent.click(screen.getAllByRole("button", { name: "Ações do projeto Redesign do painel" })[0]);
     await userEvent.click(screen.getByRole("menuitem", { name: "Excluir projeto" }));
@@ -58,7 +63,7 @@ describe("ProjectsPage — excluir", () => {
   });
 
   it("sem handler, o cartão não oferece excluir", () => {
-    render(<ProjectsPage projetos={projetos} />);
+    renderTela(<ProjectsPage projetos={projetos} />);
     expect(screen.queryByRole("button", { name: /Ações do projeto/ })).not.toBeInTheDocument();
   });
 });
@@ -66,7 +71,7 @@ describe("ProjectsPage — excluir", () => {
 describe("ProjectsPage — vazio", () => {
   it("sem nenhum projeto, o vazio pede para criar o primeiro e a ação existe", async () => {
     const criar = vi.fn();
-    render(<ProjectsPage projetos={[]} aoCriar={criar} />);
+    renderTela(<ProjectsPage projetos={[]} aoCriar={criar} />);
 
     expect(screen.getAllByText("Nenhum projeto ainda.").length).toBeGreaterThan(0);
     expect(screen.getByText(/Crie o primeiro projeto/)).toBeInTheDocument();
@@ -75,7 +80,7 @@ describe("ProjectsPage — vazio", () => {
   });
 
   it("filtro sem resultado oferece voltar para Todos em vez de criar", async () => {
-    render(<ProjectsPage projetos={projetos} aoCriar={() => undefined} />);
+    renderTela(<ProjectsPage projetos={projetos} aoCriar={() => undefined} />);
 
     // O filtro virou menu, como no mockup: abre e escolhe o item.
     // O primeiro "Status" da página é o gatilho do filtro; o outro é o

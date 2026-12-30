@@ -620,6 +620,8 @@ const TEXTOS = {
   "gestao.verTodas": { pt: "Ver todas", en: "View all", es: "Ver todas" },
   "gestao.pessoas.titulo": { pt: "Pessoas", en: "People", es: "Personas" },
   "gestao.pessoas.nota": { pt: "{n} na visão atual", en: "{n} in the current view", es: "{n} en la vista actual" },
+  "exportar.feito": { pt: "Arquivo salvo: {arquivo}", en: "File saved: {arquivo}", es: "Archivo guardado: {arquivo}" },
+  "gestao.exportar": { pt: "Exportar pessoas", en: "Export people", es: "Exportar personas" },
   "gestao.coluna.pessoa": { pt: "Pessoa", en: "Person", es: "Persona" },
   "gestao.coluna.cargo": { pt: "Cargo", en: "Role", es: "Puesto" },
   "gestao.coluna.time": { pt: "Time", en: "Team", es: "Equipo" },

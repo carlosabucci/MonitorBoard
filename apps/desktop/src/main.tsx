@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import ReactDOM from "react-dom/client";
+import { ToastProvider } from "@monitorboard/ui-kit";
 import App from "./App";
 
 // As superfícies de revisão do kit (`#/ui`, `#/variacoes-cartao`) importam
@@ -26,9 +27,11 @@ const variacoes = window.location.hash.startsWith("#/variacoes-cartao");
 async function iniciar() {
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
+      <ToastProvider>
       <Suspense fallback={null}>
         {variacoes2 ? <CartoesVariacoes2 somente={Number(window.location.hash.split("/")[2]) || undefined} /> : variacoes ? <CartoesVariacoes /> : catalogo ? <UiCatalog /> : <App />}
       </Suspense>
+      </ToastProvider>
     </React.StrictMode>,
   );
 }
