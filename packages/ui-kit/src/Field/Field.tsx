@@ -35,9 +35,20 @@ type BaseProps = {
   multilinha?: boolean;
 };
 
+/**
+ * Props em união e não em interseção: `multilinha` decide se o campo é `input`
+ * ou `textarea`, e é isso que dá tipo ao `onChange` de quem usa. Com a
+ * interseção dos dois, o `e` do `onChange` virava a interseção dos dois eventos
+ * e o TypeScript não conseguia inferir nada.
+ */
 export type FieldProps = BaseProps &
-  Omit<InputHTMLAttributes<HTMLInputElement>, "id"> &
-  Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id">;
+  (
+    | ({ multilinha?: false } & Omit<InputHTMLAttributes<HTMLInputElement>, "id">)
+    | ({ multilinha: true } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id">)
+  );
+
+/** Tipo interno do que sobra para o campo, depois de separar as props da moldura. */
+type PropsDoCampo = InputHTMLAttributes<HTMLInputElement> & TextareaHTMLAttributes<HTMLTextAreaElement>;
 
 /**
  * Campo de formulário: rótulo, moldura de 32px, dica e erro.
@@ -54,7 +65,10 @@ export type FieldProps = BaseProps &
  * aparece.
  */
 export const Field = forwardRef<HTMLInputElement & HTMLTextAreaElement, FieldProps>(function Field(
-  {
+  propsDaTela,
+  ref,
+) {
+  const {
     rotulo,
     rotuloOculto = false,
     dica,
@@ -68,9 +82,7 @@ export const Field = forwardRef<HTMLInputElement & HTMLTextAreaElement, FieldPro
     disabled,
     readOnly,
     ...rest
-  },
-  ref,
-) {
+  } = propsDaTela as BaseProps & PropsDoCampo;
   const id = useId();
   const idMensagem = `${id}-mensagem`;
   const temMensagem = Boolean(erro || dica);
