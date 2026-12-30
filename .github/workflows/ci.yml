@@ -155,6 +155,13 @@ jobs:
         # #842: aqui as consultas SQL do projeto rodam de verdade. `npm test`
         # continua rápido e sem banco; este é o job que pega `where` errado,
         # constraint violada e migration quebrada.
+        #
+        # Um banco por arquivo: as migrations e o seed acima rodam uma vez, no
+        # banco de DATABASE_URL; o `tests/global-setup.ts` clona esse banco para
+        # `mb_modelo` e o `tests/setup-banco.ts` dá um clone do modelo a cada
+        # arquivo, derrubado no fim. Sem isso, o comunicado que o `rbac.spec.ts`
+        # cria e a sessão que o `auth.spec.ts` grava vazavam para os outros
+        # arquivos, e o resultado dependia da ordem.
         run: npm run test:db
 
   licenca:
