@@ -29,7 +29,7 @@ import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
-import { Button, Shimmer, logoPreto, logoBranco } from "@monitorboard/ui-kit";
+import { Button, Field, Shimmer, logoPreto, logoBranco } from "@monitorboard/ui-kit";
 
 
 
@@ -654,30 +654,29 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
       <Modal open={open} onClose={() => { reset(); onClose(); }} title="Nova Tarefa" maxWidth={500}>
         <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 0 }}>
 
-          {/* Título */}
-          <div className="mf">
-            <label className="mf-label" htmlFor="nova-tarefa-titulo">Título</label>
-            <input
-              id="nova-tarefa-titulo"
-              className="mf-input" type="text" required
+          {/* Título, descrição e prazo são o Field do kit: rótulo ligado ao
+              campo, altura de 32, halo de foco e o erro anunciado por
+              `aria-describedby` já vêm do primitivo. */}
+          <div style={{ marginBottom: 14 }}>
+            <Field
+              rotulo="Título"
+              obrigatorio
               placeholder="Ex: Revisar PRs do sprint #15"
-              value={title} onChange={e => setTitle(e.target.value)}
+              value={title}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTitle(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleAdd()}
               autoFocus
             />
           </div>
 
-          {/* Descrição */}
-          <div className="mf">
-            <label className="mf-label" htmlFor="nova-tarefa-descricao">
-              Descrição&nbsp;<span style={{ color: "var(--text4)", fontWeight: 400, textTransform: "none" }}>opcional</span>
-            </label>
-            <textarea
-              id="nova-tarefa-descricao"
-              className="mf-input" rows={2}
+          <div style={{ marginBottom: 14 }}>
+            <Field
+              rotulo="Descrição (opcional)"
+              multilinha
+              rows={2}
               placeholder="Detalhes ou contexto..."
-              value={description} onChange={e => setDescription(e.target.value)}
-              style={{ resize: "vertical", minHeight: 52 }}
+              value={description}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
             />
           </div>
 
@@ -705,15 +704,12 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
             onChange={v => setPriority(v as PriorityKey)}
           />
 
-          {/* Data de entrega */}
-          <div className="mf">
-            <label className="mf-label" htmlFor="nova-tarefa-prazo">
-              Data de entrega&nbsp;<span style={{ color: "var(--text4)", fontWeight: 400, textTransform: "none" }}>opcional</span>
-            </label>
-            <input
-              id="nova-tarefa-prazo"
-              className="mf-input" type="date" value={date}
-              onChange={e => setDate(e.target.value)}
+          <div style={{ marginBottom: 14 }}>
+            <Field
+              rotulo="Data de entrega (opcional)"
+              type="date"
+              value={date}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDate(e.target.value)}
               min={new Date().toISOString().split("T")[0]}
             />
           </div>
