@@ -1,0 +1,155 @@
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { CalendarEventsService } from './calendar_events.service';
+
+/**
+ * Agenda (#168): quem edita o evento de quem, e o que o cancelamento limpa.
+ *
+ * As duas regras que doem quando erram: só quem criou (ou owner/admin/manager)
+ * mexe no evento, e cancelar apaga as notificações antigas e avisa os
+ * participantes na mesma transação — senão sobra aviso de evento que não existe
+ * mais (#466).
+ */
+describe('CalendarEventsService', () => {
+  const evento = {
+    id: 'e1',
+    title: 'Planejamento',
+    description: null,
+    date: '2027-01-05',
+    time: '10:00',
+    endTime: '11:00',
+    color: 'var(--blue)',
+    type: 'meeting',
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    creator: { id: 'u1', name: 'Ana', initials: 'AB' },
+    attendees: [
+      { user: { id: 'u1', name: 'Ana', initials: 'AB', avatarGradient: 'g' } },
+      { user: { id: 'u2', name: 'Bia', initials: 'BB', avatarGradient: 'g' } },
+    ],
+  };
+
+  function montar(usuario: { id: string; roleName: string } = { id: 'u1', roleName: 'junior_dev' }) {
+    const tx = {
+      notification: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }), createMany: jest.fn() },
+      calendarEvent: { update: jest.fn().mockResolvedValue({}) },
+    };
+
+    const prisma = {
+      calendarEvent: {
+        findMany: jest.fn().mockResolvedValue([evento]),
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue(evento),
+        update: jest.fn().mockResolvedValue(evento),
+      },
+      user: {
+        findUnique: jest.fn().mockResolvedValue(usuario),
+        findMany: jest.fn().mockResolvedValue([{ id: 'u1' }, { id: 'u2' }, { id: 'u3' }]),
+      },
+      notification: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      activity: { create: jest.fn().mockResolvedValue({}) },
+      $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
+    };
+
+    return { service: new CalendarEventsService(prisma as never), prisma, tx };
+  }
+
+  it('lista só os eventos da pessoa e achata os participantes', async () => {
+    const { service, prisma } = montar();
+
+    const lista = await service.findAll('u2');
+
+    expect(prisma.calendarEvent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { deletedAt: null, OR: [{ creatorId: 'u2' }, { attendees: { some: { userId: 'u2' } } }] },
+      }),
+    );
+    expect(lista[0].attendees).toEqual([
+      { id: 'u1', name: 'Ana', initials: 'AB', avatarGradient: 'g' },
+      { id: 'u2', name: 'Bia', initials: 'BB', avatarGradient: 'g' },
+    ]);
+  });
+
+  it('sem lista de convidados, convida todo mundo e não notifica o criador', async () => {
+    const { service, prisma } = montar();
+
+    await service.create({ title: 'Planejamento', date: '2027-01-05' }, 'u1');
+
+    const criado = prisma.calendarEvent.create.mock.calls[0][0];
+    expect(criado.data.attendees.create.map((a: { userId: string }) => a.userId)).toEqual([
+      'u1',
+      'u2',
+      'u3',
+    ]);
+    // O criador participa, mas não recebe aviso do próprio evento.
+    const notificados = prisma.notification.createMany.mock.calls[0][0].data.map(
+      (n: { userId: string }) => n.userId,
+    );
+    expect(notificados).toEqual(['u2', 'u3']);
+  });
+
+  it('com lista de convidados, inclui o criador e não repete', async () => {
+    const { service, prisma } = montar();
+
+    await service.create({ title: 'Planejamento', date: '2027-01-05', attendeeIds: ['u1', 'u2'] }, 'u1');
+
+    const criado = prisma.calendarEvent.create.mock.calls[0][0];
+    expect(criado.data.attendees.create.map((a: { userId: string }) => a.userId)).toEqual(['u1', 'u2']);
+  });
+
+  it('quem não criou o evento não edita, a não ser que seja admin', async () => {
+    const { service, prisma } = montar({ id: 'u2', roleName: 'junior_dev' });
+    prisma.calendarEvent.findUnique.mockResolvedValue({ creatorId: 'u1', title: 'Planejamento' });
+
+    await expect(service.update('e1', { title: 'Outro' }, 'u2')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+
+    const admin = montar({ id: 'u2', roleName: 'admin' });
+    admin.prisma.calendarEvent.findUnique.mockResolvedValue({ creatorId: 'u1', title: 'Planejamento' });
+
+    await expect(admin.service.update('e1', { title: 'Outro' }, 'u2')).resolves.toBeDefined();
+  });
+
+  it('evento que não existe é 404 em editar e em remover', async () => {
+    const { service } = montar();
+
+    await expect(service.update('nada', { title: 'x' }, 'u1')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.remove('nada', 'u1')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('cancelar limpa os avisos antigos, avisa os outros e faz soft delete', async () => {
+    const { service, prisma, tx } = montar();
+    prisma.calendarEvent.findUnique.mockResolvedValue({
+      creatorId: 'u1',
+      title: 'Planejamento',
+      attendees: [{ userId: 'u1' }, { userId: 'u2' }],
+      notifications: [{ id: 'n1' }],
+    });
+
+    await expect(service.remove('e1', 'u1')).resolves.toEqual({
+      message: 'Evento removido e notificações limpas',
+    });
+
+    expect(tx.notification.deleteMany).toHaveBeenCalledWith({ where: { calendarEventId: 'e1' } });
+    const avisados = tx.notification.createMany.mock.calls[0][0].data.map(
+      (n: { userId: string }) => n.userId,
+    );
+    expect(avisados).toEqual(['u2']);
+    expect(tx.calendarEvent.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'e1' }, data: { deletedAt: expect.any(Date) } }),
+    );
+  });
+
+  it('quem não criou o evento não cancela', async () => {
+    const { service, prisma, tx } = montar({ id: 'u2', roleName: 'junior_dev' });
+    prisma.calendarEvent.findUnique.mockResolvedValue({
+      creatorId: 'u1',
+      title: 'Planejamento',
+      attendees: [],
+      notifications: [],
+    });
+
+    await expect(service.remove('e1', 'u2')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(tx.notification.deleteMany).not.toHaveBeenCalled();
+  });
+});
