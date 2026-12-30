@@ -307,10 +307,52 @@ export const notificacoes = [
   { id: "n-007", icon: "◴", iconBg: "#fdeaf1", iconColor: "#a0104f", title: "Check-in do OKR Migrar a API para Rust pendente", body: "OKR · Rafael Lima", time: "ontem", group: "ontem", isNew: false, kind: "outro" },
 ];
 
-export const eventos = [
-  { id: "e-001", title: "Daily de produto", description: "Sincronizar a semana", date: hoje, time: "09:30", endTime: "09:45", color: "#6d5efc", type: "meeting", createdAt: `${hoje}T08:00:00.000Z`, updatedAt: `${hoje}T08:00:00.000Z`, creator: { id: "u-001", name: "Ana Ribeiro", initials: "AR" }, attendees: [{ id: "u-002", name: "Bruno Salles", initials: "BS", avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)" }] },
-  { id: "e-002", title: "Revisão do plano 2027", description: null, date: "2026-12-30", time: "14:00", endTime: "15:30", color: "#2f80ed", type: "event", createdAt: `${hoje}T08:00:00.000Z`, updatedAt: `${hoje}T08:00:00.000Z`, creator: { id: "u-001", name: "Ana Ribeiro", initials: "AR" }, attendees: [] },
+const TITULOS_DE_AGENDA = [
+  "Daily de produto", "Revisão do plano 2027", "1:1 com o time de design", "Retrospectiva do trimestre",
+  "Planejamento da sprint", "Revisão de contrato", "Entrevista backend júnior", "Alinhamento de arquitetura",
+  "Demonstração do redesign", "Fechamento financeiro", "Revisão de acessibilidade", "Oficina de tokens",
+  "Kickoff do trimestre", "Revisão de métricas", "Comitê de pessoas", "Revisão do roadmap",
 ];
+
+/**
+ * A agenda de demonstração do mês corrente, como a grade cheia da referência:
+ * reuniões curtas de manhã, eventos à tarde e o expediente de sexta mais leve.
+ */
+export const eventos = (() => {
+  const primeiro = new Date(agora.getFullYear(), agora.getMonth(), 1);
+  const ultimoDia = new Date(agora.getFullYear(), agora.getMonth() + 1, 0).getDate();
+  const cores = ["#6d5efc", "#2f80ed", "#11998e", "#f2994a", "#f857a6"];
+  const lista = [];
+  for (let diaDoMes = 1; diaDoMes <= ultimoDia; diaDoMes++) {
+    const data = new Date(primeiro.getFullYear(), primeiro.getMonth(), diaDoMes);
+    const diaDaSemana = data.getDay();
+    if (diaDaSemana === 0 || diaDaSemana === 6) continue;
+    const iso = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(diaDoMes).padStart(2, "0")}`;
+    const quantos = diaDaSemana === 5 ? 1 : diaDoMes % 3 === 0 ? 3 : 2;
+    for (let i = 0; i < quantos; i++) {
+      const titulo = TITULOS_DE_AGENDA[(diaDoMes * 3 + i) % TITULOS_DE_AGENDA.length];
+      const reuniao = i === 0;
+      const inicio = reuniao ? 9 : 13 + i;
+      const hora = `${String(inicio).padStart(2, "0")}:${reuniao ? "30" : "00"}`;
+      const fim = `${String(inicio + (reuniao ? 0 : 1)).padStart(2, "0")}:${reuniao ? "45" : "30"}`;
+      lista.push({
+        id: `e-${String(lista.length + 1).padStart(3, "0")}`,
+        title: titulo,
+        description: reuniao ? "Sincronizar a semana" : null,
+        date: iso,
+        time: hora,
+        endTime: fim,
+        color: cores[(diaDoMes + i) % cores.length],
+        type: reuniao ? "meeting" : "event",
+        createdAt: dia(0, 8),
+        updatedAt: dia(0, 8),
+        creator: { id: "u-001", name: "Ana Ribeiro", initials: "AR" },
+        attendees: i === 0 ? [{ id: "u-002", name: "Bruno Salles", initials: "BS", avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)" }] : [],
+      });
+    }
+  }
+  return lista;
+})();
 
 export const okrs = [
   {

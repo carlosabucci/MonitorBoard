@@ -1707,13 +1707,27 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       })) as ObjetivoOkr[],
       mesAtual,
       hojeIso,
-      eventos: calendarEvents.map((e) => ({
-        id: e.id,
-        titulo: e.title,
-        data: e.date,
-        hora: e.time ?? undefined,
-        tipo: e.type === "meeting" ? "reuniao" : "evento",
-      })) as EventoCalendario[],
+      eventos: [
+        ...calendarEvents.map((e) => ({
+          id: e.id,
+          titulo: e.title,
+          data: e.date,
+          hora: e.time ?? undefined,
+          tipo: e.type === "meeting" ? "reuniao" : "evento",
+        })),
+        // "Prazos do mês" não é tipo de evento na API: é a tarefa com prazo. Antes
+        // o painel esperava um tipo `prazo` que ninguém produzia e ficava sempre
+        // vazio (#818).
+        ...tasks
+          .filter((t) => !!t.dueDate && !t.done && t.status !== "done" && t.status !== "cancelled")
+          .map((t) => ({
+            id: `prazo-${t.id}`,
+            titulo: t.title,
+            data: (t.dueDate as string).slice(0, 10),
+            tipo: "prazo" as const,
+            pessoas: t.assigneeName ? [t.assigneeName] : undefined,
+          })),
+      ] as EventoCalendario[],
       comunicados: announcements.map((a) => {
         const extra = a as unknown as { body?: string; status?: string; reads?: number; comments?: number };
         return {

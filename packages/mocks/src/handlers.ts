@@ -287,7 +287,7 @@ export const handlers = [
     const corpo = (await request.json()) as Record<string, unknown>;
     if (!corpo?.title || !corpo?.date) return responder(falha("Título e data são obrigatórios", 400));
     const agora = new Date().toISOString();
-    const novo = { id: `e-${Date.now()}`, color: "#6d5efc", type: "event", createdAt: agora, updatedAt: agora, attendees: [], ...corpo } as (typeof listaEventos)[number];
+    const novo = { id: `e-${Date.now()}`, color: "#6d5efc", type: "event", createdAt: agora, updatedAt: agora, attendees: [], ...corpo } as unknown as (typeof listaEventos)[number];
     listaEventos = [novo, ...listaEventos];
     return responder(ok(novo, 201));
   }),
