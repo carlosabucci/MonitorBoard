@@ -135,6 +135,30 @@ pub struct HiringRole {
     pub urgency_color: String,
     /// Se está aberta.
     pub open: bool,
+    /// Anúncio da vaga: o link que a tela abre.
+    pub link_vaga: Option<String>,
+    /// País do contrato, ISO 3166-1 alpha-2. É o que decide a lista de contratos.
+    pub pais: Option<String>,
+    /// Unidade federativa do contrato.
+    pub regiao: Option<String>,
+    /// Contrato do país (`clt`, `pj`, `w2`...).
+    pub tipo_contrato: Option<String>,
+    /// Como o trabalho acontece: `remoto`, `hibrido` ou `presencial`.
+    pub modelo_trabalho: Option<String>,
+    /// Cidade onde a pessoa precisa estar. Remota não exige.
+    pub cidade: Option<String>,
+    /// Senioridade, no vocabulário da empresa.
+    pub senioridade: Option<String>,
+    /// Lista curta de stack e requisitos, na ordem digitada.
+    pub requisitos: Vec<String>,
+    /// Remuneração mínima, inteiro na unidade principal da moeda.
+    pub remuneracao_min: Option<i32>,
+    /// Remuneração máxima, quando a vaga anuncia faixa.
+    pub remuneracao_max: Option<i32>,
+    /// Moeda do valor (`BRL`, `USD`).
+    pub moeda: Option<String>,
+    /// Período do valor: `hora`, `dia`, `mes` ou `ano`.
+    pub periodo_remuneracao: Option<String>,
     /// Criação.
     pub created_at: OffsetDateTime,
     /// Última alteração.
@@ -160,6 +184,30 @@ pub struct NewHiringRole {
     pub urgency_color: String,
     /// Se está aberta.
     pub open: bool,
+    /// Anúncio da vaga.
+    pub link_vaga: Option<String>,
+    /// País do contrato.
+    pub pais: Option<String>,
+    /// Unidade federativa.
+    pub regiao: Option<String>,
+    /// Contrato do país.
+    pub tipo_contrato: Option<String>,
+    /// Como o trabalho acontece.
+    pub modelo_trabalho: Option<String>,
+    /// Cidade onde a pessoa trabalha.
+    pub cidade: Option<String>,
+    /// Senioridade.
+    pub senioridade: Option<String>,
+    /// Requisitos, na ordem digitada e sem repetido.
+    pub requisitos: Vec<String>,
+    /// Remuneração mínima.
+    pub remuneracao_min: Option<i32>,
+    /// Remuneração máxima.
+    pub remuneracao_max: Option<i32>,
+    /// Moeda do valor.
+    pub moeda: Option<String>,
+    /// Período do valor.
+    pub periodo_remuneracao: Option<String>,
 }
 
 /// O que a edição da vaga pode mudar. `None` não mexe.
@@ -181,6 +229,30 @@ pub struct HiringRoleChange {
     pub urgency_color: Option<String>,
     /// Se está aberta.
     pub open: Option<bool>,
+    /// Anúncio da vaga.
+    pub link_vaga: Option<String>,
+    /// País do contrato.
+    pub pais: Option<String>,
+    /// Unidade federativa.
+    pub regiao: Option<String>,
+    /// Contrato do país.
+    pub tipo_contrato: Option<String>,
+    /// Como o trabalho acontece.
+    pub modelo_trabalho: Option<String>,
+    /// Cidade onde a pessoa trabalha.
+    pub cidade: Option<String>,
+    /// Senioridade.
+    pub senioridade: Option<String>,
+    /// Requisitos, quando vieram.
+    pub requisitos: Option<Vec<String>>,
+    /// Remuneração mínima.
+    pub remuneracao_min: Option<i32>,
+    /// Remuneração máxima.
+    pub remuneracao_max: Option<i32>,
+    /// Moeda do valor.
+    pub moeda: Option<String>,
+    /// Período do valor.
+    pub periodo_remuneracao: Option<String>,
 }
 
 /// Um kudo como o banco o guarda.

@@ -1907,6 +1907,113 @@ async function main() {
     },
   );
 
+  // Campos novos da vaga (#952): link do anúncio, país, contrato do país, modelo
+  // de trabalho, cidade, senioridade, requisitos e remuneração com moeda e período.
+  //
+  // A tela de vaga é uma só: um lado devolvendo 11 campos e o outro 23 quebra o app
+  // sem quebrar o teste de nenhuma das duas APIs isolada. Por isso o corpo inteiro
+  // é comparado entre as duas, e não contra um valor esperado escrito aqui.
+  const vagaCompleta = {
+    title: 'Vaga com país e contrato',
+    dept: 'Engenharia',
+    linkVaga: 'https://exemplo.com/vagas/contrato',
+    pais: 'BR',
+    regiao: 'SP',
+    tipoContrato: 'clt',
+    modeloTrabalho: 'remoto',
+    senioridade: 'pleno',
+    requisitos: ['Node.js', 'Postgres', 'Node.js'],
+    remuneracaoMin: 5000,
+    remuneracaoMax: 7000,
+    moeda: 'BRL',
+    periodoRemuneracao: 'mes',
+  };
+  const camposDaVaga = dados => ({
+    linkVaga: dados?.linkVaga,
+    pais: dados?.pais,
+    regiao: dados?.regiao,
+    tipoContrato: dados?.tipoContrato,
+    modeloTrabalho: dados?.modeloTrabalho,
+    cidade: dados?.cidade,
+    senioridade: dados?.senioridade,
+    requisitos: dados?.requisitos,
+    remuneracaoMin: dados?.remuneracaoMin,
+    remuneracaoMax: dados?.remuneracaoMax,
+    moeda: dados?.moeda,
+    periodoRemuneracao: dados?.periodoRemuneracao,
+  });
+
+  const vagaCompletaNest = await chamar(NEST, 'POST', '/hr/hiring', {
+    sub: DONO,
+    corpo: vagaCompleta,
+  });
+  const vagaCompletaRust = await chamar(RUST, 'POST', '/hr/hiring', {
+    sub: DONO,
+    corpo: vagaCompleta,
+  });
+  comparar(
+    'POST /hr/hiring com os campos novos (status)',
+    vagaCompletaNest.status,
+    vagaCompletaRust.status,
+  );
+  comparar(
+    'POST /hr/hiring com os campos novos (200 nas duas)',
+    [vagaCompletaNest.status, vagaCompletaRust.status],
+    [201, 201],
+  );
+  comparar(
+    'POST /hr/hiring com os campos novos (mesmos campos e valores)',
+    camposDaVaga(vagaCompletaNest.json?.data),
+    camposDaVaga(vagaCompletaRust.json?.data),
+  );
+  // O requisito repetido não vira requisito novo, e a ordem digitada é a da tela.
+  comparar(
+    'POST /hr/hiring com os campos novos (requisito repetido sai)',
+    camposDaVaga(vagaCompletaRust.json?.data)?.requisitos,
+    ['Node.js', 'Postgres'],
+  );
+
+  // A regra que amarra contrato a país: `clt` não existe nos Estados Unidos, e a
+  // recusa acontece antes de gravar, não na leitura depois.
+  const vagaContratoErradoNest = await chamar(NEST, 'POST', '/hr/hiring', {
+    sub: DONO,
+    corpo: { title: 'Contrato fora do país', dept: 'Engenharia', pais: 'US', tipoContrato: 'clt' },
+  });
+  const vagaContratoErradoRust = await chamar(RUST, 'POST', '/hr/hiring', {
+    sub: DONO,
+    corpo: { title: 'Contrato fora do país', dept: 'Engenharia', pais: 'US', tipoContrato: 'clt' },
+  });
+  comparar(
+    'POST /hr/hiring com contrato fora do país (status)',
+    vagaContratoErradoNest.status,
+    vagaContratoErradoRust.status,
+  );
+  comparar(
+    'POST /hr/hiring com contrato fora do país (400 nas duas)',
+    [vagaContratoErradoNest.status, vagaContratoErradoRust.status],
+    [400, 400],
+  );
+
+  // A edição passa pelas mesmas regras: faixa invertida é recusada no PATCH.
+  const vagaFaixaInvertidaNest = await chamar(NEST, 'PATCH', `/hr/hiring/${vagaCompletaNest.json?.data?.id}`, {
+    sub: DONO,
+    corpo: { remuneracaoMin: 9000, remuneracaoMax: 7000, moeda: 'BRL', periodoRemuneracao: 'mes' },
+  });
+  const vagaFaixaInvertidaRust = await chamar(RUST, 'PATCH', `/hr/hiring/${vagaCompletaRust.json?.data?.id}`, {
+    sub: DONO,
+    corpo: { remuneracaoMin: 9000, remuneracaoMax: 7000, moeda: 'BRL', periodoRemuneracao: 'mes' },
+  });
+  comparar(
+    'PATCH /hr/hiring/:id com faixa invertida (status)',
+    vagaFaixaInvertidaNest.status,
+    vagaFaixaInvertidaRust.status,
+  );
+  comparar(
+    'PATCH /hr/hiring/:id com faixa invertida (400 nas duas)',
+    [vagaFaixaInvertidaNest.status, vagaFaixaInvertidaRust.status],
+    [400, 400],
+  );
+
   const idVagaNest = vagaNest.json?.data?.id;
   const idVagaRust = vagaRust.json?.data?.id;
 
