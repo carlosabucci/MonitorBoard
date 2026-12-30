@@ -2,6 +2,9 @@ import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, PilulaFiltro, 
 import { useExportarCsv } from "./use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { mocksAtivos } from "./mocks";
+import { useState } from "react";
+import { NovaVagaModal } from "./features/recruiting/nova-vaga-modal";
+import type { NovaVaga } from "./api";
 
 
 /**
@@ -44,6 +47,12 @@ export type RecrutamentoProps = {
   aoMover?: (id: string, etapa: Etapa) => void;
   /** Vagas com a etapa em gravação: o cartão aparece apagado até o servidor responder (#890). */
   vagasSalvando?: string[];
+  /**
+   * Cria a vaga (#800). Sem esta função o botão "Nova vaga" não é desenhado:
+   * botão que abre formulário sem para onde gravar é o defeito que a #800
+   * fechou, e ele não volta por omissão de prop.
+   */
+  aoCriarVaga?: (dados: NovaVaga) => Promise<void>;
 };
 
 /**
@@ -162,8 +171,10 @@ export function Recrutamento({
   tempoFechamentoDias,
   aoMover,
   vagasSalvando = [],
+  aoCriarVaga,
 }: RecrutamentoProps) {
   const exportar = useExportarCsv();
+  const [novaVagaAberta, setNovaVagaAberta] = useState(false);
   // Demonstração só no modo de demonstração do dev server: sem API e sem
   // `VITE_MOCKS`, a tela nasce vazia. Produção não abre com candidato de exemplo.
   const demonstracao = candidatos === undefined && mocksAtivos();
@@ -230,9 +241,11 @@ export function Recrutamento({
               gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
             />
             {/* O mockup não tem botão visível na faixa: as duas ações moram no ⋯. */}
-            <Button tamanho="sm" variante="primaria" icone={<IconeMais />}>
-              {texto("contratacao.novaVaga")}
-            </Button>
+            {aoCriarVaga ? (
+              <Button tamanho="sm" variante="primaria" icone={<IconeMais />} onClick={() => setNovaVagaAberta(true)}>
+                {texto("contratacao.novaVaga")}
+              </Button>
+            ) : null}
           </>
         }
         filtros={
@@ -289,6 +302,10 @@ export function Recrutamento({
           );
         })}
       </div>
+
+      {aoCriarVaga ? (
+        <NovaVagaModal aberto={novaVagaAberta} aoFechar={() => setNovaVagaAberta(false)} aoCriar={aoCriarVaga} />
+      ) : null}
     </div>
   );
 }

@@ -23,6 +23,7 @@ const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "relatorios.coluna.status",
   "gestao.coluna.status",
   "prioridade.normal",
+  "contratacao.urgencia.normal",
   "relatorios.area.total",
   "feedback.tipo.total",
   "feedback.coluna.total",

@@ -22,6 +22,7 @@ import {
   statsBruto, mensagensBrutas, tarefasBrutas, notificacoesBrutas, equipeBruta, atividadeBruta,
   projetosBrutos, okrsBrutos, comunicadosBrutos,
   type Feedback, type FeedbackAccessUser,
+  type NovaVaga,
   deleteAccount,
 } from "./api";
 import { abrirDevtools, acaoJanela } from "./platform/tauri";
@@ -1469,6 +1470,17 @@ export default function App() {
       });
   };
 
+  /**
+   * "Nova vaga" grava a vaga no servidor (#800). A tela só é atualizada depois
+   * que a API confirma: o modal mostra o erro e fica aberto com o que a pessoa
+   * digitou, em vez de fechar como se tivesse criado.
+   */
+  const handleCriarVaga = async (dados: NovaVaga) => {
+    await hiringApi.create(dados);
+    show({ title: texto("contratacao.nova.criada") });
+    setTentativaContratacao((n) => n + 1);
+  };
+
   /** Marcar todas as mensagens como lidas: `POST /messages/read-all`, e recarrega a caixa. */
   const handleMarcarTodasMensagens = async () => {
     try {
@@ -2567,6 +2579,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   tempoFechamentoDias={null}
                   aoMover={handleMoverVaga}
                   vagasSalvando={vagasSalvando}
+                  aoCriarVaga={handleCriarVaga}
                 />
               ) : contratacaoEstado === "pronto" && contratacao ? (
                 <Recrutamento
@@ -2576,6 +2589,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   tempoFechamentoDias={null}
                   aoMover={handleMoverVaga}
                   vagasSalvando={vagasSalvando}
+                  aoCriarVaga={handleCriarVaga}
                 />
               ) : (
                 <div

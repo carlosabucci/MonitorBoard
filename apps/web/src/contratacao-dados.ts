@@ -1,7 +1,7 @@
 import type { EtapaVaga, VagaContratacao } from "./api";
 import type { Candidato, Etapa } from "./Recrutamento";
 import { textoPlural } from "./lib/i18n-plural";
-import { idiomaEmUso } from "@monitorboard/i18n";
+import { idiomaEmUso, texto } from "@monitorboard/i18n";
 
 /**
  * Traduz as vagas da API para os cartões do quadro de Contratação (#472).
@@ -21,6 +21,22 @@ export const ETAPA_PARA_STAGE: Record<Etapa, EtapaVaga> = {
   proposta: "offer",
   contratado: "hired",
 };
+
+/**
+ * Rótulo da urgência. A vaga nova guarda a chave estável (`alta`), que a tela
+ * traduz; vaga antiga pode ter texto livre ("Normal"), e texto livre passa como
+ * está — inventar tradução para dado que já está gravado seria pior.
+ */
+const CHAVE_DA_URGENCIA: Record<string, "contratacao.urgencia.baixa" | "contratacao.urgencia.normal" | "contratacao.urgencia.alta"> = {
+  baixa: "contratacao.urgencia.baixa",
+  normal: "contratacao.urgencia.normal",
+  alta: "contratacao.urgencia.alta",
+};
+
+function rotuloDaUrgencia(urgencia: string): string {
+  const chave = CHAVE_DA_URGENCIA[urgencia];
+  return chave ? texto(chave) : urgencia;
+}
 
 /** A etapa do servidor na coluna do quadro. `rejected` fica de fora (`null`). */
 export function etapaDaVaga(stage: EtapaVaga): Etapa | null {
@@ -60,7 +76,7 @@ export function montarContratacao(vagas: VagaContratacao[]): DadosContratacao {
       // O servidor não guarda modalidade nem data da próxima entrevista: o
       // cartão mostra o que existe (quantos candidatos e a área), nada além.
       meta: `${textoPlural("contratacao.candidatosDaVaga", idiomaEmUso(), vaga.candidates)} · ${vaga.dept}`,
-      tags: [vaga.dept, vaga.urgency].filter((tag) => Boolean(tag)),
+      tags: [vaga.dept, rotuloDaUrgencia(vaga.urgency)].filter((tag) => Boolean(tag)),
       // A vaga não tem dono no schema: o avatar só aparece quando houver.
       donoNome: "",
       donoIniciais: "",
