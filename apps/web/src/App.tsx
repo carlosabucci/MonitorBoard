@@ -1404,9 +1404,14 @@ export default function App() {
    * é o estado que o produto não tem.
    */
   const handleMoverVaga = (id: string, etapa: Etapa) => {
-    setContratacao((atual) =>
-      atual ? { ...atual, candidatos: atual.candidatos.map((c) => (c.id === id ? { ...c, etapa } : c)) } : atual,
-    );
+    // Guarda a etapa de origem: se o servidor recusar, o cartão volta para ela
+    // na hora, sem depender de uma nova leitura para desfazer o movimento.
+    let etapaAnterior: Etapa | undefined;
+    setContratacao((atual) => {
+      if (!atual) return atual;
+      etapaAnterior = atual.candidatos.find((c) => c.id === id)?.etapa;
+      return { ...atual, candidatos: atual.candidatos.map((c) => (c.id === id ? { ...c, etapa } : c)) };
+    });
     hiringApi
       .updateStage(id, ETAPA_PARA_STAGE[etapa])
       .then((vaga) => {
@@ -1422,10 +1427,14 @@ export default function App() {
         );
       })
       .catch(() => {
-        // O cartão volta para onde o servidor diz que ele está, e a pessoa
-        // precisa saber por quê: sem isso o cartão "desfaz" sozinho.
+        // O cartão volta para onde estava, e a pessoa precisa saber por quê:
+        // sem isso o cartão "desfaz" sozinho ou fica parado onde não gravou.
         show({ title: texto("contratacao.etapaNaoGravada"), tone: "danger" });
-        setContratacaoEstado("carregando");
+        setContratacao((atual) =>
+          atual && etapaAnterior
+            ? { ...atual, candidatos: atual.candidatos.map((c) => (c.id === id ? { ...c, etapa: etapaAnterior! } : c)) }
+            : atual,
+        );
         setTentativaContratacao((n) => n + 1);
       });
   };
