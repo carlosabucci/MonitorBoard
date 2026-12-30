@@ -13,7 +13,7 @@
   --mb-text-3: #767676;
   --mb-surface: #ffffff;
   --mb-surface-2: #f7f7f7;
-  --mb-surface-3: #f1f1f1;
+  --mb-surface-3: #ebebeb;
   /* Shimmer tem cor própria: `surface-2` é quase branco no tema claro, e a
      barra de carregamento sumia. Base mais escura que a superfície e brilho
      mais claro que ela — o par que se vê nos dois temas, medido em

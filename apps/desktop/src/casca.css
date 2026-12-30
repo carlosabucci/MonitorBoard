@@ -477,7 +477,7 @@ html, body { box-shadow: none; }
   --p-fraco: #727278;
   --p-linha: #ececef;
   --p-inset: #f6f6f7;
-  --p-chip-barra: #f1f1f1;
+  --p-chip-barra: #ebebeb;
   --p-chip: #e8e8ec;
   --p-pill: #f1f1f1;
   --p-avatar: #f4f4f5;
@@ -606,7 +606,7 @@ html, body { box-shadow: none; }
   --p-chip-texto: #a1a1aa;
   --p-texto: #f4f4f5;
   --p-suave: #a1a1aa;
-  --p-fraco: #71717a;
+  --p-fraco: #8a8a93;
   --p-verde: #3ecfa0;
   --p-verde-claro: rgba(62, 207, 160, 0.13);
   --p-verde-tinta: #8fe8c6;

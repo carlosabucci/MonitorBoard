@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { BarraFiltros, Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
+import { Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { idiomaEmUso, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { textoPlural } from "./lib/i18n-plural";
@@ -379,9 +379,6 @@ export function Calendario({
             gatilho={(props) => <IconButton {...props} rotulo={texto("calendario.acoes")} icone={<IconeTresPontos />} />}
           />
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             <Button tamanho="sm" variante="secundaria" onClick={() => setDiaSelecionado(hoje)}>
@@ -390,32 +387,30 @@ export function Calendario({
             <IconButton rotulo={texto("calendario.mesAnterior")} icone={<IconeAnterior />} onClick={() => mesVizinho(-1)} />
             <IconButton rotulo={texto("calendario.proximoMes")} icone={<IconeProximo />} onClick={() => mesVizinho(1)} />
             <span style={{ fontSize: 13, fontWeight: 500, color: "var(--mb-text-2)" }}>{rotuloMesAno}</span>
-          </>
-        }
-        acoes={
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            {(["mes", "semana", "agenda"] as Visao[]).map((v) => (
-              <Button key={v} tamanho="sm" variante={visao === v ? "primaria" : "secundaria"} onClick={() => setVisao(v)}>
-                {texto(CHAVE_VISAO[v])}
-              </Button>
-            ))}
-            <Menu
-              rotulo={texto("calendario.filtrar")}
-              itens={TIPOS.map((t) => ({
-                rotulo: `${tiposOcultos.includes(t) ? "" : "✓ "}${texto(CHAVE_TIPO[t])}`,
-                onSelect: () =>
-                  setTiposOcultos((atual) => (atual.includes(t) ? atual.filter((x) => x !== t) : [...atual, t])),
-              }))}
-              gatilho={(props) => (
-                <Button {...props} tamanho="sm" variante="secundaria" icone={<IconeFiltro />}>
-                  {texto("calendario.filtrar")}
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              {(["mes", "semana", "agenda"] as Visao[]).map((v) => (
+                <Button key={v} tamanho="sm" variante={visao === v ? "primaria" : "secundaria"} onClick={() => setVisao(v)}>
+                  {texto(CHAVE_VISAO[v])}
                 </Button>
-              )}
-            />
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-              {texto("calendario.novoEvento")}
-            </Button>
-          </span>
+              ))}
+              <Menu
+                rotulo={texto("calendario.filtrar")}
+                itens={TIPOS.map((t) => ({
+                  rotulo: `${tiposOcultos.includes(t) ? "" : "✓ "}${texto(CHAVE_TIPO[t])}`,
+                  onSelect: () =>
+                    setTiposOcultos((atual) => (atual.includes(t) ? atual.filter((x) => x !== t) : [...atual, t])),
+                }))}
+                gatilho={(props) => (
+                  <Button {...props} tamanho="sm" variante="secundaria" icone={<IconeFiltro />}>
+                    {texto("calendario.filtrar")}
+                  </Button>
+                )}
+              />
+              <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+                {texto("calendario.novoEvento")}
+              </Button>
+            </span>
+          </>
         }
       />
 

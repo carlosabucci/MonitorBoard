@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, Segmentado } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, Segmentado } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 
 /**
@@ -163,18 +163,28 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
         titulo={texto("notificacoes.titulo")}
         subtitulo={texto("notificacoes.resumo", undefined, { naoLidas })}
         acoes={
-          <Menu
-            rotulo={texto("notificacoes.acoes")}
-            itens={[
-              { rotulo: texto("notificacoes.limparLidas"), onSelect: () => undefined },
-              { rotulo: texto("notificacoes.configurar"), onSelect: () => setConfigurando(true) },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("notificacoes.acoes")} icone={<IconeTresPontos />} />}
-          />
+          <>
+            <Menu
+              rotulo={texto("notificacoes.acoes")}
+              itens={[
+                { rotulo: texto("notificacoes.limparLidas"), onSelect: () => undefined },
+                { rotulo: texto("notificacoes.configurar"), onSelect: () => setConfigurando(true) },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("notificacoes.acoes")} icone={<IconeTresPontos />} />}
+            />
+            <Button
+              tamanho="sm"
+              variante="secundaria"
+              icone={<IconeCheckCirculo />}
+              onClick={() => {
+                setLidasLocal(new Set(notificacoes.map((n) => n.id)));
+                aoMarcarTodas?.();
+              }}
+            >
+              {texto("notificacoes.marcarTodas")}
+            </Button>
+          </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           /* A referência mostra os filtros no `.seg`: pílula de trilho com a
              opção ativa em pílula clara, não em botões separados. */
@@ -187,19 +197,6 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
               setConfigurando(false);
             }}
           />
-        }
-        acoes={
-          <Button
-            tamanho="sm"
-            variante="secundaria"
-            icone={<IconeCheckCirculo />}
-            onClick={() => {
-              setLidasLocal(new Set(notificacoes.map((n) => n.id)));
-              aoMarcarTodas?.();
-            }}
-          >
-            {texto("notificacoes.marcarTodas")}
-          </Button>
         }
       />
 

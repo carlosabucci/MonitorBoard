@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
+import { Avatar, Badge, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { atrasoDaCascata } from "../../lib/movimento";
@@ -199,11 +199,13 @@ export function AnnouncementsPage({
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("comunicados.acoes")} icone={<IconeTresPontos />} />}
             />
+            {/* A referência põe o botão na faixa de filtros, à direita, e não no
+                cabeçalho da página. */}
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("comunicados.novo")}
+            </Button>
           </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             <Menu
@@ -217,13 +219,6 @@ export function AnnouncementsPage({
             />
             <PilulaFiltro icone={<IconePessoas />}>{texto("comunicados.filtro.empresa")}</PilulaFiltro>
           </>
-        }
-        acoes={
-          /* A referência põe o botão na faixa de filtros, à direita, e não no
-             cabeçalho da página. */
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-            {texto("comunicados.novo")}
-          </Button>
         }
       />
 

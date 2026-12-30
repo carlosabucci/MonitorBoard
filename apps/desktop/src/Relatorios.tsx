@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, Rosca, GraficoLinhas } from "@monitorboard/ui-kit";
+import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, Rosca, GraficoLinhas } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 
 import type { Coluna } from "@monitorboard/ui-kit";
@@ -288,32 +288,28 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
         titulo={texto("relatorios.titulo")}
         subtitulo={`${texto("relatorios.subtitulo")} · ${texto("relatorios.trimestre")}${demonstracao ? ` · ${texto("relatorios.demo")}` : ""}`}
         acoes={
-          // O mockup não tem botão na faixa: as ações moram no ⋯, inclusive a
-          // exportação, que continua existindo aqui.
-          <Menu
-              rotulo={texto("relatorios.acoes")}
-              itens={[
-                { rotulo: texto("relatorios.exportarCsv"), icone: <IconeDownload />, onSelect: exportarProjetos },
-                { rotulo: texto("relatorios.historico"), onSelect: () => undefined },
-                { rotulo: texto("relatorios.auto"), onSelect: () => undefined },
-              ]}
-              gatilho={(props) => <IconButton {...props} rotulo={texto("relatorios.acoes")} icone={<IconeTresPontos />} />}
-            />
+          <>
+            <Menu
+                rotulo={texto("relatorios.acoes")}
+                itens={[
+                  { rotulo: texto("relatorios.exportarCsv"), icone: <IconeDownload />, onSelect: exportarProjetos },
+                  { rotulo: texto("relatorios.historico"), onSelect: () => undefined },
+                  { rotulo: texto("relatorios.auto"), onSelect: () => undefined },
+                ]}
+                gatilho={(props) => <IconButton {...props} rotulo={texto("relatorios.acoes")} icone={<IconeTresPontos />} />}
+              />
+            {/* O mockup não tem botão na faixa: as ações moram no ⋯, inclusive a exportação, que continua existindo aqui. */}
+            <Button tamanho="sm" variante="secundaria">
+              {texto("relatorios.atualizar")}
+            </Button>
+          </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             <PilulaFiltro icone={<IconeCalendario />}>{texto("relatorios.filtro.periodo")}</PilulaFiltro>
             <PilulaFiltro icone={<IconePessoas />}>{texto("relatorios.filtro.empresa")}</PilulaFiltro>
             <PilulaFiltro icone={<IconePasta />}>{texto("relatorios.filtro.projetos")}</PilulaFiltro>
           </>
-        }
-        acoes={
-          <Button tamanho="sm" variante="secundaria">
-            {texto("relatorios.atualizar")}
-          </Button>
         }
       />
 

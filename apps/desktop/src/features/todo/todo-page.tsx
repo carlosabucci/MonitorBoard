@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import {
   Avatar,
   Badge,
-  BarraFiltros,
   Button,
   CabecalhoFaixa,
   Card,
@@ -389,41 +388,17 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
         meta={texto("tarefas.resumo", undefined, { abertas, concluidas: concluidasSemana })}
         acoes={
           <>
-            <Menu
-              rotulo={texto("tarefas.acoes")}
-              itens={[
-                { rotulo: texto("tarefas.exportarCsv"), onSelect: exportarTarefas },
-                { rotulo: texto("tarefas.arquivarConcluidas"), onSelect: () => undefined },
-              ]}
-              gatilho={(props) => <IconButton {...props} rotulo={texto("tarefas.acoes")} icone={<IconeTresPontos />} />}
-            />
-          </>
-        }
-      />
-
-      <BarraFiltros
-        acoes={
-          <>
-            <Menu
-              rotulo={texto("tarefas.filtros")}
-              itens={filtrosDeStatus.map((p) => ({ rotulo: texto(p.chave), onSelect: () => setFiltro(p.valor) }))}
-              gatilho={(props) => (
-                <button
-                  {...props}
-                  type="button"
-                  style={{
-                    display: "inline-flex", alignItems: "center", gap: 7, height: 32, padding: "0 14px",
-                    borderRadius: 999, border: 0, background: "var(--p-chip-barra, #f1f1f1)",
-                    color: "var(--p-texto, var(--mb-text))", fontSize: 14, fontFamily: "inherit", cursor: "pointer",
-                  }}
-                >
-                  {texto("tarefas.filtros")}
-                </button>
-              )}
-            />
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-              {texto("tarefas.nova")}
-            </Button>
+          <Menu
+            rotulo={texto("tarefas.acoes")}
+            itens={[
+              { rotulo: texto("tarefas.exportarCsv"), onSelect: exportarTarefas },
+              { rotulo: texto("tarefas.arquivarConcluidas"), onSelect: () => undefined },
+            ]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("tarefas.acoes")} icone={<IconeTresPontos />} />}
+          />
+          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+            {texto("tarefas.nova")}
+          </Button>
           </>
         }
         filtros={
@@ -452,6 +427,25 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
                   setBusca(e.target.value);
                 }}
               />
+            </div>
+            <div style={{ marginLeft: "auto" }}>
+            <Menu
+              rotulo={texto("tarefas.filtros")}
+              itens={filtrosDeStatus.map((p) => ({ rotulo: texto(p.chave), onSelect: () => setFiltro(p.valor) }))}
+              gatilho={(props) => (
+                <button
+                  {...props}
+                  type="button"
+                  style={{
+                    display: "inline-flex", alignItems: "center", gap: 7, height: 32, padding: "0 14px",
+                    borderRadius: 999, border: 0, background: "var(--p-chip-barra, #ebebeb)",
+                    color: "var(--p-texto, var(--mb-text))", fontSize: 14, fontFamily: "inherit", cursor: "pointer",
+                  }}
+                >
+                  {texto("tarefas.filtros")}
+                </button>
+              )}
+            />
             </div>
           </>
         }
