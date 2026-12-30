@@ -2,7 +2,8 @@ import {
   Controller, Get, Post, Patch, Delete,
   Body, Param, Query, HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
+import { EstatisticasDeTarefasDto, ListaDeTarefasRespostaDto } from './dto/task-response.dto';
 import { TasksService } from './tasks.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
 import { inteiro } from '../../shared/utils/query';
@@ -14,7 +15,8 @@ export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Listar tarefas' })
+  @ApiOperation({ summary: 'Listar tarefas', description: 'Lista paginada. Quem não é admin vê só o que criou ou o que é seu.' })
+  @ApiOkResponse({ type: ListaDeTarefasRespostaDto })
   findAll(
     @CurrentUser('id') userId: string,
     @CurrentUser('roleName') roleName: string,
@@ -33,6 +35,7 @@ export class TasksController {
 
   @Get('stats')
   @ApiOperation({ summary: 'Estatísticas de tarefas' })
+  @ApiOkResponse({ type: EstatisticasDeTarefasDto })
   getStats(
     @CurrentUser('id') userId: string,
     @CurrentUser('roleName') roleName: string,
