@@ -482,6 +482,27 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
     if (!user) throw new UnauthorizedException('Sessão inválida');
 
+    // Conta suspensa ou removida não renova a sessão.
+    //
+    // Antes daqui, o refresh não olhava o estado da conta: a suspensão zerava
+    // `User.refreshToken`, mas as linhas de `Session` continuavam de pé, e o
+    // caminho por dispositivo renovava sem consultar a coluna única. O token de
+    // acesso que saísse daqui seria recusado pelo `JwtStrategy`, mas a sessão
+    // seguia viva: ao reativar a conta, o aparelho voltava sozinho, sem passar
+    // pelo login — e o "encerrar sessão" da suspensão era só cosmético.
+    // Aqui a sessão é encerrada de verdade, nas duas colunas.
+    if (user.accountStatus === 'suspended' || user.accountStatus === 'deleted' || user.deletedAt) {
+      await this.prisma.session.deleteMany({ where: { userId: user.id } });
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data:  { refreshToken: null, refreshTokenExp: null },
+      });
+
+      throw new UnauthorizedException(
+        user.accountStatus === 'suspended' ? 'Conta suspensa' : 'Conta removida',
+      );
+    }
+
     // A sessão por dispositivo é a fonte: cada aparelho tem o seu hash, então dois
     // aparelhos renovam sem derrubar um ao outro. Sessão encerrada não tem linha e
     // não renova — é o que faz o "encerrar sessão" valer de verdade (#502).
