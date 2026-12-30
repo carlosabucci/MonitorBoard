@@ -288,7 +288,7 @@ function Linha({
     <div
       style={{
         display: colunaFixa ? "grid" : "flex",
-        gridTemplateColumns: colunaFixa ? "260px 260px" : undefined,
+        gridTemplateColumns: colunaFixa ? "220px minmax(0, 1fr)" : undefined,
         justifyItems: colunaFixa ? "start" : undefined,
         alignItems: "center",
         justifyContent: colunaFixa ? "start" : "space-between",
@@ -303,7 +303,7 @@ function Linha({
           <div style={{ marginTop: 2, fontSize: 12, color: "var(--mb-text-3)", lineHeight: 1.45 }}>{descricao}</div>
         ) : null}
       </div>
-      {direita}
+      {direita ? <div style={colunaFixa ? { maxWidth: 280 } : undefined}>{direita}</div> : null}
     </div>
   );
 }
