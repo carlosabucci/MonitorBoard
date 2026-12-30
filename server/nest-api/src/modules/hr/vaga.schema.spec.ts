@@ -9,13 +9,23 @@ import { CamposDaVagaAtualizacaoSchema, CamposDaVagaSchema } from './vaga.schema
 describe('campos da vaga (#952)', () => {
   const base = { title: 'Vaga', dept: 'Engenharia' };
 
-  /** Primeira mensagem de erro por campo, para conferir o motivo. */
+  /**
+   * Mensagens de erro por campo, juntas com ` | `.
+   *
+   * Um campo pode falhar em mais de uma regra ao mesmo tempo (um link sem
+   * esquema não é http **nem** URL válida), e juntar as mensagens é o que deixa
+   * a conferência olhar o motivo em vez de qual regra rodou por último.
+   */
   function erros(entrada: unknown): Record<string, string> {
     const resultado = CamposDaVagaSchema.safeParse(entrada);
     if (resultado.success) return {};
-    return Object.fromEntries(
-      resultado.error.issues.map(i => [i.path.join('.') || '(raiz)', i.message]),
-    );
+
+    const porCampo: Record<string, string[]> = {};
+    for (const problema of resultado.error.issues) {
+      const campo = problema.path.join('.') || '(raiz)';
+      porCampo[campo] = [...(porCampo[campo] ?? []), problema.message];
+    }
+    return Object.fromEntries(Object.entries(porCampo).map(([campo, lista]) => [campo, lista.join(' | ')]));
   }
 
   it('aceita vaga do Brasil com contrato CLT e valor fixo', () => {
