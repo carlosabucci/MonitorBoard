@@ -65,6 +65,18 @@
   outline-offset: var(--mb-focus-offset);
 }
 
+/* Anel por dentro onde o elemento encosta na borda do que rola (#173).
+   Célula de tabela e cartão têm `overflow` próprio: com o anel para fora
+   (2px de espessura + 2px de afastamento), o lado que encosta na borda é
+   cortado e o foco aparece pela metade — o botão de ação da linha era o caso
+   mais visível. `outline-offset` negativo desenha o mesmo anel dentro do
+   elemento: nada é cortado e nenhuma medida de tela muda. É a única exceção
+   além da aba, e ela vale só para quem encosta na borda do contêiner. */
+.mb-table .mb-table__td :focus-visible,
+.mb-card.mb-card :focus-visible {
+  outline-offset: -2px;
+}
+
 /* Tema escuro: os mesmos nomes de token, valores trocados. Componente nenhum
    precisa saber que existe tema, ele só usa o token. */
 [data-mb-tema="escuro"] {
