@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
-import { atrasoDaCascata } from "../../movimento";
+import { atrasoDaCascata } from "../../lib/movimento";
 import "./comunicados.css";
 import { mocksAtivos } from "../../mocks";
 

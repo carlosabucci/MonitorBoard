@@ -13,7 +13,7 @@ import {
   PilulaFiltro,
 } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
-import { formatarPeriodoDoTrimestre } from "./format";
+import { formatarPeriodoDoTrimestre } from "./lib/format";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 
 /**

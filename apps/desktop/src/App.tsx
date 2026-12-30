@@ -35,7 +35,7 @@ import { Skeleton } from "@monitorboard/ui-kit";
 
 
 
-import { canAccessPage, filterNavLinks } from "./permissions";
+import { canAccessPage, filterNavLinks } from "./lib/permissions";
 import { LimiteDeErro } from "./casca/LimiteDeErro";
 import { GrupoNavegacao, ItemNavegacao } from "./casca/NavegacaoLateral";
 import { PillPicker } from "./components/PillPicker";
@@ -69,9 +69,9 @@ import type { Comunicado } from "./features/announcements/announcements-page";
 import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
-import { definirIdiomaAtivo, formatarComFormato } from "./format";
+import { definirIdiomaAtivo, formatarComFormato } from "./lib/format";
 import { mocksAtivos } from "./mocks";
-import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./preferencias-locais";
+import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
 import { texto, type Idioma } from "./i18n";
 
 

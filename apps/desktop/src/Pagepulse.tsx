@@ -5,7 +5,7 @@
  * Animações: fadeUp, pageEnter, spin do App.css.
  */
 
-import { formatarComFormato } from "./format";
+import { formatarComFormato } from "./lib/format";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   type TeamMember, type Activity, type Task, type CalendarEvent, type ApiUser, type ApiKudos,

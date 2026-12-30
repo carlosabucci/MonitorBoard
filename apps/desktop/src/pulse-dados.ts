@@ -1,6 +1,6 @@
 import type { PulseData } from "./api";
 import type { CategoriaMes, Kudos, TopReconhecido } from "./Pulse";
-import { formatarComFormato } from "./format";
+import { formatarComFormato } from "./lib/format";
 
 /**
  * Pulse a partir do que a API devolve.
