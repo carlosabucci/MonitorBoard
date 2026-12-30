@@ -1,6 +1,6 @@
 import { Avatar, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
-import { texto } from "./i18n";
+import { texto } from "@monitorboard/i18n";
 
 /**
  * Pulse — o ciclo de pesquisa, fiel a `docs/design/mockups/pulse.html`.

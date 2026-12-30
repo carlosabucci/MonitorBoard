@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Modal } from "@monitorboard/ui-kit";
 import { desdeQuando } from "./desde-quando";
-import { texto } from "../../i18n";
+import { texto } from "@monitorboard/i18n";
 
 /**
  * Sessões ativas, na tela nova de Preferências.

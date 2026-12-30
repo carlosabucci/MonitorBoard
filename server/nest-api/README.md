@@ -6,7 +6,7 @@
 
 > API de produção até o backend em Rust ([`server/backend`](../backend/README.md)) ter paridade
 > de contrato. A migração e o porquê estão no
-> [ADR 0002](../backend/docs/architecture/adr/0002-anatomia-cadence.md).
+> [ADR 0002](../backend/docs/architecture/adr/0002-anatomia-backend.md).
 
 Monólito modular em NestJS: 21 módulos, um contrato HTTP versionado em `/api/v1`, autenticação com JWT + 2FA,
 RBAC por cargo e documentação Swagger gerada a partir do código.

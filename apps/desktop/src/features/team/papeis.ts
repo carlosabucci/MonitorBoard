@@ -1,4 +1,4 @@
-import type { ChaveSemVariaveis } from "../../i18n";
+import type { ChaveSemVariaveis } from "@monitorboard/i18n";
 import type { PapelEquipe, SituacaoConta } from "./team-page";
 
 /**

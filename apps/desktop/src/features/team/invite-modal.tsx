@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
 import { invitesApi, type InviteCode } from "../../api";
-import { texto } from "../../i18n";
+import { texto } from "@monitorboard/i18n";
 
 /**
  * Convite de pessoa, a partir da tela de equipe.

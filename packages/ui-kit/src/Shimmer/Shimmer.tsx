@@ -37,9 +37,9 @@ const paraCss = (v: number | string | undefined): string | undefined =>
  * Bloco de carregamento com brilho deslizante.
  *
  * O `Skeleton` desenha linhas de texto; este desenha a forma do conteúdo —
- * cartão, imagem, avatar, gráfico — com a mesma passagem de brilho. A ideia veio
- * do Shimmer Skeleton do unlumen UI (que não declara licença na página, então
- * este é escrito aqui, com os tokens do design aprovado, e não copiado).
+ * cartão, imagem, avatar, gráfico — com a mesma passagem de brilho. É escrito
+ * aqui, com os tokens do design aprovado: nenhum código de terceiro foi
+ * copiado.
  *
  * Acessibilidade: sozinho, o bloco é `role="status"` com `aria-busy`, anuncia
  * "Carregando…" uma vez e não expõe nada além disso. Dentro de uma tela que já

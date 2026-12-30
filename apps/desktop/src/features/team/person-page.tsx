@@ -1,7 +1,7 @@
 import { CartaoPainel, Table } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 
-import { texto } from "../../i18n";
+import { texto } from "@monitorboard/i18n";
 import type { Task } from "../../api";
 import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
 import type { MembroEquipe } from "./team-page";

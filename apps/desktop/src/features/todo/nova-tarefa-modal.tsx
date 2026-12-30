@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
-import { texto } from "../../i18n";
+import { texto } from "@monitorboard/i18n";
 
 /**
  * Modal de criação de tarefa, como a referência (`modal-dark.html`).
