@@ -3,7 +3,9 @@
 //! Nothing here does I/O and nothing here knows axum, sqlx or SMTP: the domain
 //! states the rules and the ports, the edge provides the adapters.
 
+pub mod activity;
 pub mod actor;
+pub mod announcement;
 pub mod build;
 pub mod calendar;
 pub mod feedback;
@@ -24,7 +26,12 @@ pub mod task;
 pub mod task_input;
 pub mod user;
 
+pub use activity::{Activity, ActivityRepository, ActivityStoreError, ActivityUser};
 pub use actor::{Actor, TaskScope};
+pub use announcement::{
+    Announcement, AnnouncementChange, AnnouncementRepository, AnnouncementStoreError,
+    NewAnnouncement,
+};
 pub use build::BuildInfo;
 pub use calendar::{
     CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarNotification,

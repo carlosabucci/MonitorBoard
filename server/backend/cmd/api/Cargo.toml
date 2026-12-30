@@ -21,6 +21,8 @@ name = "encrypt-totp"
 path = "src/bin/encrypt_totp.rs"
 
 [dependencies]
+monitorboard-activity.workspace = true
+monitorboard-announcements.workspace = true
 monitorboard-auth.workspace = true
 monitorboard-mail.workspace = true
 monitorboard-auth-service.workspace = true
@@ -37,6 +39,7 @@ monitorboard-notifications.workspace = true
 monitorboard-okr.workspace = true
 monitorboard-projects.workspace = true
 monitorboard-reports.workspace = true
+monitorboard-roles.workspace = true
 monitorboard-storage.workspace = true
 monitorboard-system.workspace = true
 monitorboard-tasks.workspace = true

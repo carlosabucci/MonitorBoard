@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 
 @Injectable()
@@ -6,6 +6,12 @@ export class ActivityService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(limit = 20) {
+    // `+limit` vira NaN quando a query não é número, e o Prisma estourava no `take`:
+    // erro do cliente respondia 500. O Rust responde 400 com esta mensagem (divergência 22).
+    if (!Number.isInteger(limit) || limit < 0) {
+      throw new BadRequestException('limit precisa ser um número inteiro');
+    }
+
     const acts = await this.prisma.activity.findMany({
       orderBy: { createdAt: 'desc' },
       take: limit,

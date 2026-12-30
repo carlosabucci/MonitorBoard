@@ -913,6 +913,190 @@ async function main() {
     semTimestamp(removeOkrRust.json),
   );
 
+  console.log('\nComunicados');
+  const comunicadoNest = await chamar(NEST, 'POST', '/announcements', {
+    sub: DONO,
+    corpo: { title: 'Comunicado do contrato', body: 'Corpo do comunicado.', pinned: true },
+  });
+  const comunicadoRust = await chamar(RUST, 'POST', '/announcements', {
+    sub: DONO,
+    corpo: { title: 'Comunicado do contrato', body: 'Corpo do comunicado.', pinned: true },
+  });
+  comparar('POST /announcements (status)', comunicadoNest.status, comunicadoRust.status);
+  comparar(
+    'POST /announcements (campos)',
+    Object.keys(comunicadoNest.json?.data ?? {}).sort(),
+    Object.keys(comunicadoRust.json?.data ?? {}).sort(),
+  );
+  comparar(
+    'POST /announcements (etiqueta e fixacao)',
+    { tag: comunicadoNest.json?.data?.tag, pinned: comunicadoNest.json?.data?.pinned },
+    { tag: comunicadoRust.json?.data?.tag, pinned: comunicadoRust.json?.data?.pinned },
+  );
+
+  const idComunicadoNest = comunicadoNest.json?.data?.id;
+  const idComunicadoRust = comunicadoRust.json?.data?.id;
+
+  // Cada API le a linha que ela mesma criou: os ids e as datas sao dela.
+  comparar(
+    'GET /announcements/:id (campos)',
+    semInstaveis(
+      await chamar(NEST, 'GET', `/announcements/${idComunicadoNest}`, { sub: FUNCIONARIA }),
+    ),
+    semInstaveis(
+      await chamar(RUST, 'GET', `/announcements/${idComunicadoRust}`, { sub: FUNCIONARIA }),
+    ),
+  );
+  compararResposta(
+    'GET /announcements/:id que nao existe',
+    await chamar(NEST, 'GET', '/announcements/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+    await chamar(RUST, 'GET', '/announcements/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+  );
+
+  const listaComunicadosNest = await chamar(NEST, 'GET', '/announcements', { sub: DONO });
+  const listaComunicadosRust = await chamar(RUST, 'GET', '/announcements', { sub: DONO });
+  comparar('GET /announcements (status)', listaComunicadosNest.status, listaComunicadosRust.status);
+  comparar(
+    'GET /announcements (titulos, na ordem)',
+    (listaComunicadosNest.json?.data ?? []).map((linha) => linha.title),
+    (listaComunicadosRust.json?.data ?? []).map((linha) => linha.title),
+  );
+
+  const semPermissaoComunicadoNest = await chamar(NEST, 'POST', '/announcements', {
+    sub: FUNCIONARIA,
+    corpo: { title: 'nao pode', body: 'x' },
+  });
+  const semPermissaoComunicadoRust = await chamar(RUST, 'POST', '/announcements', {
+    sub: FUNCIONARIA,
+    corpo: { title: 'nao pode', body: 'x' },
+  });
+  comparar(
+    'POST /announcements sem permissao (status)',
+    semPermissaoComunicadoNest.status,
+    semPermissaoComunicadoRust.status,
+  );
+  comparar(
+    'POST /announcements sem permissao (corpo)',
+    semPermissaoComunicadoNest.json,
+    semPermissaoComunicadoRust.json,
+  );
+
+  const edicaoComunicadoNest = await chamar(NEST, 'PATCH', `/announcements/${idComunicadoNest}`, {
+    sub: DONO,
+    corpo: { pinned: false, tag: 'Feriado' },
+  });
+  const edicaoComunicadoRust = await chamar(RUST, 'PATCH', `/announcements/${idComunicadoRust}`, {
+    sub: DONO,
+    corpo: { pinned: false, tag: 'Feriado' },
+  });
+  comparar(
+    'PATCH /announcements/:id (status)',
+    edicaoComunicadoNest.status,
+    edicaoComunicadoRust.status,
+  );
+  comparar(
+    'PATCH /announcements/:id (campos que mudaram)',
+    { tag: edicaoComunicadoNest.json?.data?.tag, pinned: edicaoComunicadoNest.json?.data?.pinned },
+    { tag: edicaoComunicadoRust.json?.data?.tag, pinned: edicaoComunicadoRust.json?.data?.pinned },
+  );
+
+  compararResposta(
+    'PATCH /announcements/:id que nao existe',
+    await chamar(NEST, 'PATCH', '/announcements/00000000-0000-4000-8000-0000000000aa', {
+      sub: DONO,
+      corpo: { pinned: true },
+    }),
+    await chamar(RUST, 'PATCH', '/announcements/00000000-0000-4000-8000-0000000000aa', {
+      sub: DONO,
+      corpo: { pinned: true },
+    }),
+  );
+
+  // Divergencia 20 do `docs/contract-divergences.md`: id que nao existe e 404 nos dois.
+  compararResposta(
+    'DELETE /announcements/:id que nao existe',
+    await chamar(NEST, 'DELETE', '/announcements/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+    await chamar(RUST, 'DELETE', '/announcements/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+  );
+
+  const removeComunicadoNest = await chamar(NEST, 'DELETE', `/announcements/${idComunicadoNest}`, {
+    sub: DONO,
+  });
+  const removeComunicadoRust = await chamar(RUST, 'DELETE', `/announcements/${idComunicadoRust}`, {
+    sub: DONO,
+  });
+  comparar(
+    'DELETE /announcements/:id (status)',
+    removeComunicadoNest.status,
+    removeComunicadoRust.status,
+  );
+  comparar(
+    'DELETE /announcements/:id (corpo)',
+    semTimestamp(removeComunicadoNest.json),
+    semTimestamp(removeComunicadoRust.json),
+  );
+
+  console.log('\nCargos');
+  // A lista é `@Public()` no Nest e pública no Rust: o mesmo corpo, sem id nem data.
+  compararResposta(
+    'GET /roles',
+    await chamar(NEST, 'GET', '/roles', { sub: DONO }),
+    await chamar(RUST, 'GET', '/roles', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /roles/:roleName/permissions',
+    await chamar(NEST, 'GET', '/roles/senior_dev/permissions', { sub: DONO }),
+    await chamar(RUST, 'GET', '/roles/senior_dev/permissions', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /roles/:roleName/permissions de um cargo que nao existe',
+    await chamar(NEST, 'GET', '/roles/nao-existe/permissions', { sub: DONO }),
+    await chamar(RUST, 'GET', '/roles/nao-existe/permissions', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /roles/:roleName/check/:permission que passa',
+    await chamar(NEST, 'GET', '/roles/admin/check/manage:roles', { sub: DONO }),
+    await chamar(RUST, 'GET', '/roles/admin/check/manage:roles', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /roles/:roleName/check/:permission que nao passa',
+    await chamar(NEST, 'GET', '/roles/employee/check/manage:users', { sub: DONO }),
+    await chamar(RUST, 'GET', '/roles/employee/check/manage:users', { sub: DONO }),
+  );
+
+  console.log('\nAtividade');
+  // As duas APIs leem o mesmo banco, e o bloco dos comunicados ja escreveu atividade:
+  // o que se compara e a ordem e a forma, porque `time` depende do relogio de cada uma.
+  const atividadeNest = await chamar(NEST, 'GET', '/activity', { sub: DONO });
+  const atividadeRust = await chamar(RUST, 'GET', '/activity', { sub: DONO });
+  comparar('GET /activity (status)', atividadeNest.status, atividadeRust.status);
+  comparar(
+    'GET /activity (textos, na ordem)',
+    (atividadeNest.json?.data ?? []).map((linha) => linha.text),
+    (atividadeRust.json?.data ?? []).map((linha) => linha.text),
+  );
+  comparar(
+    'GET /activity (forma da primeira linha)',
+    semInstaveis((atividadeNest.json?.data ?? [])[0] ?? null),
+    semInstaveis((atividadeRust.json?.data ?? [])[0] ?? null),
+  );
+
+  const duasNest = await chamar(NEST, 'GET', '/activity?limit=2', { sub: DONO });
+  const duasRust = await chamar(RUST, 'GET', '/activity?limit=2', { sub: DONO });
+  comparar('GET /activity?limit=2 (status)', duasNest.status, duasRust.status);
+  comparar(
+    'GET /activity?limit=2 (quantas linhas)',
+    (duasNest.json?.data ?? []).length,
+    (duasRust.json?.data ?? []).length,
+  );
+
+  // Divergencia 22: os dois respondem 400 com a mesma mensagem.
+  compararResposta(
+    'GET /activity?limit=abc',
+    await chamar(NEST, 'GET', '/activity?limit=abc', { sub: DONO }),
+    await chamar(RUST, 'GET', '/activity?limit=abc', { sub: DONO }),
+  );
+
   console.log('\nFinanças');
   compararResposta(
     'GET /finances/overview',

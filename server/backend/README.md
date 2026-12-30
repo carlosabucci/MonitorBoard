@@ -67,12 +67,17 @@ Rodam no workflow `Rust` do CI.
 | esqueleto, health, versão | feito (#19 fatia 1) |
 | envelope, erro, paginação, request id | feito |
 | HTTPS sempre (falha na subida sem TLS declarado, 308 atrás do proxy) | feito (#317 parcial) |
-| banco, migrations, `schema_parity` | feito (#19 fatia 2): pool, runner na subida, bootstrap e paridade no CI |
+| banco, migrations, `schema_parity` | feito (#19 fatia 2): pool, runner na subida, bootstrap e paridade no CI. As migrations `0008`–`0016` fecham as tabelas que os serviços já liam e a migration nunca criava |
 | `tasks` leitura: listagem, filtro, paginação e recorte por cargo | feito (#19 fatia 3) |
 | `tasks` escrita: `POST`, `PATCH`, `DELETE`, validação e atividade | feito (#19 fatia 4) |
+| `announcements`: lista, detalhe, publicação, edição e remoção | feito (#317) |
+| teto de corpo explícito, com `413` no corpo de erro da API | feito (#838): `BODY_LIMIT`, padrão 1 MB |
 | contrato Nest ↔ Rust no CI | feito (#19 fatia 5): job `Contrato (Nest × Rust)` compara as duas no mesmo Postgres |
-| auth e RBAC | falta (#20) |
-| demais domínios | falta (#150 a #161) |
+| auth e RBAC | feito (#20): 15 rotas de sessão, Argon2id (o hash bcrypt antigo é trocado no login), 2FA, sessões por dispositivo; o endurecimento da #502 está no código, a issue segue aberta |
+| `users`, `projects`, `calendar`, `finance`, `reports`, `okr`, `feedback`, `notifications`, `invites`, `hr` | feito (#150 a #161) |
+| `roles`: lista, permissões do cargo e checagem de permissão | feito (#932): a matriz do domínio, sem tabela |
+| `activity`: o feed recente com o autor | feito (#929) |
+| `messages`, `stats`, `team`, `audit`, `updates` | falta: são os módulos do Nest que ainda não têm crate nem issue própria (o buraco do mapa está na #317) |
 | SSE, TLS no processo, métricas | falta (#317) |
 
 Enquanto a coluna da direita tiver item, o NestJS é a API que o app consome.
