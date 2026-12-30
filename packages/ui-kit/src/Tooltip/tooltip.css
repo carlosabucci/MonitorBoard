@@ -3,6 +3,7 @@
 .mb-tooltip {
   --_fundo: var(--mb-tooltip-fundo);
   --_texto: var(--mb-tooltip-texto);
+  --_seta: 50%;
 
   z-index: 60;
   max-width: 240px;
@@ -18,7 +19,41 @@
   animation: mb-tooltip-entra var(--mb-t-quick) var(--mb-ease-out);
 }
 
-/* O par vem dos tokens de `base.css`, que já trocam no tema escuro. */
+/* O par de cor vem dos tokens de `base.css`, que já trocam no tema escuro. */
+
+/* Seta de 6px: um quadrado girado 45° com metade para fora do balão. A posição
+   no eixo do alvo vem do `--_seta`, medido pelo componente. */
+.mb-tooltip__seta {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: var(--_fundo);
+  transform: rotate(45deg);
+}
+
+.mb-tooltip--top .mb-tooltip__seta {
+  bottom: -3px;
+  left: var(--_seta);
+  margin-left: -3px;
+}
+
+.mb-tooltip--bottom .mb-tooltip__seta {
+  top: -3px;
+  left: var(--_seta);
+  margin-left: -3px;
+}
+
+.mb-tooltip--left .mb-tooltip__seta {
+  right: -3px;
+  top: var(--_seta);
+  margin-top: -3px;
+}
+
+.mb-tooltip--right .mb-tooltip__seta {
+  left: -3px;
+  top: var(--_seta);
+  margin-top: -3px;
+}
 
 @keyframes mb-tooltip-entra {
   from {
