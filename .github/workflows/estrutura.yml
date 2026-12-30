@@ -34,7 +34,7 @@ jobs:
           node-version: 22
 
       - name: Testar os gates (as regras reprovam o que devem reprovar)
-        run: node --test scripts/check-structure.test.mjs scripts/check-adrs.test.mjs scripts/check-harness.test.mjs
+        run: node --test scripts/check-structure.test.mjs scripts/check-adrs.test.mjs scripts/check-harness.test.mjs scripts/check-updater.test.mjs
 
       - name: Estrutura, ADR e harness
         run: |
@@ -46,6 +46,7 @@ jobs:
             node scripts/check-structure.mjs || exit 1
             node scripts/check-adrs.mjs || exit 1
             node scripts/check-harness.mjs || exit 1
+            node scripts/check-updater.mjs || exit 1
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
