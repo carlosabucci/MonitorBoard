@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import ReactDOM from "react-dom/client";
-import { ToastProvider } from "@monitorboard/ui-kit";
+import { ToastProvider, logoPreto } from "@monitorboard/ui-kit";
 import App from "./App";
 
 // As superfícies de revisão do kit (`#/ui`, `#/variacoes-cartao`) importam
@@ -35,5 +35,13 @@ async function iniciar() {
     </React.StrictMode>,
   );
 }
+
+// O favicon é a marca do kit, não um arquivo em `public/`: a URL vem do import,
+// então o build já leva o PNG com hash e o `public/` fica vazio.
+const favicon = document.createElement("link");
+favicon.rel = "icon";
+favicon.type = "image/png";
+favicon.href = logoPreto;
+document.head.appendChild(favicon);
 
 void iniciar();

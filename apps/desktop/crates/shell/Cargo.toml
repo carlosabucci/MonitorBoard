@@ -1,19 +1,12 @@
 [package]
-name = "monitorboard"
-version = "1.0.1"
-description = "MonitorBoard - Inserth Platform"
-authors = ["Carlos Abucci"]
-license-file = "../../../LICENSE"
+name = "monitorboard-shell"
+version = "0.1.0"
 edition = "2021"
-
-[lib]
-name = "monitorboard_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
-
-[build-dependencies]
-tauri-build = { version = "2", features = [] }
+publish = false
+license-file = "../../../../LICENSE"
 
 [dependencies]
+monitorboard-domain = { path = "../domain" }
 tauri = { version = "2", features = ["tray-icon", "devtools"] }
 tauri-plugin-opener = "2"
 tauri-plugin-autostart = "2"

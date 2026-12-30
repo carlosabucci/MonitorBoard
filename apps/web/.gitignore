@@ -1,0 +1,35 @@
+# Dependências
+node_modules
+
+# Build
+dist
+dist-ssr
+
+# Testes
+coverage
+playwright-report
+test-results
+
+# Ambiente e segredos
+.env
+.env.*
+*.key
+*.pem
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / ferramentas
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Agentes
+.claude

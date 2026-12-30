@@ -169,7 +169,7 @@ build no `windows-latest`, assina com a chave do repositório e publica o instal
 `latest.json` na release. O workflow **falha antes do build** se os dois segredos não existirem, e
 também falha se a tag não for igual ao `version` do `tauri.conf.json`.
 
-1. Suba `version` em `apps/desktop/src-tauri/tauri.conf.json` e entre com o PR na `main`.
+1. Suba `version` em `apps/desktop/bundle/tauri.conf.json` e entre com o PR na `main`.
 2. Crie a tag: `git tag v1.0.2 && git push origin v1.0.2`. É ela que dispara o build.
 3. Acompanhe o job `Build assinado (Windows)`. No resumo do run ficam o tamanho de cada artefato e a
    entrada pronta do `update-manifest.json` (job `Entrada do manifesto do updater`).

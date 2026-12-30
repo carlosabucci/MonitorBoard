@@ -29,7 +29,7 @@ import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
-import { Shimmer } from "@monitorboard/ui-kit";
+import { Shimmer, logoPreto, logoBranco } from "@monitorboard/ui-kit";
 
 
 
@@ -845,8 +845,8 @@ function SplashLoader() {
       background: "var(--body-bg, #eef1f8)", gap: 22, zIndex: 9999,
     }}>
       <div className="splash-logo">
-        <img src="/logo-preto.png" className="splash-logo-light" style={{ width: 44, height: 44, objectFit: "contain" }} />
-        <img src="/logo-branco.png" className="splash-logo-dark" style={{ width: 44, height: 44, objectFit: "contain" }} />
+        <img src={logoPreto} className="splash-logo-light" style={{ width: 44, height: 44, objectFit: "contain" }} />
+        <img src={logoBranco} className="splash-logo-dark" style={{ width: 44, height: 44, objectFit: "contain" }} />
       </div>
       <div className="splash-spinner" />
     </div>
@@ -2138,8 +2138,8 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           <div className="sidebar-top">
             <div className="logo-area">
               <div className="logo-mark">
-                <img src="/logo-preto.png" className="splash-logo-light" alt="Inserth" />
-                <img src="/logo-branco.png" className="splash-logo-dark"  alt="Inserth" />
+                <img src={logoPreto} className="splash-logo-light" alt="Inserth" />
+                <img src={logoBranco} className="splash-logo-dark"  alt="Inserth" />
               </div>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
                 <button

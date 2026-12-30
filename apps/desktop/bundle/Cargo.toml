@@ -1,0 +1,35 @@
+[package]
+name = "monitorboard"
+version = "1.0.1"
+description = "MonitorBoard - Inserth Platform"
+authors = ["Carlos Abucci"]
+license-file = "../../../LICENSE"
+edition = "2021"
+
+# `bundle/` não tem regra: manifesto, configuração, ícones, capabilities e o
+# `main.rs` que expande o contexto e chama o casco (ADR 0010).
+#
+# Os plugins aparecem aqui de propósito, mesmo sem serem chamados deste crate: o
+# `tauri-build` monta o manifesto de permissões a partir do metadado
+# `DEP_<crate>_PERMISSION_FILES_PATH` que o build script de cada plugin publica,
+# e o Cargo só entrega esse metadado para dependência **direta** do pacote que
+# está compilando. Com os plugins só em `crates/shell`, o build daqui não
+# conhecia `opener:default` e quebrava ("Permission opener:default not found").
+# Quem chama `.plugin(...)` continua sendo o casco.
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "devtools"] }
+# `serde_json` é do `tauri::generate_context!()`: o código que a macro gera
+# desserializa a configuração com `::serde_json`, então o pacote que expande a
+# macro precisa do crate (era o que o `src-tauri` fazia).
+serde_json = "1"
+monitorboard-shell = { path = "../crates/shell" }
+tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-store = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+tauri-plugin-dialog = "2"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

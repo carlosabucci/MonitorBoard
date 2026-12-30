@@ -1,6 +1,7 @@
 name: Rust (Tauri)
 
-# Gate do Rust do app: `apps/desktop/src-tauri` nunca passava por fmt nem clippy
+# Gate do Rust do app: o casco (`apps/desktop/bundle` e `apps/desktop/crates`) nunca
+# passava por fmt nem clippy
 # no CI (#23).
 #
 # Workflow separado do `ci.yml` porque o build é caro (dois, um por plataforma,
@@ -56,14 +57,14 @@ jobs:
           # O `LICENSE` entra porque o `Cargo.toml` aponta para ele
           # (`license-file`), e o `Cargo.lock` porque dependência nova muda o build.
           if git diff --name-only "$BASE" "$CABECA" \
-            | grep -qE '^(apps/desktop/src-tauri/|LICENSE$|\.github/workflows/tauri\.yml$)'; then
+            | grep -qE '^(apps/desktop/(bundle|crates)/|apps/desktop/Cargo\.(toml|lock)$|LICENSE$|\.github/workflows/tauri\.yml$)'; then
             echo "crate=true" >> "$GITHUB_OUTPUT"
           else
             echo "crate=false" >> "$GITHUB_OUTPUT"
           fi
           echo "arquivos que casam com o filtro:"
           git diff --name-only "$BASE" "$CABECA" \
-            | grep -E '^(apps/desktop/src-tauri/|LICENSE$|\.github/workflows/tauri\.yml$)' || true
+            | grep -E '^(apps/desktop/(bundle|crates)/|apps/desktop/Cargo\.(toml|lock)$|LICENSE$|\.github/workflows/tauri\.yml$)' || true
 
   tauri:
     name: Rust (Tauri)
@@ -76,7 +77,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     defaults:
       run:
-        working-directory: apps/desktop/src-tauri
+        working-directory: apps/desktop
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -84,7 +85,7 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: apps/desktop/src-tauri
+          workspaces: apps/desktop
       - name: Dependências de sistema do Tauri
         if: matrix.os == 'ubuntu-latest'
         run: |

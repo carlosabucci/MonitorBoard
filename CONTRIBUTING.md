@@ -4,7 +4,8 @@
 
 | pasta | o que é | roda com |
 | --- | --- | --- |
-| `apps/desktop` | app desktop (Tauri 2 + React 19 + Vite) | `npm` |
+| `apps/web` | a UI (React 19 + Vite) | `npm` |
+| `apps/desktop` | o casco Tauri 2 | `npm` + `cargo` |
 | `server/nest-api` | API NestJS + Prisma (o contrato de referência) | `npm` |
 | `server/backend` | backend em Rust: services, lambdas, libs e migrations | `cargo` |
 | `packages/ui-kit` | tokens e primitivos de interface | consumido da fonte pelo app |
@@ -44,7 +45,7 @@ Cada gate abaixo tem um jeito de conferir. O nome é o do job no CI (`.github/wo
 **App — job `App (React + Tauri)`**
 
 ```bash
-cd apps/desktop && npm ci && npm run lint && npm run build && npm run test:cov
+cd apps/web && npm ci && npm run lint && npm run build && npm run test:cov
 ```
 
 `lint` roda com `--max-warnings=0`, então warning também reprova. `build` é `tsc` + `vite` — erro de tipo é gate, não sugestão.
@@ -83,14 +84,14 @@ cd server/backend && cargo fmt --all --check && cargo clippy --all-targets -- -D
 **Rust do app (Tauri) — job `Rust (Tauri)`**
 
 ```bash
-cd apps/desktop/src-tauri && cargo fmt --all --check && cargo clippy --all-targets -- -D warnings && cargo test
+cd apps/desktop && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-O `src-tauri` nunca passava por `fmt` nem `clippy` no CI: o Rust do app era o único código do repositório sem gate. O job roda em **Linux e Windows** — clippy só no Linux nunca olha o código de `#[cfg(windows)]`, e Windows é o alvo principal do app.
+O casco nunca passava por `fmt` nem `clippy` no CI: o Rust do app era o único código do repositório sem gate. O job roda em **Linux e Windows** — clippy só no Linux nunca olha o código de `#[cfg(windows)]`, e Windows é o alvo principal do app.
 
 Ele fica no workflow `tauri.yml`, e não no `ci.yml`, porque o build é caro (dois, ~8 min cada). Mas o gatilho **não** usa `paths`: um check que não aparece deixa o PR travado esperando, quando ele for obrigatório (#216). O workflow roda sempre, e um job barato (`O crate mudou?`) decide se o build roda — então o check aparece como `skipped` quando o crate não muda, e `skipped` a proteção de branch aceita.
 
-O filtro olha `apps/desktop/src-tauri/**`, `LICENSE` (o `Cargo.toml` aponta para ele em `license-file`) e o próprio workflow.
+O filtro olha `apps/desktop/bundle/**`, `apps/desktop/crates/**`, o `Cargo.toml` e o `Cargo.lock` do workspace, `LICENSE` (o `Cargo.toml` aponta para ele em `license-file`) e o próprio workflow.
 
 **Migrações — job `Migrações (schema x banco)`**
 
@@ -186,7 +187,7 @@ node --test scripts/auditoria.test.mjs
 ```
 
 O workflow `Auditoria de dependências` roda no PR, toda segunda e sob demanda, e publica a tabela no
-resumo do job. O job `Rust (Cargo.lock)` faz o mesmo para `apps/desktop/src-tauri/Cargo.lock` e
+resumo do job. O job `Rust (Cargo.lock)` faz o mesmo para `apps/desktop/Cargo.lock` e
 `server/backend/Cargo.lock` com `cargo audit` — dependência de Rust não aparece em `npm audit`. É **relatório**: quem bloqueia dependência nova é o `Vulnerabilidade em dependência nova`
 (dependency-review).
 
@@ -194,7 +195,7 @@ Estado de 30/12/2026 (`npm run auditoria`):
 
 | pacote | produção | desenvolvimento |
 | --- | --- | --- |
-| app (`apps/desktop`) | 0 | 7 (2 críticos: `tinypool` e `vitest`, 5 moderados) |
+| app (`apps/web`) | 0 | 7 (2 críticos: `tinypool` e `vitest`, 5 moderados) |
 | API (`server/nest-api`) | 10 moderados | 14 (4 altos: cadeia do `@nestjs/cli` 10, 7 moderados, 3 baixos) |
 
 Os 10 altos de 29/12 caíram para 4: a cadeia do `@typescript-eslint` 6 saiu na atualização da
@@ -223,7 +224,7 @@ novo.
 ## Regras de código
 
 - **Nomenclatura em inglês** em pastas, arquivos, variáveis, tipos e funções. Texto de interface em pt-BR, en, es via `i18n.ts` — nunca literal no JSX.
-- **i18n é requisito de PR, não sugestão**: `texto("chave")` com chave tipada. Chave inexistente, placeholder faltando ou idioma faltando quebram o build (é o que `apps/desktop/src/i18n.tipos.test-d.ts` garante). Texto novo entra nos três idiomas no mesmo PR. **Idioma não se passa por prop**: texto(chave) já usa o idioma ativo do app (o que Configurações troca); o segundo argumento só serve para renderizar um idioma específico de propósito, em teste ou prévia. Eram 551 chamadas sem argumento e nenhuma passando idioma, e a interface ficava em português mesmo com inglês escolhido.
+- **i18n é requisito de PR, não sugestão**: `texto("chave")` com chave tipada. Chave inexistente, placeholder faltando ou idioma faltando quebram o build (é o que `apps/web/src/i18n.tipos.test-d.ts` garante). Texto novo entra nos três idiomas no mesmo PR. **Idioma não se passa por prop**: texto(chave) já usa o idioma ativo do app (o que Configurações troca); o segundo argumento só serve para renderizar um idioma específico de propósito, em teste ou prévia. Eram 551 chamadas sem argumento e nenhuma passando idioma, e a interface ficava em português mesmo com inglês escolhido.
 - **Acessibilidade é requisito de PR**: animação consulta `useReducedMotion` de `packages/a11y`; lista que navega com seta usa `useRovingTabIndex`; o que acontece fora da tela é falado por `anunciar`. Foco visível, contraste mínimo 4.5:1 e teclado em todo elemento interativo.
 - **Design**: só tokens e primitivos do ui-kit (ver `docs/design/design-system.md`). Claro e escuro conferidos. Nada de valor solto por tela.
 - **Segredo não entra no repositório**: nem chave, nem senha padrão, nem `.env`. `.env.example` com a chave vazia. Variável obrigatória falha na subida em vez de ter default no código (`server/nest-api/src/config/env.ts` é o exemplo).

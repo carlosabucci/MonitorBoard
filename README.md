@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/desktop/public/logo-preto.png" width="76" alt="MonitorBoard" />
+<img src="apps/web/public/logo-preto.png" width="76" alt="MonitorBoard" />
 
 # MonitorBoard
 
@@ -19,7 +19,7 @@ relatórios e comunicação interna de uma empresa pequena, do banco ao botão.
 <img alt="Redis" src="https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white">
 <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
 
-<img src="apps/desktop/docs/screenshots/overview.jpg" width="900" alt="Visão geral do MonitorBoard — design alvo (mockup), ainda não é o app" />
+<img src="apps/web/docs/screenshots/overview.jpg" width="900" alt="Visão geral do MonitorBoard — design alvo (mockup), ainda não é o app" />
 
 <p><sub><b>Print:</b> Visão geral — <b>design alvo</b> (mockup aprovado), não o app de hoje.</sub></p>
 
@@ -53,10 +53,10 @@ automática assinada. Por isso o histórico é real — inclusive os commits em 
 ```
 MonitorBoard/
 ├── apps/
-│   └── desktop/             # app desktop (Tauri 2 + React 19 + Vite)
-│       ├── src/             # 16 telas, cliente da API, permissões, auto-sync
-│       ├── src-tauri/       # core em Rust: bandeja, autostart, store, updater
-│       └── docs/screenshots/  # prints usados nos READMEs
+│   ├── web/                 # a UI (React 19 + Vite): 16 telas, cliente da API
+│   └── desktop/             # o casco Tauri 2
+│       ├── bundle/          # tauri.conf.json, ícones, capabilities, main.rs
+│       └── crates/          # shell (bandeja, autostart, store, updater) e domain
 ├── server/
 │   ├── backend/             # API em Rust + axum: cmd/, services/, lambdas/, libs/
 │   │   ├── cmd/api/         # raiz de composição do processo
@@ -89,7 +89,8 @@ A raiz não guarda código de produto: só o necessário para rodar tudo de um l
 
 Cada pasta tem o seu próprio README com o detalhe de arquitetura, scripts e decisões:
 
-- [`apps/desktop/README.md`](apps/desktop/README.md)
+- [`apps/web/README.md`](apps/web/README.md) — a UI
+- [`apps/desktop/README.md`](apps/desktop/README.md) — o casco Tauri
 - [`server/backend/README.md`](server/backend/README.md) — API em Rust
 - [`server/nest-api/README.md`](server/nest-api/README.md) — API NestJS, em produção até a paridade
 - [`packages/mocks/README.md`](packages/mocks/README.md) — dados de demonstração
@@ -109,11 +110,11 @@ npm run prisma:generate && npm run prisma:migrate
 npm run start:dev             # http://localhost:3000/api/v1 · Swagger em /api/docs
 
 # 2. App — em outra janela
-cd apps/desktop
+cd apps/web
 npm ci
 npm run dev                   # http://localhost:1573
-# ou
-npm run tauri dev             # janela nativa com hot reload
+# ou, com a janela nativa do Tauri (precisa do Rust instalado):
+cd ../desktop && npm ci && npm run tauri -- dev
 ```
 
 ### Rodar o app sem a API
@@ -121,7 +122,7 @@ npm run tauri dev             # janela nativa com hot reload
 O app sobe com os dados de demonstração de [`packages/mocks`](packages/mocks/README.md) quando você pede:
 
 ```bash
-cd apps/desktop && npm run dev:mock    # VITE_MOCKS=1 vite
+cd apps/web && npm run dev:mock    # VITE_MOCKS=1 vite
 ```
 
 Os números, nomes e cargos são fictícios e servem para desenvolver e revisar tela. Em `npm run dev` normal o app fala com a API de verdade pelo proxy do Vite.

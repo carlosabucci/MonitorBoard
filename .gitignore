@@ -5,8 +5,7 @@ node_modules
 dist
 dist-ssr
 target
-src-tauri/target
-src-tauri/gen
+*.tsbuildinfo
 
 # Ambiente e segredos
 .env

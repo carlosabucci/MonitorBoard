@@ -6,7 +6,7 @@ Critério de leitura: o código, não a impressão. Onde a tela recebe prop mont
 
 ## Como a tela recebe dado
 
-`apps/desktop/src/App.tsx` monta os conjuntos e passa por prop:
+`apps/web/src/App.tsx` monta os conjuntos e passa por prop:
 
 | Conjunto no `App.tsx` | De onde vem | Alimenta |
 | --- | --- | --- |

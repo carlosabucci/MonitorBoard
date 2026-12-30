@@ -1,7 +1,7 @@
 # Roteiro de leitor de tela
 
 Roteiro manual dos cinco fluxos principais (#171). O teste automatizado
-(`apps/desktop/src/a11y/estrutura.test.tsx`) prova estrutura — um `h1` por tela,
+(`apps/web/src/a11y/estrutura.test.tsx`) prova estrutura — um `h1` por tela,
 hierarquia sem pulo, cabeçalho em `<header>`, coluna da direita em `<aside>`
 nomeado. Ele não prova o que o leitor de tela **anuncia**, e é isso que este
 roteiro cobre.
@@ -12,7 +12,7 @@ no macOS serve para conferir o que é do navegador e não do Windows.
 ## Antes de começar
 
 ```bash
-cd apps/desktop
+cd apps/web
 npm run dev:mock    # sobe o app com os dados de demonstração
 ```
 
