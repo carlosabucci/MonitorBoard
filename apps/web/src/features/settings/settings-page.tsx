@@ -90,6 +90,10 @@ export type PreferenciasProps = {
   aoSair?: () => void;
   /** Versão instalada do app. */
   versao?: string | null;
+  /** Canal de atualização: estável ou beta, derivado da versão (#876). */
+  canal?: "estavel" | "beta" | null;
+  /** Abre "O que mudou" da versão instalada; sem notas guardadas, o item não aparece. */
+  aoVerNovidades?: () => void;
   atualizacao?: EstadoAtualizacao;
   /** Sem os dois handlers, o cartão "Sobre o app" não aparece. */
   aoVerificarAtualizacao?: () => void;
@@ -435,6 +439,8 @@ export function SettingsPage({
   foto = null,
   aoTrocarFoto,
   versao = null,
+  canal = null,
+  aoVerNovidades,
   atualizacao,
   aoVerificarAtualizacao,
   aoInstalarAtualizacao,
@@ -1231,6 +1237,23 @@ export function SettingsPage({
                 )
               }
             />
+            {canal ? (
+              <Linha
+                titulo={texto("atualizacao.canal")}
+                descricao={
+                  canal === "beta"
+                    ? texto("atualizacao.canal.beta")
+                    : texto("atualizacao.canal.estavel")
+                }
+                direita={
+                  aoVerNovidades ? (
+                    <Button tamanho="sm" variante="secundaria" onClick={aoVerNovidades}>
+                      {texto("atualizacao.verNovidades")}
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : null}
             {atualizacao?.erro ? (
               <p role="alert" style={{ margin: "0 0 10px", fontSize: 12.5, color: "var(--mb-danger)" }}>
                 {atualizacao.erro}

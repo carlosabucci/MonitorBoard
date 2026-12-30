@@ -7,6 +7,7 @@ import {
   type Update,
 } from "../platform/updater";
 import { emTauri } from "../platform/tauri";
+import { guardarNovidades } from "../features/atualizacao/novidades";
 
 export type UpdaterState = {
   checking: boolean;
@@ -15,6 +16,8 @@ export type UpdaterState = {
   checked: boolean; // true after first successful check
   newVersion: string | null;
   currentVersion: string | null;
+  /** As notas da versão nova, como o manifesto as entrega (#876). */
+  notes: string | null;
   error: string | null;
 };
 
@@ -38,6 +41,7 @@ export function useUpdater(): UseUpdaterReturn {
     checked: false,
     newVersion: null,
     currentVersion: null,
+    notes: null,
     error: null,
   });
 
@@ -55,10 +59,11 @@ export function useUpdater(): UseUpdaterReturn {
           checked: true,
           available: true,
           newVersion: update.version,
+          notes: update.body ?? null,
         }));
       } else {
         pendingUpdate.current = null;
-        setState((s) => ({ ...s, checking: false, checked: true, available: false }));
+        setState((s) => ({ ...s, checking: false, checked: true, available: false, notes: null }));
       }
     } catch (err) {
       setState((s) => ({
@@ -74,7 +79,12 @@ export function useUpdater(): UseUpdaterReturn {
     try {
       // Re-check to get a fresh update object if needed
       const update = pendingUpdate.current ?? (await verificarAtualizacao());
-      if (update) await instalarAtualizacao(update);
+      if (update) {
+        // Depois do reinício o app já está na versão nova e não tem mais o
+        // objeto da atualização: as notas ficam guardadas para o "O que mudou".
+        guardarNovidades(update.version, update.body);
+        await instalarAtualizacao(update);
+      }
     } catch (err) {
       setState((s) => ({
         ...s,
