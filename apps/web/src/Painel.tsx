@@ -1,4 +1,4 @@
-import { Button, CabecalhoFaixa, CartaoNumero, cartaoPainel } from "@monitorboard/ui-kit";
+import { Button, CabecalhoFaixa, CartaoNumero, IconButton, cartaoPainel } from "@monitorboard/ui-kit";
 import { useState } from "react";
 import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
 import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
@@ -207,23 +207,20 @@ export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
         meta={texto("painel.atualizado", undefined, { hora: "07:55" })}
         acoes={
           <>
-            {/* No mockup o ⋯ é um botão redondo de 32px com borda, não texto solto. */}
-            <button
-              type="button"
-              aria-label={texto("painel.maisOpcoes")}
+            {/* No mockup o ⋯ é um botão redondo de 32px com borda: é o IconButton
+                do kit, com o glifo de 18px. */}
+            <IconButton
+              rotulo={texto("painel.maisOpcoes")}
               aria-haspopup="menu"
-              style={{
-                width: 32, height: 32, borderRadius: 999, border: `1px solid ${T.linha}`,
-                background: "var(--p-btn, #fff)", display: "inline-flex", alignItems: "center",
-                justifyContent: "center", color: T.suave, padding: 0, cursor: "pointer", flex: "0 0 32px",
-              }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <circle cx="5" cy="12" r="1.7" />
-                <circle cx="12" cy="12" r="1.7" />
-                <circle cx="19" cy="12" r="1.7" />
-              </svg>
-            </button>
+              tamanhoIcone={18}
+              icone={
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="5" cy="12" r="1.7" />
+                  <circle cx="12" cy="12" r="1.7" />
+                  <circle cx="19" cy="12" r="1.7" />
+                </svg>
+              }
+            />
             {aoAtualizar ? (
               <Button
                 variante="secundaria"
