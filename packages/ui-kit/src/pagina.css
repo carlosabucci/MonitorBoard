@@ -60,3 +60,15 @@
     transition: none;
   }
 }
+
+/*
+ * O título da faixa recebe foco por programa quando a tela abre (#170), para o
+ * leitor de tela anunciar a página. Ele tem `tabIndex={-1}`, então nunca é
+ * alcançado pelo Tab: o anel de foco não serve a ninguém aqui e aparecia como um
+ * retângulo em volta do título a cada troca de tela, que o mockup não tem. O
+ * foco continua; só o desenho do anel sai.
+ */
+.mb-cabecalho-titulo:focus,
+.mb-cabecalho-titulo:focus-visible {
+  outline: none;
+}
