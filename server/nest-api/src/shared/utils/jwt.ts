@@ -7,6 +7,8 @@ export interface JwtPayload {
   sub: string;
   email: string;
   roleName: RoleName;
+  /** Id da sessão que assinou o token (o `jti`): é ele que diz qual dispositivo é o atual. */
+  jti?: string;
   iat?: number;
   exp?: number;
 }
