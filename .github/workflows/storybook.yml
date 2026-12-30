@@ -1,0 +1,56 @@
+name: Storybook
+
+# O catálogo do ui-kit (#830): constrói o estático e guarda como artefato para
+# quem for revisar o PR poder abrir. Não publica em lugar nenhum — sem deploy,
+# como o resto do repositório.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/ui-kit/**'
+      - '.github/workflows/storybook.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/ui-kit/**'
+      - '.github/workflows/storybook.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: storybook-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  catalogo:
+    name: Catálogo do kit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Tipos das stories
+        run: npm run storybook:tipos
+
+      - name: Construir o estático
+        run: npm run build-storybook
+
+      - name: Guardar o catálogo
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-estatico
+          path: apps/web/storybook-static
+          retention-days: 7

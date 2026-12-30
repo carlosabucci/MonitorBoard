@@ -36,3 +36,6 @@ playwright-report
 # Python dos mockups (#809): rodar o build.py cria __pycache__, que não é fonte
 __pycache__/
 *.pyc
+
+# Catálogo do Storybook (#830): construído no CI, nunca versionado
+apps/web/storybook-static
