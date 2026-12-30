@@ -13,6 +13,7 @@ pub mod finance;
 pub mod health;
 pub mod hr;
 pub mod invite;
+pub mod message;
 pub mod notifications;
 pub mod okr;
 pub mod password_reset;
@@ -53,6 +54,10 @@ pub use hr::{
 };
 pub use invite::{
     InviteRecord, InviteRepository, InviteStats, InviteStatus, InviteStoreError, InviteUser,
+};
+pub use message::{
+    Message, MessageRecipient, MessageRepository, MessageSender, MessageStoreError, MessageView,
+    NewMessage,
 };
 pub use notifications::{Notification, NotificationRepository, NotificationStoreError};
 pub use okr::{NewOkr, Okr, OkrChange, OkrRepository, OkrStoreError};

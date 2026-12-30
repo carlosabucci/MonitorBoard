@@ -34,6 +34,7 @@ monitorboard-http.workspace = true
 monitorboard-feedback.workspace = true
 monitorboard-hr.workspace = true
 monitorboard-invites.workspace = true
+monitorboard-messages.workspace = true
 monitorboard-observability.workspace = true
 monitorboard-notifications.workspace = true
 monitorboard-okr.workspace = true
