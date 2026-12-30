@@ -37,6 +37,38 @@ where
     }
 }
 
+/// Quem chamou, com o id da sessão que assinou o token.
+///
+/// O `jti` do token de acesso é o id da linha em `Session`: é ele que diz qual
+/// dispositivo é o atual na lista de sessões.
+#[derive(Debug, Clone)]
+pub struct CurrentSession {
+    /// A conta autenticada.
+    pub user: User,
+    /// Id da sessão, quando o token tem um.
+    pub session_id: Option<String>,
+}
+
+impl<S> FromRequestParts<S> for CurrentSession
+where
+    S: Send + Sync,
+    Authenticator: FromRef<S>,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let token = bearer(&parts.headers).ok_or_else(|| ApiError::unauthorized("Unauthorized"))?;
+        let authenticator = Authenticator::from_ref(state);
+
+        let (user, session_id) = authenticator
+            .authenticate_with_session(token, OffsetDateTime::now_utc())
+            .await
+            .map_err(refusal)?;
+
+        Ok(Self { user, session_id })
+    }
+}
+
 /// Confere a exigência da rota para quem chamou.
 ///
 /// # Errors

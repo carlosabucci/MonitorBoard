@@ -62,4 +62,57 @@ pub trait SessionRepository: Send + Sync {
         user_id: &str,
         keep: &str,
     ) -> Pin<Box<dyn Future<Output = Result<(), UserStoreError>> + Send + '_>>;
+
+    /// As sessões abertas da conta, da mais recente para a mais antiga.
+    fn list(
+        &self,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<DeviceSession>, UserStoreError>> + Send + '_>>;
+}
+
+/// Nome do navegador, a partir do agente.
+///
+/// A regra é a mesma do `shared/utils/user-agent.ts` do Nest: as duas APIs listam a
+/// mesma linha com o mesmo rótulo, senão o contrato diverge.
+#[must_use]
+pub fn browser_of(user_agent: Option<&str>) -> String {
+    let agente = user_agent.unwrap_or_default();
+
+    let navegador = if agente.contains("Edg/") {
+        "Edge"
+    } else if agente.contains("OPR/") || agente.contains("Opera") {
+        "Opera"
+    } else if agente.contains("Firefox/") {
+        "Firefox"
+    } else if agente.contains("Chrome/") || agente.contains("Chromium/") {
+        "Chrome"
+    } else if agente.contains("Safari/") {
+        "Safari"
+    } else {
+        "Desconhecido"
+    };
+
+    navegador.to_owned()
+}
+
+/// Nome do sistema, a partir do agente. Mesma regra do Nest.
+#[must_use]
+pub fn os_of(user_agent: Option<&str>) -> String {
+    let agente = user_agent.unwrap_or_default();
+
+    let sistema = if agente.contains("Windows") {
+        "Windows"
+    } else if agente.contains("Android") {
+        "Android"
+    } else if agente.contains("iPhone") || agente.contains("iPad") || agente.contains("iPod") {
+        "iOS"
+    } else if agente.contains("Mac OS X") || agente.contains("Macintosh") {
+        "macOS"
+    } else if agente.contains("Linux") {
+        "Linux"
+    } else {
+        "Desconhecido"
+    };
+
+    sistema.to_owned()
 }

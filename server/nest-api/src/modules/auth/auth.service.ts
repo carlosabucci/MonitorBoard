@@ -10,6 +10,7 @@ import { v4 as uuidv4 } from 'uuid';
 import * as speakeasy from 'speakeasy';
 import * as QRCode from 'qrcode';
 import { PrismaService } from '../../config/prisma.module';
+import { navegadorDe, sistemaDe } from '../../shared/utils/user-agent';
 import { hashPassword, comparePassword } from '../../shared/utils/bcrypt';
 import { MailService } from '../../shared/mail/mail.service';
 import {
@@ -471,7 +472,39 @@ export class AuthService {
     }
 
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
-    if (!user?.refreshToken) throw new UnauthorizedException('Sessão inválida');
+    if (!user) throw new UnauthorizedException('Sessão inválida');
+
+    // A sessão por dispositivo é a fonte: cada aparelho tem o seu hash, então dois
+    // aparelhos renovam sem derrubar um ao outro. Sessão encerrada não tem linha e
+    // não renova — é o que faz o "encerrar sessão" valer de verdade (#502).
+    const sessao = payload.jti
+      ? await this.prisma.session.findUnique({ where: { id: payload.jti } })
+      : null;
+
+    if (sessao && sessao.userId === user.id) {
+      const daSessao = await comparePassword(token, sessao.refreshTokenHash);
+
+      if (!daSessao) {
+        await this.prisma.session.deleteMany({ where: { id: sessao.id } });
+        this.logger.warn(`Possível roubo de refresh token — sessionId=${sessao.id}`);
+        throw new UnauthorizedException('Sessão inválida. Faça login novamente.');
+      }
+
+      if (new Date() > sessao.expiresAt) {
+        throw new UnauthorizedException('Sessão expirada. Faça login novamente.');
+      }
+
+      await this.prisma.session.update({
+        where: { id: sessao.id },
+        data:  { lastUsedAt: new Date() },
+      });
+
+      return { accessToken: this.signAccess(user.id, user.email, user.roleName as string, sessao.id) };
+    }
+
+    // Token emitido antes da sessão por dispositivo: confere na coluna única, uma vez,
+    // até o aparelho fazer login de novo e ganhar a linha dele.
+    if (!user.refreshToken) throw new UnauthorizedException('Sessão inválida');
 
     const valid = await comparePassword(token, user.refreshToken);
     if (!valid) {
@@ -485,29 +518,6 @@ export class AuthService {
 
     if (user.refreshTokenExp && new Date() > user.refreshTokenExp) {
       throw new UnauthorizedException('Sessão expirada. Faça login novamente.');
-    }
-
-    // Sessão por dispositivo: o `jti` do refresh é o id da linha em `Session`. Sessão
-    // criada antes desta mudança não tem linha e nasce aqui na primeira renovação.
-    const agora = new Date();
-    if (payload.jti) {
-      const tocou = await this.prisma.session.updateMany({
-        where: { id: payload.jti },
-        data:  { lastUsedAt: agora },
-      });
-
-      if (tocou.count === 0) {
-        await this.prisma.session.create({
-          data: {
-            id:               payload.jti,
-            userId:           user.id,
-            refreshTokenHash: user.refreshToken,
-            expiresAt:        user.refreshTokenExp
-              ?? new Date(agora.getTime() + REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000),
-            ip:               user.lastLoginIp ?? null,
-          },
-        });
-      }
     }
 
     const access = this.signAccess(user.id, user.email, user.roleName as string, payload.jti);
@@ -754,47 +764,75 @@ export class AuthService {
 
   // ─── Sessions ────────────────────────────────────────────────────────────────
 
-  async getSessions(userId: string) {
+  /**
+   * As sessões abertas da conta, da mais recente para a mais antiga.
+   *
+   * A forma é a que o app lê (`ApiSession`): lista de dispositivos, com `current`
+   * marcando o que fez a requisição. Sessão vencida não entra.
+   */
+  async getSessions(userId: string, currentSessionId?: string) {
+    const sessoes = await this.prisma.session.findMany({
+      where:   { userId, expiresAt: { gt: new Date() } },
+      orderBy: [{ lastUsedAt: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
+    });
+
+    return sessoes.map((sessao) => ({
+      id:        sessao.id,
+      browser:   navegadorDe(sessao.userAgent),
+      os:        sistemaDe(sessao.userAgent),
+      ip:        sessao.ip ?? 'Desconhecido',
+      current:   sessao.id === currentSessionId,
+      lastUsed:  (sessao.lastUsedAt ?? sessao.expiresAt).toISOString(),
+      userAgent: sessao.userAgent ?? null,
+    }));
+  }
+
+  /**
+   * Encerra a sessão de um dispositivo da conta.
+   *
+   * A sessão atual não se encerra por aqui: o cliente ficaria sem token e sem troca de
+   * refresh, e o caminho certo nesse caso é o logout.
+   */
+  async revokeSession(
+    userId: string,
+    sessionId: string,
+    currentSessionId: string | undefined,
+    ip: string,
+  ) {
+    const sessao = await this.prisma.session.findFirst({ where: { id: sessionId, userId } });
+    if (!sessao) throw new NotFoundException('Sessão não encontrada');
+    if (sessionId === currentSessionId) {
+      throw new BadRequestException('Não é possível encerrar a sessão atual');
+    }
+
+    await this.prisma.session.delete({ where: { id: sessionId } });
+
+    // A coluna única guarda o hash do último login. Se era esta a sessão, ela sai
+    // junto: senão o refresh cairia no caminho da coluna e a sessão encerrada
+    // continuaria valendo.
     const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        lastLoginAt:     true,
-        lastLoginIp:     true,
-        refreshTokenExp: true,
+      where:  { id: userId },
+      select: { refreshToken: true },
+    });
+    if (user?.refreshToken && user.refreshToken === sessao.refreshTokenHash) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data:  { refreshToken: null, refreshTokenExp: null },
+      });
+    }
+
+    await this.prisma.auditLog.create({
+      data: {
+        userId,
+        action:     AuditAction.logout,
+        resource:   'auth',
+        resourceId: sessionId,
+        ipAddress:  ip,
+        metadata:   { device: true },
       },
     });
-    if (!user) throw new NotFoundException('Usuário não encontrado');
 
-    const loginLogs = await this.prisma.auditLog.findMany({
-      where: { userId, action: AuditAction.login },
-      orderBy: { createdAt: 'desc' },
-      take: 20,
-      select: {
-        id:        true,
-        createdAt: true,
-        ipAddress: true,
-        userAgent: true,
-        metadata:  true,
-      },
-    });
-
-    const isActive = !!user.refreshTokenExp && new Date() < new Date(user.refreshTokenExp);
-
-    return {
-      currentSession: {
-        ipAddress:  user.lastLoginIp  ?? 'Desconhecido',
-        lastSeenAt: user.lastLoginAt  ?? new Date(),
-        expiresAt:  user.refreshTokenExp ?? null,
-        isActive,
-      },
-      loginHistory: loginLogs.map(l => ({
-        id:        l.id,
-        ipAddress: l.ipAddress ?? 'Desconhecido',
-        userAgent: l.userAgent ?? 'Desconhecido',
-        createdAt: l.createdAt,
-        failed:    !!(l.metadata as Record<string, unknown> | null)?.failed,
-      })),
-    };
+    return { message: 'Sessão encerrada' };
   }
 
   async revokeAllSessions(userId: string, ip: string) {
