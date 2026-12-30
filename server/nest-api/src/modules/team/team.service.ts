@@ -2,7 +2,12 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { ROLE_META } from '../../shared/constants/permissions';
 import { RoleName } from '../../shared/types/role.types';
-import { ComentarioDaPessoa, ComentarioDaPessoaSchema } from './dto/person-comment.schema';
+import {
+  ComentarioDaPessoa,
+  ComentarioDaPessoaSchema,
+  Presenca,
+  PresencaSchema,
+} from './dto/person-comment.schema';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 @Injectable()
@@ -34,7 +39,9 @@ export class TeamService {
     });
   }
 
-  async updateStatus(userId: string, status: 'online' | 'away' | 'offline') {
+  async updateStatus(userId: string, corpo: unknown) {
+    const { status }: Presenca = parseInput(PresencaSchema, corpo);
+
     return this.prisma.user.update({
       where: { id: userId },
       data: { status },

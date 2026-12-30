@@ -34,6 +34,7 @@ monitorboard-roles = { path = "services/roles" }
 monitorboard-storage = { path = "libs/storage" }
 monitorboard-system = { path = "services/system" }
 monitorboard-tasks = { path = "services/tasks" }
+monitorboard-team = { path = "services/team" }
 monitorboard-users = { path = "services/users" }
 
 axum = "0.8.9"
