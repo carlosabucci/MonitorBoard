@@ -76,7 +76,7 @@ jobs:
           # `|| true` só para o `-e` do runner não abortar aqui: o status do
           # cargo audit não distingue "achou vulnerabilidade" de "não rodou".
           # Quem distingue é o JSON abaixo.
-          cargo audit --json > /tmp/audit-app.json 2> /tmp/audit-app.err || true
+          cargo audit --deny warnings --json > /tmp/audit-app.json 2> /tmp/audit-app.err || true
           if [ ! -s /tmp/audit-app.json ] || ! jq -e . /tmp/audit-app.json > /dev/null 2>&1; then
             echo "::error::cargo audit não rodou no app — sem JSON válido:"
             cat /tmp/audit-app.err
@@ -93,12 +93,13 @@ jobs:
               | awk -F'\t' '{printf "| `%s` | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5}'
           } >> "$GITHUB_STEP_SUMMARY"
           jq -r '"app: \(.vulnerabilities.count) vulnerabilidade(s), \((.warnings // {}) | length) aviso(s)"' /tmp/audit-app.json
+          echo "Exceção vai em `apps/desktop/.cargo/audit.toml`, com motivo e data de revisão."
 
       - name: Auditoria da API (Rust)
         working-directory: server/backend
         run: |
           set -uo pipefail
-          cargo audit --json > /tmp/audit-api.json 2> /tmp/audit-api.err || true
+          cargo audit --deny warnings --json > /tmp/audit-api.json 2> /tmp/audit-api.err || true
           if [ ! -s /tmp/audit-api.json ] || ! jq -e . /tmp/audit-api.json > /dev/null 2>&1; then
             echo "::error::cargo audit não rodou na API — sem JSON válido:"
             cat /tmp/audit-api.err
@@ -115,3 +116,4 @@ jobs:
               | awk -F'\t' '{printf "| `%s` | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5}'
           } >> "$GITHUB_STEP_SUMMARY"
           jq -r '"API: \(.vulnerabilities.count) vulnerabilidade(s), \((.warnings // {}) | length) aviso(s)"' /tmp/audit-api.json
+          echo "Exceção vai em `server/backend/.cargo/audit.toml`, com motivo e data de revisão."
