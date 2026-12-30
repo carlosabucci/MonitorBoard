@@ -203,7 +203,7 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
         }
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 280px", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 325px", gap: 16, alignItems: "start" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {configurando ? (
             <CartaoPainel titulo={texto("notificacoes.prefs.titulo")} subtitulo={texto("notificacoes.prefs.nota")}>
@@ -258,11 +258,10 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
                         style={{
                           display: "grid",
                           gridTemplateColumns: "28px minmax(0, 1fr) auto",
-                          alignItems: "center",
-                          gap: 10,
-                          padding: "10px 0",
+                          alignItems: "start",
+                          gap: 11,
+                          padding: "11px 0",
                           borderBottom: "1px solid var(--mb-border)",
-                          opacity: lida ? 0.62 : 1,
                         }}
                       >
                         <span
@@ -274,19 +273,19 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
                             alignItems: "center",
                             justifyContent: "center",
                             flex: "0 0 28px",
-                            background: lida ? "var(--p-inset, var(--mb-surface-2))" : "var(--p-verde-claro)",
+                            background: lida ? "var(--mb-surface-2)" : "var(--mb-accent-tint)",
                             border: lida ? "1px solid var(--mb-border)" : "1px solid transparent",
-                            color: lida ? "var(--mb-text-2)" : "var(--p-verde-tinta)",
+                            color: lida ? "var(--mb-text-2)" : "var(--mb-accent-ink)",
                           }}
                           aria-hidden="true"
                         >
                           <IconeNotificacao nome={n.icone} />
                         </span>
                         <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                          <span style={{ fontSize: 13, fontWeight: lida ? 450 : 600 }}>{n.titulo}</span>
-                          <span style={{ fontSize: 12, color: "var(--mb-text-2)", lineHeight: 1.4 }}>{n.corpo}</span>
+                          <span style={{ fontSize: 13.5, fontWeight: lida ? 450 : 600 }}>{n.titulo}</span>
+                          <span style={{ fontSize: 12.5, color: "var(--mb-text-3)", lineHeight: 1.4 }}>{n.corpo}</span>
                         </div>
-                        <span style={{ fontSize: 11.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{n.quando}</span>
+                        <span style={{ fontSize: 12.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{n.quando}</span>
                       </div>
                     );
                   })}
@@ -299,7 +298,7 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <CartaoPainel titulo={texto("notificacoes.resumoTitulo")}>
-            <div style={{ display: "flex", flexDirection: "column", marginTop: 10, fontSize: 12.5 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 10, fontSize: 13.5 }}>
               {[
                 { rotulo: texto("notificacoes.filtro.naoLidas"), valor: naoLidas },
                 { rotulo: texto("notificacoes.filtro.mencoes"), valor: notificacoes.filter((n) => n.mencao).length },
@@ -312,10 +311,11 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
                     display: "flex",
                     justifyContent: "space-between",
                     gap: 10,
-                    padding: "8px 10px",
-                    background: "var(--p-inset, var(--mb-surface-2))",
-                    borderRadius: 8,
-                    marginBottom: i === todas.length - 1 ? 0 : 6,
+                    padding: "7px 8px",
+                    borderRadius: 6,
+                    // `.rl:nth-child(odd)` da referência: linha ímpar com fundo, a
+                    // última (total) também, e nada de espaço entre as linhas.
+                    background: i % 2 === 0 || i === todas.length - 1 ? "var(--mb-surface-2)" : undefined,
                     fontWeight: i === todas.length - 1 ? 600 : 400,
                     color: i === todas.length - 1 ? "var(--mb-text)" : "var(--mb-text-2)",
                   }}
@@ -328,22 +328,21 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
           </CartaoPainel>
 
           <CartaoPainel titulo={texto("notificacoes.canais")}>
-            <div style={{ display: "flex", flexDirection: "column", marginTop: 10, fontSize: 12.5 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 10, fontSize: 13.5 }}>
               {[
                 { rotulo: "App", valor: texto("notificacoes.canal.ligado") },
                 { rotulo: "E-mail", valor: texto("notificacoes.canal.resumo") },
                 { rotulo: "WhatsApp", valor: texto("notificacoes.canal.mencoes") },
-              ].map((l, i, todas) => (
+              ].map((l, i) => (
                 <div
                   key={l.rotulo}
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
                     gap: 10,
-                    padding: "8px 10px",
-                    background: "var(--p-inset, var(--mb-surface-2))",
-                    borderRadius: 8,
-                    marginBottom: i === todas.length - 1 ? 0 : 6,
+                    padding: "7px 8px",
+                    borderRadius: 6,
+                    background: i % 2 === 0 ? "var(--mb-surface-2)" : undefined,
                     color: "var(--mb-text-2)",
                   }}
                 >
