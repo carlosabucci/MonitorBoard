@@ -1,8 +1,11 @@
-/* Botão de ícone — círculo de 32px, igual ao ⋯ do design aprovado */
+/* Botão de ícone — círculo do ⋯ do design aprovado. Só token. */
 
 .mb-iconbtn {
-  width: 32px;
-  height: 32px;
+  --_lado: var(--mb-control-h-md);
+  --_ico: 16px;
+  position: relative;
+  width: var(--_lado);
+  height: var(--_lado);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -10,8 +13,8 @@
   border-radius: var(--mb-radius-pill);
   /* Borda e fundo neutros: o mesmo valor lê certo sobre branco e sobre o
      fundo escuro, sem regra por tema. */
-  border: 1px solid rgba(128, 128, 128, 0.28);
-  background: transparent;
+  border: 1px solid var(--mb-border-strong);
+  background: var(--mb-surface);
   color: var(--mb-text-2);
   cursor: pointer;
   transition:
@@ -21,40 +24,147 @@
     border-color var(--mb-t-instant) var(--mb-ease-out);
 }
 
-.mb-iconbtn svg { width: 16px; height: 16px; }
-
-.mb-iconbtn:hover {
-  background: rgba(128, 128, 128, 0.12);
+.mb-iconbtn__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.mb-iconbtn:active:not(:disabled) { transform: scale(0.94); }
+.mb-iconbtn__icon svg {
+  width: var(--_ico);
+  height: var(--_ico);
+}
+
+/* ── tamanhos ─────────────────────────────────────────────────────────────── */
+
+.mb-iconbtn--sm {
+  --_lado: var(--mb-control-h-sm);
+  --_ico: 14px;
+}
+.mb-iconbtn--md {
+  --_lado: var(--mb-control-h-md);
+  --_ico: 16px;
+}
+.mb-iconbtn--lg {
+  --_lado: var(--mb-control-h-xl);
+  --_ico: 18px;
+}
+
+/* O ícone pode ser trocado sem mexer no alvo (16 · 18 · 22). */
+.mb-iconbtn--ico-16 {
+  --_ico: 16px;
+}
+.mb-iconbtn--ico-18 {
+  --_ico: 18px;
+}
+.mb-iconbtn--ico-22 {
+  --_ico: 22px;
+}
+
+/* ── formato ──────────────────────────────────────────────────────────────── */
+
+.mb-iconbtn--redondo {
+  border-radius: var(--mb-radius-pill);
+}
+.mb-iconbtn--quadrado {
+  border-radius: var(--mb-radius-control);
+}
+
+/* ── tom ──────────────────────────────────────────────────────────────────── */
+
+.mb-iconbtn--fantasma {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* ── estados ──────────────────────────────────────────────────────────────── */
+
+.mb-iconbtn:hover {
+  background: var(--mb-surface-2);
+  color: var(--mb-text);
+}
+
+/* O hover por tom vem depois do hover genérico: mesma especificidade, e quem
+   manda é a última regra. */
+.mb-iconbtn--fantasma:hover {
+  background: var(--mb-surface-3);
+}
+
+.mb-iconbtn--perigo:hover {
+  background: var(--mb-btn-perigo-fundo);
+  border-color: var(--mb-btn-perigo-borda);
+  color: var(--mb-btn-perigo-texto);
+}
+
+.mb-iconbtn:active:not(:disabled) {
+  transform: scale(0.94);
+}
 
 .mb-iconbtn:focus-visible {
   outline: var(--mb-focus-ring);
   outline-offset: var(--mb-focus-offset);
 }
 
-.mb-iconbtn:disabled {
+.mb-iconbtn:disabled,
+.mb-iconbtn[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.mb-iconbtn--perigo:hover {
-  background: var(--mb-danger);
-  border-color: var(--mb-danger);
-  color: #fff;
+.mb-iconbtn[aria-disabled="true"] {
+  cursor: progress;
 }
 
-/* O alvo mínimo de 32×32 (WCAG 2.2 AA) está no tamanho do próprio botão; o que
-   falta aqui é o movimento: a compressão do toque não pode acontecer para quem
-   pediu menos movimento. */
+/* O alvo mínimo de 32×32 (WCAG 2.2 AA) está no próprio botão quando ele mede 32
+   ou mais. No de 28 a área clicável é estendida 2px para fora, sem mexer no
+   desenho: o alvo passa a 32 e nada na tela se move. */
+.mb-iconbtn--sm::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+}
+
+/* ── carregando ───────────────────────────────────────────────────────────── */
+
+/* O ícone continua no lugar, invisível: o botão não muda de tamanho quando
+   entra em carregamento. */
+.mb-iconbtn--loading .mb-iconbtn__icon {
+  visibility: hidden;
+}
+
+.mb-iconbtn--loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: mb-iconbtn-spin 700ms linear infinite;
+}
+
+@keyframes mb-iconbtn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A compressão do toque e o giro não acontecem para quem pediu menos movimento. */
 @media (prefers-reduced-motion: reduce) {
-  .mb-iconbtn:active:not(:disabled) {
-    /* O componente não tem keyframes hoje, mas a invariante do kit exige o
-       `animation: none` declarado em todo CSS que anima; o que precisa zerar
-       aqui é a transição do toque. */
+  .mb-iconbtn {
     animation: none;
-    transition-duration: 1ms;
+    transition: none;
+  }
+
+  .mb-iconbtn:active:not(:disabled) {
     transform: none;
+  }
+
+  .mb-iconbtn--loading::after {
+    animation: none;
   }
 }

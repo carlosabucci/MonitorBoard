@@ -1,7 +1,8 @@
-/* Botão — pílula de 32px do design aprovado */
+/* Botão — pílula do design aprovado. Só token: nenhuma cor ou medida solta. */
 
 .mb-btn {
-  --_h: 32px;
+  --_h: var(--mb-control-h-md);
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -28,12 +29,28 @@
     color var(--mb-t-instant) var(--mb-ease-out);
 }
 
+/* ── tamanhos ─────────────────────────────────────────────────────────────── */
+
+/* Rodapé de modal: 28px, como a pílula do print. */
 .mb-btn--sm {
-  --_h: 26px;
-  padding: 0 11px;
+  --_h: var(--mb-control-h-sm);
+  padding: 0 12px;
   min-width: 0;
   font-size: 13px;
 }
+
+/* Ação grande de cabeçalho. */
+.mb-btn--lg {
+  --_h: var(--mb-control-h-lg);
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.mb-btn--largura-total {
+  width: 100%;
+}
+
+/* ── ícone ────────────────────────────────────────────────────────────────── */
 
 .mb-btn__icon {
   display: inline-flex;
@@ -44,31 +61,27 @@
   color: var(--mb-text-2);
 }
 
-.mb-btn__icon svg { width: 14px; height: 14px; }
+.mb-btn__icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── variantes ────────────────────────────────────────────────────────────── */
 
 /* primária: preta com brilho no topo, como no print de referência */
 .mb-btn--primaria {
-  border-color: #131313;
-  color: #fff;
-  background:
-    linear-gradient(
-      180deg,
-      #262626 0%,
-      #343434 9%,
-      #2b2b2b 22%,
-      #1a1a1a 36%,
-      #131313 48%,
-      #131313 74%,
-      #1c1c1c 88%,
-      #2b2b2b 100%
-    );
+  border-color: var(--mb-btn-primaria-borda);
+  color: var(--mb-btn-primaria-texto);
+  background: var(--mb-btn-primaria-fundo);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 0 4px 2px rgba(255, 255, 255, 0.1),
-    0 1px 2px rgba(0, 0, 0, 0.18);
+    inset 0 0 0 1px var(--mb-btn-primaria-brilho),
+    inset 0 0 4px 2px var(--mb-btn-primaria-luz),
+    0 1px 2px var(--mb-btn-sombra);
 }
 
-.mb-btn--primaria .mb-btn__icon { color: #fff; }
+.mb-btn--primaria .mb-btn__icon {
+  color: var(--mb-btn-primaria-texto);
+}
 
 .mb-btn--fantasma {
   border-color: transparent;
@@ -76,12 +89,34 @@
   color: var(--mb-text-2);
 }
 
-/* estados */
-.mb-btn:hover { background-color: var(--mb-surface-2); }
-.mb-btn--primaria:hover { filter: brightness(1.08); }
-.mb-btn--fantasma:hover { background-color: var(--mb-surface-3); }
+/* Perigo preenchido: apagar, remover acesso. O par fundo/texto vem do token e
+   troca no tema escuro — branco sobre o vermelho claro de lá reprovaria AA. */
+.mb-btn--perigo {
+  border-color: var(--mb-btn-perigo-borda);
+  background: var(--mb-btn-perigo-fundo);
+  color: var(--mb-btn-perigo-texto);
+}
 
-.mb-btn:active:not(:disabled) { transform: scale(0.97); }
+.mb-btn--perigo .mb-btn__icon {
+  color: var(--mb-btn-perigo-texto);
+}
+
+/* ── estados ──────────────────────────────────────────────────────────────── */
+
+/* Hover por variante: `background-color` no botão inteiro apagaria o gradiente
+   da primária e o vermelho do perigo. */
+.mb-btn--secundaria:hover {
+  background-color: var(--mb-surface-2);
+}
+.mb-btn--primaria:hover {
+  filter: brightness(1.08);
+}
+.mb-btn--fantasma:hover {
+  background-color: var(--mb-surface-3);
+}
+.mb-btn--perigo:hover {
+  filter: brightness(1.06);
+}
 
 .mb-btn:focus-visible {
   outline: var(--mb-focus-ring);
@@ -95,22 +130,35 @@
   transform: none;
 }
 
+/* Depois de foco e desabilitado de propósito: `:active:not(:disabled)` tem
+   especificidade maior, e o Biome aponta seletor descendente fora de ordem. */
+.mb-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
 /* Ocupado mantém o cursor de espera: o botão não está desligado, está
    trabalhando — e continua no foco, por isso `aria-disabled` e não `disabled`. */
 .mb-btn[aria-disabled="true"] {
   cursor: progress;
 }
 
-.mb-btn--loading .mb-btn__label {
-  opacity: 0;
-  width: 0;
-  overflow: hidden;
+/* ── carregando ───────────────────────────────────────────────────────────── */
+
+/* O rótulo (e o ícone) continuam no lugar, invisíveis: é o que mantém a largura
+   do botão igual ao estado de repouso. O giro é desenhado por cima. */
+.mb-btn--loading .mb-btn__label,
+.mb-btn--loading .mb-btn__icon {
+  visibility: hidden;
 }
 
 .mb-btn--loading::after {
   content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
   width: 12px;
   height: 12px;
+  margin: -6px 0 0 -6px;
   border-radius: 50%;
   border: 2px solid currentColor;
   border-top-color: transparent;
@@ -118,25 +166,24 @@
 }
 
 @keyframes mb-btn-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-/* No tema escuro a primária inverte: fundo claro e texto escuro, como no design
-   aprovado. Botão preto sobre fundo preto desaparece. */
-[data-mb-tema="escuro"] .mb-btn--primaria {
-  background: #f4f4f5;
-  border-color: #f4f4f5;
-  color: #18181b;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-[data-mb-tema="escuro"] .mb-btn--primaria .mb-btn__icon { color: #18181b; }
-
-/* Botão aparece dentro de modal, que vive em portal e escapa da regra global
-   de `.mb-ui`: por isso a regra local. */
+/* Sem movimento: nada de giro nem de compressão. O `aria-busy` continua
+   anunciando o estado para quem usa leitor de tela. */
 @media (prefers-reduced-motion: reduce) {
-  .mb-button {
+  .mb-btn {
     animation: none;
     transition: none;
+  }
+
+  .mb-btn:active:not(:disabled) {
+    transform: none;
+  }
+
+  .mb-btn--loading::after {
+    animation: none;
   }
 }

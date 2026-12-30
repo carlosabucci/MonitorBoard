@@ -1,4 +1,4 @@
-/* Menu de ações secundárias (⋯) */
+/* Menu de ações secundárias (⋯). Só token. */
 
 .mb-menu-wrap {
   position: relative;
@@ -8,17 +8,27 @@
 .mb-menu {
   position: absolute;
   top: calc(100% + 8px);
-  right: 0;
   z-index: 40;
-  min-width: 236px;
+  min-width: var(--mb-menu-largura-min);
   padding: 6px 8px;
   border-radius: var(--mb-radius-card);
   box-shadow:
     0 12px 30px rgba(0, 0, 0, 0.12),
     0 2px 6px rgba(0, 0, 0, 0.05);
-  transform-origin: top right;
 }
 
+/* O painel usa `mb-glass-2`, que no tema escuro é `rgba(21,21,23,0.62)`. Menu
+   flutua sobre conteúdo arbitrário, e a 0.62 o que passa por trás vira mancha
+   clara atrás do texto: no print da revisão o "Duplicar" ficava sobre um borrão
+   branco. Menu é superfície de leitura, então aqui o vidro fecha mais — o blur
+   fica, a transparência não atrapalha. */
+[data-mb-tema="escuro"] .mb-menu {
+  background: rgba(21, 21, 23, 0.90);
+}
+
+/* Alinhamento horizontal: `fim` encosta a borda direita do menu na direita do
+   gatilho; `inicio` encosta a esquerda na esquerda. Quem decide é a medição do
+   componente, não a tela. */
 .mb-menu--direita {
   right: 0;
   left: auto;
@@ -31,18 +41,30 @@
   transform-origin: top left;
 }
 
+/* Sem espaço embaixo: o menu abre para cima e a origem da mola acompanha. */
+.mb-menu--acima {
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform-origin: bottom right;
+}
+
+.mb-menu--acima.mb-menu--esquerda {
+  transform-origin: bottom left;
+}
+
 .mb-menu__item {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px 14px;
+  min-height: 46px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--mb-radius-control);
   background: none;
   color: var(--mb-text);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
@@ -78,7 +100,25 @@
 
 .mb-menu__item--perigo:hover,
 .mb-menu__item--perigo:focus-visible {
-  background: rgba(232, 17, 35, 0.1);
+  background: var(--mb-danger-tint);
+}
+
+.mb-menu__rotulo {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Atalho à direita, alinhado com a borda do menu: número tabular para dois
+   atalhos de larguras diferentes não desalinharem. */
+.mb-menu__atalho {
+  margin-left: auto;
+  color: var(--mb-text-3);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 
 .mb-menu__icon {
@@ -93,4 +133,12 @@
 .mb-menu__icon svg {
   width: 18px;
   height: 18px;
+}
+
+/* Separador: linha de 1px com 4px de respiro. Não é item — não recebe foco nem
+   entra na navegação por seta. */
+.mb-menu__separador {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--mb-border);
 }

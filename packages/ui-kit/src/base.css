@@ -40,6 +40,47 @@
   --mb-radius-pill: 999px;
   --mb-radius-card: 12px;
 
+  /* Altura de controle: botão, campo e botão de ícone medem o mesmo. 32 é a
+     medida do print aprovado (botão da barra de filtros, campo do modal), 28 é
+     a pílula do rodapé de modal e 36 a ação grande de cabeçalho. Em token para
+     nenhum primitivo repetir número solto no CSS. */
+  --mb-control-h-sm: 28px;
+  --mb-control-h-md: 32px;
+  --mb-control-h-lg: 36px;
+  /* 40 é o campo alto e o botão de ícone grande; 103 é a área de texto do modal
+     aprovado, medida no print. */
+  --mb-control-h-xl: 40px;
+  --mb-control-h-area: 103px;
+  --mb-radius-control: 8px;
+  /* Largura mínima do menu de ações: com os rótulos em português fica em 265px,
+     proporcional à referência de 233px do print. */
+  --mb-menu-largura-min: 236px;
+
+  /* Botão primário: preto com brilho no topo no tema claro, claro no escuro —
+     o par do print aprovado. O gradiente inteiro é um token porque `background`
+     não compõe gradiente a partir de `color-mix`. */
+  --mb-btn-primaria-fundo: linear-gradient(
+    180deg,
+    #262626 0%,
+    #343434 9%,
+    #2b2b2b 22%,
+    #1a1a1a 36%,
+    #131313 48%,
+    #131313 74%,
+    #1c1c1c 88%,
+    #2b2b2b 100%
+  );
+  --mb-btn-primaria-borda: #131313;
+  --mb-btn-primaria-texto: #ffffff;
+  --mb-btn-primaria-brilho: rgba(255, 255, 255, 0.06);
+  --mb-btn-primaria-luz: rgba(255, 255, 255, 0.1);
+  --mb-btn-sombra: rgba(0, 0, 0, 0.18);
+  /* Perigo preenchido. No tema escuro o vermelho de alerta é claro (#ff5c69) e
+     branco sobre ele dá 3,0:1: lá o texto inverte para a tinta escura. */
+  --mb-btn-perigo-fundo: #e81123;
+  --mb-btn-perigo-borda: #d10f20;
+  --mb-btn-perigo-texto: #ffffff;
+
   /* Anel de foco: um valor, usado por todo primitivo. Componente que precisa de
      outro deslocamento troca só o offset, nunca o anel. */
   --mb-focus-ring: 2px solid var(--mb-accent);
@@ -116,6 +157,18 @@
   --mb-danger-ink: #ff9aa2;
   --mb-tooltip-fundo: #f4f4f5;
   --mb-tooltip-texto: #18181b;
+
+  /* Botão primário invertido e o perigo com texto escuro (ver o comentário no
+     bloco claro). */
+  --mb-btn-primaria-fundo: #f4f4f5;
+  --mb-btn-primaria-borda: #f4f4f5;
+  --mb-btn-primaria-texto: #18181b;
+  --mb-btn-primaria-brilho: rgba(255, 255, 255, 0.06);
+  --mb-btn-primaria-luz: rgba(255, 255, 255, 0.1);
+  --mb-btn-sombra: rgba(0, 0, 0, 0.4);
+  --mb-btn-perigo-fundo: #ff5c69;
+  --mb-btn-perigo-borda: #ff5c69;
+  --mb-btn-perigo-texto: #18181b;
 }
 
 /* ── vidro em camadas ─────────────────────────────────────────────────────── */
