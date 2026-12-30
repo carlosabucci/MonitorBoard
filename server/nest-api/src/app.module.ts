@@ -40,9 +40,12 @@ import { ShutdownModule } from './shared/lifecycle/shutdown.module';
       validate: envValidation,
       envFilePath: ['.env'],
     }),
+    // Sem `name`: o throttler fica com o nome padrão (`default`), que é a chave
+    // que os `@Throttle({ default: ... })` dos controllers usam. Com outro nome,
+    // os limites por rota não casavam com nada e o login caía no limite global
+    // de 100/min em vez dos 5/15min dele.
     ThrottlerModule.forRoot([
       {
-        name: 'global',
         ttl: parseInt(process.env.THROTTLE_TTL || '60000'),
         limit: parseInt(process.env.THROTTLE_LIMIT || '100'),
       },

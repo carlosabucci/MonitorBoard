@@ -1,5 +1,5 @@
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { Throttle, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
@@ -59,9 +59,64 @@ describe('limite de requisições', () => {
       await app.close();
     }
   });
+  /**
+   * O limite por rota tem que valer mais que o global.
+   *
+   * O `forRoot` nomeava o throttler de `global`, enquanto os controllers usam
+   * `@Throttle({ default: ... })`: a chave não casava com nada e o login caía no
+   * limite global de 100/min em vez dos 5/15min dele. O mesmo teste, com o
+   * throttler nomeado, não vê 429 nenhum — é assim que se sabe que ele pega o
+   * defeito.
+   */
+  async function tentarLimite(nomeDoThrottler?: string) {
+    const modulo = await Test.createTestingModule({
+      imports: [
+        ThrottlerModule.forRoot([
+          nomeDoThrottler
+            ? { name: nomeDoThrottler, ttl: 60_000, limit: 100 }
+            : { ttl: 60_000, limit: 100 },
+        ]),
+      ],
+      controllers: [ControleComLimite],
+      providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+    }).compile();
+
+    const app: INestApplication = modulo.createNestApplication();
+    await app.init();
+
+    try {
+      const codigos: number[] = [];
+      for (let i = 0; i < 3; i += 1) {
+        const r = await request(app.getHttpServer()).get('/limitado');
+        codigos.push(r.status);
+      }
+      return codigos;
+    } finally {
+      await app.close();
+    }
+  }
+
+  it('o limite do @Throttle da rota vale mais que o global', async () => {
+    expect(await tentarLimite()).toEqual([200, 200, 429]);
+  });
+
+  it('com o throttler nomeado o limite da rota seria ignorado (o defeito)', async () => {
+    // Prova que a asserção acima detecta o defeito: aqui o 429 não aparece.
+    expect(await tentarLimite('global')).toEqual([200, 200, 200]);
+  });
 });
 
 import { Controller, Get } from '@nestjs/common';
+
+
+@Controller('limitado')
+class ControleComLimite {
+  @Get()
+  @Throttle({ default: { ttl: 60_000, limit: 2 } })
+  responder() {
+    return { ok: true };
+  }
+}
 
 @Controller('teste')
 class ControleDeTeste {

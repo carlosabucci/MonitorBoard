@@ -173,8 +173,14 @@ async function bootstrap() {
     new LoggingInterceptor(),
   );
 
-  // ─── Swagger (desativável em prod via SWAGGER_ENABLED=false) ──────────────
-  if (config.get<string>('SWAGGER_ENABLED') !== 'false') {
+  // ─── Swagger ──────────────────────────────────────────────────────────────
+  // Fora de produção ele abre por padrão; em produção, só com
+  // `SWAGGER_ENABLED=true` explícito. O documento descreve cada rota, cada corpo
+  // e cada erro da API — publicá-lo sem querer entrega o mapa para quem procura
+  // o que atacar, e o padrão tem que ser o fechado.
+  const producao = config.get<string>('NODE_ENV') === 'production';
+  const swaggerLigado = config.get<string>('SWAGGER_ENABLED') === 'true' || (!producao && config.get<string>('SWAGGER_ENABLED') !== 'false');
+  if (swaggerLigado) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Inserth API')
       .setDescription(
