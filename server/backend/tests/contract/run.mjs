@@ -2027,11 +2027,17 @@ async function main() {
   const removeOkrAusenteRust = await chamar(RUST, 'DELETE', '/okr/00000000-0000-4000-8000-0000000000aa', { sub: DONO });
   comparar('DELETE /okr/:id que nao existe no NestJS é 404', removeOkrAusenteNest.status, 404);
   comparar('DELETE /okr/:id que nao existe no Rust é 404', removeOkrAusenteRust.status, 404);
-  // No Nest, `+page` com texto vira NaN, e NaN é falsy: o `|| 1` devolve a página 1.
+  // `page` que não é inteiro é erro do cliente: as duas APIs respondem 400 com a
+  // mesma frase (era `200` com a página 1 no Nest, que engolia o pedido).
   const paginaInvalidaNest = await chamar(NEST, 'GET', '/tasks?page=abc');
   const paginaInvalidaRust = await chamar(RUST, 'GET', '/tasks?page=abc');
-  comparar('?page=abc no NestJS vira página 1', paginaInvalidaNest.status, 200);
+  comparar('?page=abc no NestJS é 400', paginaInvalidaNest.status, 400);
   comparar('?page=abc no Rust é 400', paginaInvalidaRust.status, 400);
+  comparar(
+    '?page=abc com a mesma mensagem nas duas',
+    paginaInvalidaNest.json?.message,
+    paginaInvalidaRust.json?.message,
+  );
 
   // O zod que roda dentro do serviço (tarefas, calendário, feedback) não é `HttpException`:
   // o filtro do Nest traduz o `ZodError` em `400`, como o Rust. O texto ainda difere
