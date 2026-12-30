@@ -1,6 +1,7 @@
 //! O que as rotas do time devolvem, no formato do Nest.
 
 use monitorboard_domain::{PersonComment, RoleName, TeamMember, TeamStats};
+use monitorboard_http::time::iso8601;
 use serde::Serialize;
 
 /// Um membro do time.
@@ -159,11 +160,4 @@ pub struct PresenceResponse {
     pub id: String,
     /// Presença nova.
     pub status: &'static str,
-}
-
-/// O instante no formato do Nest.
-fn iso8601(instante: time::OffsetDateTime) -> String {
-    instante
-        .format(&time::format_description::well_known::Rfc3339)
-        .unwrap_or_default()
 }
