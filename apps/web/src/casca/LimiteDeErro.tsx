@@ -24,10 +24,10 @@ export type LimiteDeErroProps = {
   children: ReactNode;
 };
 
-type Estado = { erro: Error | null; tentativa: number };
+type Estado = { erro: Error | null; tentativa: number; copiado: boolean };
 
 export class LimiteDeErro extends Component<LimiteDeErroProps, Estado> {
-  state: Estado = { erro: null, tentativa: 0 };
+  state: Estado = { erro: null, tentativa: 0, copiado: false };
 
   static getDerivedStateFromError(erro: Error): Partial<Estado> {
     return { erro };
@@ -42,7 +42,38 @@ export class LimiteDeErro extends Component<LimiteDeErroProps, Estado> {
   }
 
   private tentarDeNovo = () => {
-    this.setState((atual) => ({ erro: null, tentativa: atual.tentativa + 1 }));
+    this.setState((atual) => ({ erro: null, tentativa: atual.tentativa + 1, copiado: false }));
+  };
+
+  /**
+   * O relatório que a pessoa pode mandar. Até aqui o erro morria no console do
+   * webview, que ninguém abre num app instalado: sem `aoFalhar`, quem usava
+   * ficava sem nada para enviar (#778). A tela e a hora vão junto, senão o
+   * relatório não diz onde aconteceu.
+   */
+  private detalhes(): string {
+    const { erro } = this.state;
+    return [
+      `tela: ${this.props.nome}`,
+      `quando: ${new Date().toISOString()}`,
+      `erro: ${erro?.name ?? "Error"}: ${erro?.message ?? ""}`,
+      erro?.stack ? `stack:\n${erro.stack}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  private copiarDetalhes = async () => {
+    const detalhes = this.detalhes();
+    try {
+      await navigator.clipboard.writeText(detalhes);
+      this.setState({ copiado: true });
+    } catch {
+      // Sem área de transferência (webview antigo, permissão negada): o texto
+      // aparece na tela para a pessoa copiar à mão, em vez de sumir calado.
+      this.setState({ copiado: false });
+      window.prompt(texto("casca.erro.copiarManual"), detalhes);
+    }
   };
 
   render(): ReactNode {
@@ -104,6 +135,23 @@ export class LimiteDeErro extends Component<LimiteDeErroProps, Estado> {
             }}
           >
             {texto("casca.erro.recarregar")}
+          </button>
+          <button
+            type="button"
+            onClick={() => void this.copiarDetalhes()}
+            style={{
+              height: 30,
+              padding: "0 12px",
+              borderRadius: 8,
+              border: "1px solid var(--mb-border-strong, var(--mb-border))",
+              background: "var(--mb-surface-2)",
+              color: "var(--mb-text)",
+              fontSize: 12.5,
+              fontFamily: "inherit",
+              cursor: "pointer",
+            }}
+          >
+            {this.state.copiado ? texto("casca.erro.copiado") : texto("casca.erro.copiar")}
           </button>
         </span>
       </div>
