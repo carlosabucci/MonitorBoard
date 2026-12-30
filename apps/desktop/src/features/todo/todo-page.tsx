@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Avatar,
   Badge,
@@ -118,12 +118,14 @@ function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: number }) {
 export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExcluir, nomeDoUsuario }: TarefasProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
-  const [pagina, setPagina] = useState(0);
-  // Trocar o filtro ou a busca recomeça da primeira página: sem isso, quem está
-  // na página 3 e busca uma tarefa volta para a página 3 ao limpar a busca.
-  useEffect(() => {
-    setPagina(0);
-  }, [filtro, busca]);
+  // A página guarda junto a chave do filtro: quando o filtro ou a busca mudam, a
+  // página lida é a primeira, sem efeito e sem render extra. E a lista encolher
+  // (excluir o último item da última página) já é coberta pelo limite em
+  // `paginaAtual`, que deriva da lista de agora.
+  const chaveDoFiltro = `${filtro}|${busca}`;
+  const [paginaGuardada, setPaginaGuardada] = useState({ chave: chaveDoFiltro, pagina: 0 });
+  const pagina = paginaGuardada.chave === chaveDoFiltro ? paginaGuardada.pagina : 0;
+  const irParaPagina = (destino: number) => setPaginaGuardada({ chave: chaveDoFiltro, pagina: destino });
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
   const [ocupada, setOcupada] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState<TarefaItem | null>(null);
@@ -475,7 +477,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
               tamanho="sm"
               variante="secundaria"
               disabled={paginaAtual === 0}
-              onClick={() => setPagina(Math.max(0, paginaAtual - 1))}
+              onClick={() => irParaPagina(Math.max(0, paginaAtual - 1))}
             >
               {texto("tarefas.pagina.anterior")}
             </Button>
@@ -483,7 +485,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
               tamanho="sm"
               variante="secundaria"
               disabled={inicioPagina + daPagina.length >= visiveis.length}
-              onClick={() => setPagina(Math.min(totalPaginas - 1, paginaAtual + 1))}
+              onClick={() => irParaPagina(Math.min(totalPaginas - 1, paginaAtual + 1))}
             >
               {texto("tarefas.pagina.proxima")}
             </Button>
