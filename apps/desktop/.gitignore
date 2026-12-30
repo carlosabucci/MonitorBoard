@@ -1,11 +1,9 @@
 # Dependências
 node_modules
 
-# Build
-dist
-dist-ssr
-src-tauri/target
-src-tauri/gen
+# Build do Rust
+target
+bundle/gen
 
 # Ambiente e segredos
 .env

@@ -9,7 +9,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Shimmer } from "@monitorboard/ui-kit";
+import { Shimmer, logoPreto, logoBranco } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
 import {
   authApi, ApiError, TokenStore,
@@ -498,8 +498,8 @@ export function AuthScreen({
           {/* Header */}
           <div className="auth-card-header">
             <div className="auth-logo-mark">
-              <img src="/logo-preto.png" className="auth-logo-mark-light" alt="MonitorBoard" />
-              <img src="/logo-branco.png" className="auth-logo-mark-dark" alt="MonitorBoard" />
+              <img src={logoPreto} className="auth-logo-mark-light" alt="MonitorBoard" />
+              <img src={logoBranco} className="auth-logo-mark-dark" alt="MonitorBoard" />
             </div>
             <div className="auth-brand-name">Inserth</div>
             <div className="auth-brand-tagline">{texto("entrada.tagline")}</div>

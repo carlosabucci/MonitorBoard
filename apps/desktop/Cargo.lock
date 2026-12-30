@@ -2213,10 +2213,23 @@ dependencies = [
 name = "monitorboard"
 version = "1.0.1"
 dependencies = [
+ "monitorboard-shell",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
+name = "monitorboard-domain"
+version = "0.1.0"
+
+[[package]]
+name = "monitorboard-shell"
+version = "0.1.0"
+dependencies = [
+ "monitorboard-domain",
  "serde",
  "serde_json",
  "tauri",
- "tauri-build",
  "tauri-plugin-autostart",
  "tauri-plugin-dialog",
  "tauri-plugin-notification",

@@ -102,9 +102,9 @@ Regras que valem para toda tela:
   `width`, `height`, `top`, `left` e `box-shadow` ficam fora; foi o que tirou o
   botão do interruptor de Configurações do `left` (#149);
 - toda entrada de tela termina em ≤ 700ms (`ORCAMENTO_DE_ENTRADA` em
-  `apps/desktop/src/movimento-cascata.ts`), e os testes leem o número do CSS e a
+  `apps/web/src/movimento-cascata.ts`), e os testes leem o número do CSS e a
   duração do token em vez de repetir constantes;
-- cascata com passo e teto em `apps/desktop/src/movimento.ts`
+- cascata com passo e teto em `apps/web/src/movimento.ts`
   (`PASSO_DA_CASCATA`, `TETO_DA_CASCATA`, `atrasoDaCascata`).
 
 **Movimento reduzido, uma convenção só.** A regra global do kit (`.mb-ui *` em
@@ -121,7 +121,7 @@ isso cada folha do app traz o próprio bloco:
 }
 ```
 
-É o que `apps/desktop/src/movimento-app.test.ts` exige de toda folha do app que
+É o que `apps/web/src/movimento-app.test.ts` exige de toda folha do app que
 anima. `animation: none` também desliga, mas não é a convenção: o teste procura a
 duração zerada, para o bloco não virar "mais lento" por engano. As telas de
 Comunicados, Feedback e Configurações (#147–#149) seguem esta forma.

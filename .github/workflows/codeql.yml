@@ -26,7 +26,7 @@ jobs:
       matrix:
         include:
           - language: javascript-typescript
-            working-directory: apps/desktop
+            working-directory: apps/web
           - language: javascript-typescript
             working-directory: server/nest-api
     steps:

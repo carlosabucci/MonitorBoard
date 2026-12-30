@@ -12,8 +12,7 @@
       "!**/dist",
       "!**/coverage",
       "!**/target",
-      "!**/src-tauri/gen",
-      "!**/public/mockServiceWorker.js",
+      "!**/bundle/gen",
       "!**/package-lock.json"
     ]
   },

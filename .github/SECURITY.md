@@ -24,7 +24,7 @@ Você recebe uma resposta em até **72 horas** com o próximo passo. Se o relato
 Dentro do escopo:
 
 - API (`server/nest-api`): autenticação, autorização, validação de entrada, exposição de dados
-- App (`apps/desktop`): XSS, injeção, vazamento de token no cliente, permissões do Tauri
+- App (`apps/web`): XSS, injeção, vazamento de token no cliente, permissões do Tauri
 - Configuração: CI, Dependabot, segredos, permissões do repositório
 
 Fora do escopo:

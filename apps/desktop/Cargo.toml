@@ -1,0 +1,7 @@
+[workspace]
+members = ["bundle", "crates/shell", "crates/domain"]
+resolver = "2"
+
+# Um workspace só no casco: `bundle/` é o pacote que o Tauri empacota e os
+# `crates/` são o código dele (ADR 0010). O Cargo.lock fica aqui, na raiz do
+# workspace, e é o que o CI audita.
