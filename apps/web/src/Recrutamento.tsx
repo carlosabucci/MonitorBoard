@@ -53,6 +53,8 @@ export type RecrutamentoProps = {
    * fechou, e ele não volta por omissão de prop.
    */
   aoCriarVaga?: (dados: NovaVaga) => Promise<void>;
+  /** Abre o convite de recrutador (o mesmo `invitesApi` da Equipe). */
+  aoConvidarRecrutador?: () => void;
 };
 
 /**
@@ -172,6 +174,7 @@ export function Recrutamento({
   aoMover,
   vagasSalvando = [],
   aoCriarVaga,
+  aoConvidarRecrutador,
 }: RecrutamentoProps) {
   const exportar = useExportarCsv();
   const [novaVagaAberta, setNovaVagaAberta] = useState(false);
@@ -235,7 +238,12 @@ export function Recrutamento({
             <Menu
               rotulo={texto("contratacao.titulo")}
               itens={[
-                { rotulo: texto("contratacao.convidar"), icone: <IconePessoaMais />, onSelect: () => undefined },
+                {
+                  rotulo: texto("contratacao.convidar"),
+                  icone: <IconePessoaMais />,
+                  desabilitado: !aoConvidarRecrutador,
+                  onSelect: () => aoConvidarRecrutador?.(),
+                },
                 { rotulo: texto("contratacao.exportarCandidatos"), icone: <IconeDownload />, onSelect: exportarCandidatos },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}

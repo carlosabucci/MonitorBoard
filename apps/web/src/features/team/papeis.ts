@@ -18,6 +18,22 @@ export const CHAVE_PAPEL: Record<PapelEquipe, ChaveSemVariaveis> = {
   membro: "equipe.papel.membro",
 };
 
+/**
+ * Papel da tela → cargo que a API grava (`PATCH /users/:id/role`). São listas
+ * diferentes de propósito: a tela mostra oito papéis, o servidor tem vinte
+ * cargos, e a tradução mora aqui, num lugar só (#877).
+ */
+export const ROLE_DE_PAPEL: Record<PapelEquipe, string> = {
+  owner: "owner",
+  admin: "admin",
+  manager: "manager",
+  techLead: "tech_lead",
+  pessoas: "hr",
+  recrutamento: "recruiter",
+  financeiro: "finance",
+  membro: "employee",
+};
+
 export const CHAVE_SITUACAO: Record<SituacaoConta, ChaveSemVariaveis> = {
   ativo: "equipe.situacao.ativo",
   suspenso: "equipe.situacao.suspenso",

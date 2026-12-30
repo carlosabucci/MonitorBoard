@@ -8,6 +8,7 @@ import {
   CartaoPainel,
   IconButton,
   Menu,
+  Modal,
   PilulaFiltro,
   Table, grade } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
@@ -49,6 +50,14 @@ export type GestaoProps = {
   aoLimparExpirados?: () => void;
   /** Abre a pessoa na tela de Equipe. Sem ele, "Abrir" fica desligado. */
   aoAbrirPessoa?: (membro: MembroEquipe) => void;
+  /**
+   * Troca o acesso da pessoa (`PATCH /users/:id/role`). Sem ele — ou sem
+   * `manage:roles` — "Acesso" fica desligado em vez de abrir um diálogo que
+   * não grava nada (#877).
+   */
+  aoMudarAcesso?: (membro: MembroEquipe, papel: PapelEquipe) => Promise<void> | void;
+  /** Remove a conta (`DELETE /users/:id`). Sem ele, "Remover" fica desligado. */
+  aoRemoverPessoa?: (membro: MembroEquipe) => Promise<void> | void;
 };
 
 const CHAVE_PAPEL: Record<PapelEquipe, ChaveSemVariaveis> = {
@@ -142,8 +151,15 @@ export function Gestao({
   aoRevogarAtivos,
   aoLimparExpirados,
   aoAbrirPessoa,
+  aoMudarAcesso,
+  aoRemoverPessoa,
 }: GestaoProps) {
   const [papel, setPapel] = useState<PapelEquipe | "todos">("todos");
+  /** Pessoa com o diálogo de acesso aberto; `null` quando fechado. */
+  const [acessoDe, setAcessoDe] = useState<MembroEquipe | null>(null);
+  const [novoPapel, setNovoPapel] = useState<PapelEquipe>("membro");
+  const [removendo, setRemovendo] = useState<MembroEquipe | null>(null);
+  const [salvando, setSalvando] = useState(false);
   const [time, setTime] = useState<string>("__todos");
 
   const times = useMemo(() => ["__todos", ...Array.from(new Set(membros.map((m) => m.departamento).filter(Boolean)))], [membros]);
@@ -235,8 +251,19 @@ export function Gestao({
           rotulo={`${texto("gestao.acoes")} · ${m.nome}`}
           itens={[
             { rotulo: texto("gestao.acao.abrir"), desabilitado: !aoAbrirPessoa, onSelect: () => aoAbrirPessoa?.(m) },
-            { rotulo: texto("gestao.acao.acesso"), onSelect: () => undefined },
-            { rotulo: texto("gestao.acao.remover"), onSelect: () => undefined },
+            {
+              rotulo: texto("gestao.acao.acesso"),
+              desabilitado: !aoMudarAcesso,
+              onSelect: () => {
+                setNovoPapel(m.papel);
+                setAcessoDe(m);
+              },
+            },
+            {
+              rotulo: texto("gestao.acao.remover"),
+              desabilitado: !aoRemoverPessoa,
+              onSelect: () => setRemovendo(m),
+            },
           ]}
           gatilho={(props) => <IconButton {...props} rotulo={`${texto("gestao.acoes")} · ${m.nome}`} icone={<IconeTresPontos />} />}
         />
@@ -431,6 +458,95 @@ export function Gestao({
           {texto("gestao.validadeNota", undefined, { horas: expiracaoPadraoHoras })}
         </span>
       ) : null}
+
+      {/* Acesso: escolhe o papel e grava. O diálogo só existe quando há quem
+          grave — item desligado não abre promessa vazia. */}
+      <Modal
+        aberto={acessoDe !== null}
+        onFechar={() => setAcessoDe(null)}
+        titulo={texto("gestao.acesso.titulo", undefined, { nome: acessoDe?.nome ?? "" })}
+        tamanho="sm"
+        rotuloFechar={texto("comum.cancelar")}
+        acoes={
+          <>
+            <Button variante="fantasma" onClick={() => setAcessoDe(null)}>
+              {texto("comum.cancelar")}
+            </Button>
+            <Button
+              variante="primaria"
+              carregando={salvando}
+              onClick={() => {
+                if (!acessoDe || !aoMudarAcesso) return;
+                setSalvando(true);
+                Promise.resolve(aoMudarAcesso(acessoDe, novoPapel)).finally(() => {
+                  setSalvando(false);
+                  setAcessoDe(null);
+                });
+              }}
+            >
+              {texto("comum.salvar")}
+            </Button>
+          </>
+        }
+      >
+        <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5, color: "var(--mb-text-2)" }}>
+          {texto("gestao.acesso.campo")}
+          <select
+            value={novoPapel}
+            onChange={(e) => setNovoPapel(e.target.value as PapelEquipe)}
+            style={{
+              height: 34,
+              borderRadius: 8,
+              border: "1px solid var(--mb-border)",
+              background: "var(--mb-surface)",
+              color: "var(--mb-text)",
+              padding: "0 10px",
+              fontSize: 13.5,
+            }}
+          >
+            {(Object.keys(CHAVE_PAPEL) as PapelEquipe[]).map((p) => (
+              <option key={p} value={p}>
+                {texto(CHAVE_PAPEL[p])}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Modal>
+
+      {/* Remover: confirmação explícita, com o nome da pessoa no texto. */}
+      <Modal
+        aberto={removendo !== null}
+        onFechar={() => setRemovendo(null)}
+        titulo={texto("gestao.remover.titulo")}
+        tamanho="sm"
+        fecharNoVeu={false}
+        rotuloFechar={texto("comum.cancelar")}
+        acoes={
+          <>
+            <Button variante="fantasma" onClick={() => setRemovendo(null)}>
+              {texto("comum.cancelar")}
+            </Button>
+            <Button
+              variante="primaria"
+              carregando={salvando}
+              onClick={() => {
+                if (!removendo || !aoRemoverPessoa) return;
+                setSalvando(true);
+                Promise.resolve(aoRemoverPessoa(removendo)).finally(() => {
+                  setSalvando(false);
+                  setRemovendo(null);
+                });
+              }}
+            >
+              {texto("gestao.remover.confirmar")}
+            </Button>
+          </>
+        }
+      >
+        <p style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
+          {texto("gestao.remover.consequencia", undefined, { nome: removendo?.nome ?? "" })}
+        </p>
+      </Modal>
     </div>
   );
 }
