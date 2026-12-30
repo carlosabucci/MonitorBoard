@@ -51,7 +51,16 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/monitorboard
       SEED_PASSWORD: senha-de-demonstracao
       PERF_PASSWORD: senha-de-demonstracao
-      OBSERVABILITY_TOKEN: token-do-bench
+      # A API valida o ambiente na subida e recusa boot com segredo curto ou
+      # ausente (`server/nest-api/src/config/env.ts`). Os valores são os mesmos
+      # do job de contrato: nenhum é segredo de verdade, só precisa do tamanho
+      # mínimo que o schema exige.
+      JWT_SECRET: metas-segredo-de-trinta-e-dois-caracteres
+      JWT_REFRESH_SECRET: metas-outro-segredo-de-trinta-e-dois
+      UPDATER_SECRET: metas-segredo-16
+      COMPANY_INVITE_CODE: metas-2026-unico
+      TOTP_ENC_KEY: metas-chave-do-segredo-totp-32-chars
+      OBSERVABILITY_TOKEN: metas-token-de-bench-16
     steps:
       - uses: actions/checkout@v4
 
