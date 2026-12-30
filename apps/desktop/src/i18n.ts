@@ -1134,6 +1134,284 @@ const TEXTOS = {
   "preferencias.conta.trocarFoto": { pt: "Trocar foto", en: "Change photo", es: "Cambiar foto" },
   "preferencias.conta.adicionarFoto": { pt: "Adicionar foto", en: "Add photo", es: "Añadir foto" },
   "preferencias.conta.removerFoto": { pt: "Remover foto", en: "Remove photo", es: "Quitar foto" },
+  // Comum: botão e rótulo que repetem em modal e confirmação
+  "comum.pronto": { pt: "Pronto", en: "Done", es: "Listo" },
+  "comum.cancelar": { pt: "Cancelar", en: "Cancel", es: "Cancelar" },
+  "comum.fechar": { pt: "Fechar", en: "Close", es: "Cerrar" },
+  "comum.salvar": { pt: "Salvar", en: "Save", es: "Guardar" },
+  "comum.excluir": { pt: "Excluir", en: "Delete", es: "Eliminar" },
+  "comum.enviar": { pt: "Enviar", en: "Send", es: "Enviar" },
+  "comum.para": { pt: "Para", en: "To", es: "Para" },
+  "comum.escolhaPessoa": { pt: "Escolha uma pessoa", en: "Choose a person", es: "Elige una persona" },
+  // Caixa de entrada: compor e encaminhar
+  "inbox.compor.titulo": { pt: "Escrever mensagem", en: "Write a message", es: "Escribir un mensaje" },
+  "inbox.compor.descricao": {
+    pt: "Mensagem direta para uma pessoa ou comunicado para toda a empresa.",
+    en: "A direct message to one person, or an announcement to the whole company.",
+    es: "Mensaje directo a una persona o comunicado para toda la empresa.",
+  },
+  "inbox.compor.enviarComunicado": { pt: "Enviar comunicado", en: "Send announcement", es: "Enviar comunicado" },
+  "inbox.compor.comunicadoEnviado": {
+    pt: "Comunicado enviado para toda a empresa.",
+    en: "Announcement sent to the whole company.",
+    es: "Comunicado enviado a toda la empresa.",
+  },
+  "inbox.compor.mensagemEnviada": { pt: "Mensagem enviada.", en: "Message sent.", es: "Mensaje enviado." },
+  "inbox.compor.comoComunicado": {
+    pt: "Enviar como comunicado para toda a empresa",
+    en: "Send as an announcement to the whole company",
+    es: "Enviar como comunicado para toda la empresa",
+  },
+  "inbox.compor.assunto": { pt: "Assunto", en: "Subject", es: "Asunto" },
+  "inbox.compor.assuntoDica": {
+    pt: "Uma linha que diga do que se trata.",
+    en: "One line about what it is.",
+    es: "Una línea que diga de qué se trata.",
+  },
+  "inbox.compor.mensagem": { pt: "Mensagem", en: "Message", es: "Mensaje" },
+  "inbox.compor.erroAssunto": { pt: "Escreva um assunto.", en: "Write a subject.", es: "Escribe un asunto." },
+  "inbox.compor.erroCorpo": { pt: "Escreva a mensagem.", en: "Write the message.", es: "Escribe el mensaje." },
+  "inbox.compor.erroDestinatario": { pt: "Escolha quem recebe.", en: "Choose who receives it.", es: "Elige quién lo recibe." },
+  "inbox.compor.erroEnviar": {
+    pt: "Não foi possível enviar. Tente de novo.",
+    en: "Could not send. Try again.",
+    es: "No se pudo enviar. Inténtalo de nuevo.",
+  },
+  "inbox.encaminhar.titulo": { pt: "Encaminhar mensagem", en: "Forward message", es: "Reenviar mensaje" },
+  "inbox.encaminhar.descricao": {
+    pt: "\"{assunto}\" — de {remetente}",
+    en: "\"{assunto}\" — from {remetente}",
+    es: "\"{assunto}\" — de {remetente}",
+  },
+  "inbox.encaminhar.acao": { pt: "Encaminhar", en: "Forward", es: "Reenviar" },
+  "inbox.encaminhar.feito": { pt: "Mensagem encaminhada.", en: "Message forwarded.", es: "Mensaje reenviado." },
+  // Preferências: verificação em duas etapas
+  "preferencias.doisFatores.titulo": {
+    pt: "Verificação em duas etapas",
+    en: "Two-step verification",
+    es: "Verificación en dos pasos",
+  },
+  "preferencias.doisFatores.descricao": {
+    pt: "Além da senha, um código do aplicativo autenticador.",
+    en: "Besides the password, a code from the authenticator app.",
+    es: "Además de la contraseña, un código de la aplicación de autenticación.",
+  },
+  "preferencias.doisFatores.ativar": { pt: "Ativar", en: "Turn on", es: "Activar" },
+  "preferencias.doisFatores.desativar": { pt: "Desativar", en: "Turn off", es: "Desactivar" },
+  "preferencias.doisFatores.comecar": { pt: "Começar", en: "Start", es: "Empezar" },
+  "preferencias.doisFatores.ativada": {
+    pt: "Verificação em duas etapas ativada.",
+    en: "Two-step verification on.",
+    es: "Verificación en dos pasos activada.",
+  },
+  "preferencias.doisFatores.desativada": {
+    pt: "Verificação em duas etapas desativada.",
+    en: "Two-step verification off.",
+    es: "Verificación en dos pasos desactivada.",
+  },
+  "preferencias.doisFatores.explicacaoAtiva": {
+    pt: "A verificação está ativa. Para desligar, informe o código atual do aplicativo.",
+    en: "Verification is on. To turn it off, enter the current code from the app.",
+    es: "La verificación está activa. Para desactivarla, introduce el código actual de la aplicación.",
+  },
+  "preferencias.doisFatores.explicacaoQr": {
+    pt: "Leia o código no aplicativo autenticador e digite os 6 dígitos.",
+    en: "Scan the code in the authenticator app and enter the 6 digits.",
+    es: "Escanea el código en la aplicación de autenticación e introduce los 6 dígitos.",
+  },
+  "preferencias.doisFatores.explicacaoInicial": {
+    pt: "O aplicativo vai mostrar um código de 6 dígitos a cada login.",
+    en: "The app will show a 6-digit code on every sign-in.",
+    es: "La aplicación mostrará un código de 6 dígitos en cada inicio de sesión.",
+  },
+  "preferencias.doisFatores.codigo": { pt: "Código de 6 dígitos", en: "6-digit code", es: "Código de 6 dígitos" },
+  "preferencias.doisFatores.erroInicio": {
+    pt: "Não foi possível começar a configuração.",
+    en: "Could not start the setup.",
+    es: "No se pudo iniciar la configuración.",
+  },
+  "preferencias.doisFatores.erroCodigo": { pt: "O código tem 6 dígitos.", en: "The code has 6 digits.", es: "El código tiene 6 dígitos." },
+  "preferencias.doisFatores.erroCodigoInvalido": {
+    pt: "Código inválido. Tente de novo.",
+    en: "Wrong code. Try again.",
+    es: "Código incorrecto. Inténtalo de nuevo.",
+  },
+  "preferencias.doisFatores.qrAlt": {
+    pt: "QR code para configurar o aplicativo autenticador",
+    en: "QR code to set up the authenticator app",
+    es: "Código QR para configurar la aplicación de autenticación",
+  },
+  // Preferências: sessões ativas
+  "preferencias.sessoes.titulo": { pt: "Sessões ativas", en: "Active sessions", es: "Sesiones activas" },
+  "preferencias.sessoes.descricao": {
+    pt: "Encerre o que você não reconhece.",
+    en: "End anything you do not recognize.",
+    es: "Cierra lo que no reconozcas.",
+  },
+  "preferencias.sessoes.encerrarOutras": { pt: "Encerrar as outras", en: "End the others", es: "Cerrar las demás" },
+  "preferencias.sessoes.carregando": { pt: "Carregando sessões…", en: "Loading sessions…", es: "Cargando sesiones…" },
+  "preferencias.sessoes.vazio": { pt: "Nenhuma sessão ativa.", en: "No active session.", es: "Ninguna sesión activa." },
+  "preferencias.sessoes.encerrar": { pt: "Encerrar", en: "End", es: "Cerrar" },
+  "preferencias.sessoes.esta": { pt: "(esta)", en: "(this one)", es: "(esta)" },
+  "preferencias.sessoes.semLocalizacao": { pt: "sem localização", en: "no location", es: "sin ubicación" },
+  "preferencias.sessoes.dispositivo": {
+    pt: "Dispositivo desconhecido",
+    en: "Unknown device",
+    es: "Dispositivo desconocido",
+  },
+  "preferencias.sessoes.erroCarregar": {
+    pt: "Não foi possível carregar as sessões.",
+    en: "Could not load the sessions.",
+    es: "No se pudieron cargar las sesiones.",
+  },
+  "preferencias.sessoes.erroEncerrar": {
+    pt: "Não foi possível encerrar a sessão.",
+    en: "Could not end the session.",
+    es: "No se pudo cerrar la sesión.",
+  },
+  "preferencias.sessoes.erroEncerrarOutras": {
+    pt: "Não foi possível encerrar as outras sessões.",
+    en: "Could not end the other sessions.",
+    es: "No se pudieron cerrar las demás sesiones.",
+  },
+  // Preferências: senha
+  "preferencias.senha.titulo": { pt: "Alterar senha", en: "Change password", es: "Cambiar contraseña" },
+  "preferencias.senha.descricao": {
+    pt: "A nova senha vale no próximo login.",
+    en: "The new password applies at the next sign-in.",
+    es: "La contraseña nueva vale en el próximo inicio de sesión.",
+  },
+  "preferencias.senha.atual": { pt: "Senha atual", en: "Current password", es: "Contraseña actual" },
+  "preferencias.senha.nova": { pt: "Nova senha", en: "New password", es: "Contraseña nueva" },
+  "preferencias.senha.dica": { pt: "Pelo menos 8 caracteres.", en: "At least 8 characters.", es: "Al menos 8 caracteres." },
+  "preferencias.senha.confirmar": {
+    pt: "Confirmar nova senha",
+    en: "Confirm new password",
+    es: "Confirmar contraseña nueva",
+  },
+  "preferencias.senha.feito": {
+    pt: "Senha alterada. Use a nova no próximo login.",
+    en: "Password changed. Use the new one at the next sign-in.",
+    es: "Contraseña cambiada. Usa la nueva en el próximo inicio de sesión.",
+  },
+  "preferencias.senha.erroAtual": { pt: "Informe a senha atual.", en: "Enter the current password.", es: "Introduce la contraseña actual." },
+  "preferencias.senha.erroCurta": {
+    pt: "A nova senha precisa de pelo menos 8 caracteres.",
+    en: "The new password needs at least 8 characters.",
+    es: "La contraseña nueva necesita al menos 8 caracteres.",
+  },
+  "preferencias.senha.erroDiferente": { pt: "As senhas não coincidem.", en: "The passwords do not match.", es: "Las contraseñas no coinciden." },
+  "preferencias.senha.erro": {
+    pt: "Não foi possível alterar a senha.",
+    en: "Could not change the password.",
+    es: "No se pudo cambiar la contraseña.",
+  },
+  // Preferências: excluir conta
+  "preferencias.excluirConta.titulo": { pt: "Excluir conta", en: "Delete account", es: "Eliminar cuenta" },
+  "preferencias.excluirConta.descricao": {
+    pt: "Isto apaga sua conta e seus dados. Não dá para desfazer.",
+    en: "This deletes your account and your data. It cannot be undone.",
+    es: "Esto elimina tu cuenta y tus datos. No se puede deshacer.",
+  },
+  "preferencias.excluirConta.acao": { pt: "Excluir conta", en: "Delete account", es: "Eliminar cuenta" },
+  "preferencias.excluirConta.confirmacao": {
+    pt: "Para confirmar, digite {palavra} no campo abaixo.",
+    en: "To confirm, type {palavra} in the field below.",
+    es: "Para confirmar, escribe {palavra} en el campo de abajo.",
+  },
+  "preferencias.excluirConta.campo": { pt: "Confirmação", en: "Confirmation", es: "Confirmación" },
+  // Preferências: perfil
+  "preferencias.perfil.titulo": { pt: "Editar perfil", en: "Edit profile", es: "Editar perfil" },
+  "preferencias.perfil.descricao": {
+    pt: "Nome e área aparecem para o time inteiro.",
+    en: "Name and area show for the whole team.",
+    es: "El nombre y el área se muestran a todo el equipo.",
+  },
+  "preferencias.perfil.nome": { pt: "Nome completo", en: "Full name", es: "Nombre completo" },
+  "preferencias.perfil.departamento": { pt: "Departamento ou cargo", en: "Department or role", es: "Departamento o cargo" },
+  "preferencias.perfil.emailDica": {
+    pt: "O email é definido pelo convite e não muda por aqui.",
+    en: "The email comes from the invite and does not change here.",
+    es: "El correo viene de la invitación y no cambia aquí.",
+  },
+  "preferencias.perfil.erroNome": { pt: "Escreva o nome.", en: "Write the name.", es: "Escribe el nombre." },
+  "preferencias.perfil.erro": {
+    pt: "Não foi possível salvar o perfil.",
+    en: "Could not save the profile.",
+    es: "No se pudo guardar el perfil.",
+  },
+  // Preferências: atualização
+  "preferencias.atualizacao.atualizado": {
+    pt: "Você está usando a versão mais recente.",
+    en: "You are on the latest version.",
+    es: "Estás usando la versión más reciente.",
+  },
+  // Equipe: convite
+  "equipe.convite.titulo": { pt: "Convidar pessoa", en: "Invite a person", es: "Invitar a una persona" },
+  "equipe.convite.descricao": {
+    pt: "Gera um código de convite para alguém entrar na empresa.",
+    en: "Generates an invite code for someone to join the company.",
+    es: "Genera un código de invitación para que alguien entre en la empresa.",
+  },
+  "equipe.convite.gerar": { pt: "Gerar código", en: "Generate code", es: "Generar código" },
+  "equipe.convite.gerado": {
+    pt: "Código gerado. Ele aparece uma vez aqui — copie e mande para a pessoa.",
+    en: "Code generated. It shows only once here — copy it and send it to the person.",
+    es: "Código generado. Aparece una sola vez aquí — cópialo y mándalo a la persona.",
+  },
+  "equipe.convite.horas": { pt: "Expira em (horas)", en: "Expires in (hours)", es: "Caduca en (horas)" },
+  "equipe.convite.horasDica": {
+    pt: "De {min} a {max} horas. Depois disso o código não vale mais.",
+    en: "From {min} to {max} hours. After that the code is no longer valid.",
+    es: "De {min} a {max} horas. Después de eso el código ya no vale.",
+  },
+  "equipe.convite.horasErro": {
+    pt: "A expiração vai de {min} a {max} horas.",
+    en: "The expiry goes from {min} to {max} hours.",
+    es: "La caducidad va de {min} a {max} horas.",
+  },
+  "equipe.convite.nota": { pt: "Nota (opcional)", en: "Note (optional)", es: "Nota (opcional)" },
+  "equipe.convite.notaDica": {
+    pt: "Para quem é este convite. Só você vê.",
+    en: "Who this invite is for. Only you see it.",
+    es: "Para quién es esta invitación. Solo tú la ves.",
+  },
+  "equipe.convite.erro": {
+    pt: "Não foi possível gerar o convite. Tente de novo.",
+    en: "Could not generate the invite. Try again.",
+    es: "No se pudo generar la invitación. Inténtalo de nuevo.",
+  },
+  // Projetos e tarefas: confirmação de exclusão
+  "projetos.excluir.titulo": { pt: "Excluir projeto", en: "Delete project", es: "Eliminar proyecto" },
+  "projetos.excluir.descricao": {
+    pt: "\"{nome}\" sai da lista para todo mundo.",
+    en: "\"{nome}\" leaves the list for everyone.",
+    es: "\"{nome}\" sale de la lista para todos.",
+  },
+  "projetos.excluir.consequencia": {
+    pt: "As tarefas do projeto ficam sem projeto.",
+    en: "The project's tasks end up without a project.",
+    es: "Las tareas del proyecto se quedan sin proyecto.",
+  },
+  "tarefas.excluir.titulo": { pt: "Excluir tarefa", en: "Delete task", es: "Eliminar tarea" },
+  "tarefas.excluir.descricao": {
+    pt: "\"{titulo}\" sai da lista para todo mundo.",
+    en: "\"{titulo}\" leaves the list for everyone.",
+    es: "\"{titulo}\" sale de la lista para todos.",
+  },
+  "tarefas.excluir.consequencia": { pt: "Não dá para desfazer.", en: "It cannot be undone.", es: "No se puede deshacer." },
+  "inbox.encaminhar.erro": { pt: "Não foi possível encaminhar.", en: "Could not forward.", es: "No se pudo reenviar." },
+  "inbox.encaminhar.nota": { pt: "Nota (opcional)", en: "Note (optional)", es: "Nota (opcional)" },
+  "inbox.encaminhar.notaDica": {
+    pt: "Vai antes do conteúdo encaminhado.",
+    en: "It goes before the forwarded content.",
+    es: "Va antes del contenido reenviado.",
+  },
+  "preferencias.excluirConta.erro": {
+    pt: "Não foi possível excluir a conta.",
+    en: "Could not delete the account.",
+    es: "No se pudo eliminar la cuenta.",
+  },
 } as const satisfies Record<string, Record<Idioma, string>>;
 
 /**
