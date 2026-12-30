@@ -143,50 +143,28 @@ pub struct MeResponse {
     pub created_at: Option<String>,
 }
 
-/// A sessão aberta, como o `GET /auth/sessions` devolve.
+/// Uma sessão aberta, como o `GET /auth/sessions` devolve.
+///
+/// A forma é a que o app lê (`ApiSession` em `apps/desktop/src/api.ts`): lista de
+/// dispositivos, com `current` marcando o que fez a requisição.
 #[derive(Debug, Clone, Serialize)]
-pub struct CurrentSessionResponse {
-    /// IP do último login.
-    #[serde(rename = "ipAddress")]
-    pub ip_address: String,
-    /// Quando foi vista pela última vez.
-    #[serde(rename = "lastSeenAt")]
-    pub last_seen_at: String,
-    /// Quando o refresh vence.
-    #[serde(rename = "expiresAt")]
-    pub expires_at: Option<String>,
-    /// Se a sessão está aberta.
-    #[serde(rename = "isActive")]
-    pub is_active: bool,
-}
-
-/// Uma linha do histórico de login.
-#[derive(Debug, Clone, Serialize)]
-pub struct LoginHistoryResponse {
-    /// Id da linha de auditoria.
+pub struct SessionDeviceResponse {
+    /// Id da linha, que é o `jti` dos tokens dela.
     pub id: String,
-    /// IP.
-    #[serde(rename = "ipAddress")]
-    pub ip_address: String,
-    /// Cliente.
+    /// Navegador, lido do agente.
+    pub browser: String,
+    /// Sistema, lido do agente.
+    pub os: String,
+    /// IP de quem abriu, ou `Desconhecido`.
+    pub ip: String,
+    /// Se é a sessão que fez a requisição.
+    pub current: bool,
+    /// Último uso.
+    #[serde(rename = "lastUsed")]
+    pub last_used: String,
+    /// Agente, como veio.
     #[serde(rename = "userAgent")]
-    pub user_agent: String,
-    /// Quando.
-    #[serde(rename = "createdAt")]
-    pub created_at: Option<String>,
-    /// Se a tentativa falhou.
-    pub failed: bool,
-}
-
-/// Corpo do `GET /auth/sessions`.
-#[derive(Debug, Clone, Serialize)]
-pub struct SessionsResponse {
-    /// A sessão aberta.
-    #[serde(rename = "currentSession")]
-    pub current_session: CurrentSessionResponse,
-    /// Os últimos logins, do mais novo para o mais antigo.
-    #[serde(rename = "loginHistory")]
-    pub login_history: Vec<LoginHistoryResponse>,
+    pub user_agent: Option<String>,
 }
 
 #[cfg(test)]

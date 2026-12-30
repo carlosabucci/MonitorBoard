@@ -106,6 +106,26 @@ impl From<monitorboard_domain::UserStoreError> for RefreshError {
     }
 }
 
+/// Falha ao listar ou encerrar a sessão de um dispositivo.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum DeviceError {
+    /// A sessão não existe ou não é desta conta.
+    #[error("Sessão não encontrada")]
+    NotFound,
+    /// A sessão que fez a requisição: o caminho é o logout.
+    #[error("Não é possível encerrar a sessão atual")]
+    Current,
+    /// O banco não respondeu.
+    #[error("banco indisponivel: {0}")]
+    Store(String),
+}
+
+impl From<monitorboard_domain::UserStoreError> for DeviceError {
+    fn from(error: monitorboard_domain::UserStoreError) -> Self {
+        Self::Store(error.to_string())
+    }
+}
+
 /// Regras de sessão, sobre as portas do domínio.
 pub struct SessionService {
     pub(crate) users: Arc<dyn UserRepository>,
@@ -238,18 +258,20 @@ impl SessionService {
             return Ok(LoginOutcome::TwoFactor(Box::new(TwoFactor { temp_token })));
         }
 
+        // O id da sessão vai no `jti` dos dois tokens: é por ele que o refresh acha a
+        // linha e que o `GET /auth/sessions` marca a sessão atual.
+        let session_id = Uuid::now_v7().to_string();
+
         let access_token = self
             .tokens
-            .sign(
+            .sign_with_session(
                 &account.user.id,
                 &account.user.email,
                 account.user.role.as_str(),
+                &session_id,
                 now,
             )
             .map_err(|error| LoginError::Store(error.to_string()))?;
-
-        // O id da sessão vai no `jti` do refresh: é por ele que o refresh acha a linha.
-        let session_id = Uuid::now_v7().to_string();
 
         let refresh_token = self
             .refresh
@@ -332,10 +354,11 @@ impl SessionService {
 
             return self
                 .tokens
-                .sign(
+                .sign_with_session(
                     &account.user.id,
                     &account.user.email,
                     account.user.role.as_str(),
+                    session_id,
                     now,
                 )
                 .map_err(|error| RefreshError::Store(error.to_string()));
@@ -364,6 +387,79 @@ impl SessionService {
                 now,
             )
             .map_err(|error| RefreshError::Store(error.to_string()))
+    }
+
+    /// As sessões abertas da conta, da mais recente para a mais antiga.
+    ///
+    /// Sem a tabela ligada a lista é vazia: não há dispositivo para mostrar.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DeviceError::Store`] when the database does not answer.
+    pub async fn list_sessions(
+        &self,
+        user_id: &str,
+    ) -> Result<Vec<monitorboard_domain::DeviceSession>, DeviceError> {
+        let Some(devices) = self.devices.as_ref() else {
+            return Ok(Vec::new());
+        };
+
+        Ok(devices.list(user_id).await?)
+    }
+
+    /// Encerra a sessão de um dispositivo da conta.
+    ///
+    /// A sessão atual não se encerra por aqui: o cliente ficaria sem token e sem troca
+    /// de refresh, e o caminho certo nesse caso é o logout.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DeviceError::NotFound`] for a session that is not this account's,
+    /// [`DeviceError::Current`] for the session that made the request and
+    /// [`DeviceError::Store`] when the database does not answer.
+    pub async fn close_device(
+        &self,
+        user_id: &str,
+        session_id: &str,
+        current: Option<&str>,
+        ip: Option<&str>,
+    ) -> Result<(), DeviceError> {
+        let Some(devices) = self.devices.as_ref() else {
+            return Err(DeviceError::NotFound);
+        };
+
+        let abertas = devices.list(user_id).await?;
+        let Some(sessao) = abertas.iter().find(|linha| linha.id == session_id) else {
+            return Err(DeviceError::NotFound);
+        };
+
+        if current == Some(session_id) {
+            return Err(DeviceError::Current);
+        }
+
+        devices.close(session_id).await?;
+
+        // A coluna única guarda o hash do último login. Se era esta a sessão, ela sai
+        // junto: senão o refresh cairia no caminho da coluna e a sessão encerrada
+        // continuaria valendo.
+        if let Some(account) = self.users.find_by_id(user_id).await?
+            && account.refresh_token.as_deref() == Some(sessao.refresh_token_hash.as_str())
+        {
+            self.users.clear_refresh_token(user_id).await?;
+        }
+
+        self.users
+            .audit(AuditEntry {
+                user_id: Some(user_id.to_owned()),
+                action: "logout",
+                resource: "auth",
+                resource_id: Some(session_id.to_owned()),
+                ip: ip.map(str::to_owned),
+                metadata: Some(serde_json::json!({ "device": true })),
+            })
+            .await?;
+
+        Ok(())
     }
 
     /// Encerra a sessão: zera o refresh, marca offline e audita.
