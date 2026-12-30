@@ -72,7 +72,12 @@ describe("tarefasBrutas", () => {
 
     const [tarefa] = await api.tarefasBrutas("done");
 
-    expect(request).toHaveBeenCalledWith("GET", "/tasks?filter=done");
+    expect(request).toHaveBeenCalledWith(
+      "GET",
+      "/tasks?filter=done",
+      undefined,
+      expect.objectContaining({ auth: true }),
+    );
     expect(tarefa.done).toBe(true);
     expect(tarefa.assigneeInitials).toBe("AN");
     expect(tarefa.assigneeColor).toBe("linear-gradient(1)");

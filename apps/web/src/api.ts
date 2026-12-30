@@ -6,6 +6,25 @@
  * 0009). Aqui ficam os tipos e uma função por rota; nada de token nem de fetch.
  */
 import { ApiError, classificarErro, httpConfig, renovarToken, request, TokenStore } from "./platform/http";
+import type {
+  Login2FAResult,
+  LoginResult,
+  Notification,
+  ProjetoDaLista,
+  ProjectFull,
+  TarefaDaApi,
+  TeamMember,
+} from "./api-esquemas";
+
+/**
+ * Os esquemas carregam **sob demanda**: eles trazem o Zod junto, e no chunk
+ * inicial isso custava ~97 kB e estourava a meta de tamanho do app (#831).
+ * O tipo continua estático; só o validador chega depois.
+ */
+const esquemas = () => import("./api-esquemas");
+
+// Quem importava estes tipos daqui continua importando: a fonte é o schema.
+export type { Login2FAResult, LoginResult, Notification, ProjetoDaLista, ProjectFull, ProjectMember, TeamMember } from "./api-esquemas";
 
 // A superfície pública continua a mesma: quem importava daqui não muda.
 export { ApiError, classificarErro, httpConfig, TokenStore };
@@ -119,26 +138,6 @@ export interface TaskAssignee {
   avatarGradient: string;
 }
 
-export interface Notification {
-  id: string; icon: string; iconBg: string; iconColor: string;
-  title: string; body: string; time: string; isNew: boolean;
-}
-
-export interface TeamMember {
-  id: string; name: string; initials: string; role: string;
-  roleBg: string; roleColor: string; dept: string;
-  status: "online" | "offline" | "away"; avatarGradient: string;
-  avatarUrl?: string | null;
-  /** E-mail da pessoa: a página dela mostra e copia. */
-  email?: string;
-  /** Data de entrada no time: vira o "no time desde" da página da pessoa. */
-  createdAt?: string;
-  /** Horas apontadas na semana. Só a demonstração fornece: não há apontamento na API. */
-  horasSemana?: number;
-  /** Carga atual em %. Só a demonstração fornece: não há capacidade no modelo. */
-  carga?: number;
-}
-
 export interface Activity {
   id: string; dotColor: string; text: string; time: string;
   /** Autor da atividade. É o que permite a linha do tempo de uma pessoa. */
@@ -166,23 +165,6 @@ export interface OKRPayload {
   quarter?: string; year?: number; projectId?: string;
 }
 
-export interface ProjectMember {
-  id: string; name: string; initials: string; avatarGradient: string;
-}
-
-export interface ProjectFull {
-  id: string; name: string; description?: string; color: string;
-  progress: number; status: string; statusLabel?: string;
-  /** Situação derivada pela API (#727): todo, in_progress, in_review, late, paused, done, cancelled. */
-  situation?: string;
-  /** Contagem de tarefas do projeto, do servidor (#727). */
-  tasks?: { total: number; done: number; review: number };
-  deadline: string | null; startDate?: string | null;
-  team: string[]; teamFull: ProjectMember[];
-  taskCount: number; statusBg: string; statusColor: string;
-  createdAt?: string; updatedAt?: string;
-}
-
 export interface ProjectPayload {
   name: string; description?: string; color?: string;
   deadline?: string; memberIds?: string[];
@@ -197,6 +179,9 @@ export const okrApi = {
 };
 
 export const projectsApi = {
+  // Sem validação ainda: o dado de demonstração de `/projects` não devolve
+  // `teamFull`, `taskCount` nem `statusBg`, e validar aqui quebraria o modo demo.
+  // A issue do mock (#817) e esta precisam se encontrar antes de ligar.
   list: () => request<ProjectFull[]>("GET", "/projects"),
   create: (payload: ProjectPayload) => request<ProjectFull>("POST", "/projects", payload),
   update: (id: string, payload: Partial<ProjectPayload>) => request<ProjectFull>("PATCH", `/projects/${id}`, payload),
@@ -213,42 +198,17 @@ export interface Announcement {
 export interface LoginPayload  { email: string; password: string; }
 export interface RegisterPayload { name: string; email: string; password: string; inviteCode: string; }
 export interface VerifyRegisterPayload { pendingToken: string; code: string; }
-export interface LoginResult   { accessToken: string; refreshToken: string; user: Pick<User,"id"|"name"|"email"|"initials"|"dept"|"roleName"|"avatarGradient">; }
-export interface Login2FAResult { requires2FA: boolean; tempToken: string; }
 export interface ChangePasswordPayload { currentPassword: string; newPassword: string; }
 export interface Verify2FAPayload { token: string; }
 export interface Setup2FAResult { secret: string; qrCode: string; }
 
 /** Tarefa como chega da API: campos soltos, às vezes aninhados em `assignee`/`project`. */
-type TarefaDaApi = {
-  id: string;
-  title: string;
-  tag?: string | null;
-  tagClass?: string | null;
-  date?: string | null;
-  dueDate?: string | null;
-  description?: string | null;
-  priority?: string | null;
-  status?: string | null;
-  done?: boolean | null;
-  completedAt?: string | null;
-  assigneeId?: string | null;
-  assigneeName?: string | null;
-  assigneeInitials?: string | null;
-  assigneeColor?: string | null;
-  creatorId?: string | null;
-  creatorName?: string | null;
-  projectId?: string | null;
-  projectName?: string | null;
-  assignee?: { id?: string; name?: string; initials?: string; avatarGradient?: string } | null;
-  creator?: { id?: string; name?: string } | null;
-  project?: { id?: string; name?: string } | null;
-};
+// O formato da tarefa vem do schema (#836): o tipo é derivado, e a resposta é
+// conferida antes de chegar aqui. Ver `api-esquemas.ts`.
 
 /** Usuário na busca do "para quem enviar". */
 type UsuarioDaBusca = { id: string; name: string; initials: string; avatarGradient: string; roleName: string; dept: string };
 
-import type { ProjetoItem } from "./features/projects/projects-page";
 import type { ObjetivoOkr } from "./Okrs";
 import type { Comunicado } from "./features/announcements/announcements-page";
 import { formatarComFormato } from "./lib/format";
@@ -299,15 +259,25 @@ export async function mensagensBrutas(): Promise<Message[]> {
 
 export async function tarefasBrutas(filter?: "pending" | "done"): Promise<Task[]> {
   const qs = filter ? `?filter=${filter}` : "";
-  const res = await request<{ data: TarefaDaApi[] } | TarefaDaApi[]>("GET", `/tasks${qs}`);
+  const res = await request<{ data: TarefaDaApi[] } | TarefaDaApi[]>("GET", `/tasks${qs}`, undefined, {
+    auth: true,
+    esquema: () => esquemas().then((m) => m.esquemaListaDeTarefas),
+  });
   const arr = Array.isArray(res) ? res : res.data ?? [];
   return arr.map(normalizeTask);
 }
 
-export async function notificacoesBrutas() { return request<Notification[]>("GET", "/notifications"); }
-export async function equipeBruta() { return request<TeamMember[]>("GET", "/team"); }
+export async function notificacoesBrutas() { return request<Notification[]>("GET", "/notifications", undefined, { auth: true, esquema: () => esquemas().then((m) => m.esquemaNotificacoes) }); }
+export async function equipeBruta() { return request<TeamMember[]>("GET", "/team", undefined, { auth: true, esquema: () => esquemas().then((m) => m.esquemaEquipe) }); }
 export async function atividadeBruta() { return request<Activity[]>("GET", "/activity"); }
-export async function projetosBrutos() { return request<ProjetoItem[]>("GET", "/projects"); }
+/**
+ * A lista de projetos. O tipo é o do schema (`ProjetoDaLista`), não o da tela:
+ * o `App` monta o `ProjetoItem` a partir daqui, e antes esta função declarava
+ * devolver `ProjetoItem[]` — o que nunca foi verdade e escondia o formato real.
+ */
+export async function projetosBrutos() {
+  return request<ProjetoDaLista[]>("GET", "/projects", undefined, { auth: true, esquema: () => esquemas().then((m) => m.esquemaProjetos) });
+}
 export async function okrsBrutos() { return request<ObjetivoOkr[]>("GET", "/okr"); }
 export async function comunicadosBrutos() { return request<Comunicado[]>("GET", "/announcements"); }
 
@@ -348,7 +318,10 @@ export const authApi = {
   register: (p: RegisterPayload) => request<{ message: string; pendingToken: string }>("POST", "/auth/register", p, { auth: false }),
   verifyRegister: (p: VerifyRegisterPayload) => request<{ message: string }>("POST", "/auth/register/verify", p, { auth: false }),
   login: async (p: LoginPayload): Promise<LoginResult | Login2FAResult> => {
-    const result = await request<LoginResult | Login2FAResult>("POST", "/auth/login", p, { auth: false });
+    const result = await request<LoginResult | Login2FAResult>("POST", "/auth/login", p, {
+      auth: false,
+      esquema: () => esquemas().then((m) => m.esquemaResultadoLogin),
+    });
     if (!("requires2FA" in result)) { const r = result as LoginResult; TokenStore.setTokens(r.accessToken, r.refreshToken); }
     return result;
   },
