@@ -1945,10 +1945,14 @@ async function main() {
     'string',
   );
 
-  // Sessões por dispositivo: lista, encerrar uma e id que não existe. As duas APIs
-  // leem as mesmas linhas do seed, então navegador, sistema e IP têm que bater.
-  const sessoesNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
-  const sessoesRust = await chamar(RUST, 'GET', '/auth/sessions', { sub: MANAGER });
+  // Sessões por dispositivo: lista, encerrar uma e id que não existe. As duas APIs leem
+  // as mesmas linhas do seed, então navegador, sistema e IP têm que bater.
+  //
+  // Encerrar é destrutivo: chamar as duas no MESMO id não compara nada — a primeira
+  // apaga a linha e a segunda responde 404. Cada API encerra a sua (o seed tem duas) e
+  // o contrato compara o resultado.
+  const SESSAO_DO_NEST = 'bbbb1111-1111-4111-8111-bbbb11111111';
+  const SESSAO_DO_RUST = 'bbbb2222-2222-4222-8222-bbbb22222222';
   const dispositivos = (resposta) =>
     (resposta.json?.data ?? []).map((sessao) => ({
       id: sessao.id,
@@ -1957,6 +1961,10 @@ async function main() {
       ip: sessao.ip,
       current: sessao.current,
     }));
+  const ids = (resposta) => dispositivos(resposta).map((sessao) => sessao.id);
+
+  const sessoesNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
+  const sessoesRust = await chamar(RUST, 'GET', '/auth/sessions', { sub: MANAGER });
 
   comparar('GET /auth/sessions (status)', sessoesNest.status, sessoesRust.status);
   comparar('GET /auth/sessions (dispositivos)', dispositivos(sessoesNest), dispositivos(sessoesRust));
@@ -1965,30 +1973,45 @@ async function main() {
     (sessoesNest.json?.data ?? []).every((sessao) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(sessao.lastUsed)),
     (sessoesRust.json?.data ?? []).every((sessao) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(sessao.lastUsed)),
   );
+  // O login do próprio contrato abre sessão, então a lista pode ter mais que as duas do
+  // seed: o que importa é que as duas do seed estão lá nas duas APIs.
   comparar(
-    'GET /auth/sessions (o seed tem as duas sessões)',
-    dispositivos(sessoesNest).length,
-    2,
+    'GET /auth/sessions (as duas do seed estão nas duas)',
+    [SESSAO_DO_NEST, SESSAO_DO_RUST].every((id) => ids(sessoesNest).includes(id)),
+    [SESSAO_DO_NEST, SESSAO_DO_RUST].every((id) => ids(sessoesRust).includes(id)),
   );
 
-  compararResposta(
-    'DELETE /auth/sessions/:id de um dispositivo',
-    await chamar(NEST, 'DELETE', '/auth/sessions/bbbb2222-2222-4222-8222-bbbb22222222', { sub: MANAGER }),
-    await chamar(RUST, 'DELETE', '/auth/sessions/bbbb2222-2222-4222-8222-bbbb22222222', { sub: MANAGER }),
+  const apagadaNest = await chamar(NEST, 'DELETE', `/auth/sessions/${SESSAO_DO_NEST}`, { sub: MANAGER });
+  const apagadaRust = await chamar(RUST, 'DELETE', `/auth/sessions/${SESSAO_DO_RUST}`, { sub: MANAGER });
+  comparar(
+    'DELETE /auth/sessions/:id de um dispositivo (200 nas duas)',
+    [apagadaNest.status, apagadaRust.status],
+    [200, 200],
   );
+  comparar(
+    'DELETE /auth/sessions/:id de um dispositivo (mesma mensagem)',
+    apagadaNest.json?.data?.message,
+    apagadaRust.json?.data?.message,
+  );
+
   compararResposta(
     'DELETE /auth/sessions/:id que não existe',
     await chamar(NEST, 'DELETE', '/auth/sessions/bbbb9999-9999-4999-8999-bbbb99999999', { sub: MANAGER }),
     await chamar(RUST, 'DELETE', '/auth/sessions/bbbb9999-9999-4999-8999-bbbb99999999', { sub: MANAGER }),
   );
+
   const sessoesDepoisNest = await chamar(NEST, 'GET', '/auth/sessions', { sub: MANAGER });
   const sessoesDepoisRust = await chamar(RUST, 'GET', '/auth/sessions', { sub: MANAGER });
   comparar(
-    'GET /auth/sessions (sobrou uma nas duas)',
-    dispositivos(sessoesDepoisNest),
-    dispositivos(sessoesDepoisRust),
+    'GET /auth/sessions (a lista encolheu uma nas duas)',
+    dispositivos(sessoesNest).length - dispositivos(sessoesDepoisNest).length,
+    dispositivos(sessoesRust).length - dispositivos(sessoesDepoisRust).length,
   );
-  comparar('GET /auth/sessions (a encerrada saiu)', dispositivos(sessoesDepoisNest).length, 1);
+  comparar(
+    'GET /auth/sessions (a encerrada saiu das duas)',
+    [ids(sessoesDepoisNest).includes(SESSAO_DO_NEST), ids(sessoesDepoisRust).includes(SESSAO_DO_RUST)],
+    [false, false],
+  );
 
   compararResposta(
     'DELETE /auth/sessions/all',
