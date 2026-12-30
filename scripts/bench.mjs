@@ -10,6 +10,8 @@
  * Uso:
  *   node scripts/bench.mjs            # mede e escreve docs/bench/app-<data>.md
  *   node scripts/bench.mjs --check    # mede e sai 1 se estourar a meta
+ *                                     # ou se crescer acima da margem desde
+ *                                     # o último relatório (#900)
  *   node scripts/bench.mjs --sem-relatorio
  */
 import { readdirSync, readFileSync, statSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
@@ -30,6 +32,66 @@ export function formatarBytes(bytes) {
 /** Data em UTC, `2026-12-30`. */
 export function hoje(data = new Date()) {
   return data.toISOString().slice(0, 10);
+}
+
+/**
+ * Quanto o medido de hoje pode crescer sobre o último registrado antes de o CI
+ * reclamar (#900). 2% é folga de sobra para ruído de minificação; o que passa
+ * disso é mudança de verdade, e o `1000` do `Math.max` evita que um bundle
+ * pequeno reprove por causa de 3 bytes.
+ */
+export const MARGEM_CRESCIMENTO = 0.02;
+
+/** `1,2 kB` → `1200`; `"não medido"` → `null`. Inverso do `formatarBytes`. */
+export function bytesDeTexto(texto) {
+  const achado = /^([\d.,]+)\s*(B|kB|MB)$/.exec(String(texto).trim());
+  if (!achado) return null;
+  const numero = Number(achado[1].replace(/\./g, "").replace(",", "."));
+  if (!Number.isFinite(numero)) return null;
+  const fator = achado[2] === "MB" ? 1_000_000 : achado[2] === "kB" ? 1000 : 1;
+  return Math.round(numero * fator);
+}
+
+/**
+ * Último relatório anterior a `dataHoje`, com as medidas por título.
+ * `null` quando ainda não há relatório: a primeira medição não tem com o que
+ * se comparar, e inventar zero faria todo mundo "crescer".
+ */
+export function lerUltimoRelatorio(dir = join(RAIZ, "docs/bench"), dataHoje = hoje()) {
+  if (!existsSync(dir)) return null;
+  const anteriores = readdirSync(dir)
+    .filter((nome) => /^app-\d{4}-\d{2}-\d{2}\.md$/.test(nome))
+    .filter((nome) => nome.slice(4, 14) < dataHoje)
+    .sort();
+  if (!anteriores.length) return null;
+
+  const nome = anteriores[anteriores.length - 1];
+  const medidas = {};
+  for (const linha of readFileSync(join(dir, nome), "utf8").split("\n")) {
+    const celulas = linha.split("|").map((c) => c.trim());
+    if (celulas.length < 6) continue;
+    const bytes = bytesDeTexto(celulas[3]);
+    if (bytes !== null) medidas[celulas[1]] = bytes;
+  }
+  return { data: nome.slice(4, 14), medidas };
+}
+
+/**
+ * Compara o medido de hoje com o último registrado (#900). Devolve uma linha
+ * por métrica que aparece nos dois lados, com `cresceu` só quando a diferença
+ * passa da margem — é o que transforma "o número envelheceu" em aviso no dia em
+ * que a regressão entra.
+ */
+export function compararComUltimo(linhas, ultimo) {
+  if (!ultimo) return [];
+  return linhas
+    .filter((l) => l.medido !== null && ultimo.medidas[l.titulo] !== undefined)
+    .map((l) => {
+      const antes = ultimo.medidas[l.titulo];
+      const diferenca = l.medido - antes;
+      const limite = Math.max(Math.round(antes * MARGEM_CRESCIMENTO), 1000);
+      return { titulo: l.titulo, antes, agora: l.medido, diferenca, limite, cresceu: diferenca > limite };
+    });
 }
 
 /**
@@ -104,6 +166,14 @@ function principal() {
     console.log(`${marca} ${l.titulo}: ${valor} (meta ${formatarBytes(l.meta)})`);
   }
 
+  const ultimo = lerUltimoRelatorio(undefined, hoje());
+  const comparacao = compararComUltimo(linhas, ultimo);
+  for (const c of comparacao) {
+    const sinal = c.diferenca >= 0 ? "+" : "-";
+    const marca = c.cresceu ? "✗" : "·";
+    console.log(`${marca} ${c.titulo}: ${formatarBytes(c.agora)} contra ${formatarBytes(c.antes)} em ${ultimo.data} (${sinal}${formatarBytes(Math.abs(c.diferenca))}, limite ${formatarBytes(c.limite)})`);
+  }
+
   if (!semRelatorio) {
     const data = hoje();
     mkdirSync(join(RAIZ, "docs/bench"), { recursive: true });
@@ -120,6 +190,13 @@ function principal() {
 
   if (conferir && linhas.some((l) => l.estourou)) {
     console.error("meta estourada: veja docs/requisitos.md");
+    process.exitCode = 1;
+  }
+
+  if (conferir && comparacao.some((c) => c.cresceu)) {
+    console.error(
+      "o app cresceu acima da margem desde o último relatório: se for de propósito, registre no PR e atualize a meta; se não, é regressão para corrigir agora (#900)",
+    );
     process.exitCode = 1;
   }
 }
