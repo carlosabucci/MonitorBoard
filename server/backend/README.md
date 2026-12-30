@@ -76,7 +76,8 @@ Rodam no workflow `Rust` do CI.
 | auth e RBAC | feito (#20): 15 rotas de sessão, Argon2id (o hash bcrypt antigo é trocado no login), 2FA, sessões por dispositivo; o endurecimento da #502 está no código, a issue segue aberta |
 | `users`, `projects`, `calendar`, `finance`, `reports`, `okr`, `feedback`, `notifications`, `invites`, `hr` | feito (#150 a #161) |
 | `roles`: lista, permissões do cargo e checagem de permissão | feito (#932): a matriz do domínio, sem tabela |
-| `messages`, `activity`, `stats`, `team`, `audit`, `updates` | falta: são os módulos do Nest que ainda não têm crate nem issue própria (o buraco do mapa está na #317) |
+| `activity`: o feed recente com o autor | feito (#929) |
+| `messages`, `stats`, `team`, `audit`, `updates` | falta: são os módulos do Nest que ainda não têm crate nem issue própria (o buraco do mapa está na #317) |
 | SSE, TLS no processo, métricas | falta (#317) |
 
 Enquanto a coluna da direita tiver item, o NestJS é a API que o app consome.

@@ -10,6 +10,7 @@ use axum::Router;
 use axum::extract::Request;
 use axum::http::{HeaderName, HeaderValue, Method, header};
 use axum::response::{IntoResponse, Response};
+use monitorboard_activity::{ActivityService, ActivityState};
 use monitorboard_announcements::{AnnouncementService, AnnouncementsState};
 use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
 use monitorboard_auth_service::AuthService;
@@ -29,8 +30,9 @@ use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_roles::RolesState;
 use monitorboard_storage::{
-    AnnouncementStore, CalendarStore, Database, FeedbackStore, FinanceStore, HrStore, InviteStore,
-    NotificationStore, OkrStore, PeopleStore, ProjectStore, ReportStore, TaskStore, UserStore,
+    ActivityStore, AnnouncementStore, CalendarStore, Database, FeedbackStore, FinanceStore,
+    HrStore, InviteStore, NotificationStore, OkrStore, PeopleStore, ProjectStore, ReportStore,
+    TaskStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -106,6 +108,8 @@ struct Storage {
     notifications: Option<NotificationsState>,
     /// O módulo de comunicados, montado com o serviço de sessão: ele exige sessão.
     announcements: Option<AnnouncementsState>,
+    /// O feed de atividade, montado com o serviço de sessão: ele exige sessão.
+    activity: Option<ActivityState>,
 }
 
 /// Opens the database when the environment points at one, and applies the migrations.
@@ -133,6 +137,7 @@ async fn storage(migrate: bool) -> Storage {
             feedback: None,
             notifications: None,
             announcements: None,
+            activity: None,
         };
     };
 
@@ -218,6 +223,13 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    let activity = auth.as_ref().map(|servico| {
+        ActivityState::new(
+            ActivityService::new(Arc::new(ActivityStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
     let announcements = auth.as_ref().map(|servico| {
         AnnouncementsState::new(
             AnnouncementService::new(Arc::new(AnnouncementStore::new(database.pool().clone()))),
@@ -247,6 +259,7 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         feedback,
         notifications,
         announcements,
+        activity,
     }
 }
 
@@ -409,6 +422,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         feedback,
         notifications,
         announcements,
+        activity,
         ..
     } = storage;
 
@@ -459,6 +473,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(announcements) = announcements {
         api = api.merge(monitorboard_announcements::router(announcements));
+    }
+    if let Some(activity) = activity {
+        api = api.merge(monitorboard_activity::router(activity));
     }
     // A lista de cargos é pública no Nest; sem autenticador só ela sobe.
     match roles {
@@ -692,6 +709,7 @@ mod tests {
             feedback: None,
             notifications: None,
             announcements: None,
+            activity: None,
         }
     }
 
