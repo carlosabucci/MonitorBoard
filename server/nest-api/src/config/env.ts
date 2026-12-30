@@ -51,7 +51,11 @@ const envSchema = z.object({
       message: 'COMPANY_INVITE_CODE is the old value published in this repo; set a new unique one',
     }),
 
-  SWAGGER_ENABLED: z.string().default('true'),
+  // `auto` = liga em desenvolvimento, desliga em produção. `true` e `false`
+  // mandam em qualquer ambiente. O padrão `true` de antes anulava o
+  // fechamento em produção: bastava não definir a variável para o documento
+  // inteiro da API ficar público.
+  SWAGGER_ENABLED: z.enum(['auto', 'true', 'false']).default('auto'),
   SWAGGER_PATH: z.string().default('api/docs'),
 
   UPDATER_SECRET: z.string().min(16, 'UPDATER_SECRET must be at least 16 chars'),
