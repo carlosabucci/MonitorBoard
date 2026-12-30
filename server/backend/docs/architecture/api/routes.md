@@ -40,6 +40,19 @@ Escrita de tarefa:
 - Corpo inválido responde `500`, como o Nest hoje: está em
   [`docs/contract-divergences.md`](../../contract-divergences.md), item 1.
 
+## Auditoria
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/api/v1/audit?page&limit&userId&action` | `{success, timestamp, data: {data: Linha[], meta}}`, da mais recente para a mais antiga; `limit` padrão 50, teto 100 |
+| GET | `/api/v1/audit/summary` | `{totalLastWeek, logins, roleChanges, sensitiveActions}` dos últimos sete dias |
+
+As duas rotas exigem `view:audit_logs` (o `@Auth('view:audit_logs')` do controller). `Linha` é
+`{id, userId, action, resource, resourceId, oldValue, newValue, ipAddress, userAgent, metadata,
+createdAt, user}`, com `user` = `{id, name, email, roleName}` ou `null`. `page`/`limit` que não são
+inteiros respondem `400`, como as outras listas. Ações sensíveis no resumo: `finance_view`,
+`hr_view`, `user_delete` e `user_suspend`.
+
 ## Mensagens
 
 | Método | Rota | Resposta |
