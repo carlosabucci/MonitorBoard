@@ -14,6 +14,9 @@
   --glass-blur:          blur(40px) saturate(200%);
   --glass-blur-light:    blur(24px) saturate(180%);
   --divider:             rgba(0,0,0,0.07);
+  /* Painel da paleta: opaco como o modal do kit. Com o vidro de 0,78 o
+     gráfico e o texto da tela apareciam por baixo da lista. */
+  --paleta-bg:           #ffffff;
   --divider-subtle:      rgba(0,0,0,0.045);
   --input-bg:            rgba(255,255,255,0.50);
   --input-border:        rgba(0,0,0,0.10);
@@ -55,6 +58,7 @@
   --glass-shadow-card:   inset 0 1px 1px rgba(255,255,255,0.06), 0 4px 24px rgba(0,0,0,0.30);
   --glass-shadow-hover:  inset 0 1px 1px rgba(255,255,255,0.09), 0 16px 48px rgba(0,0,0,0.45);
   --divider:             rgba(255,255,255,0.08);
+  --paleta-bg:           #151517;
   --divider-subtle:      rgba(255,255,255,0.05);
   --input-bg:            rgba(255,255,255,0.05);
   --input-border:        rgba(255,255,255,0.10);
@@ -4530,12 +4534,20 @@ html body :focus-visible {
 
 .paleta {
   width: min(620px, calc(100vw - 32px));
-  background: var(--glass-bg-heavy);
-  backdrop-filter: var(--glass-blur);
+  background: var(--paleta-bg);
   border: 1px solid var(--divider);
   border-radius: 14px;
   box-shadow: 0 24px 60px rgba(0,0,0,0.28);
   overflow: hidden;
+}
+
+/* O anel global (`html body :focus-visible`) desenha 2px em volta do elemento
+   focado. Aqui o painel é `overflow: hidden`, então sobrava uma barra grossa
+   colada na borda de baixo do campo. O campo tem indicador próprio: a linha de
+   baixo acende em 2px, sem anel cortado. */
+.paleta-campo:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px 0 var(--blue);
 }
 
 .paleta-campo {
