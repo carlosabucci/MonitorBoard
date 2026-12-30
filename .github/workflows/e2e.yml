@@ -1,5 +1,11 @@
 name: E2E (Playwright)
 
+# O gatilho NÃO usa `paths`: com filtro de gatilho, o check não aparece nas PRs
+# que não tocam nesta área, e um check obrigatório que não aparece deixa o PR
+# travado esperando para sempre (#216). Aqui o workflow roda sempre, e um job
+# barato decide se o teste pesado roda — o check aparece como "skipped", que a
+# proteção de branch aceita. Mesmo desenho do `tauri.yml`.
+
 # Fluxo principal no navegador de verdade (#163): abre o app, cria tarefa,
 # anda pelas telas e sai. Roda sobre os dados de demonstração
 # (`VITE_MOCKS=1`, quem responde `/api` é o próprio dev server), então não
@@ -13,11 +19,6 @@ name: E2E (Playwright)
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'apps/web/**'
-      - 'packages/**'
-      - 'server/nest-api/**'
-      - '.github/workflows/e2e.yml'
   push:
     branches: [main]
     paths:
@@ -32,7 +33,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mudancas:
+    name: O E2E mudou?
+    runs-on: ubuntu-latest
+    outputs:
+      e2e: ${{ steps.filtro.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Precisa do histórico para comparar com a base do PR.
+          fetch-depth: 0
+
+      - name: Filtrar os caminhos que importam para o navegador
+        id: filtro
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CABECA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          # Push sem base (primeiro commit do branch, ou histórico reescrito):
+          # roda, porque não dá para saber o que mudou.
+          if [ -z "${BASE:-}" ] || [ "${BASE}" = "0000000000000000000000000000000000000000" ]; then
+            echo "sem base para comparar: roda"
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "$BASE" "$CABECA" | grep -qE '^(apps/web/|packages/|server/nest-api/|\.github/workflows/e2e\.yml)'; then
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "e2e=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "arquivos que casam com o filtro:"
+          git diff --name-only "$BASE" "$CABECA" | grep -E '^(apps/web/|packages/|server/nest-api/|\.github/workflows/e2e\.yml)' || true
+
   fluxo:
+    needs: mudancas
+    if: needs.mudancas.outputs.e2e == 'true'
     name: Fluxo principal (navegador)
     runs-on: ubuntu-latest
     defaults:
@@ -70,6 +106,8 @@ jobs:
   # Fica num job separado do `fluxo` de propósito: este precisa de banco e de
   # tempo de build da API, e não deve atrasar o outro quando só a UI mudou.
   login-real:
+    needs: mudancas
+    if: needs.mudancas.outputs.e2e == 'true'
     name: Login real (API + banco)
     runs-on: ubuntu-latest
     services:
