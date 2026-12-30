@@ -182,6 +182,11 @@ export function Calendario({
     focarCelula(gradeRef, indice);
   }
 
+  /** Foca a célula de uma data específica (a semana muda de lugar ao andar). */
+  function focarPorChave(ref: React.RefObject<HTMLDivElement | null>, chave: string) {
+    ref.current?.querySelector<HTMLElement>(`[data-dia="${chave}"]`)?.focus();
+  }
+
   /**
    * Teclado na grade do mês (#170): setas andam um dia (esquerda/direita) ou
    * uma semana (cima/baixo), Home e End vão ao começo e ao fim da semana,
@@ -219,6 +224,18 @@ export function Calendario({
     if (evento.key === "ArrowLeft" || evento.key === "ArrowRight") {
       evento.preventDefault();
       focarCelula(semanaRef, indice + (evento.key === "ArrowLeft" ? -1 : 1));
+      return;
+    }
+    // Para cima e para baixo andam uma semana, como na grade do mês: a semana
+    // visível é a do dia escolhido, então trocar o dia troca a semana.
+    if (evento.key === "ArrowUp" || evento.key === "ArrowDown") {
+      evento.preventDefault();
+      const d = semanaSelecionada[indice];
+      if (!d) return;
+      const destino = chaveDia(somarDias(d, evento.key === "ArrowUp" ? -7 : 7));
+      setDiaSelecionado(destino);
+      // A semana nova só existe depois do render.
+      setTimeout(() => focarPorChave(semanaRef, destino), 0);
       return;
     }
     if (evento.key === "Home" || evento.key === "End") {

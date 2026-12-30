@@ -4,7 +4,7 @@
  * coisas.
  */
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Calendario, type EventoCalendario } from "./Calendario";
@@ -180,6 +180,21 @@ describe("Calendario — teclado na visão de semana (#170)", () => {
 
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: "End" });
     expect((document.activeElement as HTMLElement).dataset.dia).toBe("2027-01-02");
+  });
+
+  it("as setas para cima e para baixo andam uma semana, como no mês", async () => {
+    const { container } = await montar();
+    const dia = container.querySelector<HTMLElement>('[data-dia="2026-12-29"]')!;
+    dia.focus();
+
+    fireEvent.keyDown(dia, { key: "ArrowDown" });
+    // A semana visível é a do dia escolhido: descer uma semana troca os sete
+    // dias por 3 a 9 de janeiro.
+    await waitFor(() => expect(container.querySelector('[data-dia="2027-01-05"]')).toBeTruthy());
+    expect(document.activeElement).toBe(container.querySelector('[data-dia="2027-01-05"]'));
+
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowUp" });
+    await waitFor(() => expect(container.querySelector('[data-dia="2026-12-29"]')).toBeTruthy());
   });
 
   it("Enter escolhe o dia da semana que está com o foco", async () => {
