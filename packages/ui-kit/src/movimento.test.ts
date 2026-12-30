@@ -11,9 +11,21 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const DIR = join(__dirname);
-const arquivos = readdirSync(DIR).filter((f) => f.endsWith(".css"));
+// Uma pasta por componente: o CSS de cada uma mora dentro dela, então a lista
+// é a raiz mais um nível de subpasta, e o caminho relativo é o nome do arquivo.
+const arquivos = readdirSync(DIR, { withFileTypes: true })
+  .flatMap((e) =>
+    e.isDirectory()
+      ? readdirSync(join(DIR, e.name)).map((f) => `${e.name}/${f}`)
+      : [e.name],
+  )
+  .filter((f) => f.endsWith(".css"));
 
-const conteudo = (arquivo: string) => readFileSync(join(DIR, arquivo), "utf8");
+const conteudo = (arquivo: string) => {
+  const achado = arquivos.find((f) => f === arquivo || f.endsWith(`/${arquivo}`));
+  if (!achado) throw new Error(`CSS não encontrado: ${arquivo}`);
+  return readFileSync(join(DIR, achado), "utf8");
+};
 const anima = (css: string) => /(^|\s)animation:/.test(css);
 
 describe("movimento do ui-kit", () => {
