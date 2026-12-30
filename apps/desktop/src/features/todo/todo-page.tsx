@@ -172,7 +172,6 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
 
   const contar = (status: StatusTarefa) => tarefas.filter((t) => t.status === status).length;
   const abertas = tarefas.filter((t) => t.status !== "concluida").length;
-  const atrasadas = tarefas.filter(estaAtrasada).length;
 
   const seteDiasAtras = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const concluidasSemana = tarefas.filter(
