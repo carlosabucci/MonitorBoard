@@ -164,7 +164,7 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
                 className="mb-field__input"
                 type="text"
                 inputMode="numeric"
-                placeholder="dd/mm/aaaa"
+                placeholder={texto("contratacao.nova.prazoPlaceholder")}
                 value={prazo}
                 onChange={(e) => setPrazo(e.target.value)}
                 aria-describedby={erroPrazo ? "nova-vaga-prazo-erro" : undefined}
