@@ -268,8 +268,8 @@ export function Pulse({
         subtitulo={
           <>
             {saude === null
-              ? texto("pulse.resumo.semSaude", "pt", { n: totalMes, p: pessoasReconhecidas })
-              : texto("pulse.resumo", "pt", { n: totalMes, p: pessoasReconhecidas, s: saude })}
+              ? texto("pulse.resumo.semSaude", undefined, { n: totalMes, p: pessoasReconhecidas })
+              : texto("pulse.resumo", undefined, { n: totalMes, p: pessoasReconhecidas, s: saude })}
             {demonstracao ? ` · ${texto("pulse.demonstracao")}` : null}
           </>
         }
@@ -342,7 +342,7 @@ export function Pulse({
       )}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-        <Card titulo={texto("pulse.reconhecimentos.titulo")} subtitulo={texto("pulse.reconhecimentos.nota", "pt", { n: visiveis.length })}>
+        <Card titulo={texto("pulse.reconhecimentos.titulo")} subtitulo={texto("pulse.reconhecimentos.nota", undefined, { n: visiveis.length })}>
           {visiveis.length === 0 ? (
             <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
               {texto("pulse.vazio")}

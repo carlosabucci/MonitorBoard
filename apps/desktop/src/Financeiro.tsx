@@ -547,7 +547,7 @@ export function Financeiro({
                 </div>
               ))}
               <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>
-                {texto("financeiro.simulador.comReceita", "pt", { receita: brl(receita) })}
+                {texto("financeiro.simulador.comReceita", undefined, { receita: brl(receita) })}
               </div>
             </div>
           </Card>
