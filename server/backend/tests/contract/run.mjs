@@ -1879,13 +1879,17 @@ async function main() {
     semTimestamp(removeNotaRust.json),
   );
 
+  // País e tipo de contrato são obrigatórios no cadastro desde a #952 (o
+  // formulário do app manda os dois). A vaga base do contrato manda os dois
+  // porque um POST sem eles deixou de ser um cadastro válido — sem isso, as
+  // comparações abaixo comparariam dois 400 em vez de duas vagas.
   const vagaNest = await chamar(NEST, 'POST', '/hr/hiring', {
     sub: DONO,
-    corpo: { title: 'Vaga do contrato', dept: 'Engenharia' },
+    corpo: { title: 'Vaga do contrato', dept: 'Engenharia', pais: 'BR', tipoContrato: 'clt' },
   });
   const vagaRust = await chamar(RUST, 'POST', '/hr/hiring', {
     sub: DONO,
-    corpo: { title: 'Vaga do contrato', dept: 'Engenharia' },
+    corpo: { title: 'Vaga do contrato', dept: 'Engenharia', pais: 'BR', tipoContrato: 'clt' },
   });
   comparar('POST /hr/hiring (status)', vagaNest.status, vagaRust.status);
   comparar(

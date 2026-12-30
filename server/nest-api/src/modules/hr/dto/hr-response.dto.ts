@@ -100,7 +100,7 @@ export class VagaRespostaDto {
     required: false,
     nullable: true,
     example: 'BR',
-    description: 'País da vaga, ISO 3166-1 alpha-2. É o que decide a lista de contratos.',
+    description: 'País da vaga, ISO 3166-1 alpha-2. Obrigatório no cadastro: é o que decide a lista de contratos.',
   })
   pais?: string | null;
 
@@ -116,7 +116,7 @@ export class VagaRespostaDto {
     required: false,
     nullable: true,
     example: 'clt',
-    description: 'Contrato do país: BR aceita clt, pj, estagio, temporario; US aceita w2, 1099, c2c, estagio.',
+    description: 'Contrato do país, obrigatório no cadastro: BR aceita clt, pj, estagio, temporario; US aceita w2, 1099, c2c, estagio.',
   })
   tipoContrato?: string | null;
 
