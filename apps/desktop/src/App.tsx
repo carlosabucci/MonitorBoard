@@ -1399,7 +1399,7 @@ function PageManagement({ currentUserRoleName: _currentUserRoleName }: { current
         <div className="panel-head" style={{ flexWrap: "wrap", gap: 8 }}>
           <div>
             <div className="panel-title">Códigos de Convite</div>
-            <div className="panel-sub">{loading ? "Carregando..." : `${stats.total} códigos gerados`}</div>
+            <div className="panel-sub">{loading ? texto("comum.carregando") : `${stats.total} códigos gerados`}</div>
           </div>
           <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
             {stats.expired > 0 && (
@@ -1714,7 +1714,7 @@ function PageFeedback({ isOwner, currentUserId }: { isOwner: boolean; currentUse
       {loading ? (
         <div className="fb-empty">
           <div className="fb-empty-spinner" />
-          <p>Carregando...</p>
+          <p>{texto("comum.carregando")}</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="fb-empty">
