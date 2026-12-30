@@ -33,8 +33,8 @@ export const Desabilitada: Story = { args: { desabilitado: true } };
 export const OpcaoUnica: Story = {
   render: () => (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <Radio nome="duplicata" rotulo="Pular o que já existe" marcado aoMudar={() => {}} />
-      <Radio nome="duplicata" rotulo="Atualizar o que já existe" marcado={false} aoMudar={() => {}} />
+      <Radio name="duplicata" rotulo="Pular o que já existe" marcado aoMudar={() => {}} />
+      <Radio name="duplicata" rotulo="Atualizar o que já existe" marcado={false} aoMudar={() => {}} />
     </div>
   ),
 };
