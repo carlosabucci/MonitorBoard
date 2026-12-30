@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
+import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro, useToast } from "@monitorboard/ui-kit";
+import { downloadConfiavel, exportarCsv } from "../../csv";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { mocksAtivos } from "../../mocks";
 
@@ -163,6 +164,25 @@ export function AnnouncementsPage({
     { valor: "rascunho", chave: "comunicados.estado.rascunho" },
   ];
 
+  const { show } = useToast();
+
+  // O arquivo leva o recorte da tela: o filtro de estado vale aqui também.
+  function exportarComunicados() {
+    const arquivo = exportarCsv(
+      texto("comunicados.titulo"),
+      [
+        { titulo: texto("comunicados.coluna.comunicado"), valor: (c: Comunicado) => c.titulo },
+        { titulo: texto("comunicados.coluna.autor"), valor: (c: Comunicado) => c.autor },
+        { titulo: texto("comunicados.coluna.area"), valor: (c: Comunicado) => c.area },
+        { titulo: texto("comunicados.coluna.estado"), valor: (c: Comunicado) => texto(CHAVE_ESTADO[c.estado]) },
+        { titulo: texto("comunicados.coluna.quando"), valor: (c: Comunicado) => c.quando },
+        { titulo: texto("comunicados.coluna.leitura"), valor: (c: Comunicado) => `${c.leitura}%` },
+      ],
+      visiveis,
+    );
+    if (downloadConfiavel()) show({ title: texto("exportar.feito", undefined, { arquivo }) });
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
@@ -173,7 +193,7 @@ export function AnnouncementsPage({
             <Menu
               rotulo={texto("comunicados.acoes")}
               itens={[
-                { rotulo: texto("comunicados.exportar"), onSelect: () => undefined },
+                { rotulo: texto("comunicados.exportar"), onSelect: exportarComunicados },
                 { rotulo: texto("comunicados.modelos"), onSelect: () => undefined },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("comunicados.acoes")} icone={<IconeTresPontos />} />}
