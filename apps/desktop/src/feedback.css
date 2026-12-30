@@ -43,13 +43,15 @@
     color var(--mb-t-quick) var(--mb-ease-standard);
 }
 
-/* Movimento reduzido desliga de vez, não deixa mais lento. */
+/* Movimento reduzido desliga de vez: 1ms é o "sem animação" do app, o mesmo
+   que `base.css` do kit usa — e é o que `movimento-app.test.ts` exige. */
 @media (prefers-reduced-motion: reduce) {
   .mb-feedback-lista .mb-table__tabela tbody tr {
-    animation: none;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
   }
 
   .mb-feedback-lista .mb-badge {
-    transition: none;
+    transition-duration: 0.01ms !important;
   }
 }

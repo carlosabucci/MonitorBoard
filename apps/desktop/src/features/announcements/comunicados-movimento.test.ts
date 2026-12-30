@@ -1,21 +1,21 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { atrasoDaCascata } from "../../movimento";
+import { ORCAMENTO_DE_ENTRADA, duracaoDoToken, maiorAtraso } from "../../movimento-cascata";
 
 /**
- * As regras de movimento de Comunicados (#147), presas no CSS.
+ * As regras de movimento de Comunicados (#147), presas no arquivo.
  *
- * Em jsdom não existe `prefers-reduced-motion` nem animação de verdade, então
- * o que dá para garantir é o texto do CSS: que a animação é desligada quando o
- * sistema pede menos movimento, que só `transform` e `opacity` animam, e que o
- * orçamento de 700ms da tela fecha.
+ * A duração vem do token do ui-kit e o atraso da cascata vem da folha: se
+ * alguém mudar um sem o outro, o teste falha.
  */
 const CSS = readFileSync(join(__dirname, "comunicados.css"), "utf8");
 
 describe("movimento de Comunicados", () => {
   it("desliga a animação em prefers-reduced-motion", () => {
     const bloco = CSS.slice(CSS.indexOf("prefers-reduced-motion"));
-    expect(bloco).toMatch(/\.mb-comunicado-card[\s\S]*animation:\s*none/);
+    expect(bloco).toMatch(/\.mb-comunicado-card[^{]*\{[^}]*animation:\s*none/);
   });
 
   it("anima só transform e opacity", () => {
@@ -27,12 +27,10 @@ describe("movimento de Comunicados", () => {
     expect(keyframes).toContain("opacity");
   });
 
-  it("a cascata cabe no orçamento de 700ms", () => {
-    // 5 passos de 40ms (o teto do `Math.min` na tela) + `--mb-t-base` (240ms).
-    // Se o token mudar, este número muda junto: o teste falha de propósito.
-    expect(CSS).toContain("var(--mb-t-base)");
-    const atraso = 5 * 40;
-    const duracaoDoToken = 240;
-    expect(atraso + duracaoDoToken).toBeLessThanOrEqual(700);
+  it("a cascata cabe no orçamento de entrada", () => {
+    // O atraso aqui é inline (a lista é renderizada pela tela), então o número
+    // vem do helper que a tela usa — e a duração, do token do kit.
+    expect(atrasoDaCascata(6) + duracaoDoToken("--mb-t-base")).toBeLessThanOrEqual(ORCAMENTO_DE_ENTRADA);
+    expect(atrasoDaCascata(0)).toBe(0);
   });
 });
