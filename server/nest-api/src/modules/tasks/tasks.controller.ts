@@ -2,7 +2,8 @@ import {
   Controller, Get, Post, Patch, Delete,
   Body, Param, Query, HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse, ApiCreatedResponse } from '@nestjs/swagger';
+import { EstatisticasDeTarefasDto, ListaDeTarefasRespostaDto, TarefaRespostaDto } from './dto/task-response.dto';
 import { TasksService } from './tasks.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
 import { inteiro } from '../../shared/utils/query';
@@ -14,7 +15,8 @@ export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Listar tarefas' })
+  @ApiOperation({ summary: 'Listar tarefas', description: 'Lista paginada. Quem não é admin vê só o que criou ou o que é seu.' })
+  @ApiOkResponse({ type: ListaDeTarefasRespostaDto })
   findAll(
     @CurrentUser('id') userId: string,
     @CurrentUser('roleName') roleName: string,
@@ -33,6 +35,7 @@ export class TasksController {
 
   @Get('stats')
   @ApiOperation({ summary: 'Estatísticas de tarefas' })
+  @ApiOkResponse({ type: EstatisticasDeTarefasDto })
   getStats(
     @CurrentUser('id') userId: string,
     @CurrentUser('roleName') roleName: string,
@@ -42,6 +45,7 @@ export class TasksController {
 
   @Post()
   @ApiOperation({ summary: 'Criar tarefa — suporta assigneeIds[] (múltiplos responsáveis)' })
+  @ApiCreatedResponse({ type: TarefaRespostaDto })
   create(
     @Body() body: Record<string, any>,
     @CurrentUser('id') userId: string,
@@ -51,6 +55,7 @@ export class TasksController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Atualizar tarefa — suporta assigneeIds[] para substituir responsáveis' })
+  @ApiOkResponse({ type: TarefaRespostaDto })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: Record<string, any>,
@@ -63,6 +68,7 @@ export class TasksController {
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Remover tarefa (soft-delete com fallback para hard-delete)' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { message: { type: 'string' } } } })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('id') userId: string,

@@ -1,0 +1,211 @@
+import { ApiProperty } from '@nestjs/swagger';
+
+/** Quem é o assunto da nota, como a lista de RH devolve. */
+export class PessoaDaNotaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ example: 'Ana Ribeiro' })
+  name: string;
+
+  @ApiProperty({ example: 'AR' })
+  initials: string;
+}
+
+/** Quem escreveu a nota. */
+export class AutoraDaNotaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ example: 'Helena Reis' })
+  name: string;
+}
+
+/**
+ * A nota de RH (#837).
+ *
+ * É o dado mais sensível do sistema: só sai para quem tem `view:hr_notes`, e a
+ * remoção deixa rastro no `AuditLog`.
+ */
+export class NotaDeRhRespostaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  subjectId: string;
+
+  @ApiProperty()
+  authorId: string;
+
+  @ApiProperty({ example: 'Conversa de 1:1' })
+  title: string;
+
+  @ApiProperty({ example: 'Pediu para trocar de time no próximo trimestre.' })
+  body: string;
+
+  @ApiProperty({ example: true })
+  private: boolean;
+
+  @ApiProperty({ type: PessoaDaNotaDto, description: 'De quem é a nota.' })
+  subject: PessoaDaNotaDto;
+
+  @ApiProperty({ type: AutoraDaNotaDto, description: 'Quem escreveu.' })
+  author: AutoraDaNotaDto;
+
+  @ApiProperty({ example: '2026-12-30T12:00:00.000Z' })
+  createdAt: Date;
+
+  @ApiProperty({ example: '2026-12-30T12:00:00.000Z' })
+  updatedAt: Date;
+}
+
+/** A vaga de recrutamento como `GET /hr/hiring` devolve (#837). */
+export class VagaRespostaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ example: 'Pessoa desenvolvedora backend' })
+  title: string;
+
+  @ApiProperty({ example: 'Engenharia' })
+  dept: string;
+
+  @ApiProperty({ enum: ['screening', 'technical', 'interview', 'offer', 'hired', 'rejected'], example: 'technical' })
+  stage: string;
+
+  @ApiProperty({ example: 12 })
+  candidates: number;
+
+  @ApiProperty({ required: false, nullable: true, example: '2027-01-20T00:00:00.000Z' })
+  deadline?: Date | null;
+
+  @ApiProperty({ example: 'Alta' })
+  urgency: string;
+
+  @ApiProperty({ example: 'var(--orange)' })
+  urgencyColor: string;
+
+  @ApiProperty({ example: true })
+  open: boolean;
+
+  @ApiProperty({ example: '2026-12-30T12:00:00.000Z' })
+  createdAt: Date;
+
+  @ApiProperty({ example: '2026-12-30T12:00:00.000Z' })
+  updatedAt: Date;
+}
+
+/** Um kudo, com quem deu e quem recebeu. */
+export class KudosRespostaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  giverId: string;
+
+  @ApiProperty()
+  toId: string;
+
+  @ApiProperty({ example: 'Valeu por assumir o plantão de sexta!' })
+  message: string;
+
+  @ApiProperty({ type: AutoraDaNotaDto })
+  giver: AutoraDaNotaDto;
+
+  @ApiProperty({ type: AutoraDaNotaDto })
+  receiver: AutoraDaNotaDto;
+
+  @ApiProperty({ example: '2026-12-30T12:00:00.000Z' })
+  createdAt: Date;
+}
+
+/**
+ * A pesquisa de pulse da semana.
+ *
+ * Anônima por desenho: com menos de três respondentes os números saem `null`,
+ * porque com dois o número identifica quem respondeu (#158 §7).
+ */
+export class PesquisaDePulseRespostaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ example: 52 })
+  week: number;
+
+  @ApiProperty({ example: 2026 })
+  year: number;
+
+  @ApiProperty({ nullable: true, example: 78, description: 'Nulo quando há menos de três respondentes.' })
+  satisfaction: number | null;
+
+  @ApiProperty({ nullable: true, example: 62 })
+  workload: number | null;
+
+  @ApiProperty({ nullable: true, example: 71 })
+  recognition: number | null;
+
+  @ApiProperty({ nullable: true, example: 80 })
+  alignment: number | null;
+
+  @ApiProperty({ example: 9 })
+  responseCount: number;
+
+  @ApiProperty({ example: 21 })
+  totalExpected: number;
+
+  @ApiProperty({ example: '2026-12-26T12:00:00.000Z' })
+  createdAt: Date;
+}
+
+/** Quem mais recebeu kudo no mês. */
+export class ReconhecidoNoMesDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ example: 'Marina Alves' })
+  nome: string;
+
+  @ApiProperty({ example: 'MA' })
+  iniciais: string;
+
+  @ApiProperty({ example: 4 })
+  kudos: number;
+}
+
+/** Os agregados do mês que o cabeçalho do Pulse mostra. */
+export class AgregadosDoPulseDto {
+  @ApiProperty({ example: 14 })
+  totalMes: number;
+
+  @ApiProperty({ example: 6 })
+  pessoasReconhecidas: number;
+
+  @ApiProperty({ example: 21 })
+  pessoasTotal: number;
+
+  @ApiProperty({ type: [ReconhecidoNoMesDto] })
+  topReconhecidos: ReconhecidoNoMesDto[];
+
+  @ApiProperty({ nullable: true, example: 78, description: 'Satisfação da última pesquisa. Nulo sem pesquisa ou com respondentes de menos.' })
+  saude: number | null;
+
+  // `type` explícito: a propriedade é `null` em TypeScript, e sem isto o
+  // Swagger tenta resolver o tipo e entra em dependência circular.
+  @ApiProperty({ type: 'object', nullable: true, example: null, description: 'Kudos não têm categoria no schema: nulo em vez de categoria inventada.' })
+  categoriasMes: null;
+
+  @ApiProperty({ type: 'object', nullable: true, example: null, description: 'Não existe tabela de reação a kudo: nulo.' })
+  reacoesEnviadas: null;
+}
+
+/** `GET /hr/pulse`: a pesquisa, os últimos kudos e os agregados (#837). */
+export class PulseRespostaDto {
+  @ApiProperty({ type: PesquisaDePulseRespostaDto, nullable: true, description: 'Nulo quando nunca houve pesquisa.' })
+  survey: PesquisaDePulseRespostaDto | null;
+
+  @ApiProperty({ type: [KudosRespostaDto] })
+  kudos: KudosRespostaDto[];
+
+  @ApiProperty({ type: AgregadosDoPulseDto })
+  agregados: AgregadosDoPulseDto;
+}

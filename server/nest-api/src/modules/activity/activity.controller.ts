@@ -1,5 +1,6 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
+import { AtividadeRespostaDto } from './dto/activity-response.dto';
 import { ActivityService } from './activity.service';
 import { Auth } from '../../shared/decorators';
 
@@ -11,6 +12,7 @@ export class ActivityController {
 
   @Get()
   @ApiOperation({ summary: 'Feed de atividades recentes' })
+  @ApiOkResponse({ type: [AtividadeRespostaDto] })
   findAll(@Query('limit') limit = 20) {
     return this.activityService.findAll(+limit);
   }

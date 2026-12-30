@@ -1,5 +1,6 @@
 import { Controller, Get, Patch, Body, Version } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
+import { EstatisticasDaEquipeDto, MembroDaEquipeRespostaDto } from './dto/team-response.dto';
 import { TeamService } from './team.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
 
@@ -12,14 +13,17 @@ export class TeamController {
 
   @Get()
   @ApiOperation({ summary: 'Listar membros da equipe com status e cargo' })
+  @ApiOkResponse({ type: [MembroDaEquipeRespostaDto] })
   findAll() { return this.teamService.findAll(); }
 
   @Get('stats')
   @ApiOperation({ summary: 'Contadores de status da equipe' })
+  @ApiOkResponse({ type: EstatisticasDaEquipeDto })
   stats() { return this.teamService.getStats(); }
 
   @Patch('status')
   @ApiOperation({ summary: 'Atualizar próprio status de presença' })
+  @ApiOkResponse({ type: MembroDaEquipeRespostaDto })
   updateStatus(@CurrentUser('id') id: string, @Body('status') status: 'online' | 'away' | 'offline') {
     return this.teamService.updateStatus(id, status);
   }

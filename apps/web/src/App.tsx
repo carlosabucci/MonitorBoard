@@ -72,6 +72,7 @@ import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
 import { definirIdiomaAtivo, formatarComFormato, mesAno } from "./lib/format";
+import { prazoDoProjeto } from "./lib/prazo";
 import { mocksAtivos } from "./mocks";
 import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
 import { texto, type Idioma } from "@monitorboard/i18n";
@@ -1697,14 +1698,6 @@ function rotuloTrimestre(trimestre: string, ano: number): string {
 /** "2026-12-28" vira "28 dez 2026" (cartão) ou "28 dez" (tabela), sem passar
  *  por fuso: a data é do calendário. O mês sai do idioma ativo
  *  (formatarComFormato), não de uma lista fixa em português. */
-function prazoDoProjeto(iso: string | null | undefined, comAno = true): string {
-  if (!iso) return "—";
-  const data = new Date(`${iso.split("T")[0]}T12:00:00`);
-  if (Number.isNaN(data.getTime())) return "—";
-  return formatarComFormato(data, { day: "numeric", month: "short", ...(comAno ? { year: "numeric" as const } : {}) })
-    .replace(".", "")
-    .replace(/ de /g, " ");
-}
 
 /** "2026-12-26T18:20" vira "26 dez · 18:20", como o mockup escreve. */
 function quandoDoComunicado(iso: string | null | undefined): string {
