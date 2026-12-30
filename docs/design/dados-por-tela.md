@@ -20,7 +20,7 @@ Critério de leitura: o código, não a impressão. Onde a tela recebe prop mont
 | `financeiro` | API financeira, com `carregando` / `sem_acesso` / `indisponivel` | Financeiro |
 | — | kudos de `/hr/pulse` (`montarPulse`) | hoje nenhuma tela: o componente de kudos existe e não está na navegação (ver o item 3) |
 
-Cada tela nova entra por `telaNova("<chave>")`; com a chave desligada aparece a tela antiga (`PageOverview`, `PageCalendar`, …).
+Todas as 16 telas da navegação são as telas novas: as antigas (`PageOverview`, `PageCalendar`, …) saíram do repositório no #795, junto com o interruptor que escolhia entre elas.
 
 ## Tela por tela
 
