@@ -528,13 +528,19 @@ async function main() {
   });
   const idRevisaoNest = revisaoNest.json?.data?.id;
   const idRevisaoRust = revisaoRust.json?.data?.id;
+  // A tarefa nasce `todo` e vai para `review` no PATCH: o `POST /tasks` do Nest é
+  // estrito e não aceita `status` (o do Rust aceita — divergência registrada à parte).
   for (const [api, id] of [
     [NEST, idRevisaoNest],
     [RUST, idRevisaoRust],
   ]) {
-    await chamar(api, 'POST', '/tasks', {
+    const criada = await chamar(api, 'POST', '/tasks', {
       sub: DONO,
-      corpo: { title: 'Tarefa em revisão', status: 'review', projectId: id },
+      corpo: { title: 'Tarefa em revisão', projectId: id },
+    });
+    await chamar(api, 'PATCH', `/tasks/${criada.json?.data?.id}`, {
+      sub: DONO,
+      corpo: { status: 'review' },
     });
   }
   const comRevisaoNest = await chamar(NEST, 'GET', '/projects', { sub: DONO });
