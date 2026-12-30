@@ -53,6 +53,8 @@ export type EquipeProps = {
   aoConvidar?: () => void;
   /** Leva para a tela de Projetos a partir do cartão "Projeto atual". */
   aoVerProjeto?: (id: string) => void;
+  /** Quem gerencia a equipe edita a função da pessoa pela página dela. */
+  podeEditarFuncao?: boolean;
 };
 
 const MEMBROS_DEMO: MembroEquipe[] = [
@@ -190,7 +192,7 @@ const IconeBusca = () => (
   </svg>
 );
 
-export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoVerProjeto }: EquipeProps) {
+export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoVerProjeto, podeEditarFuncao }: EquipeProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [busca, setBusca] = useState("");
   /** Pessoa aberta na página de perfil; `null` mostra a lista. */
@@ -323,6 +325,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
         aoAnterior={indice > 0 ? () => vizinho(-1) : undefined}
         aoProximo={indice >= 0 && indice < visiveis.length - 1 ? () => vizinho(1) : undefined}
         aoVerProjeto={aoVerProjeto}
+        podeEditarFuncao={podeEditarFuncao}
       />
     );
   }

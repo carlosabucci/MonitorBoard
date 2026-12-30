@@ -1013,6 +1013,13 @@ export const hrApi = {
   createKudos:  (toId: string, message: string)    => request<ApiKudos>("POST", "/hr/kudos", { toId, message }),
   /** Notas de RH sobre uma pessoa. Exige `view:hr_notes`: sem a permissão a API responde 403. */
   getNotes:     (subjectId: string)                 => request<HrNote[]>("GET",  `/hr/notes?subjectId=${encodeURIComponent(subjectId)}`),
+  /**
+   * Escreve uma nota de RH sobre a pessoa (menu do bloco "Notas", como no
+   * `detalhe.html`). A rota é a mesma que lê, `POST /hr/notes`, e devolve a
+   * nota gravada com autor e data.
+   */
+  createNote:   (subjectId: string, title: string, body: string) =>
+    request<HrNote>("POST", "/hr/notes", { subjectId, title, body }),
 };
 
 /** Etapa da vaga: é a coluna do quadro de Contratação (#472). */
