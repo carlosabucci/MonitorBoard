@@ -28,6 +28,14 @@
   /* Fundo e tinta da pílula tingida (`.pill.acc` do mockup): o fundo é o
      accent claro e o texto o accent escuro, para o par continuar legível. */
   --mb-accent-tint: #e7f3ee;
+  /* Régua das grades (`Grade` e `grade()`). As colunas viram variável para a
+     media query do fim do arquivo poder empilhar a coluna lateral sem cada
+     tela repetir a regra. */
+  --mb-grade-k4: repeat(4, minmax(0, 1fr));
+  --mb-grade-k3: repeat(3, minmax(0, 1fr));
+  --mb-grade-split: minmax(0, 2.05fr) minmax(0, 1fr);
+  --mb-grade-split3: minmax(0, 2fr) minmax(0, 1fr);
+  --mb-grade-split2: minmax(0, 1fr) minmax(0, 1fr);
   --mb-accent-ink: #0a5c44;
   --mb-warn-tint: #fbf0e2;
   --mb-warn-ink: #8a4708;
@@ -306,5 +314,21 @@
   }
   .mb-anim-pop {
     animation-name: mb-fade-in;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Grade · coluna lateral em tela estreita
+   A tabela guarda uma largura mínima (a soma das colunas, 831–834px) para não
+   cortar célula. Ao lado da coluna lateral, ela só cabe a partir de ~1544px de
+   janela: abaixo disso a última coluna — o ⋯ de ações — fica fora do cartão, só
+   alcançável rolando o cartão para o lado. Nessa faixa a lateral desce para
+   baixo do conteúdo e a tabela recebe a largura toda. Acima de 1544px nada
+   muda (em 1600 a tabela continua com os mesmos 834px).
+   ──────────────────────────────────────────────────────────────────────────── */
+@media (max-width: 1544px) {
+  :root {
+    --mb-grade-split: minmax(0, 1fr);
+    --mb-grade-split3: minmax(0, 1fr);
   }
 }
