@@ -33,7 +33,12 @@ import { texto, type ChaveSemVariaveis } from "../../i18n";
  * `tarefas: { feitas, total }` — sem isso, a coluna mostra "—".
  */
 
-export type StatusProjeto = "emDia" | "emRisco" | "pausado" | "concluido";
+/**
+ * Os estados da referência (`projetos.html`): "No prazo", "Em risco",
+ * "Atrasado" e "Em andamento". O atraso era dobrado em "Em risco" e o cartão
+ * dizia "Em dia", palavra que a referência não usa em lugar nenhum.
+ */
+export type StatusProjeto = "emDia" | "emAndamento" | "emRisco" | "atrasado" | "pausado" | "concluido";
 
 export type ProjetoItem = {
   id: string;
@@ -62,21 +67,27 @@ export type ProjetosProps = {
 
 const CHAVE_STATUS: Record<StatusProjeto, ChaveSemVariaveis> = {
   emDia: "statusProjeto.emDia",
+  emAndamento: "statusProjeto.emAndamento",
   emRisco: "statusProjeto.emRisco",
+  atrasado: "statusProjeto.atrasado",
   pausado: "statusProjeto.pausado",
   concluido: "statusProjeto.concluido",
 };
 
 const TOM_STATUS: Record<StatusProjeto, "neutral" | "success" | "warn" | "danger"> = {
   emDia: "success",
+  emAndamento: "neutral",
   emRisco: "warn",
+  atrasado: "danger",
   pausado: "neutral",
   concluido: "neutral",
 };
 
 const COR_BARRA: Record<StatusProjeto, string> = {
   emDia: "var(--p-verde, var(--mb-accent))",
+  emAndamento: "var(--p-suave, #6e6e73)",
   emRisco: "var(--p-aviso, #b45309)",
+  atrasado: "var(--mb-danger, #c0362c)",
   pausado: "var(--p-fraco, var(--mb-text-3))",
   concluido: "var(--p-fraco, var(--mb-text-3))",
 };
