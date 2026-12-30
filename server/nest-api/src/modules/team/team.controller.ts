@@ -1,6 +1,6 @@
 import { Controller, Get, Patch, Body, Version } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
-import { EstatisticasDaEquipeDto, MembroDaEquipeRespostaDto } from './dto/team-response.dto';
+import { EstatisticasDaEquipeDto, MembroDaEquipeRespostaDto, StatusDePresencaRespostaDto } from './dto/team-response.dto';
 import { TeamService } from './team.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
 
