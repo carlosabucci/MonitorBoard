@@ -15,7 +15,7 @@ const CSS = readFileSync(join(__dirname, "comunicados.css"), "utf8");
 describe("movimento de Comunicados", () => {
   it("desliga a animação em prefers-reduced-motion", () => {
     const bloco = CSS.slice(CSS.indexOf("prefers-reduced-motion"));
-    expect(bloco).toMatch(/\.mb-comunicado-card[^{]*\{[^}]*animation:\s*none/);
+    expect(bloco).toMatch(/\.mb-comunicado-card[^{]*\{[^}]*animation-duration:\s*0\.01ms\s*!important/);
   });
 
   it("anima só transform e opacity", () => {
