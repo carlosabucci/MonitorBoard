@@ -39,7 +39,12 @@ export class LimiteDeErro extends Component<LimiteDeErroProps, Estado> {
 
   render(): ReactNode {
     const { erro, tentativa } = this.state;
-    if (!erro) return <div key={tentativa}>{this.props.children}</div>;
+    // `display: contents` porque este wrapper não pode virar caixa: a tela é
+    // montada dentro de cadeias de `flex: 1` (a mesma classe de bug do
+    // compositor do inbox, #633), e um `div` sem estilo no meio delas quebra o
+    // esticamento. Com `contents` o `key` continua remontando o conteúdo e
+    // nenhum elemento novo entra no layout.
+    if (!erro) return <div key={tentativa} style={{ display: "contents" }}>{this.props.children}</div>;
 
     return (
       <div
