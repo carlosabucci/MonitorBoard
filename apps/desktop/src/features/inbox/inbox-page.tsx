@@ -190,7 +190,15 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                 </PilulaFiltro>
               )}
             />
+            {/* Na referência este chip é um funil sem seta: ele não abre menu,
+                alterna o filtro. */}
             <PilulaFiltro
+              seta={false}
+              icone={
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M22 3H2l8 9.5V19l4 2v-8.5L22 3Z" />
+                </svg>
+              }
               onClick={() => {
                 setPasta("entrada");
                 setAba(aba === "todas" ? "naoLidas" : "todas");
@@ -359,6 +367,8 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", borderTop: "1px solid var(--mb-border)" }}>
+                  {/* A referência põe o avatar de quem responde à esquerda do campo. */}
+                  {nomeDoUsuario ? <Avatar name={nomeDoUsuario} size="sm" /> : null}
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <Field
                       rotulo={texto("inbox.responderPara", undefined, { nome: selecionada.remetente })}
