@@ -1181,6 +1181,16 @@ const TEXTOS = {
   "comum.excluir": { pt: "Excluir", en: "Delete", es: "Eliminar" },
   "comum.enviar": { pt: "Enviar", en: "Send", es: "Enviar" },
   "comum.tentarDeNovo": { pt: "Tentar de novo", en: "Try again", es: "Intentar de nuevo" },
+  "comum.semConexao": {
+    pt: "Sem conexão com a internet. O que já estava na tela continua aí.",
+    en: "No internet connection. What was already on screen is still there.",
+    es: "Sin conexión a internet. Lo que ya estaba en pantalla sigue ahí.",
+  },
+  "comum.apiLenta": {
+    pt: "A API demorou demais para responder. O que já estava na tela continua aí.",
+    en: "The API took too long to answer. What was already on screen is still there.",
+    es: "La API tardó demasiado en responder. Lo que ya estaba en pantalla sigue ahí.",
+  },
   "comum.apiIndisponivel": {
     pt: "Não foi possível carregar tudo agora. O que já estava na tela continua aí.",
     en: "Could not load everything right now. What was already on screen is still there.",
