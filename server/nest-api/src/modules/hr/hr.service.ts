@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
+import { CamposDaVagaAtualizacaoSchema, CamposDaVagaSchema } from './vaga.schema';
 
 const HrNoteSchema = z.object({
   subjectId: z.string().uuid(),
@@ -10,7 +11,7 @@ const HrNoteSchema = z.object({
   private:   z.boolean().default(true),
 });
 
-const HiringRoleSchema = z.object({
+const CamposBaseDaVaga = z.object({
   title:        z.string().min(1).max(300),
   dept:         z.string().min(1),
   stage:        z.enum(['screening','technical','interview','offer','hired','rejected']).default('screening'),
@@ -20,6 +21,14 @@ const HiringRoleSchema = z.object({
   urgencyColor: z.string().default('var(--blue)'),
   open:         z.boolean().default(true),
 });
+
+// Link, país, contrato do país e remuneração (#952) vivem em `vaga.schema.ts`: a
+// regra é grande e precisa ficar ao lado da lista de contratos por país.
+const HiringRoleSchema = CamposBaseDaVaga.and(CamposDaVagaSchema);
+
+// Atualização: todo campo opcional, com as mesmas regras da #952 rodando sobre o
+// que veio no corpo. Formulário que manda o registro inteiro é conferido inteiro.
+const HiringRoleAtualizacaoSchema = CamposBaseDaVaga.partial().and(CamposDaVagaAtualizacaoSchema);
 
 const MIN_RESPONDENTES_PULSE = 3;
 
@@ -80,7 +89,7 @@ export class HrService {
   }
 
   async updateHiringRole(id: string, dto: any) {
-    const data = parseInput(HiringRoleSchema.partial(), dto);
+    const data = parseInput(HiringRoleAtualizacaoSchema, dto);
 
     // Id que não existe é 404, não erro do servidor (divergência 16 do
     // `docs/contract-divergences.md`): o `update` do Prisma estourava e virava 500.

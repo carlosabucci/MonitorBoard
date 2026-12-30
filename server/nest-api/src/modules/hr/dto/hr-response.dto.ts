@@ -88,6 +88,66 @@ export class VagaRespostaDto {
   @ApiProperty({ example: true })
   open: boolean;
 
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 'https://exemplo.com/vagas/123',
+    description: 'Link do anúncio. Só http(s).',
+  })
+  linkVaga?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 'BR',
+    description: 'País da vaga, ISO 3166-1 alpha-2. É o que decide a lista de contratos.',
+  })
+  pais?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 'SP',
+    description: 'Estado/província, quando muda a regra de contrato.',
+  })
+  regiao?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 'clt',
+    description: 'Contrato do país: BR aceita clt, pj, estagio, temporario; US aceita w2, 1099, c2c, estagio.',
+  })
+  tipoContrato?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 5000,
+    description: 'Valor fixo quando vem sozinho; piso quando vem com `remuneracaoMax`. Unidade principal da moeda.',
+  })
+  remuneracaoMin?: number | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 7000,
+    description: 'Teto da faixa. Ausente significa valor único.',
+  })
+  remuneracaoMax?: number | null;
+
+  @ApiProperty({ required: false, nullable: true, example: 'BRL', description: 'Moeda do valor, ISO 4217.' })
+  moeda?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    enum: ['hora', 'dia', 'mes', 'ano'],
+    example: 'mes',
+    description: 'Período do valor.',
+  })
+  periodoRemuneracao?: string | null;
+
   @ApiProperty({ example: '2026-12-30T12:00:00.000Z' })
   createdAt: Date;
 

@@ -1,0 +1,138 @@
+import { CamposDaVagaAtualizacaoSchema, CamposDaVagaSchema } from './vaga.schema';
+
+/**
+ * As regras da vaga (#952), no formato e no conjunto.
+ *
+ * Cada caso falha pelo motivo certo, não só "falhou": a mensagem é o que o app
+ * mostra no campo, e uma recusa genérica manda o usuário adivinhar.
+ */
+describe('campos da vaga (#952)', () => {
+  const base = { title: 'Vaga', dept: 'Engenharia' };
+
+  /** Primeira mensagem de erro por campo, para conferir o motivo. */
+  function erros(entrada: unknown): Record<string, string> {
+    const resultado = CamposDaVagaSchema.safeParse(entrada);
+    if (resultado.success) return {};
+    return Object.fromEntries(
+      resultado.error.issues.map(i => [i.path.join('.') || '(raiz)', i.message]),
+    );
+  }
+
+  it('aceita vaga do Brasil com contrato CLT e valor fixo', () => {
+    const resultado = CamposDaVagaSchema.safeParse({
+      ...base,
+      linkVaga: 'https://exemplo.com/vagas/123',
+      pais: 'br',
+      regiao: 'SP',
+      tipoContrato: 'CLT',
+      remuneracaoMin: 5000,
+      moeda: 'brl',
+      periodoRemuneracao: 'mes',
+    });
+
+    expect(resultado.success).toBe(true);
+    if (!resultado.success) throw new Error(JSON.stringify(resultado.error.issues));
+    // País, contrato e moeda entram normalizados: a coluna não guarda `br`, `CLT` e `brl`.
+    expect(resultado.data).toMatchObject({ pais: 'BR', tipoContrato: 'clt', moeda: 'BRL' });
+  });
+
+  it('aceita faixa com máximo maior que o mínimo', () => {
+    const resultado = CamposDaVagaSchema.safeParse({
+      ...base,
+      pais: 'US',
+      tipoContrato: 'w2',
+      remuneracaoMin: 90000,
+      remuneracaoMax: 120000,
+      moeda: 'USD',
+      periodoRemuneracao: 'ano',
+    });
+
+    expect(resultado.success).toBe(true);
+  });
+
+  it('recusa contrato que não existe no país, dizendo quais existem', () => {
+    const mensagens = erros({ ...base, pais: 'US', tipoContrato: 'clt' });
+
+    expect(mensagens.tipoContrato).toContain('clt não existe para US');
+    expect(mensagens.tipoContrato).toContain('w2');
+  });
+
+  it('recusa país sem lista de contratos', () => {
+    const mensagens = erros({ ...base, pais: 'XX', tipoContrato: 'clt' });
+    expect(mensagens.pais).toContain('pais sem lista de contratos definida');
+  });
+
+  it('recusa contrato sem país', () => {
+    const mensagens = erros({ ...base, tipoContrato: 'clt' });
+    expect(mensagens.pais).toContain('informe o país');
+  });
+
+  it('recusa faixa invertida', () => {
+    const mensagens = erros({
+      ...base,
+      remuneracaoMin: 8000,
+      remuneracaoMax: 5000,
+      moeda: 'BRL',
+      periodoRemuneracao: 'mes',
+    });
+
+    expect(mensagens.remuneracaoMax).toContain('não pode ser menor que o mínimo');
+  });
+
+  it('recusa máximo sozinho', () => {
+    const mensagens = erros({
+      ...base,
+      remuneracaoMax: 5000,
+      moeda: 'BRL',
+      periodoRemuneracao: 'mes',
+    });
+
+    expect(mensagens.remuneracaoMin).toContain('o máximo sozinho não forma faixa');
+  });
+
+  it('recusa valor sem moeda', () => {
+    const mensagens = erros({ ...base, remuneracaoMin: 5000, periodoRemuneracao: 'mes' });
+    expect(mensagens.moeda).toContain('informe a moeda');
+  });
+
+  it('recusa valor sem período', () => {
+    const mensagens = erros({ ...base, remuneracaoMin: 5000, moeda: 'BRL' });
+    expect(mensagens.periodoRemuneracao).toContain('informe o período');
+  });
+
+  it('recusa moeda sem valor', () => {
+    const mensagens = erros({ ...base, moeda: 'BRL' });
+    expect(mensagens.moeda).toContain('moeda sem valor');
+  });
+
+  it('recusa remuneração quebrada e negativa', () => {
+    expect(erros({ ...base, remuneracaoMin: 5000.5, moeda: 'BRL', periodoRemuneracao: 'mes' }).remuneracaoMin)
+      .toContain('unidade inteira');
+    expect(erros({ ...base, remuneracaoMin: -1, moeda: 'BRL', periodoRemuneracao: 'mes' }).remuneracaoMin)
+      .toContain('positiva');
+  });
+
+  it('recusa link que não é URL http(s)', () => {
+    expect(erros({ ...base, linkVaga: 'linkedin.com/vagas/123' }).linkVaga).toContain('http');
+    expect(erros({ ...base, linkVaga: 'javascript:alert(1)' }).linkVaga).toContain('http');
+  });
+
+  it('recusa região acima do tamanho da coluna', () => {
+    expect(erros({ ...base, regiao: 'a'.repeat(61) }).regiao).toBeDefined();
+  });
+
+  it('na atualização, as mesmas regras valem para o que veio no corpo', () => {
+    const ok = CamposDaVagaAtualizacaoSchema.safeParse({ pais: 'br', tipoContrato: 'pj' });
+    expect(ok.success).toBe(true);
+
+    const ruim = CamposDaVagaAtualizacaoSchema.safeParse({ pais: 'BR', tipoContrato: 'w2' });
+    expect(ruim.success).toBe(false);
+
+    const parcial = CamposDaVagaAtualizacaoSchema.safeParse({ remuneracaoMax: 9000 });
+    expect(parcial.success).toBe(false);
+  });
+
+  it('vaga sem nenhum campo novo continua válida', () => {
+    expect(CamposDaVagaSchema.safeParse(base).success).toBe(true);
+  });
+});
