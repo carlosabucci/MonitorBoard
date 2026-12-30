@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -343,26 +343,25 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
             />
           </>
         }
-      />
-
-      <BarraFiltros
-        filtros={FILTROS.map((f) => (
-          <Button key={f} tamanho="sm" variante={filtro === f ? "primaria" : "secundaria"} onClick={() => setFiltro(f)}>
-            {texto(CHAVE_FILTRO[f])}
-          </Button>
-        ))}
-        acoes={
-          <div style={{ width: 260 }}>
-            <Field
-              tamanho="sm"
-              rotulo={texto("equipe.buscar")}
-              rotuloOculto
-              placeholder={texto("equipe.buscarDica")}
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              icone={<IconeBusca />}
-            />
-          </div>
+        filtros={
+          <>
+            {FILTROS.map((f) => (
+              <Button key={f} tamanho="sm" variante={filtro === f ? "primaria" : "secundaria"} onClick={() => setFiltro(f)}>
+                {texto(CHAVE_FILTRO[f])}
+              </Button>
+            ))}
+            <div style={{ width: 260, marginLeft: "auto" }}>
+              <Field
+                tamanho="sm"
+                rotulo={texto("equipe.buscar")}
+                rotuloOculto
+                placeholder={texto("equipe.buscarDica")}
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                icone={<IconeBusca />}
+              />
+            </div>
+          </>
         }
       />
 

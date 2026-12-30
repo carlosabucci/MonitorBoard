@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Avatar, BarraFiltros, Button, CabecalhoFaixa, CartaoPainel, Field, IconButton, Menu, Modal, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
+import { Avatar, Button, CabecalhoFaixa, CartaoPainel, Field, IconButton, Menu, Modal, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { mocksAtivos } from "../../mocks";
@@ -182,11 +182,20 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("inbox.acoes")} icone={<IconeTresPontos />} />}
             />
+            <Button
+              variante="secundaria"
+              icone={<IconeMarcarLidas />}
+              disabled={!aoMarcarTodasLidas}
+              onClick={aoMarcarTodasLidas}
+              title={aoMarcarTodasLidas ? undefined : "Ainda sem rota ligada para marcar todas como lidas."}
+            >
+              {texto("inbox.marcarTodasComoLidas")}
+            </Button>
+            <Button variante="primaria" icone={<IconeEscrever />} onClick={aoEscrever}>
+              {texto("inbox.novaMensagem")}
+            </Button>
           </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             <Menu
@@ -229,22 +238,6 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
             >
               {texto("inbox.filtros")}
             </PilulaFiltro>
-          </>
-        }
-        acoes={
-          <>
-            <Button
-              variante="secundaria"
-              icone={<IconeMarcarLidas />}
-              disabled={!aoMarcarTodasLidas}
-              onClick={aoMarcarTodasLidas}
-              title={aoMarcarTodasLidas ? undefined : "Ainda sem rota ligada para marcar todas como lidas."}
-            >
-              {texto("inbox.marcarTodasComoLidas")}
-            </Button>
-            <Button variante="primaria" icone={<IconeEscrever />} onClick={aoEscrever}>
-              {texto("inbox.novaMensagem")}
-            </Button>
           </>
         }
       />

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Badge, BarraFiltros, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
+import { Badge, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import "./feedback.css";
 import type { Coluna } from "@monitorboard/ui-kit";
@@ -257,9 +257,6 @@ export function Feedback({
         }
         acoes={
           <>
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoNovoRelato ?? (() => undefined)}>
-              {texto("feedback.novoItem")}
-            </Button>
             <Menu
               rotulo={texto("feedback.acoes")}
               itens={[
@@ -268,11 +265,11 @@ export function Feedback({
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("feedback.acoes")} icone={<IconeTresPontos />} />}
             />
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoNovoRelato ?? (() => undefined)}>
+              {texto("feedback.novoItem")}
+            </Button>
           </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             {/* A referência mostra as três abas no `.seg` e o tipo num único

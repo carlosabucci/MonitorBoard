@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BarraFiltros, Button, CabecalhoPagina, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, Card, IconButton, Menu, Table } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -292,9 +292,6 @@ export function Pulse({
         }
         acoes={
           <>
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoDarKudos}>
-              {texto("pulse.darKudos")}
-            </Button>
             <Menu
               rotulo={texto("pulse.acoes")}
               itens={[
@@ -303,7 +300,25 @@ export function Pulse({
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("pulse.acoes")} icone={<IconeTresPontos />} />}
             />
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoDarKudos}>
+              {texto("pulse.darKudos")}
+            </Button>
           </>
+        }
+        filtros={
+          /* Sem categoria no banco não há o que filtrar: a fileira não aparece. */
+          categoriasMes === null ? undefined : (
+            <>
+              <Button tamanho="sm" variante={categoria === "todas" ? "primaria" : "secundaria"} onClick={() => setCategoria("todas")}>
+                {texto("pulse.filtro.todas")}
+              </Button>
+              {CATEGORIAS.map((c) => (
+                <Button key={c} tamanho="sm" variante={categoria === c ? "primaria" : "secundaria"} onClick={() => setCategoria(c)}>
+                  {texto(CHAVE_CATEGORIA[c])}
+                </Button>
+              ))}
+            </>
+          )
         }
       />
 
@@ -340,23 +355,6 @@ export function Pulse({
         </Card>
       </div>
 
-      {/* Sem categoria no banco não há o que filtrar: a barra não aparece. */}
-      {categoriasMes === null ? null : (
-        <BarraFiltros
-          filtros={
-            <>
-              <Button tamanho="sm" variante={categoria === "todas" ? "primaria" : "secundaria"} onClick={() => setCategoria("todas")}>
-                {texto("pulse.filtro.todas")}
-              </Button>
-              {CATEGORIAS.map((c) => (
-                <Button key={c} tamanho="sm" variante={categoria === c ? "primaria" : "secundaria"} onClick={() => setCategoria(c)}>
-                  {texto(CHAVE_CATEGORIA[c])}
-                </Button>
-              ))}
-            </>
-          }
-        />
-      )}
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
         <Card titulo={texto("pulse.reconhecimentos.titulo")} subtitulo={texto("pulse.reconhecimentos.nota", undefined, { n: visiveis.length })}>

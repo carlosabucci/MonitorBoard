@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import {
   Avatar,
   Badge,
-  BarraFiltros,
   BarraProgresso,
   Button,
   CabecalhoPagina,
@@ -207,11 +206,11 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("okrs.acoes")} icone={<IconeTresPontos />} />}
             />
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("okrs.novo")}
+            </Button>
           </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             {/* A referência tem um menu de escopo ("Toda a empresa"); a API
@@ -243,11 +242,6 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
               )}
             />
           </>
-        }
-        acoes={
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-            {texto("okrs.novo")}
-          </Button>
         }
       />
 

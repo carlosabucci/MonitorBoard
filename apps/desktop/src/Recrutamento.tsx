@@ -1,4 +1,4 @@
-import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
+import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { mocksAtivos } from "./mocks";
@@ -197,29 +197,26 @@ export function Recrutamento({
           </>
         }
         acoes={
-          // O mockup não tem botão visível na faixa: as duas ações moram no ⋯.
-          <Menu
-            rotulo={texto("contratacao.titulo")}
-            itens={[
-              { rotulo: texto("contratacao.convidar"), icone: <IconePessoaMais />, onSelect: () => undefined },
-              { rotulo: texto("contratacao.exportarCandidatos"), icone: <IconeDownload />, onSelect: exportarCandidatos },
-            ]}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
-          />
+          <>
+            <Menu
+              rotulo={texto("contratacao.titulo")}
+              itens={[
+                { rotulo: texto("contratacao.convidar"), icone: <IconePessoaMais />, onSelect: () => undefined },
+                { rotulo: texto("contratacao.exportarCandidatos"), icone: <IconeDownload />, onSelect: exportarCandidatos },
+              ]}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}
+            />
+            {/* O mockup não tem botão visível na faixa: as duas ações moram no ⋯. */}
+            <Button tamanho="sm" variante="primaria" icone={<IconeMais />}>
+              {texto("contratacao.novaVaga")}
+            </Button>
+          </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             <PilulaFiltro icone={<IconeVaga />}>{texto("contratacao.vagas", undefined, { n: vagas })}</PilulaFiltro>
             <PilulaFiltro icone={<IconePessoas />}>{texto("contratacao.recrutadores")}</PilulaFiltro>
           </>
-        }
-        acoes={
-          <Button tamanho="sm" variante="primaria" icone={<IconeMais />}>
-            {texto("contratacao.novaVaga")}
-          </Button>
         }
       />
 

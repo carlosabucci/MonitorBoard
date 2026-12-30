@@ -5,9 +5,9 @@ import "./pagina.css";
 import type { ReactNode } from "react";
 
 /**
- * Peças de página que se repetem em toda tela: cabeçalho, barra de filtros e a
- * pílula de filtro. Ficam no kit para a tela só compor — nada de cada tela
- * reinventar o cabeçalho com medidas próprias.
+ * Peças de página que se repetem em toda tela: o cabeçalho e a pílula de
+ * filtro. Ficam no kit para a tela só compor — nada de cada tela reinventar o
+ * cabeçalho com medidas próprias.
  */
 
 /**
@@ -68,11 +68,13 @@ export type CabecalhoPaginaProps = {
   titulo: string;
   /** Linha de apoio: resumo, período, "dados de demonstração". */
   subtitulo?: ReactNode;
-  /** Ações à direita (botão primário, ⋯). */
+  /** Ações à direita do título: ⋯, secundária e primária, nesta ordem. */
   acoes?: ReactNode;
+  /** Fileira de filtros, na segunda linha da faixa. */
+  filtros?: ReactNode;
 };
 
-export function CabecalhoPagina({ titulo, subtitulo, acoes }: CabecalhoPaginaProps) {
+export function CabecalhoPagina({ titulo, subtitulo, acoes, filtros }: CabecalhoPaginaProps) {
   const { referencia, grudado } = useCabecalhoGrudado();
 
   // Todas as telas abrem com a mesma faixa do mockup. O cabeçalho antigo (título
@@ -83,7 +85,7 @@ export function CabecalhoPagina({ titulo, subtitulo, acoes }: CabecalhoPaginaPro
   // (`CabecalhoFaixa`), e um `header` dentro de outro não vale como landmark.
   return (
     <div ref={referencia} className={`mb-cabecalho${grudado ? " mb-cabecalho--grudado" : ""}`}>
-      <CabecalhoFaixa titulo={titulo} meta={subtitulo} acoes={acoes} />
+      <CabecalhoFaixa titulo={titulo} meta={subtitulo} acoes={acoes} filtros={filtros} />
     </div>
   );
 }
@@ -112,7 +114,7 @@ export const PilulaFiltro = forwardRef<HTMLButtonElement, PilulaFiltroProps>(fun
         borderRadius: 999,
         fontSize: 14,
         color: "var(--p-texto, var(--mb-text))",
-        background: "var(--p-chip-barra, #f1f1f1)",
+        background: "var(--p-chip-barra, #ebebeb)",
         ...(onClick ? { border: 0, cursor: "pointer", fontFamily: "inherit" } : null),
       };
   const conteudo = (
@@ -135,22 +137,3 @@ export const PilulaFiltro = forwardRef<HTMLButtonElement, PilulaFiltroProps>(fun
   }
   return <span style={estilo}>{conteudo}</span>;
 });
-
-export type BarraFiltrosProps = {
-  /** Filtros à esquerda, normalmente `PilulaFiltro`. */
-  filtros: ReactNode;
-  /** Ações à direita (Exportar, Nova vaga). */
-  acoes?: ReactNode;
-};
-
-export function BarraFiltros({ filtros, acoes }: BarraFiltrosProps) {
-  return (
-    // Sem margem negativa: o fundo da primeira pílula começa na mesma borda do
-    // título da página e dos cartões. Com o deslocamento, o fundo vazava para a
-    // esquerda e era cortado pela borda da área de conteúdo.
-    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>{filtros}</div>
-      {acoes ? <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>{acoes}</div> : null}
-    </div>
-  );
-}

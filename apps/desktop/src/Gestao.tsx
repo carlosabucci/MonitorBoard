@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import {
   Avatar,
   Badge,
-  BarraFiltros,
   Button,
   CabecalhoPagina,
   CartaoNumero,
@@ -276,15 +275,17 @@ export function Gestao({
         titulo={texto("gestao.titulo")}
         subtitulo={texto("gestao.resumoPessoas", undefined, { pessoas: membros.length, admins })}
         acoes={
-          <Menu
-            rotulo={texto("gestao.acoes")}
-            itens={acoes}
-            gatilho={(props) => <IconButton {...props} rotulo={texto("gestao.acoes")} icone={<IconeTresPontos />} />}
-          />
+          <>
+            <Menu
+              rotulo={texto("gestao.acoes")}
+              itens={acoes}
+              gatilho={(props) => <IconButton {...props} rotulo={texto("gestao.acoes")} icone={<IconeTresPontos />} />}
+            />
+            <Button variante="primaria" icone={<IconePessoaMais />} onClick={aoConvidar}>
+              {texto("gestao.convidar")}
+            </Button>
+          </>
         }
-      />
-
-      <BarraFiltros
         filtros={
           <>
             <Menu
@@ -312,11 +313,6 @@ export function Gestao({
               )}
             />
           </>
-        }
-        acoes={
-          <Button variante="primaria" icone={<IconePessoaMais />} onClick={aoConvidar}>
-            {texto("gestao.convidar")}
-          </Button>
         }
       />
 

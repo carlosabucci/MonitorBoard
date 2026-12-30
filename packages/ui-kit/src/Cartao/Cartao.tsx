@@ -34,7 +34,7 @@ const T = {
 export const cartaoPainel: CSSProperties = {
   background: "var(--p-painel, var(--mb-surface))",
   border: `1px solid ${T.linha}`,
-  borderRadius: 12,
+  borderRadius: 20,
   padding: "18px 18px",
   display: "flex",
   flexDirection: "column",
