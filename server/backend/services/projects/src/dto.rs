@@ -3,6 +3,7 @@
 use monitorboard_domain::{Project, ProjectMember, ProjectUser};
 use monitorboard_http::time::iso8601;
 use serde::Serialize;
+use time::OffsetDateTime;
 
 use crate::service::{deadline_label, team};
 
@@ -54,6 +55,11 @@ pub struct ProjectCardResponse {
     /// Cor do texto do selo.
     #[serde(rename = "statusColor")]
     pub status_color: &'static str,
+    /// Tarefas por estado.
+    pub tasks: TasksResponse,
+    /// Situação do cartão, derivada: `todo`, `in_progress`, `in_review`, `late`,
+    /// `paused`, `done` ou `cancelled`.
+    pub situation: &'static str,
 }
 
 /// O projeto no detalhe: o `projectSelect` do Nest, sem os campos do cartão.
@@ -122,6 +128,22 @@ pub struct CountResponse {
     pub tasks: i64,
 }
 
+/// As tarefas do projeto por estado que o cartão usa.
+///
+/// `total` é o mesmo número do `_count.tasks` e do `taskCount`, e conta como o
+/// Prisma conta: sem filtrar `deletedAt`. `done` e `review` separam o que
+/// terminou do que está em revisão, que é o que o cartão e o resumo da tela
+/// precisam e a lista ainda não dizia.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct TasksResponse {
+    /// Total de tarefas.
+    pub total: i64,
+    /// Concluídas.
+    pub done: i64,
+    /// Em revisão.
+    pub review: i64,
+}
+
 impl From<ProjectUser> for UserResponse {
     fn from(user: ProjectUser) -> Self {
         Self {
@@ -164,8 +186,10 @@ impl From<&Project> for ProjectResponse {
     }
 }
 
-impl From<&Project> for ProjectCardResponse {
-    fn from(projeto: &Project) -> Self {
+impl ProjectCardResponse {
+    /// O cartão do projeto, com a situação calculada para o instante dado.
+    #[must_use]
+    pub fn new(projeto: &Project, now: OffsetDateTime) -> Self {
         Self {
             id: projeto.id.clone(),
             name: projeto.name.clone(),
@@ -191,6 +215,12 @@ impl From<&Project> for ProjectCardResponse {
             task_count: projeto.task_count,
             status_bg: "var(--blue-tint)",
             status_color: "var(--blue)",
+            tasks: TasksResponse {
+                total: projeto.task_count,
+                done: projeto.tasks_done,
+                review: projeto.tasks_review,
+            },
+            situation: projeto.situation(now),
         }
     }
 }

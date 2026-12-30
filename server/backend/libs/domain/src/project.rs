@@ -107,6 +107,40 @@ pub struct Project {
     pub members: Vec<ProjectMember>,
     /// Quantas tarefas o projeto tem.
     pub task_count: i64,
+    /// Quantas tarefas já terminaram.
+    pub tasks_done: i64,
+    /// Quantas tarefas estão em revisão.
+    pub tasks_review: i64,
+}
+
+impl Project {
+    /// A situação do cartão, derivada do que o projeto já tem.
+    ///
+    /// Não é coluna: sai do estado, do prazo, do progresso e das tarefas. A ordem
+    /// abaixo é a mesma nas duas APIs, e é ela que decide o que o app pinta:
+    /// cancelado, concluído, pausado, atrasado, em revisão, em andamento, a fazer.
+    #[must_use]
+    pub fn situation(&self, now: OffsetDateTime) -> &'static str {
+        if self.status == ProjectStatus::Cancelled {
+            return "cancelled";
+        }
+        if self.status == ProjectStatus::Completed || self.progress >= 100 {
+            return "done";
+        }
+        if self.status == ProjectStatus::OnHold {
+            return "paused";
+        }
+        if self.deadline.is_some_and(|prazo| prazo.date() < now.date()) {
+            return "late";
+        }
+        if self.tasks_review > 0 {
+            return "in_review";
+        }
+        if self.progress > 0 || self.tasks_done > 0 {
+            return "in_progress";
+        }
+        "todo"
+    }
 }
 
 /// O que a criação pede.
@@ -190,4 +224,87 @@ pub trait ProjectRepository: Send + Sync {
         id: &str,
         now: OffsetDateTime,
     ) -> Pin<Box<dyn Future<Output = Result<(), ProjectStoreError>> + Send + '_>>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use time::macros::datetime;
+
+    fn projeto(status: ProjectStatus, progress: i32, done: i64, review: i64) -> Project {
+        Project {
+            id: "p1".to_owned(),
+            name: "Projeto".to_owned(),
+            description: None,
+            progress,
+            color: "var(--blue)".to_owned(),
+            status,
+            status_label: "Em andamento".to_owned(),
+            deadline: Some(datetime!(2026-12-20 00:00 UTC)),
+            start_date: None,
+            created_at: None,
+            updated_at: None,
+            members: Vec::new(),
+            task_count: done + review,
+            tasks_done: done,
+            tasks_review: review,
+        }
+    }
+
+    /// Prazo em 20/12 e `now` em 30/12: o cartão tem que virar `late`.
+    #[test]
+    fn prazo_vencido_e_atrasado() {
+        let agora = datetime!(2026-12-30 10:00 UTC);
+
+        assert_eq!(
+            projeto(ProjectStatus::Active, 40, 1, 0).situation(agora),
+            "late"
+        );
+    }
+
+    #[test]
+    fn concluido_ganha_do_prazo() {
+        let agora = datetime!(2026-12-30 10:00 UTC);
+
+        assert_eq!(
+            projeto(ProjectStatus::Completed, 100, 3, 0).situation(agora),
+            "done"
+        );
+        assert_eq!(
+            projeto(ProjectStatus::Active, 100, 3, 0).situation(agora),
+            "done"
+        );
+    }
+
+    #[test]
+    fn revisao_ganha_de_andamento() {
+        let agora = datetime!(2026-12-01 10:00 UTC);
+
+        assert_eq!(
+            projeto(ProjectStatus::Active, 40, 1, 2).situation(agora),
+            "in_review"
+        );
+        assert_eq!(
+            projeto(ProjectStatus::Active, 40, 1, 0).situation(agora),
+            "in_progress"
+        );
+        assert_eq!(
+            projeto(ProjectStatus::Planning, 0, 0, 0).situation(agora),
+            "todo"
+        );
+    }
+
+    #[test]
+    fn pausado_e_cancelado_nao_viram_atrasado() {
+        let agora = datetime!(2026-12-30 10:00 UTC);
+
+        assert_eq!(
+            projeto(ProjectStatus::OnHold, 10, 1, 0).situation(agora),
+            "paused"
+        );
+        assert_eq!(
+            projeto(ProjectStatus::Cancelled, 10, 1, 0).situation(agora),
+            "cancelled"
+        );
+    }
 }

@@ -17,6 +17,40 @@ const UpdateProjectSchema = CreateProjectSchema.partial().extend({
   statusLabel: z.string().optional(),
 });
 
+/** A situação do cartão, como o app pinta a pílula. */
+export type SituacaoProjeto = 'todo' | 'in_progress' | 'in_review' | 'late' | 'paused' | 'done' | 'cancelled';
+
+/** A data em UTC como número AAAAMMDD: compara o dia sem a hora. */
+function diaUtc(data: Date): number {
+  return data.getUTCFullYear() * 10000 + (data.getUTCMonth() + 1) * 100 + data.getUTCDate();
+}
+
+/**
+ * Situação do cartão do projeto, derivada do que ele já tem.
+ *
+ * Não é coluna: sai do estado, do prazo, do progresso e das tarefas (concluídas e
+ * em revisão). A ordem é a mesma da API em Rust (`Project::situation`), e é ela que
+ * decide o que o app pinta: cancelado, concluído, pausado, atrasado, em revisão, em
+ * andamento, a fazer.
+ */
+export function situacaoDoProjeto(
+  projeto: { status: string; progress: number; deadline: Date | string | null },
+  tarefas: { done: number; review: number },
+  agora: Date = new Date(),
+): SituacaoProjeto {
+  if (projeto.status === 'cancelled') return 'cancelled';
+  if (projeto.status === 'completed' || projeto.progress >= 100) return 'done';
+  if (projeto.status === 'on_hold') return 'paused';
+
+  const prazo = projeto.deadline ? new Date(projeto.deadline) : null;
+  if (prazo && !Number.isNaN(prazo.getTime()) && diaUtc(prazo) < diaUtc(agora)) return 'late';
+
+  if (tarefas.review > 0) return 'in_review';
+  if (projeto.progress > 0 || tarefas.done > 0) return 'in_progress';
+
+  return 'todo';
+}
+
 @Injectable()
 export class ProjectsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -40,15 +74,48 @@ export class ProjectsService {
       select: this.projectSelect,
       orderBy: { updatedAt: 'desc' },
     });
-    return projects.map(p => ({
-      ...p,
-      team:       p.members.map(m => m.user.initials),
-      teamFull:   p.members.map(m => m.user),
-      taskCount:  p._count.tasks,
-      deadline:   p.deadline ? new Date(p.deadline).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : null,
-      statusBg:   'var(--blue-tint)',
-      statusColor: 'var(--blue)',
-    }));
+    const contagens = await this.tarefasPorProjeto(projects.map(p => p.id));
+    const agora = new Date();
+
+    return projects.map(p => {
+      const tarefas = contagens.get(p.id) ?? { done: 0, review: 0 };
+
+      return {
+        ...p,
+        team:       p.members.map(m => m.user.initials),
+        teamFull:   p.members.map(m => m.user),
+        taskCount:  p._count.tasks,
+        deadline:   p.deadline ? new Date(p.deadline).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : null,
+        statusBg:   'var(--blue-tint)',
+        statusColor: 'var(--blue)',
+        // O cartão e o resumo da tela precisam separar o que terminou do que está
+        // em revisão; `_count.tasks` só diz o total.
+        tasks:      { total: p._count.tasks, done: tarefas.done, review: tarefas.review },
+        situation:  situacaoDoProjeto(p, tarefas, agora),
+      };
+    });
+  }
+
+  /** Quantas tarefas de cada projeto terminaram e quantas estão em revisão. */
+  private async tarefasPorProjeto(ids: string[]) {
+    const contagens = new Map<string, { done: number; review: number }>();
+    if (ids.length === 0) return contagens;
+
+    const linhas = await this.prisma.task.groupBy({
+      by: ['projectId', 'status'],
+      where: { projectId: { in: ids }, status: { in: ['done', 'review'] } },
+      _count: { _all: true },
+    });
+
+    for (const linha of linhas) {
+      if (!linha.projectId) continue;
+      const atual = contagens.get(linha.projectId) ?? { done: 0, review: 0 };
+      if (linha.status === 'done') atual.done += linha._count._all;
+      else atual.review += linha._count._all;
+      contagens.set(linha.projectId, atual);
+    }
+
+    return contagens;
   }
 
   async findOne(id: string) {
