@@ -10,6 +10,9 @@ e é medido pelo teste de contrato (`tests/contract/run.mjs`).
 Todas sob `/api/v1`. As de sessão exigem `Authorization: Bearer <access token>`; as
 marcadas como públicas dispensam.
 
+A fonte é o roteador em `src/http.rs`: esta tabela é o mapa para quem lê. Rota nova
+entra lá primeiro e depois aqui; se as duas divergirem, vale o `http.rs`.
+
 | rota | método | pública | o que faz |
 | --- | --- | --- | --- |
 | `/auth/register` | POST | sim | cria a conta `pending` e manda o código de 6 dígitos |
