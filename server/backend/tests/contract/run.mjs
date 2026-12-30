@@ -460,6 +460,22 @@ async function main() {
   );
 
 
+  // `status` não é campo do create: o zod do Nest é estrito e o Rust recusa chave fora
+  // do schema (`CREATE_KEYS`). Quem cria já em `review` usa o PATCH.
+  const comStatusNest = await chamar(NEST, 'POST', '/tasks', {
+    sub: DONO,
+    corpo: { title: 'Tarefa com status no create', status: 'review' },
+  });
+  const comStatusRust = await chamar(RUST, 'POST', '/tasks', {
+    sub: DONO,
+    corpo: { title: 'Tarefa com status no create', status: 'review' },
+  });
+  comparar(
+    'POST /tasks com status no create (400 nas duas)',
+    [comStatusNest.status, comStatusRust.status],
+    [400, 400],
+  );
+
   console.log('\nProjetos');
   const projetosNest = await chamar(NEST, 'GET', '/projects', { sub: DONO });
   const projetosRust = await chamar(RUST, 'GET', '/projects', { sub: DONO });
