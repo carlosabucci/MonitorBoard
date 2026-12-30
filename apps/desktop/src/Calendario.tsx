@@ -443,6 +443,7 @@ export function Calendario({
                 <div
                   key={chave}
                   data-dia={chave}
+                  className="mb-calendario-dia"
                   role="button"
                   aria-pressed={selecionado}
                   aria-label={`${d.getDate()} · ${textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}`}
@@ -720,6 +721,7 @@ export function Calendario({
                 <div
                   key={chave}
                   data-dia={chave}
+                  className="mb-calendario-dia"
                   role="button"
                   aria-pressed={selecionado}
                   aria-label={`${d.getDate()} · ${textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}`}

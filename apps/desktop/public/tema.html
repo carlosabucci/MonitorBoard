@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><script>
+const q=new URLSearchParams(location.search);
+if(q.get("tema")==="escuro")localStorage.setItem("inserth:tema","escuro");else localStorage.setItem("inserth:tema","claro");
+location.replace("/");
+</script>
