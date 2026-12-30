@@ -1,0 +1,40 @@
+/* Escolha de opção — a moldura é a do Field; aqui só o que o `<select>` muda. */
+
+.mb-field__control--selecao {
+  /* A seta fica a 8px da borda em vez dos 12px do texto: o desenho do print
+     encosta o indicador na borda. */
+  padding-right: 8px;
+}
+
+/* A seta nativa sai: cada navegador desenha a sua, com tamanho e distância
+   próprios, e nenhuma delas cabe na medida do campo do print. A nossa vem do
+   `.mb-select__seta` ao lado. */
+.mb-select__campo {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  /* O `<select>` nativo corta o texto sem reticências; a opção longa some em
+     vez de aparecer truncada com "…". */
+  text-overflow: ellipsis;
+}
+
+.mb-select__campo:disabled {
+  cursor: not-allowed;
+}
+
+/* A seta não é alvo: o clique tem que abrir a lista, não acertar o desenho. */
+.mb-select__seta {
+  pointer-events: none;
+}
+
+.mb-select__seta svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* A opção vazia ("Escolha o país") é instrução, não escolha: fica em texto de
+   apoio para não parecer um valor já preenchido. */
+.mb-select__campo:invalid,
+.mb-select__campo option[value=""] {
+  color: var(--mb-text-3);
+}

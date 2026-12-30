@@ -11,7 +11,7 @@
  */
 import { HttpResponse, http } from "msw";
 import { falha, ok, type Resposta } from "./envelope";
-import type { TarefaFixture } from "./fixtures";
+import type { TarefaFixture, VagaFixture } from "./fixtures";
 import {
   atividade,
   convites,
@@ -166,6 +166,39 @@ export const handlers = [
 
   // ─── Contratação (#472): o quadro lê as vagas e o arrastar grava a etapa ─────
   http.get(`${API}/hr/hiring`, () => responder(ok(listaVagas))),
+  /**
+   * Criar vaga (#800, #952): a demonstração grava no próprio array, como o
+   * `PATCH` da etapa já fazia. Sem esta rota, o "Nova vaga" do modo de
+   * demonstração caía no erro genérico — e o cartão criado nunca aparecia.
+   */
+  http.post(`${API}/hr/hiring`, async ({ request }) => {
+    const corpo = (await request.json()) as Partial<VagaFixture> & { urgency?: string };
+    if (!corpo?.title || !corpo?.dept) return responder(falha("Título e departamento são obrigatórios", 400));
+    const agora = new Date().toISOString();
+    const criada: VagaFixture = {
+      id: `v-${String(listaVagas.length + 1).padStart(3, "0")}`,
+      title: corpo.title,
+      dept: corpo.dept,
+      stage: "screening",
+      candidates: 0,
+      deadline: corpo.deadline ?? null,
+      urgency: corpo.urgency ?? "normal",
+      urgencyColor: corpo.urgency === "alta" ? "#f857a6" : "#6d5efc",
+      open: true,
+      createdAt: agora,
+      updatedAt: agora,
+      linkVaga: corpo.linkVaga ?? null,
+      pais: corpo.pais ?? null,
+      regiao: corpo.regiao ?? null,
+      tipoContrato: corpo.tipoContrato ?? null,
+      remuneracaoMin: corpo.remuneracaoMin ?? null,
+      remuneracaoMax: corpo.remuneracaoMax ?? null,
+      moeda: corpo.moeda ?? null,
+      periodoRemuneracao: corpo.periodoRemuneracao ?? null,
+    };
+    listaVagas.unshift(criada);
+    return responder(ok(criada, 201));
+  }),
   http.patch(`${API}/hr/hiring/:id`, async ({ params, request }) => {
     const corpo = (await request.json()) as { stage?: string };
     const alvo = listaVagas.find((v) => v.id === params.id);
