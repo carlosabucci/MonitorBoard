@@ -177,7 +177,15 @@ export function criarCliente({ baseUrl, obterToken, renovarToken }: OpcoesDoClie
           const err = (await retry.json().catch(() => ({}))) as ErroDaApi;
           throw new ApiError(retry.status, err.message ?? "Erro na requisição");
         }
-        const rj = await retry.json();
+        // O caminho do retry tem a mesma guarda do caminho normal: corpo que não
+        // é JSON vira erro de parse nomeado, não um `SyntaxError` cru que a tela
+        // não sabe mostrar.
+        let rj: unknown;
+        try {
+          rj = await retry.json();
+        } catch {
+          throw new ApiError(retry.status, MENSAGENS.parse, undefined, "parse");
+        }
         return converter<T>(rj, options.esquema, retry.status);
       } finally {
         renovando = false;
