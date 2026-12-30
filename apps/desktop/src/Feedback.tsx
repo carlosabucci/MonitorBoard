@@ -229,6 +229,10 @@ export function Feedback({
 
   // O arquivo leva o recorte da tela: aba, tipo e busca valem aqui também.
   function exportarRelatos() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
     const arquivo = exportarCsv(
       texto("feedback.titulo"),
       [
@@ -242,7 +246,7 @@ export function Feedback({
       ],
       visiveis,
     );
-    if (downloadConfiavel()) show({ title: texto("exportar.feito", undefined, { arquivo }) });
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

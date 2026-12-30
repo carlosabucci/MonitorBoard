@@ -310,10 +310,14 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
 
   // O arquivo leva o recorte da tela: a busca e o filtro valem aqui também.
   function exportarEquipe() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
     const arquivo = exportarCsv(
       texto("equipe.titulo"),
       [
-        { titulo: texto("equipe.coluna.pessoa"), valor: (m: MembroEquipe) => `${m.nome} — ${m.cargo}` },
+        { titulo: texto("equipe.coluna.pessoa"), valor: (m: MembroEquipe) => m.nome },
         { titulo: texto("equipe.coluna.papel"), valor: (m: MembroEquipe) => texto(CHAVE_PAPEL[m.papel]) },
         { titulo: texto("equipe.coluna.departamento"), valor: (m: MembroEquipe) => m.departamento },
         { titulo: texto("equipe.coluna.acesso"), valor: (m: MembroEquipe) => m.ultimoAcesso },
@@ -321,7 +325,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
       ],
       visiveis,
     );
-    if (downloadConfiavel()) show({ title: texto("exportar.feito", undefined, { arquivo }) });
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

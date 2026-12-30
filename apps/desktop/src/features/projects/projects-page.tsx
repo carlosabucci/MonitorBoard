@@ -311,6 +311,10 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
 
   // O arquivo leva o recorte da tela: filtro e escopo valem aqui também.
   function exportarProjetos() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
     const arquivo = exportarCsv(
       texto("projetos.titulo"),
       [
@@ -326,7 +330,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       ],
       visiveis,
     );
-    if (downloadConfiavel()) show({ title: texto("exportar.feito", undefined, { arquivo }) });
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

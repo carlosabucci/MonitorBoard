@@ -168,6 +168,10 @@ export function AnnouncementsPage({
 
   // O arquivo leva o recorte da tela: o filtro de estado vale aqui também.
   function exportarComunicados() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
     const arquivo = exportarCsv(
       texto("comunicados.titulo"),
       [
@@ -180,7 +184,7 @@ export function AnnouncementsPage({
       ],
       visiveis,
     );
-    if (downloadConfiavel()) show({ title: texto("exportar.feito", undefined, { arquivo }) });
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

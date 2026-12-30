@@ -176,6 +176,10 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
 
   // O arquivo leva o recorte da tela: trimestre e escopo valem aqui também.
   function exportarOkrs() {
+    if (!downloadConfiavel()) {
+      show({ title: texto("exportar.indisponivel") });
+      return;
+    }
     const arquivo = exportarCsv(
       texto("okrs.titulo"),
       [
@@ -187,7 +191,7 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
       ],
       visiveis,
     );
-    if (downloadConfiavel()) show({ title: texto("exportar.feito", undefined, { arquivo }) });
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (
