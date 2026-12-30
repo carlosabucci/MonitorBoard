@@ -46,7 +46,12 @@ import { Button, Field, Shimmer, logoPreto, logoBranco, useToast, grade } from "
 import { canAccessPage, filterNavLinks } from "./lib/permissions";
 import { LimiteDeErro } from "./casca/LimiteDeErro";
 import { GrupoNavegacao, ItemNavegacao } from "./casca/NavegacaoLateral";
-import { PaletaDeComandos } from "./casca/PaletaDeComandos";
+// A paleta entra em pedaço próprio: ela é um overlay que abre com Ctrl+K, não
+// precisa viajar no chunk principal. O `Suspense` segura o primeiro Ctrl+K por
+// um quadro enquanto o pedaço carrega do próprio app.
+const PaletaDeComandos = lazy(() =>
+  import("./casca/PaletaDeComandos").then((m) => ({ default: m.PaletaDeComandos })),
+);
 import { useAtalhoDaPaleta } from "./casca/use-atalho-da-paleta";
 import type { Comando } from "./casca/comandos";
 import { PillPicker } from "./components/PillPicker";
@@ -2343,11 +2348,13 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       <div className="bg-canvas">{[1,2,3,4,5].map(i => <div key={i} className="bg-blob" />)}</div>
 
       <NewTaskModal open={newTaskOpen} onClose={() => setNewTaskOpen(false)} onAdd={handleAddTask} team={team} />
-      <PaletaDeComandos
-        aberta={paletaAberta}
-        comandos={comandosDaPaleta}
-        aoFechar={() => setPaletaAberta(false)}
-      />
+      <Suspense fallback={null}>
+        <PaletaDeComandos
+          aberta={paletaAberta}
+          comandos={comandosDaPaleta}
+          aoFechar={() => setPaletaAberta(false)}
+        />
+      </Suspense>
 
       <NovaTarefaModal
         aberto={novaTarefaAberta}
