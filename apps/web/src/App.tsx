@@ -37,6 +37,7 @@ import {
   novidadesNaoVistas,
 } from "./features/atualizacao/novidades";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
+import { EstadoDaTela } from "./components/estado-da-tela";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
 import { Button, Field, Shimmer, logoPreto, logoBranco, useToast, grade } from "@monitorboard/ui-kit";
 
@@ -2517,14 +2518,20 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               )}
             </Pagina>
             <Pagina nome={texto("nav.caixaDeEntrada")} ativa={page === "inbox"} visitada={visitadas.has("inbox")}>
-              <InboxPage
-                mensagens={dadosReaisDoInbox}
-                aoEscrever={() => setComporAberto(true)}
-                aoResponder={(m) => setRespondendo(m)}
-                aoEncaminhar={(m) => setEncaminhando(m)}
-                aoMarcarTodasLidas={handleMarcarTodasMensagens}
-                nomeDoUsuario={user?.name}
-              />
+              <EstadoDaTela
+                falha={Boolean(falhasDeFundo.caixa)}
+                vazio={dadosReaisDoInbox.length === 0}
+                aoTentarDeNovo={() => carregarDadosDeFundo()}
+              >
+                <InboxPage
+                  mensagens={dadosReaisDoInbox}
+                  aoEscrever={() => setComporAberto(true)}
+                  aoResponder={(m) => setRespondendo(m)}
+                  aoEncaminhar={(m) => setEncaminhando(m)}
+                  aoMarcarTodasLidas={handleMarcarTodasMensagens}
+                  nomeDoUsuario={user?.name}
+                />
+              </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.tarefas")} ativa={page === "todo"} visitada={visitadas.has("todo")}>
               <TodoPage
@@ -2542,59 +2549,95 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               />
             </Pagina>
             <Pagina nome={texto("nav.notificacoes")} ativa={page === "notifications"} visitada={visitadas.has("notifications")}>
-              <NotificationsPage
-                notificacoes={dadosReaisDeListas.notificacoes}
-                aoMarcarTodas={handleMarcarTodasNotificacoes}
-              />
+              <EstadoDaTela
+                falha={Boolean(falhasDeFundo.painel)}
+                vazio={dadosReaisDeListas.notificacoes.length === 0}
+                aoTentarDeNovo={() => void recarregarPainel()}
+              >
+                <NotificationsPage
+                  notificacoes={dadosReaisDeListas.notificacoes}
+                  aoMarcarTodas={handleMarcarTodasNotificacoes}
+                />
+              </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.calendario")} ativa={page === "calendar"} visitada={visitadas.has("calendar")}>
-              {<Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} />}
+              <EstadoDaTela
+                falha={Boolean(falhasDeFundo.calendario)}
+                vazio={dadosReaisDeAgenda.eventos.length === 0}
+                aoTentarDeNovo={() => carregarDadosDeFundo()}
+              >
+                {<Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} />}
+              </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.equipe")} ativa={page === "team"} visitada={visitadas.has("team")}>
-              <TeamPage
-                membros={dadosReaisDeListas.membros}
-                tarefas={tasks}
-                projetos={dadosReaisDeListas.projetos}
-                atividades={dadosReaisDeListas.atividadesEquipe}
-                aoConvidar={() => setConviteAberto(true)}
-                aoImportar={() => setImportarAlvo("team")}
-                aoVerProjeto={() => setPage("projects")}
-                // Editar a função de outra pessoa é de quem gerencia a equipe.
-                // A API aceita qualquer autenticado (`PATCH /users/:id`), então o
-                // recorte de cargo mora aqui até a #315 (permissão por ação).
-                podeEditarFuncao={["owner", "admin", "manager", "hr"].includes(user?.roleName ?? "")}
-                pessoaInicialId={pessoaParaAbrir}
-              />
+              <EstadoDaTela
+                falha={Boolean(falhasDeFundo.painel)}
+                vazio={dadosReaisDeListas.membros.length === 0}
+                aoTentarDeNovo={() => void recarregarPainel()}
+              >
+                <TeamPage
+                  membros={dadosReaisDeListas.membros}
+                  tarefas={tasks}
+                  projetos={dadosReaisDeListas.projetos}
+                  atividades={dadosReaisDeListas.atividadesEquipe}
+                  aoConvidar={() => setConviteAberto(true)}
+                  aoImportar={() => setImportarAlvo("team")}
+                  aoVerProjeto={() => setPage("projects")}
+                  // Editar a função de outra pessoa é de quem gerencia a equipe.
+                  // A API aceita qualquer autenticado (`PATCH /users/:id`), então o
+                  // recorte de cargo mora aqui até a #315 (permissão por ação).
+                  podeEditarFuncao={["owner", "admin", "manager", "hr"].includes(user?.roleName ?? "")}
+                  pessoaInicialId={pessoaParaAbrir}
+                />
+              </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.projetos")} ativa={page === "projects"} visitada={visitadas.has("projects")}>
-              <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
+              <EstadoDaTela
+                falha={Boolean(falhasDeFundo.painel)}
+                vazio={dadosReaisDeListas.projetos.length === 0}
+                aoTentarDeNovo={() => void recarregarPainel()}
+              >
+                <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
+              </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.okr")} ativa={page === "okr"} visitada={visitadas.has("okr")}>
-              {(
-                <Okrs
-                  objetivos={dadosReaisDeAgenda.objetivos}
-                  trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre}
-                  // O cartão de check-in da referência só aparece com dado: o
-                  // sistema ainda não guarda check-in, então em produção ele não
-                  // entra. No modo de demonstração vem com os números do mockup.
-                  checkin={
-                    mocksAtivos()
-                      ? {
-                          data: formatarComFormato(new Date(), { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " "),
-                          atualizados: 6,
-                          total: 10,
-                          pendentes: ["Rafael Lima", "Carla Nunes"],
-                        }
-                      : undefined
-                  }
-                />
-              )}
+              <EstadoDaTela
+                falha={Boolean(falhasDeFundo.painel)}
+                vazio={dadosReaisDeAgenda.objetivos.length === 0}
+                aoTentarDeNovo={() => void recarregarPainel()}
+              >
+                {(
+                  <Okrs
+                    objetivos={dadosReaisDeAgenda.objetivos}
+                    trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre}
+                    // O cartão de check-in da referência só aparece com dado: o
+                    // sistema ainda não guarda check-in, então em produção ele não
+                    // entra. No modo de demonstração vem com os números do mockup.
+                    checkin={
+                      mocksAtivos()
+                        ? {
+                            data: formatarComFormato(new Date(), { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " "),
+                            atualizados: 6,
+                            total: 10,
+                            pendentes: ["Rafael Lima", "Carla Nunes"],
+                          }
+                        : undefined
+                    }
+                  />
+                )}
+              </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.relatorios")} ativa={page === "reports"} visitada={visitadas.has("reports")}>
               {<Relatorios {...dadosRelatorios} onAbrirQuadro={() => setPage("projects")} />}
             </Pagina>
             <Pagina nome={texto("nav.comunicados")} ativa={page === "announcements"} visitada={visitadas.has("announcements")}>
-              <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />
+              <EstadoDaTela
+                falha={Boolean(falhasDeFundo.painel)}
+                vazio={dadosReaisDeAgenda.comunicados.length === 0}
+                aoTentarDeNovo={() => void recarregarPainel()}
+              >
+                <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />
+              </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.financeiro")} ativa={page === "finances"} visitada={visitadas.has("finances")}>
               {(
@@ -2733,22 +2776,34 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               )}
             </Pagina>
             <Pagina nome={texto("nav.gestao")} ativa={page === "management"} visitada={visitadas.has("management")}>
-              {(
-                <Gestao
-                  membros={dadosReaisDeListas.membros}
-                  convites={dadosReaisDeConvites}
-                  // "Abrir" no menu da linha leva para a pessoa, na tela de Equipe (#877).
-                  aoAbrirPessoa={(membro) => {
-                    setPessoaParaAbrir(membro.id);
-                    setPage("team");
-                  }}
-                  aoMudarAcesso={podeMudarAcesso ? handleMudarAcesso : undefined}
-                  aoRemoverPessoa={podeRemoverConta ? handleRemoverPessoa : undefined}
-                />
-              )}
+              <EstadoDaTela
+                falha={Boolean(falhasDeFundo.painel)}
+                vazio={dadosReaisDeListas.membros.length === 0}
+                aoTentarDeNovo={() => void recarregarPainel()}
+              >
+                {(
+                  <Gestao
+                    membros={dadosReaisDeListas.membros}
+                    convites={dadosReaisDeConvites}
+                    // "Abrir" no menu da linha leva para a pessoa, na tela de Equipe (#877).
+                    aoAbrirPessoa={(membro) => {
+                      setPessoaParaAbrir(membro.id);
+                      setPage("team");
+                    }}
+                    aoMudarAcesso={podeMudarAcesso ? handleMudarAcesso : undefined}
+                    aoRemoverPessoa={podeRemoverConta ? handleRemoverPessoa : undefined}
+                  />
+                )}
+              </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.feedback")} ativa={page === "feedback"} visitada={visitadas.has("feedback")}>
-              {<TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} />}
+              <EstadoDaTela
+                falha={Boolean(falhasDeFundo.painel)}
+                vazio={dadosReaisDoFeedback.relatos.length === 0}
+                aoTentarDeNovo={() => void recarregarPainel()}
+              >
+                {<TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} />}
+              </EstadoDaTela>
             </Pagina>
             <Pagina nome={texto("nav.configuracoes")} ativa={page === "settings"} visitada={visitadas.has("settings")}>
               <SettingsPage
