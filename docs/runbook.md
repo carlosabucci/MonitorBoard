@@ -47,6 +47,24 @@ espera os `healthcheck` ficarem saudáveis antes de imprimir as URLs.
 
 ---
 
+### HTTPS local com domínio único (#835)
+
+Com o perfil `dev` no ar, o Caddy serve o ambiente em `https://monitorboard.localhost`: `/api/*` vai
+para a API e o resto para a UI. O certificado é gerado pelo próprio Caddy.
+
+```bash
+docker compose -f server/compose.yml --profile dev up -d
+curl -k https://monitorboard.localhost/api/v1/health   # 200 antes de confiar na CA
+```
+
+- **Confiar na CA uma vez**: `docker compose -f server/compose.yml cp caddy:/data/caddy/pki/authorities/local/root.crt ./root.crt`
+  e importe no navegador (Chrome/Edge: Configurações → Privacidade → Certificados → Autoridades; no
+  Firefox é o gerenciador de certificados dele).
+- **Porta 443 ocupada**: troque a porta do serviço `caddy` no Compose (`'8443:443'`) e acesse
+  `https://monitorboard.localhost:8443`; a origem em `ALLOW_SERVERS` passa a incluir a porta.
+- **Limpar**: `docker compose -f server/compose.yml down` derruba os containers e mantém o volume;
+  `down -v` apaga também o certificado e a CA, e a próxima subida gera outra.
+
 ## 1. Deploy da API (Nest hoje, Rust depois)
 
 A API em produção é a Nest. Ela sai quando o Rust tiver paridade (#317, ADR 0006). Enquanto isso, o
