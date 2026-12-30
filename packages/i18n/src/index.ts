@@ -1295,6 +1295,11 @@ const TEXTOS = {
     en: "The API took too long to answer. What was already on screen is still there.",
     es: "La API tardó demasiado en responder. Lo que ya estaba en pantalla sigue ahí.",
   },
+  "tarefas.naoCarregou": {
+    pt: "Não foi possível carregar as tarefas.",
+    en: "Could not load the tasks.",
+    es: "No se pudieron cargar las tareas.",
+  },
   "comum.apiIndisponivel": {
     pt: "Não foi possível carregar tudo agora. O que já estava na tela continua aí.",
     en: "Could not load everything right now. What was already on screen is still there.",
