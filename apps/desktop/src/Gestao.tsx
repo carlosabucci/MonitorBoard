@@ -13,6 +13,7 @@ import {
   Table,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
+import { exportarCsv } from "./csv";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import { mocksAtivos } from "./mocks";
@@ -253,14 +254,14 @@ export function Gestao({
     exportarCsv(
       texto("gestao.titulo"),
       [
-        { titulo: texto("gestao.coluna.pessoa"), valor: (m: MembroGestao) => m.nome },
-        { titulo: texto("gestao.coluna.cargo"), valor: (m: MembroGestao) => m.cargo },
-        { titulo: texto("gestao.coluna.time"), valor: (m: MembroGestao) => m.departamento },
-        { titulo: texto("gestao.coluna.acesso"), valor: (m: MembroGestao) => texto(CHAVE_PAPEL[m.papel]) },
-        { titulo: texto("gestao.coluna.ultimoLogin"), valor: (m: MembroGestao) => m.ultimoAcesso },
+        { titulo: texto("gestao.coluna.pessoa"), valor: (m: MembroEquipe) => m.nome },
+        { titulo: texto("gestao.coluna.cargo"), valor: (m: MembroEquipe) => m.cargo },
+        { titulo: texto("gestao.coluna.time"), valor: (m: MembroEquipe) => m.departamento },
+        { titulo: texto("gestao.coluna.acesso"), valor: (m: MembroEquipe) => texto(CHAVE_PAPEL[m.papel]) },
+        { titulo: texto("gestao.coluna.ultimoLogin"), valor: (m: MembroEquipe) => m.ultimoAcesso },
         {
           titulo: texto("gestao.coluna.status"),
-          valor: (m: MembroGestao) => (m.online ? texto("gestao.status.ativo") : texto("gestao.status.ausente")),
+          valor: (m: MembroEquipe) => (m.online ? texto("gestao.status.ativo") : texto("gestao.status.ausente")),
         },
       ],
       pessoas,

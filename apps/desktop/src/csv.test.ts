@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { nomeDoArquivoCsv, paraCsv } from "./csv";
+import { nomeDoArquivoCsv, paraCsv, type ColunaCsv } from "./csv";
 
 describe("csv", () => {
-  const colunas = [
+  const colunas: ColunaCsv<{ titulo: string; prazo: string | null | undefined }>[] = [
     { titulo: "Tarefa", valor: (l: { titulo: string }) => l.titulo },
     { titulo: "Prazo", valor: (l: { prazo: string | null }) => l.prazo },
   ];
