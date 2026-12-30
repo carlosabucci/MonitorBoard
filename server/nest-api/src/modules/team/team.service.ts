@@ -14,6 +14,9 @@ export class TeamService {
         id: true, name: true, initials: true, dept: true,
         avatarGradient: true, avatarUrl: true, status: true, roleName: true,
         lastLoginAt: true,
+        // E-mail e data de entrada alimentam a página da pessoa: o e-mail é o
+        // contato que ela copia, e a data vira o "no time desde".
+        email: true, createdAt: true,
       },
       orderBy: { name: 'asc' },
     });

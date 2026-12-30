@@ -6,6 +6,7 @@ import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import type { Task } from "../../api";
 import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
 import { PersonPage } from "./person-page";
+import type { AtividadeDaPessoa, ProjetoDaPessoa } from "./person-page";
 
 /**
  * Equipe — a tela de equipe refeita com os primitivos do kit.
@@ -33,13 +34,25 @@ export type MembroEquipe = {
   ultimoAcesso: string;
   online?: boolean;
   situacao: SituacaoConta;
+  /** "mar 2025": o "no time desde" da página da pessoa. */
+  desde?: string;
+  /** Horas apontadas na semana. Hoje só a demonstração fornece. */
+  horasSemana?: number;
+  /** Carga atual em %. Hoje só a demonstração fornece. */
+  carga?: number;
 };
 
 export type EquipeProps = {
   membros?: MembroEquipe[];
   /** Tarefas do sistema, para a página da pessoa mostrar as dela. */
   tarefas?: Task[];
+  /** Projetos do sistema, para o cartão "Projeto atual" da página da pessoa. */
+  projetos?: ProjetoDaPessoa[];
+  /** Feed de atividade do sistema, para a linha do tempo da pessoa. */
+  atividades?: AtividadeDaPessoa[];
   aoConvidar?: () => void;
+  /** Leva para a tela de Projetos a partir do cartão "Projeto atual". */
+  aoVerProjeto?: (id: string) => void;
 };
 
 const MEMBROS_DEMO: MembroEquipe[] = [
@@ -177,7 +190,7 @@ const IconeBusca = () => (
   </svg>
 );
 
-export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: EquipeProps) {
+export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoVerProjeto }: EquipeProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [busca, setBusca] = useState("");
   /** Pessoa aberta na página de perfil; `null` mostra a lista. */
@@ -293,6 +306,9 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
     const doMembro = tarefas.filter(
       (t) => t.assigneeId === pessoaAberta.id || t.assignees?.some((a) => a.id === pessoaAberta.id),
     );
+    // A linha do tempo é a atividade do sistema filtrada pela pessoa: o feed já
+    // vem com o autor de cada item.
+    const daPessoa = atividades.filter((a) => a.pessoaId === pessoaAberta.id);
     const vizinho = (passo: number) => {
       const alvo = visiveis[indice + passo];
       if (alvo) setPessoaAberta(alvo);
@@ -301,9 +317,12 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], aoConvidar }: E
       <PersonPage
         membro={pessoaAberta}
         tarefas={doMembro}
+        projetos={projetos}
+        atividades={daPessoa}
         aoVoltar={() => setPessoaAberta(null)}
         aoAnterior={indice > 0 ? () => vizinho(-1) : undefined}
         aoProximo={indice >= 0 && indice < visiveis.length - 1 ? () => vizinho(1) : undefined}
+        aoVerProjeto={aoVerProjeto}
       />
     );
   }

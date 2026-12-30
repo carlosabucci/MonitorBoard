@@ -1,21 +1,75 @@
-import { CartaoPainel, IconButton, Table } from "@monitorboard/ui-kit";
-import type { Coluna } from "@monitorboard/ui-kit";
-
+import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { Button, Menu, Skeleton, useToast } from "@monitorboard/ui-kit";
+import type { MenuItem } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
-import type { Task } from "../../api";
+import { ApiError, hrApi, type HrNote, type Task } from "../../api";
+import { useExportarCsv } from "../../use-exportar";
+import { formatarComFormato } from "../../lib/format";
 import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
 import type { MembroEquipe } from "./team-page";
-import { formatarComFormato } from "../../lib/format";
 
 /**
  * Página da pessoa, fiel a `docs/design/mockups/detalhe.html`.
  *
- * Só entra o que tem fonte no sistema: nome, cargo, departamento, papel,
- * e-mail, situação da conta, último acesso e as tarefas atribuídas. O mockup
- * também mostra horas da semana, tempo de casa, carga em %, tags, notas e uma
- * linha do tempo; nada disso existe hoje na API, então não aparece. Número
- * inventado não entra, nem com rótulo de demonstração.
+ * A referência mostra cinco números, o projeto atual, a linha do tempo e quatro
+ * blocos na coluna da direita. O que tem fonte no sistema aparece: tarefas
+ * abertas, concluídas no mês, tempo de casa, projeto atual (com a contagem de
+ * tarefas dele), linha do tempo (o feed de atividade filtrado pela pessoa) e as
+ * notas de RH de quem tem permissão. O que não tem fonte fica de fora em vez de
+ * virar número inventado: horas da semana e carga só entram quando a API (ou a
+ * demonstração) manda o dado, e "tags" não existe no modelo, então o bloco não
+ * é desenhado.
  */
+
+/** Uma linha da linha do tempo: o texto da atividade e quando ela aconteceu. */
+export type AtividadeDaPessoa = {
+  id: string;
+  texto: string;
+  quando: string;
+  /** Quem gerou a atividade: é o filtro da linha do tempo desta pessoa. */
+  pessoaId?: string;
+  /** Instante da atividade. Sem ele, o item entra sem cabeçalho de dia. */
+  quandoIso?: string;
+};
+
+/** O projeto como a página precisa dele: nome e contagem de tarefas. */
+export type ProjetoDaPessoa = {
+  id: string;
+  nome: string;
+  tarefas?: { feitas: number; total: number };
+};
+
+export type PessoaProps = {
+  membro: MembroEquipe;
+  /** Já filtradas pelo dono da tela: as tarefas desta pessoa. */
+  tarefas: Task[];
+  /** Projetos do sistema, para o cartão "Projeto atual". */
+  projetos?: ProjetoDaPessoa[];
+  /** Atividade do sistema; a página mostra só a desta pessoa. */
+  atividades?: AtividadeDaPessoa[];
+  aoVoltar: () => void;
+  aoAnterior?: () => void;
+  aoProximo?: () => void;
+  /** Leva para a tela de Projetos. Sem ele o botão não aparece. */
+  aoVerProjeto?: (id: string) => void;
+};
+
+const mesmoDia = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+/** Rótulo do dia na linha do tempo: Hoje, Ontem ou a data. */
+function rotuloDoDia(iso: string | undefined, hoje: Date): string | null {
+  if (!iso) return null;
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) return null;
+  if (mesmoDia(data, hoje)) return texto("pessoa.tempo.hoje");
+  const ontem = new Date(hoje);
+  ontem.setDate(ontem.getDate() - 1);
+  if (mesmoDia(data, ontem)) return texto("pessoa.tempo.ontem");
+  return formatarComFormato(data, { day: "2-digit", month: "short" });
+}
+
 /** Seta do pager do cabeçalho, como no `detalhe.html`. */
 function IconeSeta({ paraCima }: { paraCima: boolean }) {
   return (
@@ -25,51 +79,152 @@ function IconeSeta({ paraCima }: { paraCima: boolean }) {
   );
 }
 
-export type PessoaProps = {
-  membro: MembroEquipe;
-  /** Já filtradas pelo dono da tela: as tarefas desta pessoa. */
-  tarefas: Task[];
-  aoVoltar: () => void;
-  aoAnterior?: () => void;
-  aoProximo?: () => void;
-};
-
-function prazo(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const data = new Date(iso);
-  if (Number.isNaN(data.getTime())) return "—";
-  return formatarComFormato(data, { day: "2-digit", month: "short" });
+function IconeChevron() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
 }
 
-export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }: PessoaProps) {
-  const abertas = tarefas.filter((t) => !t.done && t.status !== "done" && t.status !== "cancelled").length;
-  const concluidas = tarefas.filter((t) => t.done || t.status === "done").length;
+/** A ilustração do cartão "Projeto atual": duas fichas e o visto verde. */
+function IlustracaoProjeto() {
+  return (
+    <svg width="112" height="92" viewBox="0 0 112 92" fill="none" aria-hidden="true" style={{ flex: "0 0 auto" }}>
+      <rect x="16" y="6" width="52" height="66" rx="10" fill="var(--mb-surface)" stroke="var(--mb-border)" />
+      <rect x="26" y="18" width="26" height="4" rx="2" fill="var(--mb-border)" />
+      <rect x="26" y="28" width="18" height="4" rx="2" fill="var(--mb-border)" opacity="0.6" />
+      <rect x="44" y="22" width="52" height="64" rx="10" fill="var(--mb-surface)" stroke="var(--mb-border)" />
+      <rect x="54" y="34" width="22" height="4" rx="2" fill="var(--mb-border)" />
+      <rect x="54" y="44" width="30" height="4" rx="2" fill="var(--mb-border)" opacity="0.6" />
+      <rect x="54" y="54" width="16" height="4" rx="2" fill="var(--mb-border)" opacity="0.6" />
+      <circle cx="80" cy="68" r="12" fill="rgba(31,157,85,.14)" />
+      <path d="m75 68 3.4 3.4L85 65" stroke="#1f9d55" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
-  const colunas: Coluna<Task>[] = [
-    {
-      chave: "title",
-      titulo: texto("pessoa.coluna.tarefa"),
-      largura: "52%",
-      comparar: (a, b) => a.title.localeCompare(b.title, "pt-BR"),
-      render: (t) => <span style={{ fontWeight: 500 }}>{t.title}</span>,
-    },
-    {
-      chave: "projeto",
-      titulo: texto("pessoa.coluna.projeto"),
-      largura: "30%",
-      comparar: (a, b) => (a.projectName ?? "").localeCompare(b.projectName ?? "", "pt-BR"),
-      render: (t) => (
-        <span style={{ color: t.projectName ? undefined : "var(--mb-text-3)" }}>{t.projectName ?? texto("pessoa.semProjeto")}</span>
+/** Estado da busca das notas de RH: carregando, sem permissão, erro ou pronto. */
+type EstadoNotas =
+  | { situacao: "carregando" }
+  | { situacao: "restrito" }
+  | { situacao: "erro" }
+  | { situacao: "pronto"; notas: HrNote[] };
+
+export function PersonPage({ membro, tarefas, projetos = [], atividades = [], aoVoltar, aoAnterior, aoProximo, aoVerProjeto }: PessoaProps) {
+  const exportar = useExportarCsv();
+  const { show } = useToast();
+
+  const abertas = tarefas.filter((t) => !t.done && t.status !== "done" && t.status !== "cancelled").length;
+
+  // Concluídas no mês: a referência conta o mês corrente, não a semana.
+  const agora = new Date();
+  const concluidasNoMes = tarefas.filter((t) => {
+    if (!t.done && t.status !== "done") return false;
+    if (!t.completedAt) return false;
+    const data = new Date(t.completedAt);
+    if (Number.isNaN(data.getTime())) return false;
+    return data.getMonth() === agora.getMonth() && data.getFullYear() === agora.getFullYear();
+  }).length;
+
+  // Projeto atual: o que tem mais tarefas abertas desta pessoa; sem aberta
+  // nenhuma, o que tem mais tarefas dela de qualquer estado.
+  const projetoAtual = useMemo(() => {
+    const porProjeto = new Map<string, { abertas: number; total: number }>();
+    for (const t of tarefas) {
+      if (!t.projectId) continue;
+      const entrada = porProjeto.get(t.projectId) ?? { abertas: 0, total: 0 };
+      entrada.total += 1;
+      if (!t.done && t.status !== "done" && t.status !== "cancelled") entrada.abertas += 1;
+      porProjeto.set(t.projectId, entrada);
+    }
+    const escolhido = [...porProjeto.entries()].sort((a, b) => b[1].abertas - a[1].abertas || b[1].total - a[1].total)[0];
+    if (!escolhido) return null;
+    const doCatalogo = projetos.find((p) => p.id === escolhido[0]);
+    if (!doCatalogo) return null;
+    return { ...doCatalogo, contagem: doCatalogo.tarefas ?? { feitas: escolhido[1].total - escolhido[1].abertas, total: escolhido[1].total } };
+  }, [tarefas, projetos]);
+
+  // Linha do tempo em grupos de dia, como a referência: Hoje, Ontem e a data.
+  const gruposDaTimeline = useMemo(() => {
+    const grupos: { rotulo: string | null; itens: AtividadeDaPessoa[] }[] = [];
+    // Mais recente primeiro, como o feed de origem: o agrupamento por dia só
+    // corta a lista em blocos.
+    const ordenadas = [...atividades].sort((a, b) => {
+      const qa = a.quandoIso ? new Date(a.quandoIso).getTime() : Number.NEGATIVE_INFINITY;
+      const qb = b.quandoIso ? new Date(b.quandoIso).getTime() : Number.NEGATIVE_INFINITY;
+      return qb - qa;
+    });
+    for (const a of ordenadas) {
+      const rotulo = rotuloDoDia(a.quandoIso, agora);
+      const ultimo = grupos[grupos.length - 1];
+      if (ultimo && ultimo.rotulo === rotulo) ultimo.itens.push(a);
+      else grupos.push({ rotulo, itens: [a] });
+    }
+    return grupos;
+    // `agora` muda a cada render; o agrupamento só depende dos itens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [atividades]);
+
+  // Notas de RH: só entram para quem tem `view:hr_notes`. Sem a permissão a API
+  // responde 403 e o bloco diz isso, em vez de fingir que não há nota.
+  const [notas, setNotas] = useState<EstadoNotas>({ situacao: "carregando" });
+  const [tentativa, setTentativa] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    setNotas({ situacao: "carregando" });
+    hrApi
+      .getNotes(membro.id)
+      .then((lista) => {
+        if (vivo) setNotas({ situacao: "pronto", notas: Array.isArray(lista) ? lista : [] });
+      })
+      .catch((erro: unknown) => {
+        if (!vivo) return;
+        // Sem a permissão `view:hr_notes` a API responde 403. Quem decide é o
+        // status do `ApiError`, como no resto do app — a mensagem do servidor
+        // não é contrato e muda de idioma.
+        setNotas(erro instanceof ApiError && erro.status === 403 ? { situacao: "restrito" } : { situacao: "erro" });
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [membro.id, tentativa]);
+
+  async function copiarEmail() {
+    if (!membro.email) return;
+    try {
+      await navigator.clipboard.writeText(membro.email);
+      show({ title: texto("pessoa.emailCopiado") });
+    } catch {
+      show({ title: texto("pessoa.contato.email"), description: membro.email });
+    }
+  }
+
+  const acoes: MenuItem[] = [];
+  if (membro.email) {
+    acoes.push({ rotulo: texto("pessoa.copiarEmail"), onSelect: () => void copiarEmail() });
+  }
+  acoes.push({
+    rotulo: texto("pessoa.exportarTarefas"),
+    onSelect: () =>
+      void exportar(
+        `${membro.nome} — ${texto("pessoa.tarefas.titulo")}`,
+        [
+          { titulo: texto("pessoa.coluna.tarefa"), valor: (t: Task) => t.title },
+          { titulo: texto("pessoa.coluna.projeto"), valor: (t: Task) => t.projectName ?? texto("pessoa.semProjeto") },
+          { titulo: texto("pessoa.coluna.prazo"), valor: (t: Task) => t.dueDate ?? "" },
+        ],
+        tarefas,
       ),
-    },
-    {
-      chave: "prazo",
-      titulo: texto("pessoa.coluna.prazo"),
-      largura: 110,
-      comparar: (a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""),
-      render: (t) => prazo(t.dueDate),
-    },
-  ];
+  });
+
+  const numeros = [
+    { rotulo: texto("pessoa.kpi.abertas"), valor: String(abertas) },
+    { rotulo: texto("pessoa.kpi.concluidasMes"), valor: String(concluidasNoMes) },
+    membro.horasSemana === undefined ? null : { rotulo: texto("pessoa.kpi.horasSemana"), valor: `${membro.horasSemana}h` },
+    membro.desde ? { rotulo: texto("pessoa.kpi.desde"), valor: membro.desde } : null,
+    membro.carga === undefined ? null : { rotulo: texto("pessoa.kpi.carga"), valor: `${membro.carga}%` },
+  ].filter((n): n is { rotulo: string; valor: string } => n !== null);
 
   const linhaContato = (rotulo: string, valor: string) => (
     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, padding: "7px 0" }}>
@@ -78,22 +233,41 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
     </div>
   );
 
+  const bloco = (titulo: string, corpo: ReactNode) => (
+    <div style={{ marginBottom: 20 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 7 }}>
+        <span style={{ fontSize: 14, fontWeight: 600 }}>{titulo}</span>
+      </div>
+      <div style={{ fontSize: 14, color: "var(--mb-text-2)", lineHeight: 1.55 }}>{corpo}</div>
+    </div>
+  );
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "0 22px 12px 21px" }}>
+    <div style={{ display: "flex", flexDirection: "column", padding: "0 22px 12px 21px" }}>
       {/* Cabeçalho do `detalhe.html`: botão redondo de voltar (34x34, borda de
-          1px), a migalha "Equipe" com o ícone de pessoas ao lado dele, e o pager
-          numa pílula com borda à direita. */}
+          1px), a migalha "Equipe" ao lado dele, e as ações mais o pager à direita. */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-        <IconButton
-          rotulo={texto("pessoa.voltar")}
+        <button
+          type="button"
           onClick={aoVoltar}
-          tamanhoIcone={18}
-          icone={
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-          }
-        />
+          aria-label={texto("pessoa.voltar")}
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: "50%",
+            border: "1px solid var(--mb-border)",
+            background: "var(--mb-surface)",
+            color: "var(--mb-text)",
+            display: "grid",
+            placeItems: "center",
+            cursor: "pointer",
+            padding: 0,
+          }}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
         <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, color: "var(--mb-text-2)" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <circle cx="9.7" cy="8.5" r="3.5" />
@@ -104,80 +278,80 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
           {texto("pessoa.equipe")}
         </span>
         <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+          {acoes.length > 0 ? (
+            <Menu
+              rotulo={texto("pessoa.maisAcoes")}
+              itens={acoes}
+              gatilho={(props) => (
+                <Button {...props} variante="fantasma" tamanho="sm">
+                  {texto("pessoa.maisAcoes")} <IconeChevron />
+                </Button>
+              )}
+            />
+          ) : null}
           {/* O pager é uma pílula com borda e dois botões redondos de 28px, e
               fica sempre no lugar: com uma pessoa só, as duas setas aparecem
               apagadas, como na referência. */}
           <span
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 2,
+              border: "1px solid var(--mb-border)",
+              borderRadius: 999,
+              padding: 2,
+            }}
+          >
+            <button
+              type="button"
+              onClick={aoAnterior}
+              disabled={!aoAnterior}
+              aria-label={texto("pessoa.anterior")}
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 2,
-                border: "1px solid var(--mb-border)",
-                borderRadius: 999,
-                padding: 2,
+                width: 28,
+                height: 28,
+                borderRadius: "50%",
+                border: 0,
+                background: "transparent",
+                color: "var(--mb-text-2)",
+                display: "grid",
+                placeItems: "center",
+                cursor: aoAnterior ? "pointer" : "default",
+                opacity: aoAnterior ? 1 : 0.4,
               }}
             >
-              <button
-                type="button"
-                onClick={aoAnterior}
-                disabled={!aoAnterior}
-                aria-label={texto("pessoa.anterior")}
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: "50%",
-                  border: 0,
-                  background: "transparent",
-                  color: "var(--mb-text-2)",
-                  display: "grid",
-                  placeItems: "center",
-                  cursor: aoAnterior ? "pointer" : "default",
-                  opacity: aoAnterior ? 1 : 0.4,
-                }}
-              >
-                <IconeSeta paraCima />
-              </button>
-              <button
-                type="button"
-                onClick={aoProximo}
-                disabled={!aoProximo}
-                aria-label={texto("pessoa.proxima")}
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: "50%",
-                  border: 0,
-                  background: "transparent",
-                  color: "var(--mb-text-2)",
-                  display: "grid",
-                  placeItems: "center",
-                  cursor: aoProximo ? "pointer" : "default",
-                  opacity: aoProximo ? 1 : 0.4,
-                }}
-              >
-                <IconeSeta paraCima={false} />
-              </button>
+              <IconeSeta paraCima />
+            </button>
+            <button
+              type="button"
+              onClick={aoProximo}
+              disabled={!aoProximo}
+              aria-label={texto("pessoa.proxima")}
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: "50%",
+                border: 0,
+                background: "transparent",
+                color: "var(--mb-text-2)",
+                display: "grid",
+                placeItems: "center",
+                cursor: aoProximo ? "pointer" : "default",
+                opacity: aoProximo ? 1 : 0.4,
+              }}
+            >
+              <IconeSeta paraCima={false} />
+            </button>
           </span>
         </span>
       </div>
 
       {/* `.det-title` da referência é um `h1` de 28px/600. */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 18 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.022em", margin: 0 }}>{membro.nome}</h1>
-        {[membro.cargo, membro.departamento].filter(Boolean).length > 0 ? (
-          <span style={{ fontSize: 13.5, color: "var(--mb-text-2)" }}>
-            {[membro.cargo, membro.departamento].filter(Boolean).join(" · ")}
-          </span>
-        ) : null}
-      </div>
+      <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.022em", margin: "0 0 18px" }}>{membro.nome}</h1>
 
-      {/* `.stats` da referência: rótulo pequeno em cima, número em 15px/600. */}
+      {/* `.stats`: rótulo de 13,5px em cima, número em 15px/600, 52px entre eles. */}
       <div style={{ display: "flex", gap: 52, flexWrap: "wrap", marginBottom: 26 }}>
-        {[
-          { rotulo: texto("pessoa.kpi.abertas"), valor: String(abertas) },
-          { rotulo: texto("pessoa.kpi.concluidas"), valor: String(concluidas) },
-          { rotulo: texto("pessoa.kpi.ultimoAcesso"), valor: membro.ultimoAcesso },
-        ].map((n) => (
+        {numeros.map((n) => (
           <span key={n.rotulo} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <span style={{ fontSize: 13.5, color: "var(--mb-text-2)" }}>{n.rotulo}</span>
             <span style={{ fontSize: 15, fontWeight: 600 }}>{n.valor}</span>
@@ -185,34 +359,151 @@ export function PersonPage({ membro, tarefas, aoVoltar, aoAnterior, aoProximo }:
         ))}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-        <CartaoPainel titulo={texto("pessoa.tarefas.titulo")}>
-          <div style={{ marginTop: 10 }}>
-          <Table
-            rotulo={texto("pessoa.tarefas.titulo")}
-            colunas={colunas}
-            linhas={tarefas}
-            chave={(t) => t.id}
-            vazio={texto("pessoa.tarefas.vazio")}
-          />
+      {/* `.det-grid`: conteúdo elástico à esquerda, 296px fixos à direita. */}
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 296px", gap: 22, alignItems: "start" }}>
+        <div style={{ minWidth: 0 }}>
+          <h2 style={{ fontSize: 15, fontWeight: 600, margin: "0 0 10px" }}>{texto("pessoa.projetoAtual")}</h2>
+          <div
+            style={{
+              border: "1px solid var(--mb-border)",
+              borderRadius: 14,
+              background: "var(--mb-surface)",
+              padding: 18,
+              marginBottom: 22,
+            }}
+          >
+            {projetoAtual ? (
+              <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, color: "var(--mb-text-2)", marginBottom: 10 }}>
+                    {projetoAtual.nome}
+                    {projetoAtual.tarefas
+                      ? ` · ${texto("pessoa.projeto.legenda", undefined, { feitas: projetoAtual.tarefas.feitas, total: projetoAtual.tarefas.total })}`
+                      : null}
+                  </div>
+                  {aoVerProjeto ? (
+                    <Button variante="fantasma" tamanho="sm" onClick={() => aoVerProjeto(projetoAtual.id)}>
+                      {texto("pessoa.projeto.ver")}
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </Button>
+                  ) : null}
+                </div>
+                <IlustracaoProjeto />
+              </div>
+            ) : (
+              <span style={{ fontSize: 14, color: "var(--mb-text-2)" }}>{texto("pessoa.projeto.vazio")}</span>
+            )}
           </div>
-        </CartaoPainel>
 
-        <aside aria-label={texto("pessoa.contato.titulo")} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <CartaoPainel titulo={texto("pessoa.contato.titulo")}>
-          <div style={{ display: "flex", flexDirection: "column", marginTop: 10 }}>
-            {linhaContato(texto("pessoa.contato.email"), membro.email?.trim() ? membro.email : texto("pessoa.indisponivel"))}
-            {linhaContato(texto("pessoa.contato.papel"), texto(CHAVE_PAPEL[membro.papel]))}
-            {linhaContato(texto("pessoa.contato.situacao"), texto(CHAVE_SITUACAO[membro.situacao]))}
-            {linhaContato(texto("pessoa.contato.ultimoAcesso"), membro.ultimoAcesso)}
+          <h2 style={{ fontSize: 15, fontWeight: 600, margin: "0 0 10px" }}>{texto("pessoa.linhaDoTempo")}</h2>
+          <div style={{ border: "1px solid var(--mb-border)", borderRadius: 14, background: "var(--mb-surface)", padding: 18 }}>
+            {gruposDaTimeline.length === 0 ? (
+              <span style={{ fontSize: 14, color: "var(--mb-text-2)" }}>{texto("pessoa.linhaDoTempo.vazio")}</span>
+            ) : (
+              <div style={{ position: "relative" }}>
+                {/* O fio da linha do tempo, como no `.tl:before` da referência. */}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    left: 4,
+                    top: 18,
+                    bottom: 10,
+                    width: 1,
+                    background: "var(--mb-border)",
+                  }}
+                />
+                {gruposDaTimeline.map((grupo, i) => (
+                  <div key={`${grupo.rotulo ?? "sem-dia"}-${i}`}>
+                    {grupo.rotulo ? (
+                      <div style={{ fontSize: 13, color: "var(--mb-text-3)", margin: "10px 0 2px", paddingLeft: 21 }}>{grupo.rotulo}</div>
+                    ) : null}
+                    {grupo.itens.map((item) => (
+                      <div key={item.id} style={{ display: "flex", gap: 12, fontSize: 14, padding: "9px 0", alignItems: "flex-start" }}>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            position: "relative",
+                            zIndex: 2,
+                            width: 9,
+                            height: 9,
+                            borderRadius: 3,
+                            background: "var(--mb-text)",
+                            marginTop: 4,
+                            flex: "0 0 9px",
+                            boxShadow: "0 0 0 3px var(--mb-surface)",
+                          }}
+                        />
+                        <span style={{ minWidth: 0 }}>{item.texto}</span>
+                        <span style={{ marginLeft: "auto", color: "var(--mb-text-3)", fontSize: 13, whiteSpace: "nowrap" }}>{item.quando}</span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        </CartaoPainel>
-        <CartaoPainel titulo={texto("pessoa.funcao.titulo")}>
-          <div style={{ display: "flex", flexDirection: "column", marginTop: 10 }}>
-            {linhaContato(texto("pessoa.funcao.cargo"), membro.cargo?.trim() ? membro.cargo : texto("pessoa.indisponivel"))}
-            {linhaContato(texto("pessoa.funcao.departamento"), membro.departamento?.trim() ? membro.departamento : texto("pessoa.indisponivel"))}
-          </div>
-        </CartaoPainel>
+        </div>
+
+        <aside aria-label={texto("pessoa.contato.titulo")}>
+          {bloco(
+            texto("pessoa.contato.titulo"),
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {linhaContato(
+                texto("pessoa.contato.email"),
+                membro.email ? membro.email : texto("pessoa.indisponivel"),
+              )}
+              {linhaContato(texto("pessoa.contato.papel"), texto(CHAVE_PAPEL[membro.papel]))}
+              {linhaContato(texto("pessoa.contato.situacao"), texto(CHAVE_SITUACAO[membro.situacao]))}
+              {linhaContato(texto("pessoa.contato.ultimoAcesso"), membro.ultimoAcesso)}
+            </div>,
+          )}
+          {bloco(
+            texto("pessoa.funcao.titulo"),
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {linhaContato(texto("pessoa.funcao.cargo"), membro.cargo?.trim() ? membro.cargo : texto("pessoa.indisponivel"))}
+              {linhaContato(texto("pessoa.funcao.departamento"), membro.departamento?.trim() ? membro.departamento : texto("pessoa.indisponivel"))}
+            </div>,
+          )}
+          {membro.carga === undefined
+            ? null
+            : bloco(
+                texto("pessoa.carga.titulo"),
+                texto("pessoa.carga.legenda", undefined, { pct: membro.carga, abertas }),
+              )}
+          {bloco(
+            texto("pessoa.notas.titulo"),
+            notas.situacao === "carregando" ? (
+              <Skeleton linhas={2} />
+            ) : notas.situacao === "restrito" ? (
+              <span>{texto("pessoa.notas.restrito")}</span>
+            ) : notas.situacao === "erro" ? (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                {texto("pessoa.notas.erro")}
+                <Button variante="fantasma" tamanho="sm" onClick={() => setTentativa((n) => n + 1)}>
+                  {texto("pessoa.notas.tentar")}
+                </Button>
+              </span>
+            ) : notas.notas.length === 0 ? (
+              <span>{texto("pessoa.notas.vazio")}</span>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {notas.notas.map((nota) => (
+                  <div key={nota.id} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--mb-text)" }}>{nota.title}</span>
+                    <span>{nota.body}</span>
+                    <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>
+                      {[nota.author?.name, formatarComFormato(new Date(nota.createdAt), { day: "2-digit", month: "short" })]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ),
+          )}
         </aside>
       </div>
     </div>

@@ -63,6 +63,7 @@ import { ForwardModal } from "./features/inbox/forward-modal";
 import { NovaTarefaModal } from "./features/todo/nova-tarefa-modal";
 import type { Notificacao, TipoNotificacao } from "./features/notifications/notifications-page";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
+import type { AtividadeDaPessoa } from "./features/team/person-page";
 import { InviteModal } from "./features/team/invite-modal";
 import type { ObjetivoOkr } from "./Okrs";
 
@@ -70,7 +71,7 @@ import type { Comunicado } from "./features/announcements/announcements-page";
 import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
-import { definirIdiomaAtivo, formatarComFormato } from "./lib/format";
+import { definirIdiomaAtivo, formatarComFormato, mesAno } from "./lib/format";
 import { mocksAtivos } from "./mocks";
 import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
 import { texto, type Idioma } from "@monitorboard/i18n";
@@ -1726,13 +1727,27 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       })) as ObjetivoOkr[],
       mesAtual,
       hojeIso,
-      eventos: calendarEvents.map((e) => ({
-        id: e.id,
-        titulo: e.title,
-        data: e.date,
-        hora: e.time ?? undefined,
-        tipo: e.type === "meeting" ? "reuniao" : "evento",
-      })) as EventoCalendario[],
+      eventos: [
+        ...calendarEvents.map((e) => ({
+          id: e.id,
+          titulo: e.title,
+          data: e.date,
+          hora: e.time ?? undefined,
+          tipo: e.type === "meeting" ? "reuniao" : "evento",
+        })),
+        // "Prazos do mês" não é tipo de evento na API: é a tarefa com prazo. Antes
+        // o painel esperava um tipo `prazo` que ninguém produzia e ficava sempre
+        // vazio (#818).
+        ...tasks
+          .filter((t) => !!t.dueDate && !t.done && t.status !== "done" && t.status !== "cancelled")
+          .map((t) => ({
+            id: `prazo-${t.id}`,
+            titulo: t.title,
+            data: (t.dueDate as string).slice(0, 10),
+            tipo: "prazo" as const,
+            pessoas: t.assigneeName ? [t.assigneeName] : undefined,
+          })),
+      ] as EventoCalendario[],
       comunicados: announcements.map((a) => {
         const extra = a as unknown as { body?: string; status?: string; reads?: number; comments?: number };
         return {
@@ -1848,11 +1863,25 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         cargo: m.role,
         departamento: m.dept,
         papel: (m as unknown as { acesso?: PapelEquipe }).acesso ?? papelEquipe(m.role),
-        email: "",
+        email: m.email ?? "",
         ultimoAcesso: (m as unknown as { ultimoLogin?: string }).ultimoLogin ?? (m.status === "online" ? "agora" : "—"),
         online: m.status === "online",
         situacao: "ativo",
+        // O tempo de casa sai do cadastro. Sem ele, o número não entra.
+        desde: mesAno(m.createdAt),
+        // Horas e carga não têm modelo na API: só a demonstração manda os dois,
+        // e a página da pessoa mostra o que vier.
+        horasSemana: m.horasSemana,
+        carga: m.carga,
       })) as MembroEquipe[],
+      // A linha do tempo da pessoa é o feed de atividade com o autor de cada item.
+      atividadesEquipe: activity.map((a) => ({
+        id: a.id,
+        texto: a.text,
+        quando: a.time,
+        pessoaId: a.user?.id,
+        quandoIso: a.createdAt,
+      })) as AtividadeDaPessoa[],
       notificacoes: notifications.map((n) => {
         const extra = n as unknown as { kind?: string; group?: string; iconColor?: string };
         return {
@@ -2382,7 +2411,14 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               {<Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} />}
             </Pagina>
             <Pagina nome={texto("nav.equipe")} ativa={page === "team"} visitada={visitadas.has("team")}>
-              <TeamPage membros={dadosReaisDeListas.membros} tarefas={tasks} aoConvidar={() => setConviteAberto(true)} />
+              <TeamPage
+                membros={dadosReaisDeListas.membros}
+                tarefas={tasks}
+                projetos={dadosReaisDeListas.projetos}
+                atividades={dadosReaisDeListas.atividadesEquipe}
+                aoConvidar={() => setConviteAberto(true)}
+                aoVerProjeto={() => setPage("projects")}
+              />
             </Pagina>
             <Pagina nome={texto("nav.projetos")} ativa={page === "projects"} visitada={visitadas.has("projects")}>
               <ProjectsPage projetos={dadosReaisDeListas.projetos} aoExcluir={handleExcluirProjeto} />
