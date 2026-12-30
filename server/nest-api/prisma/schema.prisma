@@ -274,6 +274,9 @@ model Task {
   @@index([creatorId])
   @@index([projectId])
   @@index([deletedAt, status])
+  // O relatório conta e agrupa por conclusão no período (#156): igualdade em `status`,
+  // faixa em `completedAt`, então a coluna de igualdade vem primeiro.
+  @@index([status, completedAt])
 }
 
 model Project {
