@@ -147,7 +147,9 @@ const EXPECTED_COLUMNS: &[(&str, &[Column])] = &[
         "Feedback",
         &[
             ("id", "text", false),
-            ("title", "text", false),
+            // O Prisma pede `@db.VarChar(300)` e a 0009 cria VARCHAR(300):
+            // aqui a coluna é `character varying`, não `text`.
+            ("title", "character varying", false),
             ("description", "text", false),
             ("type", "USER-DEFINED", false),
             ("status", "USER-DEFINED", false),
