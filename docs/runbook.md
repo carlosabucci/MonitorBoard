@@ -19,6 +19,34 @@ isso que este documento existe.
 
 ---
 
+## 0. Ambiente local do zero
+
+```bash
+git clone <repo> && cd MonitorBoard
+npm ci
+npm run ambiente
+```
+
+O `npm run ambiente` (`scripts/dev.mjs`) cria `server/nest-api/.env` a partir do
+`.env.example` quando não existe, sobe `server/compose.yml` com o perfil `dev` e
+espera os `healthcheck` ficarem saudáveis antes de imprimir as URLs.
+
+| O que | Onde |
+| --- | --- |
+| UI (Vite, hot reload) | http://localhost:1573 |
+| API | http://localhost:3000/api/v1/health |
+| Swagger | http://localhost:3000/api/docs |
+| Postgres | localhost:5432 (`inserth` / `inserth_db`) |
+| Redis | localhost:6379 |
+
+- Só banco e cache: `npm run ambiente -- --infra`.
+- Log da API: `docker compose -f server/compose.yml logs -f api`.
+- Derrubar tudo: `npm run ambiente -- --derrubar` (os volumes ficam; use
+  `docker compose -f server/compose.yml down -v` para apagar os dados).
+- Os segredos do `.env.example` são de desenvolvimento. Não use em produção.
+
+---
+
 ## 1. Deploy da API (Nest hoje, Rust depois)
 
 A API em produção é a Nest. Ela sai quando o Rust tiver paridade (#317, ADR 0006). Enquanto isso, o
