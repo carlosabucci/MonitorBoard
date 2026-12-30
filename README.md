@@ -1,5 +1,3 @@
-![carlosabucci/MonitorBoard](docs/repo-card.svg)
-
 <div align="center">
 
 <img src="apps/desktop/public/logo-preto.png" width="76" alt="MonitorBoard" />
