@@ -158,7 +158,7 @@ export function Feedback({
     {
       chave: "titulo",
       titulo: texto("feedback.coluna.relato"),
-      largura: "38%",
+      largura: "38.5%",
       render: (r) => <span style={{ fontWeight: 500 }}>{r.titulo}</span>,
     },
     {
@@ -215,7 +215,7 @@ export function Feedback({
           {
             chave: "votos",
             titulo: texto("feedback.coluna.votos"),
-            largura: "9%",
+            largura: "8.5%",
             alinhar: "direita" as const,
             comparar: (a: Relato, b: Relato) => (a.votos ?? 0) - (b.votos ?? 0),
             render: (r: Relato) => (
