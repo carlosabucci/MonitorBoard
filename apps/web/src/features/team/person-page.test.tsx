@@ -15,12 +15,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type Task } from "../../api";
 import type { MembroEquipe } from "./team-page";
 
-const { getNotes } = vi.hoisted(() => ({ getNotes: vi.fn() }));
+const { getNotes, createNote } = vi.hoisted(() => ({ getNotes: vi.fn(), createNote: vi.fn() }));
 // O `ApiError` é a classe real: o teste tem que rejeitar com o mesmo tipo que a
 // tela usa para decidir permissão, não com um `Error` genérico.
 vi.mock("../../api", async (original) => ({
   ...(await original<typeof import("../../api")>()),
-  hrApi: { getNotes },
+  hrApi: { getNotes, createNote },
 }));
 
 import { PersonPage } from "./person-page";
@@ -93,6 +93,8 @@ const props = {
 beforeEach(() => {
   getNotes.mockReset();
   getNotes.mockResolvedValue([]);
+  createNote.mockReset();
+  createNote.mockResolvedValue({ id: "n-1", subjectId: "u-001", title: "1:1", body: "Pediu troca", private: true, createdAt: "" });
 });
 
 describe("PersonPage", () => {
@@ -146,5 +148,57 @@ describe("PersonPage", () => {
     getNotes.mockRejectedValue(new ApiError(403, "Sem permissão"));
     renderTela(<PersonPage {...props} />);
     expect(await screen.findByText(/As notas são visíveis para quem cuida de pessoas/)).toBeInTheDocument();
+  });
+
+  it("o menu do bloco de notas abre o formulário e grava a nota", async () => {
+    renderTela(<PersonPage {...props} />);
+    // O menu só existe depois que as notas carregam: é a prova da permissão.
+    const abrir = await screen.findByRole("button", { name: "Ações da seção — Notas" });
+    await userEvent.click(abrir);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Adicionar nota" }));
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Título"), "1:1 de dezembro");
+    await userEvent.type(screen.getByLabelText("Nota"), "Pediu para trocar de time.");
+    await userEvent.click(screen.getByRole("button", { name: "Salvar nota" }));
+
+    await waitFor(() =>
+      expect(createNote).toHaveBeenCalledWith("u-001", "1:1 de dezembro", "Pediu para trocar de time."),
+    );
+    // A nota nova entra na tela sem recarregar: o bloco busca as notas de novo.
+    await waitFor(() => expect(getNotes).toHaveBeenCalledTimes(2));
+  });
+
+  it("o bloco de notas não oferece menu quando a leitura está restrita", async () => {
+    getNotes.mockRejectedValue(new ApiError(403, "Sem permissão"));
+    renderTela(<PersonPage {...props} />);
+
+    await screen.findByText(/As notas são visíveis para quem cuida de pessoas/);
+    expect(screen.queryByRole("button", { name: "Ações da seção — Notas" })).not.toBeInTheDocument();
+  });
+
+  it("o bloco de contato copia o e-mail pelo menu", async () => {
+    const escrever = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: escrever }, configurable: true });
+    renderTela(<PersonPage {...props} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Ações da seção — Informações de contato" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Copiar e-mail" }));
+
+    expect(escrever).toHaveBeenCalledWith("ana@inserth.com");
+  });
+
+  it("só quem gerencia a equipe vê o menu de editar função", async () => {
+    const { unmount } = renderTela(<PersonPage {...props} />);
+    await waitFor(() => expect(getNotes).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Ações da seção — Função" })).not.toBeInTheDocument();
+    unmount();
+
+    renderTela(<PersonPage {...props} podeEditarFuncao />);
+    const abrir = await screen.findByRole("button", { name: "Ações da seção — Função" });
+    await userEvent.click(abrir);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Editar função" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByLabelText("Departamento")).toHaveValue("Design");
   });
 });
