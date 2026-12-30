@@ -34,7 +34,7 @@ const NOTA: &str = r#"SELECT "id" AS id, "subjectId" AS subject_id, "authorId" A
 
 /// As vagas, da mais recente para a mais antiga.
 const VAGAS: &str = r#"SELECT "id" AS id, "title" AS title, "dept" AS dept, "stage"::text AS stage,
-        "candidates" AS candidates, "deadline" AS deadline, "urgency" AS urgency,
+        "candidateCount" AS candidates, "deadline" AS deadline, "urgency" AS urgency,
         "urgencyColor" AS urgency_color, "open" AS open,
         "linkVaga" AS link_vaga, "pais" AS pais, "regiao" AS regiao,
         "tipoContrato" AS tipo_contrato, "modeloTrabalho" AS modelo_trabalho,
@@ -47,7 +47,7 @@ const VAGAS: &str = r#"SELECT "id" AS id, "title" AS title, "dept" AS dept, "sta
 
 /// Uma vaga pelo id.
 const VAGA: &str = r#"SELECT "id" AS id, "title" AS title, "dept" AS dept, "stage"::text AS stage,
-        "candidates" AS candidates, "deadline" AS deadline, "urgency" AS urgency,
+        "candidateCount" AS candidates, "deadline" AS deadline, "urgency" AS urgency,
         "urgencyColor" AS urgency_color, "open" AS open,
         "linkVaga" AS link_vaga, "pais" AS pais, "regiao" AS regiao,
         "tipoContrato" AS tipo_contrato, "modeloTrabalho" AS modelo_trabalho,
@@ -419,7 +419,7 @@ impl HrRepository for HrStore {
         Box::pin(async move {
             let (id,): (String,) = sqlx::query_as(
                 r#"INSERT INTO "HiringRole"
-                       ("id", "title", "dept", "stage", "candidates", "deadline", "urgency",
+                       ("id", "title", "dept", "stage", "candidateCount", "deadline", "urgency",
                         "urgencyColor", "open", "linkVaga", "pais", "regiao", "tipoContrato",
                         "modeloTrabalho", "cidade", "senioridade", "requisitos",
                         "remuneracaoMin", "remuneracaoMax", "moeda", "periodoRemuneracao",
@@ -471,7 +471,7 @@ impl HrRepository for HrStore {
                    SET "title"        = COALESCE($2, "title"),
                        "dept"         = COALESCE($3, "dept"),
                        "stage"        = COALESCE($4::"HiringStage", "stage"),
-                       "candidates"   = COALESCE($5, "candidates"),
+                       "candidateCount" = COALESCE($5, "candidateCount"),
                        "deadline"     = COALESCE($6, "deadline"),
                        "urgency"      = COALESCE($7, "urgency"),
                        "urgencyColor" = COALESCE($8, "urgencyColor"),
