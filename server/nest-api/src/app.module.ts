@@ -13,6 +13,7 @@ import { UsersModule } from './modules/users/users.module';
 import { RolesModule } from './modules/roles/roles.module';
 import { TeamModule } from './modules/team/team.module';
 import { ProjectsModule } from './modules/projects/projects.module';
+import { ImportsModule } from './modules/imports/imports.module';
 import { TasksModule } from './modules/tasks/tasks.module';
 import { MessagesModule } from './modules/messages/messages.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -59,6 +60,7 @@ import { ShutdownModule } from './shared/lifecycle/shutdown.module';
     TeamModule,
     ProjectsModule,
     TasksModule,
+    ImportsModule,
     MessagesModule,
     NotificationsModule,
     OkrModule,
