@@ -401,6 +401,8 @@ model OKR {
   year        Int      @default(2025)
   projectId   String?
   project     Project? @relation(fields: [projectId], references: [id])
+  /// Escopo do objetivo: "company" (toda a empresa) ou "team". Nulo = não definido.
+  scope       String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
