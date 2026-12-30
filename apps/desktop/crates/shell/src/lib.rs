@@ -34,11 +34,15 @@ fn show_main_window(app: &tauri::AppHandle) {
 /// Sobe o app com as janelas, a bandeja e os plugins do casco.
 ///
 /// `contexto` vem do `tauri::generate_context!()` do `bundle/` (é lá que mora o
-/// `tauri.conf.json`), `icone` é o PNG da bandeja e `versao_do_app` é a versão do
-/// pacote empacotado.
-pub fn run(contexto: tauri::Context<tauri::Wry>, icone: Vec<u8>, versao_do_app: &str) {
+/// `tauri.conf.json`), `icone` é o ícone da bandeja já decodificado pelo
+/// `tauri::include_image!()` de lá e `versao_do_app` é a versão do pacote
+/// empacotado.
+pub fn run(
+    contexto: tauri::Context<tauri::Wry>,
+    icone: tauri::image::Image<'static>,
+    versao_do_app: &str,
+) {
     let _ = VERSAO.set(versao_do_app.to_string());
-    let icone = tauri::image::Image::from_bytes(&icone).expect("ícone da bandeja inválido");
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
