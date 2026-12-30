@@ -41,6 +41,8 @@ describe('HealthService — painel de saúde', () => {
     expect(relatorio.checks.database.status).toBe('ok');
     expect(typeof relatorio.checks.database.latencyMs).toBe('number');
     expect(relatorio.checks.memory.status).toBe('ok');
+    // A memória residente é a meta `api-memoria` de docs/requisitos.json (#831).
+    expect(relatorio.checks.memory.rssMb).toBe(50);
     expect(relatorio.uptimeSeconds).toBeGreaterThanOrEqual(0);
   });
 

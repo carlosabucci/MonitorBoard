@@ -30,6 +30,83 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  api:
+    name: Metas da API (p95, erro e memória)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: monitorboard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/monitorboard
+      SEED_PASSWORD: senha-de-demonstracao
+      PERF_PASSWORD: senha-de-demonstracao
+      OBSERVABILITY_TOKEN: token-do-bench
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/nest-api/package-lock.json
+
+      - name: Instalar dependências da API
+        working-directory: server/nest-api
+        run: npm ci
+
+      - name: Preparar o banco
+        working-directory: server/nest-api
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+          npx prisma db seed
+
+      - name: Construir a API
+        working-directory: server/nest-api
+        run: npm run build
+
+      - name: Subir a API e esperar o health
+        working-directory: server/nest-api
+        run: |
+          set -euo pipefail
+          npm run start:prod > /tmp/api.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -sf http://localhost:3000/api/v1/health/live > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "::error::a API não respondeu em 30s"
+          cat /tmp/api.log
+          exit 1
+
+      - name: Medir e conferir as metas
+        # Mede contra a API que acabou de subir, com o seed de demonstração:
+        # é o número de `docs/requisitos.json` (p95 250 ms, erro 1%, memória 300 MB).
+        run: |
+          set -o pipefail
+          npm run bench:api -- --check 2>&1 | tee /tmp/bench-api.txt
+          {
+            echo "### Metas da API"
+            echo ""
+            echo '```'
+            cat /tmp/bench-api.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Log da API quando falhar
+        if: failure()
+        run: cat /tmp/api.log || true
+
   metas:
     name: Metas de tamanho
     runs-on: ubuntu-latest

@@ -17,6 +17,7 @@ npm run test:scripts      # testes dos scripts em `scripts/`
 npm run qualidade         # relatório do Biome por regra (rampa da #219)
 npm run bench             # mede o tamanho do app e escreve docs/bench/app-<data>.md
 npm run bench:check       # o mesmo, saindo 1 quando estoura a meta
+npm run bench:api         # p95, erro e memória da API no ar (metas de docs/requisitos.json)
 npm run perf:seed         # dataset de carga: 10 mil tarefas, 5 mil lançamentos
 npm run perf:fumaca       # k6 na API local (k6 é binário: server/perf/README.md)
 npm run aws:local         # bucket e fila no MiniStack local (S3, SQS e Lambda, #834)
