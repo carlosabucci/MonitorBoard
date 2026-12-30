@@ -656,7 +656,12 @@ async fn a_hiring_role_defaults_the_stage_and_the_urgency() {
         app.clone(),
         "POST",
         "/hr/hiring",
-        Some(serde_json::json!({ "title": "Dev", "dept": "Engenharia" })),
+        Some(serde_json::json!({
+            "title": "Dev",
+            "dept": "Engenharia",
+            "pais": "BR",
+            "tipoContrato": "clt",
+        })),
         Some(&autorizacao),
     )
     .await;
