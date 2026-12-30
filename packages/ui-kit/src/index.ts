@@ -42,6 +42,9 @@ export type { FieldProps } from "./Field";
 export { Select } from "./Select";
 export type { SelectProps, SelectOpcao } from "./Select";
 
+export { Checkbox, Radio } from "./Escolha";
+export type { CheckboxProps, RadioProps } from "./Escolha";
+
 export { Shimmer } from "./Shimmer";
 export type { ShimmerProps, ShimmerRaio } from "./Shimmer";
 
