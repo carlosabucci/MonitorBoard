@@ -652,8 +652,9 @@ export function SettingsPage({
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  height: 30,
-                  padding: "0 10px",
+                  // `.setnav a{padding:7px 10px}` na referência: com 13.5px de
+                  // corpo, o item fica com 34px e o passo entre itens com 36.
+                  padding: "9px 10px",
                   border: 0,
                   borderRadius: 8,
                   background: ativa ? "var(--p-inset, var(--mb-surface-2))" : "transparent",
