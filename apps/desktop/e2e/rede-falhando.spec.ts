@@ -45,9 +45,10 @@ test.describe("rede falhando", () => {
     // rótulo é o que impede o número de exemplo de passar por dado da empresa.
     // O aviso aparece mais de uma vez (cabeçalho e nota do ciclo), então o
     // teste pega o primeiro em vez de exigir um só.
-    // Preso à `main`: fora dela existe o selo global de modo de demonstração,
-    // que não prova nada sobre esta tela.
-    await expect(page.locator("main").getByText(/dados de demonstração/).first()).toBeVisible({
+    // Preso ao subtítulo desta tela: o Painel fica montado em segundo plano e o
+    // selo dele também diz "dados de demonstração", então procurar o texto solto
+    // passaria sem provar nada sobre o Pulse.
+    await expect(page.getByText(/respostas · dados de demonstração/)).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.locator("main")).not.toBeEmpty();
