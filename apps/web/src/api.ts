@@ -1186,6 +1186,48 @@ export const hiringApi = {
   },
 };
 
+// ─── COMENTÁRIOS DA PESSOA ───────────────────────────────────────────────────
+
+/** Um comentário da página da pessoa (#918). */
+export interface ComentarioDaPessoa {
+  id: string;
+  /** Texto já sem espaços nas pontas, como a API grava. */
+  body: string;
+  createdAt: string;
+  author: {
+    id: string;
+    name: string;
+    initials: string;
+    avatarGradient: string;
+    avatarUrl?: string | null;
+  };
+}
+
+/**
+ * Comentários da linha do tempo da pessoa (#918).
+ *
+ * A rota é `GET/POST /team/:id/comments`: quem escreve é a pessoa logada (a API
+ * tira o autor do token, não do corpo) e a lista volta da mais recente para a
+ * mais antiga.
+ */
+export const comentariosApi = {
+  listar: async (pessoaId: string) => {
+    const res = await request<ComentarioDaPessoa[] | { data?: ComentarioDaPessoa[] }>(
+      "GET",
+      `/team/${pessoaId}/comments`,
+    );
+    return Array.isArray(res) ? res : (res.data ?? []);
+  },
+  comentar: async (pessoaId: string, body: string) => {
+    const res = await request<ComentarioDaPessoa | { data?: ComentarioDaPessoa }>(
+      "POST",
+      `/team/${pessoaId}/comments`,
+      { body },
+    );
+    return (res as { data?: ComentarioDaPessoa }).data ?? (res as ComentarioDaPessoa);
+  },
+};
+
 // ─── PREFERENCES API ──────────────────────────────────────────────────────────
 export interface UserPreferences {
   notifPush?:  boolean;

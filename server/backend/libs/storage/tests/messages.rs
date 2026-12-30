@@ -32,6 +32,19 @@ async fn conta(database: &Database, nome: &str) -> String {
     id
 }
 
+/// A vez de quem mede a contagem de não lidas.
+///
+/// `unread_count` é por destinatário, mas o broadcast notifica **toda** conta:
+/// enquanto o teste do broadcast roda, uma mensagem dele entra na conta do
+/// destinatário do outro teste, e a conta sobe entre a leitura e a verificação.
+/// Foi assim que `a_direct_message_walks_the_whole_cycle` reprovou o #1006 sem
+/// nada de errado no código. Os dois testes se revezam neste cadeado; o resto da
+/// suíte continua em paralelo.
+fn vez_da_contagem() -> &'static tokio::sync::Mutex<()> {
+    static VEZ: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
+    VEZ.get_or_init(|| tokio::sync::Mutex::new(()))
+}
+
 async fn database() -> Option<Database> {
     let url = std::env::var("DATABASE_URL").ok()?;
     let database = Database::connect(&url)
@@ -47,6 +60,8 @@ async fn a_direct_message_walks_the_whole_cycle() {
         println!("DATABASE_URL ausente: mensagens puladas");
         return;
     };
+
+    let _minha_vez = vez_da_contagem().lock().await;
 
     let remetente = conta(&database, "Remetente").await;
     let destinatario = conta(&database, "Destinatario").await;
@@ -173,6 +188,8 @@ async fn a_broadcast_reaches_the_inbox_and_notifies_everyone_but_the_sender() {
         println!("DATABASE_URL ausente: broadcast pulado");
         return;
     };
+
+    let _minha_vez = vez_da_contagem().lock().await;
 
     let remetente = conta(&database, "Aviso").await;
     let destinatario = conta(&database, "Colega").await;
