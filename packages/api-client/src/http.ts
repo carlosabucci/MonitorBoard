@@ -53,6 +53,14 @@ export type OpcoesDaRequisicao<T = unknown> = {
    * chunk inicial: ele custa ~97 kB e estourava a meta de tamanho do app (#831).
    */
   esquema?: CarregadorDeEsquema<T>;
+  /**
+   * Não repete esta chamada. Para escrita que a pessoa está vendo: repetir um
+   * movimento de cartão por 20 s deixa a tela num estado que o servidor não
+   * tem. A política global continua valendo para o resto (#890).
+   */
+  semRepeticao?: boolean;
+  /** Prazo desta chamada, em ms. Sem ele, vale o `httpConfig.timeoutMs`. */
+  prazoMs?: number;
 };
 
 /** O validador, ou como buscá-lo depois (import dinâmico). */
@@ -95,9 +103,9 @@ async function esperar(tentativa: number): Promise<void> {
 }
 
 /** fetch com prazo. Sem prazo, uma conexão pendurada deixa a tela girando para sempre. */
-async function fetchComPrazo(url: string, init: RequestInit): Promise<Response> {
+async function fetchComPrazo(url: string, init: RequestInit, prazoMs = httpConfig.timeoutMs): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), httpConfig.timeoutMs);
+  const timer = setTimeout(() => controller.abort(), prazoMs);
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (e) {
@@ -137,11 +145,19 @@ export function criarCliente({ baseUrl, obterToken, renovarToken }: OpcoesDoClie
     }
 
     const enviar = () =>
-      fetchComPrazo(`${baseUrl}${path}`, {
-        method,
-        headers,
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      });
+      fetchComPrazo(
+        `${baseUrl}${path}`,
+        {
+          method,
+          headers,
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+        },
+        options.prazoMs,
+      );
+
+    // Repetição é política global, menos para a chamada que pediu para não
+    // repetir: quem move um cartão precisa do erro, não de mais uma tentativa.
+    const podeRepetir = repetivel(method) && !options.semRepeticao;
 
     let res: Response;
     for (let tentativa = 0; ; tentativa++) {
@@ -150,13 +166,13 @@ export function criarCliente({ baseUrl, obterToken, renovarToken }: OpcoesDoClie
       } catch (e) {
         const erro = classificarErro(e);
         // Só timeout se repete: rede caída não volta em 400 ms.
-        if (erro.kind === "timeout" && repetivel(method) && tentativa < httpConfig.repeticoes) {
+        if (erro.kind === "timeout" && podeRepetir && tentativa < httpConfig.repeticoes) {
           await esperar(tentativa);
           continue;
         }
         throw erro;
       }
-      if (res.status >= 500 && repetivel(method) && tentativa < httpConfig.repeticoes) {
+      if (res.status >= 500 && podeRepetir && tentativa < httpConfig.repeticoes) {
         await esperar(tentativa);
         continue;
       }
