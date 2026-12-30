@@ -40,6 +40,18 @@ Escrita de tarefa:
 - Corpo inválido responde `500`, como o Nest hoje: está em
   [`docs/contract-divergences.md`](../../contract-divergences.md), item 1.
 
+## Cargos
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/api/v1/roles` | `{success, timestamp, data: Cargo[]}` — os 21 cargos, sem exigir sessão (`@Public()` no Nest) |
+| GET | `/api/v1/roles/:roleName/permissions` | `{success, timestamp, data: Cargo}`, e `data: {}` quando o cargo não existe; exige sessão |
+| GET | `/api/v1/roles/:roleName/check/:permission` | `{success, timestamp, data: {roleName, permission, allowed}}`; exige sessão |
+
+`Cargo` é `{key, label, color, permissions}`; o `owner` responde `permissions: ["*"]`, como o
+`ROLE_PERMISSIONS` do Nest. A matriz vem de `libs/domain/src/role.rs` — não há tabela nem
+repositório no caminho, e cargo ou permissão fora da lista dá `allowed: false`.
+
 ## Comunicados
 
 | Método | Rota | Resposta |

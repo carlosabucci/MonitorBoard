@@ -185,6 +185,57 @@ impl RoleName {
     pub fn has_permission(self, permission: Permission) -> bool {
         self.permissions().contains(&permission)
     }
+
+    /// Nome que a tela mostra, igual ao `ROLE_META` do `NestJS`.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Owner => "Owner",
+            Self::Admin => "Admin",
+            Self::Manager => "Manager",
+            Self::TechLead => "Tech Lead",
+            Self::TeamLead => "Team Lead",
+            Self::Hr => "RH / Pessoas",
+            Self::Recruiter => "Recrutamento",
+            Self::Finance => "Financeiro",
+            Self::Legal => "Jurídico",
+            Self::DataAnalyst => "Data Analyst",
+            Self::SeniorDev => "Senior Dev",
+            Self::JuniorDev => "Junior Dev",
+            Self::DevOps => "DevOps",
+            Self::QaEngineer => "QA Engineer",
+            Self::SeniorDesigner => "Senior Designer",
+            Self::JuniorDesigner => "Junior Designer",
+            Self::SeniorPm => "Senior PM",
+            Self::JuniorPm => "Junior PM",
+            Self::Employee => "Funcionário",
+            Self::Intern => "Estagiário",
+            Self::Pending => "Aguardando",
+        }
+    }
+
+    /// Cor do cargo na tela, igual ao `ROLE_META` do `NestJS`.
+    #[must_use]
+    pub const fn color(self) -> &'static str {
+        match self {
+            Self::Owner | Self::DataAnalyst => "#5856d6",
+            Self::Admin | Self::SeniorDev => "#0071e3",
+            Self::Manager | Self::QaEngineer => "#ff9500",
+            Self::TechLead | Self::SeniorDesigner => "#af52de",
+            Self::TeamLead | Self::JuniorDev => "#32ade6",
+            Self::Hr => "#ff6b6b",
+            Self::Recruiter => "#4ecdc4",
+            Self::Finance => "#28cd41",
+            Self::Legal => "#8e8e93",
+            Self::DevOps => "#ff3b30",
+            Self::JuniorDesigner => "#d63384",
+            Self::SeniorPm => "#ff6b35",
+            Self::JuniorPm => "#ffd166",
+            Self::Employee => "#636e72",
+            Self::Intern => "#b2bec3",
+            Self::Pending => "#fdcb6e",
+        }
+    }
 }
 
 /// Permissão que uma rota pode exigir.
@@ -244,6 +295,14 @@ impl Permission {
         Self::DeleteAny,
         Self::ViewAllMessages,
     ];
+
+    /// Lê a permissão pelo nome do contrato, como o `:permission` da rota.
+    #[must_use]
+    pub fn from_db(raw: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|permission| permission.as_str() == raw)
+    }
 
     /// Nome que o contrato usa.
     #[must_use]

@@ -27,6 +27,7 @@ use monitorboard_observability::{init as init_tracing, trace_layer};
 use monitorboard_okr::{OkrService, OkrState};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
+use monitorboard_roles::RolesState;
 use monitorboard_storage::{
     AnnouncementStore, CalendarStore, Database, FeedbackStore, FinanceStore, HrStore, InviteStore,
     NotificationStore, OkrStore, PeopleStore, ProjectStore, ReportStore, TaskStore, UserStore,
@@ -413,6 +414,12 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
 
     let production = config.environment == Environment::Production;
 
+    // A lista de cargos precisa do autenticador para as outras duas rotas; sem ele só
+    // a pública sobe, como o `@Public()` do Nest.
+    let roles = auth
+        .as_ref()
+        .map(|servico| RolesState::new(servico.authenticator.clone()));
+
     let mut api = monitorboard_system::http::router(state);
     if let Some(tasks) = tasks {
         api = api.merge(monitorboard_tasks::http::router(tasks));
@@ -452,6 +459,11 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(announcements) = announcements {
         api = api.merge(monitorboard_announcements::router(announcements));
+    }
+    // A lista de cargos é pública no Nest; sem autenticador só ela sobe.
+    match roles {
+        Some(roles) => api = api.merge(monitorboard_roles::router(roles)),
+        None => api = api.merge(monitorboard_roles::router_publico()),
     }
 
     Router::new()

@@ -38,6 +38,7 @@ monitorboard-notifications.workspace = true
 monitorboard-okr.workspace = true
 monitorboard-projects.workspace = true
 monitorboard-reports.workspace = true
+monitorboard-roles.workspace = true
 monitorboard-storage.workspace = true
 monitorboard-system.workspace = true
 monitorboard-tasks.workspace = true
