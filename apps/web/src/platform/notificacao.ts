@@ -120,7 +120,9 @@ export async function avisar(
   if (!plugin) return "indisponivel";
   try {
     plugin.sendNotification({ title: aviso.titulo, body: aviso.corpo });
-    aviso.aoClicar?.();
+    // `aoClicar` NÃO é chamado aqui: ele é o clique na notificação, e enviar não
+    // é clicar. Quem o liga é o `onAction` do plugin, na fatia que dispara os
+    // avisos (#867, fatia 2).
     return "enviada";
   } catch {
     return "indisponivel";

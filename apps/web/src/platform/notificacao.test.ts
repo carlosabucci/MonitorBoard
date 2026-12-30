@@ -59,7 +59,8 @@ describe("notificação nativa", () => {
     const aoClicar = vi.fn();
     expect(await avisar({ titulo: "Comunicado novo", corpo: "Reunião às 10h", aoClicar })).toBe("enviada");
     expect(enviadas).toEqual([{ title: "Comunicado novo", body: "Reunião às 10h" }]);
-    expect(aoClicar).toHaveBeenCalledTimes(1);
+    // O clique é evento do sistema, não do envio: quem liga é a fatia 2.
+    expect(aoClicar).not.toHaveBeenCalled();
   });
 
   it("modo silencioso segura a notificação do sistema", async () => {
