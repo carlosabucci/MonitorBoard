@@ -120,7 +120,7 @@ const TEXTOS = {
   "projetos.visao": { pt: "Visão dos projetos", en: "Project view", es: "Vista de proyectos" },
   "projetos.visao.quadro": { pt: "Quadro", en: "Board", es: "Tablero" },
   "projetos.visao.lista": { pt: "Lista", en: "List", es: "Lista" },
-  "projetos.resumo": { pt: "{ativos} ativos · {revisao} em revisão", en: "{ativos} active · {revisao} in review", es: "{ativos} activos · {revisao} en revisión" },
+  "projetos.resumo": { pt: "{ativos} ativos · {atencao} exigindo atenção", en: "{ativos} active · {atencao} needing attention", es: "{ativos} activos · {atencao} que requieren atención" },
   "projetos.novo": { pt: "Novo projeto", en: "New project", es: "Nuevo proyecto" },
   "projetos.acoes": { pt: "Ações dos projetos", en: "Project actions", es: "Acciones de proyectos" },
   "projetos.exportarCsv": { pt: "Exportar CSV", en: "Export CSV", es: "Exportar CSV" },
