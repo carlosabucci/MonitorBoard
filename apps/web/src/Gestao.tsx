@@ -337,6 +337,7 @@ export function Gestao({
         >
           <div style={{ marginTop: 8 }}>
             <Table
+            larguraMinima={834}
               rotulo={texto("gestao.pessoas.titulo")}
               colunas={colunas}
               linhas={pessoas}

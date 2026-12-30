@@ -310,7 +310,15 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
       <div
         style={
           arranjoAprovado
-            ? { minWidth: 0, flex: 1, position: "relative", top: -2 }
+            ? {
+                minWidth: 0,
+                flex: 1,
+                position: "relative",
+                top: -2,
+                // O canto da faísca é dela: com a janela estreita o rótulo
+                // deslizava por baixo do traço ("Convites pendentes" em 1280px).
+                paddingRight: forma || serie || nota ? RECUO_CARTAO.x + 62 + 6 : 0,
+              }
             : { minWidth: 0, flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", height: "100%" }
         }
       >

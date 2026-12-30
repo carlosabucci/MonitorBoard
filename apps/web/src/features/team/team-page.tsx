@@ -394,6 +394,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
           </div>
         ) : (
           <Table
+          larguraMinima={1273}
             rotulo={texto("equipe.lista.titulo")}
             colunas={colunas}
             linhas={visiveis}

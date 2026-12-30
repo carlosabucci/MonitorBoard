@@ -348,7 +348,7 @@ export function Feedback({
                 {texto("feedback.vazio")}
               </div>
             ) : (
-              <Table rotulo={texto("feedback.lista.titulo")} colunas={colunas} linhas={visiveis} chave={(r) => r.id} alturaLinha={40} />
+              <Table larguraMinima={834} rotulo={texto("feedback.lista.titulo")} colunas={colunas} linhas={visiveis} chave={(r) => r.id} alturaLinha={40} />
             )}
           </div>
         </CartaoPainel>
