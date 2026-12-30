@@ -100,6 +100,63 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  api-banco:
+    name: API contra banco (integração)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/nest-api
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: monitorboard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # Valores de teste: não são segredo de ninguém e não servem fora daqui.
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/monitorboard
+      JWT_SECRET: teste-de-integracao-jwt-secret-0001
+      JWT_REFRESH_SECRET: teste-de-integracao-jwt-refresh-0001
+      TOTP_ENC_KEY: teste-de-integracao-totp-key-00000001
+      COMPANY_INVITE_CODE: CODIGO-DE-TESTE-842
+      UPDATER_SECRET: teste-de-integracao-updater
+      SEED_PASSWORD: senha-de-teste-842
+      # SMTP numa porta fechada: a conexão falha na hora e o serviço de email
+      # registra o aviso, em vez de o teste ficar esperando um servidor que não
+      # existe.
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: '2525'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/nest-api/package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+      - name: Gerar client do Prisma
+        run: npx prisma generate
+      - name: Aplicar as migrations no banco do job
+        # O mesmo comando da produção: `migrate deploy`, nunca `db push`.
+        run: npx prisma migrate deploy
+      - name: Seed de demonstração
+        run: npm run prisma:seed
+      - name: Testes contra o banco de verdade
+        # #842: aqui as consultas SQL do projeto rodam de verdade. `npm test`
+        # continua rápido e sem banco; este é o job que pega `where` errado,
+        # constraint violada e migration quebrada.
+        run: npm run test:db
+
   licenca:
     name: Licença
     runs-on: ubuntu-latest
