@@ -1,6 +1,6 @@
 //! Cargo e permissão, na matriz que o `RolesGuard` do `NestJS` aplica hoje.
 //!
-//! São 21 cargos e 16 permissões. O `owner` tem todas; os outros têm a lista do
+//! São 21 cargos e 17 permissões. O `owner` tem todas; os outros têm a lista do
 //! `shared/constants/permissions.ts`. Nada aqui conhece banco nem HTTP.
 
 /// Cargo do usuário, na ordem e nos nomes do enum `RoleName` do Prisma.
@@ -119,6 +119,7 @@ impl RoleName {
                 Permission::ViewPayroll,
                 Permission::ViewFinanceReports,
                 Permission::ViewHrNotes,
+                Permission::ManageHiring,
                 Permission::ViewAuditLogs,
                 Permission::ViewTeamPerformance,
                 Permission::ViewOrgChart,
@@ -154,12 +155,18 @@ impl RoleName {
             ],
             Self::Hr => &[
                 Permission::ViewHrNotes,
+                Permission::ManageHiring,
                 Permission::ViewTeamPerformance,
                 Permission::ViewOrgChart,
                 Permission::ManageUsers,
                 Permission::InviteMember,
             ],
-            Self::Recruiter => &[Permission::ViewOrgChart, Permission::InviteMember],
+            Self::Recruiter => &[
+                Permission::ViewOrgChart,
+                Permission::InviteMember,
+                Permission::ViewHrNotes,
+                Permission::ManageHiring,
+            ],
             Self::Finance => &[Permission::ViewPayroll, Permission::ViewFinanceReports],
             Self::Legal => &[Permission::ViewHrNotes, Permission::ViewAuditLogs],
             Self::DataAnalyst => &[
@@ -247,6 +254,8 @@ pub enum Permission {
     ViewFinanceReports,
     /// Ver notas de RH.
     ViewHrNotes,
+    /// Escrever no funil de recrutamento: candidato, etapa e entrevista.
+    ManageHiring,
     /// Ver trilha de auditoria.
     ViewAuditLogs,
     /// Ver desempenho do time.
@@ -277,10 +286,11 @@ pub enum Permission {
 
 impl Permission {
     /// Todas as permissões, na ordem do contrato.
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::ViewPayroll,
         Self::ViewFinanceReports,
         Self::ViewHrNotes,
+        Self::ManageHiring,
         Self::ViewAuditLogs,
         Self::ViewTeamPerformance,
         Self::ViewOrgChart,
@@ -311,6 +321,7 @@ impl Permission {
             Self::ViewPayroll => "view:payroll",
             Self::ViewFinanceReports => "view:finance_reports",
             Self::ViewHrNotes => "view:hr_notes",
+            Self::ManageHiring => "manage:hiring",
             Self::ViewAuditLogs => "view:audit_logs",
             Self::ViewTeamPerformance => "view:team_performance",
             Self::ViewOrgChart => "view:org_chart",
@@ -378,6 +389,7 @@ mod tests {
                 "view:payroll",
                 "view:finance_reports",
                 "view:hr_notes",
+                "manage:hiring",
                 "view:audit_logs",
                 "view:team_performance",
                 "view:org_chart",
@@ -409,12 +421,13 @@ mod tests {
             "team_lead" => vec!["view:team_performance", "manage:projects", "approve:pr"],
             "hr" => vec![
                 "view:hr_notes",
+                "manage:hiring",
                 "view:team_performance",
                 "view:org_chart",
                 "manage:users",
                 "invite:member",
             ],
-            "recruiter" => vec!["view:org_chart", "invite:member"],
+            "recruiter" => vec!["view:org_chart", "invite:member", "view:hr_notes", "manage:hiring"],
             "finance" => vec!["view:payroll", "view:finance_reports"],
             "legal" => vec!["view:hr_notes", "view:audit_logs"],
             "data_analyst" => vec!["view:team_performance", "view:finance_reports"],
@@ -432,7 +445,7 @@ mod tests {
     #[test]
     fn the_matrix_matches_the_nest_constants() {
         assert_eq!(RoleName::ALL.len(), 21);
-        assert_eq!(Permission::ALL.len(), 16);
+        assert_eq!(Permission::ALL.len(), 17);
 
         for role in RoleName::ALL {
             let mut encontrado: Vec<&'static str> =
