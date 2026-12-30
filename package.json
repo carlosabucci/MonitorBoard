@@ -25,7 +25,9 @@
     "auditoria": "node scripts/auditoria.mjs",
     "lint:app": "npm --prefix apps/web run lint",
     "lint:api": "npm --prefix server/nest-api run lint:ci",
-    "lint:biome": "biome check ."
+    "lint:biome": "biome check .",
+    "bench": "node scripts/bench.mjs",
+    "bench:check": "node scripts/bench.mjs --check"
   },
   "engines": {
     "node": ">=22"

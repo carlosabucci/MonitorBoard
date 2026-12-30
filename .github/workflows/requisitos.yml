@@ -1,0 +1,64 @@
+name: Requisitos
+
+# As metas de tamanho do app (#831): constrói a UI e reprova quando o bundle
+# passa do teto declarado em `docs/requisitos.json`. O que depende de serviço no
+# ar (p95 da API, memória) não roda aqui — vira relatório quando o k6 existir.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'scripts/bench.mjs'
+      - 'scripts/bench.test.mjs'
+      - 'docs/requisitos.json'
+      - 'docs/requisitos.md'
+      - '.github/workflows/requisitos.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'scripts/bench.mjs'
+      - 'docs/requisitos.json'
+      - '.github/workflows/requisitos.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: requisitos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  metas:
+    name: Metas de tamanho
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Instalar dependências do app
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Testes do medidor
+        run: node --test scripts/bench.test.mjs
+
+      - name: Construir a UI
+        working-directory: apps/web
+        run: npm run build
+
+      - name: Medir e conferir as metas
+        run: npm run bench:check
+
+      - name: Guardar o relatório
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-relatorio
+          path: docs/bench/
+          retention-days: 7

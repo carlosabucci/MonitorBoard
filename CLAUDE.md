@@ -15,6 +15,8 @@ npm run lint              # ESLint do app (gate) + ESLint da API e Biome (relat�
 npm run estrutura         # check-structure + check-adrs + check-harness
 npm run test:scripts      # testes dos scripts em `scripts/`
 npm run qualidade         # relatório do Biome por regra (rampa da #219)
+npm run bench             # mede o tamanho do app e escreve docs/bench/app-<data>.md
+npm run bench:check       # o mesmo, saindo 1 quando estoura a meta
 ```
 
 UI (`apps/web`) e casco (`apps/desktop`):
@@ -87,6 +89,8 @@ não reprova) e vira gate no PR que a zera. `--estrito` roda todas como gate.
 - **E2E** (`e2e.yml`): Playwright no fluxo principal, sobre os dados de demonstração.
 - **Rust**, **contrato**, **auditoria**, **sonar**, **codeql**, **tauri**, **release**: cada
   um com o seu caminho.
+- **Requisitos** (`requisitos.yml`): `npm run bench:check` contra as metas de
+  `docs/requisitos.json` (explicadas em `docs/requisitos.md`).
 
 Merge só com gate verde e revisão. Sem deploy por enquanto: nada de Render, nada de release.
 
