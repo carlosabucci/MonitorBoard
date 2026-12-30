@@ -5,6 +5,7 @@ import {
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { TasksService } from './tasks.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
+import { inteiro } from '../../shared/utils/query';
 
 @ApiTags('Tasks')
 @Controller({ path: 'tasks', version: '1' })
@@ -17,11 +18,17 @@ export class TasksController {
   findAll(
     @CurrentUser('id') userId: string,
     @CurrentUser('roleName') roleName: string,
-    @Query('page') page = 1,
-    @Query('limit') limit = 20,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
     @Query('filter') filter?: string,
   ) {
-    return this.tasksService.findAll(userId, roleName, +page, +limit, filter);
+    return this.tasksService.findAll(
+      userId,
+      roleName,
+      inteiro(page, 'page', 1),
+      inteiro(limit, 'limit', 20),
+      filter,
+    );
   }
 
   @Get('stats')
