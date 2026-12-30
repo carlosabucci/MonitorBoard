@@ -4,7 +4,7 @@
   position: relative;
   display: block;
   overflow: hidden;
-  background: var(--mb-surface-2);
+  background: var(--mb-shimmer-base);
 }
 
 /* O brilho anda por dentro do bloco: transform, não background, para não
@@ -16,7 +16,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    var(--mb-surface-3) 50%,
+    var(--mb-shimmer-brilho) 50%,
     transparent 100%
   );
   animation: mb-shimmer-brilho 1.6s ease-in-out infinite;
@@ -40,7 +40,7 @@
   .mb-shimmer__brilho {
     animation: none;
     transform: none;
-    background: var(--mb-surface-3);
-    opacity: 0.6;
+    background: var(--mb-shimmer-base);
+    opacity: 1;
   }
 }
