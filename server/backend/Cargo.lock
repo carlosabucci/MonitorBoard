@@ -1402,6 +1402,7 @@ dependencies = [
  "monitorboard-http",
  "monitorboard-invites",
  "monitorboard-mail",
+ "monitorboard-messages",
  "monitorboard-notifications",
  "monitorboard-observability",
  "monitorboard-okr",
@@ -1602,6 +1603,23 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "monitorboard-messages"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "monitorboard-auth",
+ "monitorboard-domain",
+ "monitorboard-http",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "tower",
 ]
 
 [[package]]

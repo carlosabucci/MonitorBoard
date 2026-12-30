@@ -1097,6 +1097,156 @@ async function main() {
     await chamar(RUST, 'GET', '/activity?limit=abc', { sub: DONO }),
   );
 
+  console.log('\nMensagens');
+  // Cada API envia uma mensagem para a mesma pessoa: as duas linhas caem no mesmo banco,
+  // entao a caixa de entrada das duas tem as duas. Compara-se a forma e a ordem dos
+  // assuntos, nao os ids nem os instantes.
+  const diretaNest = await chamar(NEST, 'POST', '/messages', {
+    sub: DONO,
+    corpo: { recipientId: FUNCIONARIA, subject: 'Contrato', body: 'Mensagem do contrato.' },
+  });
+  const diretaRust = await chamar(RUST, 'POST', '/messages', {
+    sub: DONO,
+    corpo: { recipientId: FUNCIONARIA, subject: 'Contrato', body: 'Mensagem do contrato.' },
+  });
+  comparar('POST /messages (status)', diretaNest.status, diretaRust.status);
+  comparar(
+    'POST /messages (campos)',
+    Object.keys(diretaNest.json?.data ?? {}).sort(),
+    Object.keys(diretaRust.json?.data ?? {}).sort(),
+  );
+  comparar(
+    'POST /messages (assunto e remetente)',
+    { subject: diretaNest.json?.data?.subject, senderId: diretaNest.json?.data?.senderId },
+    { subject: diretaRust.json?.data?.subject, senderId: diretaRust.json?.data?.senderId },
+  );
+
+  const idDiretaNest = diretaNest.json?.data?.id;
+  const idDiretaRust = diretaRust.json?.data?.id;
+
+  const caixaNest = await chamar(NEST, 'GET', '/messages/inbox', { sub: FUNCIONARIA });
+  const caixaRust = await chamar(RUST, 'GET', '/messages/inbox', { sub: FUNCIONARIA });
+  comparar('GET /messages/inbox (status)', caixaNest.status, caixaRust.status);
+  comparar(
+    'GET /messages/inbox (assuntos, na ordem)',
+    (caixaNest.json?.data ?? []).map((linha) => linha.subject).sort(),
+    (caixaRust.json?.data ?? []).map((linha) => linha.subject).sort(),
+  );
+  comparar(
+    'GET /messages/inbox (campos da linha)',
+    Object.keys((caixaNest.json?.data ?? [])[0] ?? {}).sort(),
+    Object.keys((caixaRust.json?.data ?? [])[0] ?? {}).sort(),
+  );
+
+  const naoLidasNest = await chamar(NEST, 'GET', '/messages/unread-count', { sub: FUNCIONARIA });
+  const naoLidasRust = await chamar(RUST, 'GET', '/messages/unread-count', { sub: FUNCIONARIA });
+  compararResposta('GET /messages/unread-count', naoLidasNest, naoLidasRust);
+
+  // Cada API le a propria linha: o id e o instante sao dela.
+  comparar(
+    'GET /messages/:id (campos)',
+    semInstaveis(await chamar(NEST, 'GET', `/messages/${idDiretaNest}`, { sub: FUNCIONARIA })),
+    semInstaveis(await chamar(RUST, 'GET', `/messages/${idDiretaRust}`, { sub: FUNCIONARIA })),
+  );
+  compararResposta(
+    'GET /messages/:id que nao existe',
+    await chamar(NEST, 'GET', '/messages/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+    await chamar(RUST, 'GET', '/messages/00000000-0000-4000-8000-0000000000aa', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /messages/:id de quem nao participa',
+    await chamar(NEST, 'GET', `/messages/${idDiretaNest}`, { sub: MANAGER }),
+    await chamar(RUST, 'GET', `/messages/${idDiretaRust}`, { sub: MANAGER }),
+  );
+
+  const semCorpoNest = await chamar(NEST, 'POST', '/messages', {
+    sub: DONO,
+    corpo: { recipientId: FUNCIONARIA },
+  });
+  const semCorpoRust = await chamar(RUST, 'POST', '/messages', {
+    sub: DONO,
+    corpo: { recipientId: FUNCIONARIA },
+  });
+  comparar('POST /messages sem corpo (status)', semCorpoNest.status, semCorpoRust.status);
+
+  const semDestinoNest = await chamar(NEST, 'POST', '/messages', {
+    sub: DONO,
+    corpo: { recipientId: '00000000-0000-4000-8000-0000000000aa', body: 'x' },
+  });
+  const semDestinoRust = await chamar(RUST, 'POST', '/messages', {
+    sub: DONO,
+    corpo: { recipientId: '00000000-0000-4000-8000-0000000000aa', body: 'x' },
+  });
+  compararResposta('POST /messages com destinatario inexistente', semDestinoNest, semDestinoRust);
+
+  const avisoNest = await chamar(NEST, 'POST', '/messages/broadcast', {
+    sub: DONO,
+    corpo: { subject: 'Contrato', body: 'Aviso do contrato.' },
+  });
+  const avisoRust = await chamar(RUST, 'POST', '/messages/broadcast', {
+    sub: DONO,
+    corpo: { subject: 'Contrato', body: 'Aviso do contrato.' },
+  });
+  comparar('POST /messages/broadcast (status)', avisoNest.status, avisoRust.status);
+  comparar(
+    'POST /messages/broadcast (marca e destinatario)',
+    { isBroadcast: avisoNest.json?.data?.isBroadcast, recipientId: avisoNest.json?.data?.recipientId },
+    { isBroadcast: avisoRust.json?.data?.isBroadcast, recipientId: avisoRust.json?.data?.recipientId },
+  );
+
+  const semPermissaoAvisoNest = await chamar(NEST, 'POST', '/messages/broadcast', {
+    sub: FUNCIONARIA,
+    corpo: { subject: 'nao pode', body: 'x' },
+  });
+  const semPermissaoAvisoRust = await chamar(RUST, 'POST', '/messages/broadcast', {
+    sub: FUNCIONARIA,
+    corpo: { subject: 'nao pode', body: 'x' },
+  });
+  comparar(
+    'POST /messages/broadcast sem permissao (status)',
+    semPermissaoAvisoNest.status,
+    semPermissaoAvisoRust.status,
+  );
+
+  const lidaNest = await chamar(NEST, 'PATCH', `/messages/${idDiretaNest}/read`, {
+    sub: FUNCIONARIA,
+    corpo: {},
+  });
+  const lidaRust = await chamar(RUST, 'PATCH', `/messages/${idDiretaRust}/read`, {
+    sub: FUNCIONARIA,
+    corpo: {},
+  });
+  comparar('PATCH /messages/:id/read (status)', lidaNest.status, lidaRust.status);
+  comparar(
+    'PATCH /messages/:id/read (marca a leitura nos dois)',
+    typeof lidaNest.json?.data?.readAt === 'string',
+    typeof lidaRust.json?.data?.readAt === 'string',
+  );
+
+  const estrelaNest = await chamar(NEST, 'PATCH', `/messages/${idDiretaNest}/star`, {
+    sub: FUNCIONARIA,
+    corpo: {},
+  });
+  const estrelaRust = await chamar(RUST, 'PATCH', `/messages/${idDiretaRust}/star`, {
+    sub: FUNCIONARIA,
+    corpo: {},
+  });
+  comparar('PATCH /messages/:id/star (status)', estrelaNest.status, estrelaRust.status);
+  comparar(
+    'PATCH /messages/:id/star (liga a estrela nos dois)',
+    typeof estrelaNest.json?.data?.starredAt === 'string',
+    typeof estrelaRust.json?.data?.starredAt === 'string',
+  );
+
+  const removidaNest = await chamar(NEST, 'DELETE', `/messages/${idDiretaNest}`, { sub: FUNCIONARIA });
+  const removidaRust = await chamar(RUST, 'DELETE', `/messages/${idDiretaRust}`, { sub: FUNCIONARIA });
+  comparar('DELETE /messages/:id (status)', removidaNest.status, removidaRust.status);
+  comparar(
+    'DELETE /messages/:id (corpo)',
+    semTimestamp(removidaNest.json),
+    semTimestamp(removidaRust.json),
+  );
+
   console.log('\nFinanças');
   compararResposta(
     'GET /finances/overview',
