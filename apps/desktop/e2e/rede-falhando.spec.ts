@@ -65,8 +65,8 @@ test.describe("rede falhando", () => {
   });
 });
 
-test("resposta lenta não vira erro: a tela espera", async ({ page }) => {
-  // 5 s de espera: abaixo do tempo limite do cliente, então é carregando, não erro.
+test("resposta lenta mostra esqueleto, não erro", async ({ page }) => {
+  // 5 s de espera: abaixo do prazo de 10 s do cliente, então é carregando.
   await page.route("**/finances/overview*", async (rota) => {
     await new Promise((ok) => setTimeout(ok, 5_000));
     await rota.continue();
@@ -75,6 +75,10 @@ test("resposta lenta não vira erro: a tela espera", async ({ page }) => {
   const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
   await expect(navegacao).toBeVisible({ timeout: 30_000 });
   await navegacao.getByRole("button", { name: /^Financeiro/ }).click();
+
+  // O esqueleto do kit é um role="status" com aria-busy, e não o texto antigo.
+  const esqueleto = page.locator('[aria-busy="true"]');
+  await expect(esqueleto).toBeVisible({ timeout: 5_000 });
   await expect(page.getByText(/Não foi possível carregar o financeiro agora/)).toHaveCount(0);
 });
 
