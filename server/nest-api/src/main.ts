@@ -179,7 +179,8 @@ async function bootstrap() {
   // e cada erro da API — publicá-lo sem querer entrega o mapa para quem procura
   // o que atacar, e o padrão tem que ser o fechado.
   const producao = config.get<string>('NODE_ENV') === 'production';
-  const swaggerLigado = config.get<string>('SWAGGER_ENABLED') === 'true' || (!producao && config.get<string>('SWAGGER_ENABLED') !== 'false');
+  const pedido = config.get<string>('SWAGGER_ENABLED') ?? 'auto';
+  const swaggerLigado = pedido === 'true' || (pedido === 'auto' && !producao);
   if (swaggerLigado) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('MonitorBoard API')
