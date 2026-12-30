@@ -192,7 +192,7 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
  * `dd/mm/aaaa` → `aaaa-mm-dd` (o que a API grava). Devolve `undefined` quando a
  * data não existe: 31/02 vira erro na tela, não 03/03 no banco.
  */
-export function paraIso(digitado: string): string | undefined {
+function paraIso(digitado: string): string | undefined {
   const numeros = digitado.replace(/\D/g, "");
   if (numeros.length !== 8) return undefined;
   const dia = Number(numeros.slice(0, 2));
