@@ -14,11 +14,26 @@ export type ColunaCsv<T> = {
   valor: (linha: T) => string | number | null | undefined;
 };
 
-/** Um campo do CSV: aspas quando tem separador, aspas ou quebra de linha. */
+/**
+ * O que faz Excel, Sheets e afins tratarem a célula como fórmula. `=`, `+`,
+ * `-`, `@`, tabulação e CR no começo de um campo de texto digitado pelo usuário
+ * viram execução: `=HYPERLINK(...)` e `=cmd|...` já foram usados para isso.
+ */
+const COMECA_COMO_FORMULA = /^[=+\-@\t\r]/;
+
+/** Número puro (`-5`, `+3,5`): é dado, não fórmula. */
+const NUMERO = /^[+-]?\d+([.,]\d+)?$/;
+
+/**
+ * Um campo do CSV: aspas quando tem separador, aspas ou quebra de linha, e um
+ * apóstrofo na frente quando o texto começa como fórmula. O apóstrofo é o que o
+ * próprio Excel usa para dizer "isto é texto"; sem ele, abrir o arquivo executa.
+ */
 function campo(valor: string | number | null | undefined): string {
   if (valor === null || valor === undefined) return "";
   const bruto = typeof valor === "number" ? String(valor) : valor;
-  return /[",\n\r]/.test(bruto) ? `"${bruto.replace(/"/g, '""')}"` : bruto;
+  const seguro = COMECA_COMO_FORMULA.test(bruto) && !NUMERO.test(bruto) ? `'${bruto}` : bruto;
+  return /[",\n\r]/.test(seguro) ? `"${seguro.replace(/"/g, '""')}"` : seguro;
 }
 
 /** O conteúdo do arquivo, com BOM e uma linha por registro. */

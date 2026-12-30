@@ -14,6 +14,7 @@ import {
   Menu,
   Modal,
   Table,
+  useToast,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
@@ -356,9 +357,11 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     { valor: "concluida", chave: "tarefas.filtro.concluidas" },
   ];
 
+  const { show } = useToast();
+
   // Exporta o que está na tela: o filtro e a busca valem para o arquivo também.
   function exportarTarefas() {
-    exportarCsv(
+    const arquivo = exportarCsv(
       texto("tarefas.titulo"),
       [
         { titulo: texto("tarefas.coluna.tarefa"), valor: (t: TarefaItem) => t.titulo },
@@ -370,6 +373,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       ],
       visiveis,
     );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

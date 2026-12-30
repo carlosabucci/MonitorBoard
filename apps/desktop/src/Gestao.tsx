@@ -11,6 +11,7 @@ import {
   Menu,
   PilulaFiltro,
   Table,
+  useToast,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { exportarCsv } from "./csv";
@@ -249,9 +250,11 @@ export function Gestao({
     { rotulo: texto("gestao.limpar"), onSelect: () => aoLimparExpirados?.() },
   ];
 
+  const { show } = useToast();
+
   // Exporta a lista como está na tela: o filtro de time e de acesso vale aqui.
   function exportarPessoas() {
-    exportarCsv(
+    const arquivo = exportarCsv(
       texto("gestao.titulo"),
       [
         { titulo: texto("gestao.coluna.pessoa"), valor: (m: MembroEquipe) => m.nome },
@@ -266,6 +269,7 @@ export function Gestao({
       ],
       pessoas,
     );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

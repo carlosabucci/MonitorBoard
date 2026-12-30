@@ -36,6 +36,21 @@ describe("csv", () => {
     expect(csv).toContain('"linha\nquebrada"');
   });
 
+  it("neutraliza campo que começa como fórmula", () => {
+    type L = { v: string };
+    const umaColuna: ColunaCsv<L>[] = [{ titulo: "T", valor: (l: L) => l.v }];
+    const linhas = paraCsv(umaColuna, [{ v: "=1+1" }, { v: "@SUM(A1)" }, { v: "+R$ 10" }, { v: "\tcmd" }])
+      .split("\r\n")
+      .slice(1);
+    expect(linhas).toEqual(["'=1+1", "'@SUM(A1)", "'+R$ 10", "'\tcmd"]);
+  });
+
+  it("número negativo não ganha apóstrofo", () => {
+    type L = { v: string };
+    const umaColuna: ColunaCsv<L>[] = [{ titulo: "T", valor: (l: L) => l.v }];
+    expect(paraCsv(umaColuna, [{ v: "-5" }, { v: "+3.5" }]).split("\r\n").slice(1)).toEqual(["-5", "+3.5"]);
+  });
+
   it("campo vazio para nulo e indefinido", () => {
     const csv = paraCsv(colunas, [{ titulo: "x", prazo: undefined }]);
     expect(csv.endsWith("x,")).toBe(true);

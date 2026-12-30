@@ -16,6 +16,7 @@ import {
   PilulaFiltro,
   Segmentado,
   Table,
+  useToast,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
@@ -306,9 +307,11 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     });
   }
 
+  const { show } = useToast();
+
   // O arquivo leva o recorte da tela: filtro e escopo valem aqui também.
   function exportarProjetos() {
-    exportarCsv(
+    const arquivo = exportarCsv(
       texto("projetos.titulo"),
       [
         { titulo: texto("projetos.coluna.projeto"), valor: (p: ProjetoItem) => p.nome },
@@ -323,6 +326,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       ],
       visiveis,
     );
+    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (
