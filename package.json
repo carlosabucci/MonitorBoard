@@ -6,7 +6,7 @@
   "description": "App desktop e API de gestão de uma empresa pequena: Tauri + React no cliente, NestJS + Prisma na API",
   "scripts": {
     "install:all": "npm --prefix apps/desktop ci && npm --prefix server/nest-api ci",
-    "lint": "npm --prefix apps/desktop run lint && npm --prefix server/nest-api run lint",
+    "lint": "node scripts/lint.mjs",
     "build": "npm --prefix apps/desktop run build && npm --prefix server/nest-api run build",
     "test": "npm --prefix server/nest-api test",
     "dev:app": "npm --prefix apps/desktop run dev",
@@ -21,7 +21,10 @@
     "qualidade": "node scripts/qualidade.mjs",
     "formatar": "biome format --write .",
     "check:biome": "biome check .",
-    "auditoria": "node scripts/auditoria.mjs"
+    "auditoria": "node scripts/auditoria.mjs",
+    "lint:app": "npm --prefix apps/desktop run lint",
+    "lint:api": "npm --prefix server/nest-api run lint:ci",
+    "lint:biome": "biome check ."
   },
   "engines": {
     "node": ">=22"
