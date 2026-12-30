@@ -1,0 +1,31 @@
+# Varredura de segredo no diff do PR (#855).
+#
+# Roda no histórico que o PR traz, não no repositório inteiro a cada push: o
+# histórico antigo já foi varrido uma vez, e varrer tudo de novo a cada commit
+# custa tempo sem achar nada de novo. Falha bloqueia o merge.
+name: Segredos
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          # O log do CI nunca imprime o valor encontrado: só caminho e linha.
+          GITLEAKS_ENABLE_COMMENTS: "false"
