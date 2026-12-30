@@ -277,7 +277,7 @@ export function ImportarModal({ aberto, alvo, aoFechar, aoConcluir, enviar }: Im
               <ul className="importar-erros">
                 {[...problemas, ...previa.ruins].slice(0, PREVIA).map((problema, indice) => (
                   <li key={`${problema.linha}-${indice}`}>
-                    {texto("importar.linhaComProblema", undefined, { linha: problema.linha, motivo: problema.motivo })}
+                    {texto("importar.linhaComProblema", undefined, { n: problema.linha, motivo: problema.motivo })}
                   </li>
                 ))}
               </ul>
@@ -307,7 +307,7 @@ export function ImportarModal({ aberto, alvo, aoFechar, aoConcluir, enviar }: Im
               <ul className="importar-convites">
                 {resultado.convites.map((convite) => (
                   <li key={convite.code}>
-                    {texto("importar.conviteDaLinha", undefined, { linha: convite.linha, code: convite.code })}
+                    {texto("importar.conviteDaLinha", undefined, { n: convite.linha, code: convite.code })}
                   </li>
                 ))}
               </ul>
@@ -316,7 +316,7 @@ export function ImportarModal({ aberto, alvo, aoFechar, aoConcluir, enviar }: Im
               <ul className="importar-erros">
                 {resultado.erros.map((problema, indice) => (
                   <li key={`${problema.linha}-${indice}`}>
-                    {texto("importar.linhaComProblema", undefined, { linha: problema.linha, motivo: problema.motivo })}
+                    {texto("importar.linhaComProblema", undefined, { n: problema.linha, motivo: problema.motivo })}
                   </li>
                 ))}
               </ul>
