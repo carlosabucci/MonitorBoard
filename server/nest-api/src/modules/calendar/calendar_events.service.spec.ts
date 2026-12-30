@@ -89,11 +89,14 @@ describe('CalendarEventsService', () => {
 
   it('com lista de convidados, inclui o criador e não repete', async () => {
     const { service, prisma } = montar();
+    // attendeeIds é validado como UUID na entrada, então os ids do payload são UUIDs de verdade.
+    const ana = '11111111-1111-4111-8111-111111111111';
+    const bia = '22222222-2222-4222-8222-222222222222';
 
-    await service.create({ title: 'Planejamento', date: '2027-01-05', attendeeIds: ['u1', 'u2'] }, 'u1');
+    await service.create({ title: 'Planejamento', date: '2027-01-05', attendeeIds: [ana, bia] }, ana);
 
     const criado = prisma.calendarEvent.create.mock.calls[0][0];
-    expect(criado.data.attendees.create.map((a: { userId: string }) => a.userId)).toEqual(['u1', 'u2']);
+    expect(criado.data.attendees.create.map((a: { userId: string }) => a.userId)).toEqual([ana, bia]);
   });
 
   it('quem não criou o evento não edita, a não ser que seja admin', async () => {
