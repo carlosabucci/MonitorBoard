@@ -1,4 +1,6 @@
 import { createHash } from 'crypto';
+import { readFileSync, writeFileSync } from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { Client } from 'pg';
 
@@ -37,11 +39,60 @@ function exigirUrl(): string {
   return url;
 }
 
-/** Nome do banco que veio no ambiente (o semeado, que serve de molde). */
-export function nomeDoBancoBase(): string {
+/**
+ * Variável onde o nome do banco semeado fica guardado.
+ *
+ * `process.env.DATABASE_URL` deixa de apontar para o banco semeado assim que o
+ * `setup-banco.ts` troca a variável pelo clone do arquivo. Quem precisa do nome
+ * do molde depois disso — o teste que confere "não estou no banco semeado", por
+ * exemplo — lê daqui, e não da URL.
+ */
+const VARIAVEL_DO_BASE = 'MB_BANCO_BASE';
+
+/** Nome do banco semeado, lido da URL do ambiente (sem consultar o guardado). */
+function nomeDoBancoDaUrl(): string {
   const nome = new URL(exigirUrl()).pathname.replace(/^\//, '');
   if (!nome) throw new Error('DATABASE_URL não tem nome de banco no caminho');
   return nome;
+}
+
+/**
+ * Arquivo onde o nome do banco semeado também é guardado.
+ *
+ * A variável de ambiente basta quando tudo roda no mesmo processo (`--runInBand`,
+ * como o CI roda). O arquivo cobre o caso de o teste rodar em processo de
+ * worker, que pode não herdar a variável gravada no `global-setup`.
+ */
+function arquivoDoBase(): string {
+  return path.join(os.tmpdir(), 'monitorboard-banco-base.txt');
+}
+
+/**
+ * Guarda o nome do banco semeado antes de qualquer troca de `DATABASE_URL`.
+ * Chamado pelo `global-setup.ts`, que roda antes dos arquivos de teste.
+ */
+export function guardarBancoBase(): string {
+  const nome = nomeDoBancoDaUrl();
+  process.env[VARIAVEL_DO_BASE] = nome;
+  try {
+    writeFileSync(arquivoDoBase(), nome, 'utf8');
+  } catch {
+    // Sem o arquivo, a variável de ambiente ainda serve para o run sequencial.
+  }
+  return nome;
+}
+
+/** Nome do banco que veio no ambiente (o semeado, que serve de molde). */
+export function nomeDoBancoBase(): string {
+  const guardado = process.env[VARIAVEL_DO_BASE];
+  if (guardado) return guardado;
+  try {
+    const doArquivo = readFileSync(arquivoDoBase(), 'utf8').trim();
+    if (doArquivo) return doArquivo;
+  } catch {
+    // Sem arquivo: cai na URL, que só está certa antes da primeira troca.
+  }
+  return nomeDoBancoDaUrl();
 }
 
 /** A mesma conexão, apontada para outro banco. */

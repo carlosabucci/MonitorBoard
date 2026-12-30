@@ -1,4 +1,4 @@
-import { limparBancosDoTeste, prepararModelo } from './banco';
+import { guardarBancoBase, limparBancosDoTeste, prepararModelo } from './banco';
 
 /**
  * Prepara o banco modelo uma vez por run do `test:db` (#842, terceira parte).
@@ -18,6 +18,10 @@ export default async function globalSetup(): Promise<void> {
     return;
   }
 
+  // O nome do banco semeado é guardado antes de qualquer arquivo trocar
+  // `DATABASE_URL` pelo clone dele: depois da troca, a URL não diz mais qual era
+  // o molde.
+  guardarBancoBase();
   await limparBancosDoTeste();
   await prepararModelo();
 }
