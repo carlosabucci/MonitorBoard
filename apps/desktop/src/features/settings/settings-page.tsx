@@ -1012,7 +1012,14 @@ export function SettingsPage({
 
 
         {secao === "integracoes" && (
-          <Bloco titulo={texto("preferencias.secao.integracoes")} subtitulo={texto("preferencias.integracoes.nota")}>
+          <Bloco
+            titulo={texto("preferencias.secao.integracoes")}
+            /**
+             * Os canais nascem de `CANAIS_DEMO` e a conexão não é real (#404): a
+             * seção diz isso na tela, como o Pulse e a ocupação do Calendário.
+             */
+            subtitulo={`${texto("preferencias.integracoes.nota")} · ${texto("preferencias.integracoes.demo")}`}
+          >
             <div style={{ maxWidth: 400 }}>
               <Linha
                 titulo={texto("preferencias.integracoes.inscrever")}

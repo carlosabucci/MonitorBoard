@@ -555,6 +555,7 @@ const TEXTOS = {
   "preferencias.privacidade.lgpd": { pt: "LGPD", en: "Data protection", es: "Protección de datos" },
   "preferencias.privacidade.lgpdNota": { pt: "seus dados são tratados conforme a LGPD e só saem daqui com a sua escolha", en: "your data follows data protection law and only leaves here by your choice", es: "tus datos siguen la ley de protección y solo salen de aquí por tu elección" },
   "preferencias.integracoes.nota": { pt: "Canais conectados ao MonitorBoard. Clique em um canal para ver os detalhes.", en: "Channels connected to MonitorBoard. Click a channel to see its details.", es: "Canales conectados a MonitorBoard. Haz clic en un canal para ver los detalles." },
+  "preferencias.integracoes.demo": { pt: "dados de demonstração", en: "sample data", es: "datos de demostración" },
   "preferencias.integracoes.conectado": { pt: "Conectado", en: "Connected", es: "Conectado" },
   "preferencias.integracoes.desconectado": { pt: "Desconectado", en: "Disconnected", es: "Desconectado" },
   "preferencias.integracoes.conectar": { pt: "Conectar", en: "Connect", es: "Conectar" },
