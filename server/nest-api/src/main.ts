@@ -51,6 +51,11 @@ async function bootstrap() {
   // Sem isso, req.ip retorna sempre 127.0.0.1 quando a API roda atrás de qualquer proxy.
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
 
+  // Desligamento limpo (#841): com isto o Nest espera os hooks no SIGTERM em vez
+  // de o processo morrer no meio da requisição. A drenagem em si vive no
+  // ShutdownService, que o hook do Nest consulta.
+  app.enableShutdownHooks();
+
   const config = app.get(ConfigService);
   const port   = config.get<number>('PORT', 3000);
   const isProd = config.get<string>('NODE_ENV') === 'production';

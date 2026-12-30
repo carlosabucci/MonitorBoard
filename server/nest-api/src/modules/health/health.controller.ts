@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { hasObservabilityToken } from '../observability/observability-token.guard';
+import { ShutdownService } from '../../shared/lifecycle/shutdown.service';
 import { HealthService } from './health.service';
 
 /** O que qualquer um pode ver: estado e há quanto tempo a API está de pé. */
@@ -19,7 +20,10 @@ export interface PublicHealthView {
 @ApiTags('Health')
 @Controller('health')
 export class HealthController {
-  constructor(private readonly healthService: HealthService) {}
+  constructor(
+    private readonly healthService: HealthService,
+    private readonly shutdown: ShutdownService,
+  ) {}
 
   /**
    * GET /health — painel de saúde.
@@ -108,10 +112,22 @@ export class HealthController {
     return { status: 'ok', timestamp: new Date().toISOString() };
   }
 
-  /** GET /health/ready — prontidão: 503 quando o banco não responde. */
+  /**
+   * GET /health/ready — prontidão: 503 quando o banco não responde.
+   *
+   * Também responde 503 a partir do primeiro `SIGTERM` (#841): é assim que o
+   * balanceador para de mandar tráfego antes de o processo fechar. Sem isso, o
+   * desligamento limpo drenaria as requisições antigas e receberia novas ao
+   * mesmo tempo.
+   */
   @Get('ready')
-  @ApiOperation({ summary: 'Prontidão: a API consegue atender (banco responde)' })
+  @ApiOperation({ summary: 'Prontidão: a API consegue atender (banco responde, não está desligando)' })
   async ready(@Res({ passthrough: true }) res: Response) {
+    if (this.shutdown.desligandoAgora) {
+      res.status(HttpStatus.SERVICE_UNAVAILABLE);
+      return { status: 'down' as const, detail: 'desligando', timestamp: new Date().toISOString() };
+    }
+
     const report = await this.healthService.ready();
     res.status(report.status === 'down' ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.OK);
     return report;
