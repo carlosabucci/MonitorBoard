@@ -96,6 +96,22 @@ jobs:
           echo "canal=$canal" >> "$GITHUB_OUTPUT"
           echo "Canal: $canal"
 
+      - name: Beta só depois de uma release estável
+        if: steps.canal.outputs.canal == 'beta'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Pré-release fica fora do `releases/latest`. Se o beta for a primeira
+          # release, o canal estável fica sem manifesto e ninguém atualiza: a
+          # ordem é estável primeiro (a `v1.0.2` da transição), beta depois.
+          estavel="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-pre-releases --limit 1 --json tagName --jq '.[].tagName')"
+          if [ -z "$estavel" ]; then
+            echo "::error::Não existe release estável ainda. Publique uma estável antes da primeira beta: o latest.json sai de releases/latest, que ignora pré-release."
+            exit 1
+          fi
+          echo "Release estável de referência: $estavel"
+
       - name: O updater aponta para o GitHub Releases? (#876)
         run: |
           set -euo pipefail
