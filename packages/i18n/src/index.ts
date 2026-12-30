@@ -1244,6 +1244,16 @@ const TEXTOS = {
     en: "Could not load Pulse right now. Kudos show up when the API answers.",
     es: "No fue posible cargar Pulse ahora. Los reconocimientos aparecen cuando la API responda.",
   },
+  "contratacao.semApi": {
+    pt: "Não foi possível carregar as vagas agora. O quadro aparece quando a API responder.",
+    en: "Could not load the openings right now. The board shows up when the API answers.",
+    es: "No fue posible cargar las vacantes ahora. El tablero aparece cuando la API responda.",
+  },
+  "contratacao.semAcesso": {
+    pt: "Seu cargo não tem acesso ao RH.",
+    en: "Your role does not have access to HR.",
+    es: "Tu cargo no tiene acceso a RR. HH.",
+  },
   "comum.para": { pt: "Para", en: "To", es: "Para" },
   "comum.escolhaPessoa": { pt: "Escolha uma pessoa", en: "Choose a person", es: "Elige una persona" },
   // Caixa de entrada: compor e encaminhar

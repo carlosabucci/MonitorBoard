@@ -18,7 +18,7 @@ import {
   ApiError,
   type ApiSession,
   type ApiErrorKind,
-  financeApi, feedbackApi, projectsApi, markAllNotificationsRead, tentarApi,
+  financeApi, feedbackApi, hiringApi, projectsApi, markAllNotificationsRead, tentarApi,
   statsBruto, mensagensBrutas, tarefasBrutas, notificacoesBrutas, equipeBruta, atividadeBruta,
   projetosBrutos, okrsBrutos, comunicadosBrutos,
   type Feedback, type FeedbackAccessUser,
@@ -46,6 +46,8 @@ import type { ProjetoItem } from "./features/projects/projects-page";
 
 
 import { montarFinanceiro, type DadosFinanceiro } from "./financeiro-dados";
+import { montarContratacao, etapaDaVaga, ETAPA_PARA_STAGE, type DadosContratacao } from "./contratacao-dados";
+import type { Etapa } from "./Recrutamento";
 import { montarRelatorios } from "./relatorios-dados";
 import type { EventoCalendario } from "./Calendario";
 import type { MensagemInbox } from "./features/inbox/inbox-page";
@@ -990,6 +992,10 @@ export default function App() {
   const [financeiroEstado, setFinanceiroEstado] = useState<"carregando" | "pronto" | "indisponivel" | "sem_acesso">("carregando");
   /** Muda para refazer a busca quando a pessoa clica em "Tentar de novo". */
   const [tentativaFinanceiro, setTentativaFinanceiro] = useState(0);
+  /** Contratação: as vagas do servidor viram os cartões do quadro (#472). */
+  const [contratacao, setContratacao] = useState<DadosContratacao | null>(null);
+  const [contratacaoEstado, setContratacaoEstado] = useState<"carregando" | "pronto" | "indisponivel" | "sem_acesso">("carregando");
+  const [tentativaContratacao, setTentativaContratacao] = useState(0);
   /** Pulse com o que a API devolve: kudos e agregados reais, `null` onde não há fonte. */
   /**
    * Buscas que rodam em segundo plano depois do login (#169): calendário,
@@ -1356,6 +1362,64 @@ export default function App() {
       vivo = false;
     };
   }, [authed, user?.roleName, tentativaFinanceiro]);
+
+  /**
+   * Contratação com dado real (#472): `/hr/hiring` devolve as vagas e a etapa de
+   * cada uma é a coluna do quadro. A permissão é a da classe `hr` no Nest
+   * (`view:hr_notes`), então quem não tem vê o motivo, não um quadro vazio.
+   */
+  useEffect(() => {
+    const papel = user?.roleName as RoleName | undefined;
+    if (!authed || !papel) return;
+    if (!hasPermission(papel, "view:hr_notes")) {
+      setContratacaoEstado("sem_acesso");
+      return;
+    }
+    let vivo = true;
+    hiringApi
+      .list()
+      .then((vagas) => {
+        if (!vivo) return;
+        setContratacao(montarContratacao(vagas));
+        setContratacaoEstado("pronto");
+      })
+      .catch(() => {
+        if (!vivo) return;
+        setContratacaoEstado("indisponivel");
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [authed, user?.roleName, tentativaContratacao]);
+
+  /**
+   * Arrastar o cartão grava a etapa no servidor (#472). A tela move na hora e,
+   * se o servidor recusar, volta para o que ele tem: cartão que anda sem gravar
+   * é o estado que o produto não tem.
+   */
+  const handleMoverVaga = (id: string, etapa: Etapa) => {
+    setContratacao((atual) =>
+      atual ? { ...atual, candidatos: atual.candidatos.map((c) => (c.id === id ? { ...c, etapa } : c)) } : atual,
+    );
+    hiringApi
+      .updateStage(id, ETAPA_PARA_STAGE[etapa])
+      .then((vaga) => {
+        setContratacao((atual) =>
+          atual
+            ? {
+                ...atual,
+                candidatos: atual.candidatos.map((c) =>
+                  c.id === vaga.id ? { ...c, etapa: etapaDaVaga(vaga.stage) ?? c.etapa } : c,
+                ),
+              }
+            : atual,
+        );
+      })
+      .catch(() => {
+        setContratacaoEstado("carregando");
+        setTentativaContratacao((n) => n + 1);
+      });
+  };
 
   /** Marcar todas as mensagens como lidas: `POST /messages/read-all`, e recarrega a caixa. */
   const handleMarcarTodasMensagens = async () => {
@@ -2373,13 +2437,37 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               )}
             </Pagina>
             <Pagina nome={texto("nav.contratacao")} ativa={page === "hiring"} visitada={visitadas.has("hiring")}>
-              {(
-                /*
-                 * Não existe módulo de contratação no backend (#419). A tela
-                 * roda com o conteúdo de demonstração da referência, com o
-                 * rótulo "dados de demonstração" na faixa.
-                 */
+              {mocksAtivos() ? (
+                // Modo de demonstração do dev server: a tela mostra a referência
+                // cheia, com o rótulo na faixa.
                 <Recrutamento />
+              ) : contratacaoEstado === "pronto" && contratacao ? (
+                <Recrutamento
+                  candidatos={contratacao.candidatos}
+                  vagasAbertas={contratacao.vagasAbertas}
+                  // Sem fonte para o tempo médio de fechamento: "—", não número inventado.
+                  tempoFechamentoDias={null}
+                  aoMover={handleMoverVaga}
+                />
+              ) : (
+                <div
+                  role="status"
+                  style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}
+                >
+                  {contratacaoEstado === "sem_acesso" ? (
+                    texto("contratacao.semAcesso")
+                  ) : contratacaoEstado === "indisponivel" ? (
+                    <EstadoIndisponivel
+                      mensagem={texto("contratacao.semApi")}
+                      aoTentarDeNovo={() => {
+                        setContratacaoEstado("carregando");
+                        setTentativaContratacao((n) => n + 1);
+                      }}
+                    />
+                  ) : (
+                    texto("comum.carregando")
+                  )}
+                </div>
               )}
             </Pagina>
             <Pagina nome={texto("nav.pulse")} ativa={page === "pulse"} visitada={visitadas.has("pulse")}>
