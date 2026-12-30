@@ -168,13 +168,23 @@ export function Calendario({
   /** Tipos que o filtro da barra esconde. Vazio mostra tudo. */
   const [tiposOcultos, setTiposOcultos] = useState<TipoEvento[]>([]);
   const gradeRef = useRef<HTMLDivElement>(null);
+  const semanaRef = useRef<HTMLDivElement>(null);
 
-  /** Leva o foco para o dia na posição `indice` da grade, sem sair dela. */
-  function focarDia(indice: number) {
-    const celulas = gradeRef.current?.querySelectorAll<HTMLElement>("[data-dia]");
+  /** Leva o foco para o dia na posição `indice` de uma grade, sem sair dela. */
+  function focarCelula(ref: React.RefObject<HTMLDivElement | null>, indice: number) {
+    const celulas = ref.current?.querySelectorAll<HTMLElement>("[data-dia]");
     if (!celulas || celulas.length === 0) return;
     const alvo = celulas[Math.max(0, Math.min(celulas.length - 1, indice))];
     alvo?.focus();
+  }
+
+  function focarDia(indice: number) {
+    focarCelula(gradeRef, indice);
+  }
+
+  /** Foca a célula de uma data específica (a semana muda de lugar ao andar). */
+  function focarPorChave(ref: React.RefObject<HTMLDivElement | null>, chave: string) {
+    ref.current?.querySelector<HTMLElement>(`[data-dia="${chave}"]`)?.focus();
   }
 
   /**
@@ -195,6 +205,42 @@ export function Calendario({
       evento.preventDefault();
       const inicioDaSemana = indice - (indice % 7);
       focarDia(evento.key === "Home" ? inicioDaSemana : inicioDaSemana + 6);
+      return;
+    }
+    if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
+      setDiaSelecionado(chave);
+    }
+  }
+
+  /**
+   * Teclado na visão de semana (#170): a semana é uma grade de sete colunas, e
+   * as setas para os lados andam um dia, Home e End vão ao primeiro e ao último
+   * dia da semana, Enter e Espaço escolhem. Antes, os sete dias eram `<div
+   * onClick>`: o teclado não chegava em nenhum e a semana inteira ficava só no
+   * mouse, enquanto o mês já era navegável.
+   */
+  function aoTeclarNaSemana(evento: React.KeyboardEvent<HTMLDivElement>, indice: number, chave: string) {
+    if (evento.key === "ArrowLeft" || evento.key === "ArrowRight") {
+      evento.preventDefault();
+      focarCelula(semanaRef, indice + (evento.key === "ArrowLeft" ? -1 : 1));
+      return;
+    }
+    // Para cima e para baixo andam uma semana, como na grade do mês: a semana
+    // visível é a do dia escolhido, então trocar o dia troca a semana.
+    if (evento.key === "ArrowUp" || evento.key === "ArrowDown") {
+      evento.preventDefault();
+      const d = semanaSelecionada[indice];
+      if (!d) return;
+      const destino = chaveDia(somarDias(d, evento.key === "ArrowUp" ? -7 : 7));
+      setDiaSelecionado(destino);
+      // A semana nova só existe depois do render.
+      setTimeout(() => focarPorChave(semanaRef, destino), 0);
+      return;
+    }
+    if (evento.key === "Home" || evento.key === "End") {
+      evento.preventDefault();
+      focarCelula(semanaRef, evento.key === "Home" ? 0 : 6);
       return;
     }
     if (evento.key === "Enter" || evento.key === " ") {
@@ -662,7 +708,7 @@ export function Calendario({
             })}
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+          <div ref={semanaRef} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
             {semanaSelecionada.map((d, i) => {
               const chave = chaveDia(d);
               const lista = porDia.get(chave) ?? [];
@@ -670,6 +716,14 @@ export function Calendario({
               return (
                 <div
                   key={chave}
+                  data-dia={chave}
+                  role="button"
+                  aria-pressed={selecionado}
+                  aria-label={`${d.getDate()} · ${textoPlural("contagem.eventosNoDia", idiomaEmUso(), lista.length)}`}
+                  /* Mesmo caminho do mês: só o dia escolhido entra na ordem do
+                     Tab e as setas andam dentro da semana (#170). */
+                  tabIndex={selecionado ? 0 : -1}
+                  onKeyDown={(evento) => aoTeclarNaSemana(evento, i, chave)}
                   onClick={() => setDiaSelecionado(chave)}
                   style={{
                     minHeight: 150,
@@ -721,6 +775,8 @@ export function Calendario({
         </Card>
       ) : null}
 
+      {/* Agenda como lista de verdade, não uma pilha de `div`: o leitor de
+          tela anuncia quantos dias e quantos itens há (#170/#171). */}
       {visao === "agenda" ? (
         <Card titulo={texto("calendario.visao.agenda")} subtitulo={texto("calendario.agendaNota")}>
           {agenda.length === 0 ? (
@@ -728,10 +784,11 @@ export function Calendario({
               {texto("calendario.agenda.vazio")}
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 4 }}>
+            <div role="list" aria-label={texto("calendario.visao.agenda")} style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 4 }}>
               {agendaPorDia.map(([chave, lista]) => (
                 <div
                   key={chave}
+                  role="listitem"
                   style={{ display: "grid", gridTemplateColumns: "168px minmax(0, 1fr)", gap: 14, alignItems: "start" }}
                 >
                   <span
