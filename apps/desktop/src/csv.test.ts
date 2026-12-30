@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nomeDoArquivoCsv, paraCsv, type ColunaCsv } from "./csv";
+import { downloadConfiavel, nomeDoArquivoCsv, paraCsv, type ColunaCsv } from "./csv";
 
 describe("csv", () => {
   type Linha = { titulo: string; prazo: string | null | undefined };
@@ -59,5 +59,12 @@ describe("csv", () => {
   it("nome do arquivo é <tela>-<data>.csv, sem acento", () => {
     expect(nomeDoArquivoCsv("Relatórios", new Date(2026, 11, 30))).toBe("relatorios-2026-12-30.csv");
     expect(nomeDoArquivoCsv("Contratação", new Date(2026, 0, 5))).toBe("contratacao-2026-01-05.csv");
+  });
+
+  it("só promete arquivo salvo fora do app empacotado", () => {
+    expect(downloadConfiavel()).toBe(true);
+    (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {};
+    expect(downloadConfiavel()).toBe(false);
+    delete (window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
   });
 });

@@ -75,3 +75,15 @@ export function baixarCsv(nome: string, conteudo: string): string {
 export function exportarCsv<T>(tela: string, colunas: ColunaCsv<T>[], linhas: T[], data: Date = new Date()): string {
   return baixarCsv(nomeDoArquivoCsv(tela, data), paraCsv(colunas, linhas));
 }
+
+/**
+ * O download por âncora só é confiável fora do app empacotado.
+ *
+ * No Tauri quem salva é o handler de download do lado do Rust, e ele ainda não
+ * existe (#271). Enquanto não existir, a tela não promete "arquivo salvo" no
+ * desktop: prefere não afirmar a afirmar errado.
+ */
+export function downloadConfiavel(): boolean {
+  const ambiente = globalThis as { __TAURI_INTERNALS__?: unknown; isTauri?: boolean };
+  return !(ambiente.__TAURI_INTERNALS__ || ambiente.isTauri);
+}

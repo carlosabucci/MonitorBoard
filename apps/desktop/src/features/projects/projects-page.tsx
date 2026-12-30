@@ -20,7 +20,7 @@ import {
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
-import { exportarCsv } from "../../csv";
+import { downloadConfiavel, exportarCsv } from "../../csv";
 
 /**
  * Projetos — refeita fiel a `docs/design/mockups/projetos.html`.
@@ -326,7 +326,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
       ],
       visiveis,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
+    if (downloadConfiavel()) show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

@@ -14,7 +14,7 @@ import {
   useToast,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
-import { exportarCsv } from "./csv";
+import { downloadConfiavel, exportarCsv } from "./csv";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import { mocksAtivos } from "./mocks";
@@ -269,7 +269,7 @@ export function Gestao({
       ],
       pessoas,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
+    if (downloadConfiavel()) show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (
