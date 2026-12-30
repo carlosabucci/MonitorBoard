@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Route, test } from "@playwright/test";
 
 /**
  * Rede falhando (#169): a tela tem que dizer o que aconteceu e oferecer
@@ -63,4 +63,32 @@ test.describe("rede falhando", () => {
       await expect(principal).not.toBeEmpty();
     }
   });
+});
+
+test("busca de fundo que falha aparece no aviso e o Tentar de novo recupera", async ({ page }) => {
+  // Calendário e caixa de entrada buscam em segundo plano depois do login. Antes
+  // a falha era engolida e a tela ficava sem os dados sem dizer nada (#169).
+  let falhar = true;
+  const responder = (rota: Route) =>
+    falhar
+      ? rota.fulfill({ status: 500, contentType: "application/json", body: '{"message":"erro"}' })
+      : rota.continue();
+
+  await page.route("**/calendar/events*", responder);
+  await page.route("**/messages/inbox*", responder);
+
+  await page.goto("/");
+  const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
+  await expect(navegacao).toBeVisible({ timeout: 30_000 });
+
+  const aviso = page.getByRole("status").filter({ hasText: /Não foi possível carregar tudo agora/ });
+  await expect(aviso).toBeVisible({ timeout: 20_000 });
+
+  falhar = false;
+  // O app pode ter uma busca da primeira rodada ainda em voo quando o botão é
+  // clicado (servidor frio, módulos compilando). Cada clique começa uma rodada
+  // nova e ignora o resultado das anteriores, então insistir é o comportamento
+  // certo aqui: o que se exige é que o aviso suma, não que suma no primeiro clique.
+  await aviso.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(aviso).toBeHidden({ timeout: 20_000 });
 });
