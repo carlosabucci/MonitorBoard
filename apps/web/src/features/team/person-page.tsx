@@ -550,7 +550,6 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
                   padding: "9px 14px",
                 }}
               >
-                <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("pessoa.comentario.dica")}</span>
                 <span style={{ marginLeft: "auto" }}>
                   <Button
                     variante="primaria"
@@ -564,6 +563,12 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
                 </span>
               </div>
             </form>
+            {/* A dica fica **abaixo** da caixa, como na referência (`.hint` em
+                `docs/design/mockups/detalhe.html`), e não dentro da barra de
+                ferramentas (#918). */}
+            <p style={{ margin: "0 0 12px", fontSize: 12.5, color: "var(--mb-text-3)" }}>
+              {texto("pessoa.comentario.dica")}
+            </p>
             {erroComentario ? (
               <p role="alert" style={{ margin: "0 0 12px", fontSize: 12.5, color: "var(--mb-danger, #d13b3b)" }}>
                 {erroComentario}
