@@ -243,9 +243,29 @@ export function Gestao({
   ];
 
   const acoes: MenuItem[] = [
+    { rotulo: texto("gestao.exportar"), onSelect: exportarPessoas },
     { rotulo: texto("gestao.revogar"), onSelect: () => aoRevogarAtivos?.() },
     { rotulo: texto("gestao.limpar"), onSelect: () => aoLimparExpirados?.() },
   ];
+
+  // Exporta a lista como está na tela: o filtro de time e de acesso vale aqui.
+  function exportarPessoas() {
+    exportarCsv(
+      texto("gestao.titulo"),
+      [
+        { titulo: texto("gestao.coluna.pessoa"), valor: (m: MembroGestao) => m.nome },
+        { titulo: texto("gestao.coluna.cargo"), valor: (m: MembroGestao) => m.cargo },
+        { titulo: texto("gestao.coluna.time"), valor: (m: MembroGestao) => m.departamento },
+        { titulo: texto("gestao.coluna.acesso"), valor: (m: MembroGestao) => texto(CHAVE_PAPEL[m.papel]) },
+        { titulo: texto("gestao.coluna.ultimoLogin"), valor: (m: MembroGestao) => m.ultimoAcesso },
+        {
+          titulo: texto("gestao.coluna.status"),
+          valor: (m: MembroGestao) => (m.online ? texto("gestao.status.ativo") : texto("gestao.status.ausente")),
+        },
+      ],
+      pessoas,
+    );
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "1px 22px 12px 21px" }}>

@@ -17,6 +17,7 @@ import {
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
+import { exportarCsv } from "../../csv";
 
 /**
  * Tarefas — refeita fiel a `docs/design/mockups/tasks.html`.
@@ -355,6 +356,22 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     { valor: "concluida", chave: "tarefas.filtro.concluidas" },
   ];
 
+  // Exporta o que está na tela: o filtro e a busca valem para o arquivo também.
+  function exportarTarefas() {
+    exportarCsv(
+      texto("tarefas.titulo"),
+      [
+        { titulo: texto("tarefas.coluna.tarefa"), valor: (t: TarefaItem) => t.titulo },
+        { titulo: texto("tarefas.coluna.projeto"), valor: (t: TarefaItem) => t.projeto },
+        { titulo: texto("tarefas.coluna.responsavel"), valor: (t: TarefaItem) => t.responsavel },
+        { titulo: texto("tarefas.coluna.prazo"), valor: (t: TarefaItem) => t.prazo },
+        { titulo: texto("tarefas.coluna.status"), valor: (t: TarefaItem) => texto(CHAVE_STATUS[t.status]) },
+        { titulo: texto("tarefas.coluna.prioridade"), valor: (t: TarefaItem) => texto(CHAVE_PRIORIDADE[t.prioridade]) },
+      ],
+      visiveis,
+    );
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoFaixa
@@ -373,7 +390,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
             <Menu
               rotulo={texto("tarefas.acoes")}
               itens={[
-                { rotulo: texto("tarefas.exportarCsv"), onSelect: () => undefined },
+                { rotulo: texto("tarefas.exportarCsv"), onSelect: exportarTarefas },
                 { rotulo: texto("tarefas.arquivarConcluidas"), onSelect: () => undefined },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("tarefas.acoes")} icone={<IconeTresPontos />} />}

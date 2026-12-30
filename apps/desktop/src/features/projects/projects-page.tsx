@@ -19,6 +19,7 @@ import {
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
+import { exportarCsv } from "../../csv";
 
 /**
  * Projetos — refeita fiel a `docs/design/mockups/projetos.html`.
@@ -305,6 +306,25 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     });
   }
 
+  // O arquivo leva o recorte da tela: filtro e escopo valem aqui também.
+  function exportarProjetos() {
+    exportarCsv(
+      texto("projetos.titulo"),
+      [
+        { titulo: texto("projetos.coluna.projeto"), valor: (p: ProjetoItem) => p.nome },
+        { titulo: texto("projetos.coluna.dono"), valor: (p: ProjetoItem) => p.dono },
+        { titulo: texto("projetos.coluna.progresso"), valor: (p: ProjetoItem) => `${p.progresso}%` },
+        {
+          titulo: texto("projetos.coluna.tarefas"),
+          valor: (p: ProjetoItem) => (p.tarefas ? `${p.tarefas.feitas}/${p.tarefas.total}` : ""),
+        },
+        { titulo: texto("projetos.coluna.prazo"), valor: (p: ProjetoItem) => p.prazo },
+        { titulo: texto("projetos.coluna.status"), valor: (p: ProjetoItem) => texto(CHAVE_STATUS[p.status]) },
+      ],
+      visiveis,
+    );
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
@@ -314,7 +334,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
           <Menu
             rotulo={texto("projetos.acoes")}
             itens={[
-              { rotulo: texto("projetos.exportarCsv"), onSelect: () => undefined },
+              { rotulo: texto("projetos.exportarCsv"), onSelect: exportarProjetos },
               { rotulo: texto("projetos.arquivar"), onSelect: () => undefined },
             ]}
             gatilho={(props) => <IconButton {...props} rotulo={texto("projetos.acoes")} icone={<IconeTresPontos />} />}
