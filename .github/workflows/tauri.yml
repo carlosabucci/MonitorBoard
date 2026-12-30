@@ -34,7 +34,7 @@ jobs:
     outputs:
       crate: ${{ steps.filtro.outputs.crate }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Precisa do histórico para comparar com a base do PR.
           fetch-depth: 0
@@ -78,7 +78,7 @@ jobs:
       run:
         working-directory: apps/desktop/src-tauri
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy

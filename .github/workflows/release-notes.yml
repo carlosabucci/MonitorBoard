@@ -29,7 +29,7 @@ jobs:
     name: Gerar notas da versão
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # O gerador precisa do histórico e das tags para achar o ponto de partida.
           fetch-depth: 0

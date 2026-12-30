@@ -40,7 +40,7 @@ jobs:
     outputs:
       versao: ${{ steps.versao.outputs.versao }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Tem a chave de assinatura?
         env:
@@ -80,7 +80,7 @@ jobs:
     needs: conferir
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # O gerador de notas precisa do histórico e das tags para achar de onde partir.
           fetch-depth: 0
