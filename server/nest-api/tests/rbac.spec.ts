@@ -1,6 +1,7 @@
 import { INestApplication, VersioningType } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
+import { TransformInterceptor } from '../src/shared/interceptors/transform.interceptor';
 import { hasPermission, ROLE_PERMISSIONS } from '../src/shared/constants/permissions';
 import { RoleName, Permission } from '../src/shared/types/role.types';
 
@@ -113,6 +114,9 @@ describe('permissão de verdade, com uma pessoa por cargo (#842)', () => {
     app = modulo.createNestApplication({ logger: false });
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+    // O mesmo interceptor do `main.ts`: é ele que embrulha a resposta em `data`,
+    // e é o `data` que o app lê.
+    app.useGlobalInterceptors(new TransformInterceptor());
     await app.init();
 
     for (const [cargo, email] of Object.entries(PESSOAS)) {
