@@ -10,6 +10,7 @@ publish = false
 license-file = "../../LICENSE"
 
 [workspace.dependencies]
+monitorboard-announcements = { path = "services/announcements" }
 monitorboard-auth = { path = "libs/auth" }
 monitorboard-auth-service = { path = "services/auth" }
 monitorboard-calendar = { path = "services/calendar" }

@@ -26,6 +26,21 @@ const EXPECTED_COLUMNS: &[(&str, &[Column])] = &[
     ),
     ("Project", &[("id", "text", false), ("name", "text", false)]),
     (
+        "Announcement",
+        &[
+            ("id", "text", false),
+            ("title", "text", false),
+            ("body", "text", false),
+            ("tag", "text", false),
+            ("tagBg", "text", false),
+            ("tagColor", "text", false),
+            ("pinned", "boolean", false),
+            ("authorId", "text", true),
+            ("createdAt", "timestamp without time zone", false),
+            ("updatedAt", "timestamp without time zone", false),
+        ],
+    ),
+    (
         "Activity",
         &[
             ("id", "text", false),
@@ -72,6 +87,7 @@ const EXPECTED_ENUMS: &[(&str, &[&str])] = &[
 /// Indices esperados, pelo nome que o Prisma gera.
 const EXPECTED_INDEXES: &[&str] = &[
     "Activity_userId_idx",
+    "Announcement_createdAt_idx",
     "Task_assigneeId_idx",
     "Task_status_idx",
     "Task_priority_idx",
