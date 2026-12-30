@@ -12,10 +12,10 @@ use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
 use monitorboard_auth::{AccessTokens, Authenticator, TokenSettings};
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, CurrentSession, HiringRole, HiringRoleChange, HrNote,
-    HrNoteView, HrPerson, HrRepository, HrStoreError, Invite, Kudos, KudosView, LoginHistoryEntry,
-    NewHiringRole, NewHrNote, NewUser, PulseSurvey, RoleName, User, UserProfile, UserRepository,
-    UserStoreError,
+    Account, AccountStatus, AuditEntry, CurrentSession, HiringRole, HiringRoleChange, HrAudit,
+    HrNote, HrNoteView, HrPerson, HrRepository, HrStoreError, Invite, Kudos, KudosView,
+    LoginHistoryEntry, NewHiringRole, NewHrNote, NewUser, PulseSurvey, RoleName, User, UserProfile,
+    UserRepository, UserStoreError,
 };
 use monitorboard_hr::{HrService, HrState, router};
 use serde_json::Value;
@@ -37,6 +37,8 @@ struct Rh {
     notas: Mutex<Vec<HrNote>>,
     vagas: Mutex<Vec<HiringRole>>,
     kudos: Mutex<Vec<Kudos>>,
+    auditorias: Mutex<Vec<HrAudit>>,
+    pesquisa: Mutex<Option<PulseSurvey>>,
 }
 
 impl Rh {
@@ -45,6 +47,8 @@ impl Rh {
             notas: Mutex::new(vec![nota_amostra()]),
             vagas: Mutex::new(Vec::new()),
             kudos: Mutex::new(Vec::new()),
+            auditorias: Mutex::new(Vec::new()),
+            pesquisa: Mutex::new(Some(pesquisa_amostra(12))),
         })
     }
 }
@@ -110,8 +114,9 @@ impl HrRepository for Rh {
         Box::pin(async move { Ok(criada) })
     }
 
-    fn delete_note(&self, id: &str) -> Resposta<()> {
+    fn delete_note(&self, id: &str, entry: HrAudit) -> Resposta<()> {
         self.notas.lock().unwrap().retain(|nota| nota.id != id);
+        self.auditorias.lock().unwrap().push(entry);
 
         Box::pin(async { Ok(()) })
     }
@@ -171,20 +176,9 @@ impl HrRepository for Rh {
     }
 
     fn latest_survey(&self) -> Resposta<Option<PulseSurvey>> {
-        Box::pin(async {
-            Ok(Some(PulseSurvey {
-                id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc".to_owned(),
-                week: 51,
-                year: 2026,
-                satisfaction: 74,
-                workload: 60,
-                recognition: 70,
-                alignment: 80,
-                response_count: 12,
-                total_expected: 20,
-                created_at: time::macros::datetime!(2026-12-20 12:00 UTC),
-            }))
-        })
+        let pesquisa = self.pesquisa.lock().unwrap().clone();
+
+        Box::pin(async move { Ok(pesquisa) })
     }
 
     fn latest_kudos(&self, limite: i64) -> Resposta<Vec<KudosView>> {
@@ -272,6 +266,23 @@ fn nota_amostra() -> HrNote {
         private: true,
         created_at: time::macros::datetime!(2026-12-20 12:00 UTC),
         updated_at: time::macros::datetime!(2026-12-20 12:00 UTC),
+    }
+}
+
+/// A pesquisa de pulse com um número de respondentes, para exercitar a regra de
+/// anonimato (#158 §7).
+fn pesquisa_amostra(respondentes: i32) -> PulseSurvey {
+    PulseSurvey {
+        id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc".to_owned(),
+        week: 51,
+        year: 2026,
+        satisfaction: 74,
+        workload: 60,
+        recognition: 70,
+        alignment: 80,
+        response_count: respondentes,
+        total_expected: 20,
+        created_at: time::macros::datetime!(2026-12-20 12:00 UTC),
     }
 }
 
@@ -547,7 +558,8 @@ async fn a_note_needs_an_existing_person_and_a_body() {
 
 #[tokio::test]
 async fn only_the_author_removes_a_note() {
-    let (app, tokens) = app(Rh::novo());
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
 
     let (status, body) = chamar(
         app.clone(),
@@ -563,6 +575,8 @@ async fn only_the_author_removes_a_note() {
         body["message"],
         serde_json::json!("Apenas o autor pode remover")
     );
+    // Quem não apagou não deixa rastro de remoção.
+    assert!(rh.auditorias.lock().unwrap().is_empty());
 
     let (status, body) = chamar(
         app.clone(),
@@ -575,6 +589,17 @@ async fn only_the_author_removes_a_note() {
 
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["data"]["message"], serde_json::json!("Nota removida"));
+
+    // A remoção de nota de RH deixa rastro em `AuditLog` (#158 §7).
+    let auditorias = rh.auditorias.lock().unwrap().clone();
+    assert_eq!(auditorias.len(), 1);
+    assert_eq!(auditorias[0].action, "hr_note_delete");
+    assert_eq!(auditorias[0].actor_id, DONO);
+    assert_eq!(auditorias[0].note_id, NOTA);
+    assert_eq!(
+        auditorias[0].old_value,
+        Some(serde_json::json!({ "subjectId": FUNCIONARIA, "title": "Feedback" }))
+    );
 
     let (status, body) = chamar(
         app,
@@ -676,6 +701,45 @@ async fn the_pulse_answers_the_survey_the_kudos_and_the_aggregates() {
         serde_json::json!(FUNCIONARIA)
     );
     assert_eq!(dados["agregados"]["categoriasMes"], serde_json::Value::Null);
+}
+
+#[tokio::test]
+async fn the_pulse_hides_the_numbers_below_three_respondents() {
+    let rh = Rh::novo();
+    *rh.pesquisa.lock().unwrap() = Some(pesquisa_amostra(2));
+
+    let (app, tokens) = app(Arc::clone(&rh));
+
+    let (status, body) = chamar(app, "GET", "/hr/pulse", None, Some(&token(&tokens, DONO))).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let dados = &body["data"];
+
+    // A pesquisa continua identificada (semana, ano, respondentes), mas as notas
+    // não saem: com duas respostas o número aponta quem respondeu.
+    assert_eq!(dados["survey"]["responseCount"], serde_json::json!(2));
+    assert_eq!(dados["survey"]["week"], serde_json::json!(51));
+    assert_eq!(dados["survey"]["satisfaction"], serde_json::Value::Null);
+    assert_eq!(dados["survey"]["workload"], serde_json::Value::Null);
+    assert_eq!(dados["survey"]["recognition"], serde_json::Value::Null);
+    assert_eq!(dados["survey"]["alignment"], serde_json::Value::Null);
+    assert_eq!(dados["agregados"]["saude"], serde_json::Value::Null);
+}
+
+#[tokio::test]
+async fn the_pulse_shows_the_numbers_with_three_respondents() {
+    let rh = Rh::novo();
+    *rh.pesquisa.lock().unwrap() = Some(pesquisa_amostra(3));
+
+    let (app, tokens) = app(Arc::clone(&rh));
+
+    let (status, body) = chamar(app, "GET", "/hr/pulse", None, Some(&token(&tokens, DONO))).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let dados = &body["data"];
+
+    assert_eq!(dados["survey"]["satisfaction"], serde_json::json!(74));
+    assert_eq!(dados["agregados"]["saude"], serde_json::json!(74));
 }
 
 #[tokio::test]

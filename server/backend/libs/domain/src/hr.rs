@@ -7,6 +7,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
+use serde_json::Value;
 use time::OffsetDateTime;
 
 /// Uma nota de RH como o banco a guarda.
@@ -208,6 +209,12 @@ pub struct KudosView {
     pub receiver: Option<HrPerson>,
 }
 
+/// Quantos respondentes o pulse precisa para o número sair.
+///
+/// Abaixo disso o resultado agregado identifica quem respondeu, e a pesquisa
+/// deixa de ser anônima (#158 §7).
+pub const MIN_RESPONDENTES_PULSE: i32 = 3;
+
 /// A pesquisa de pulse como o banco a guarda.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PulseSurvey {
@@ -231,6 +238,30 @@ pub struct PulseSurvey {
     pub total_expected: i32,
     /// Criação.
     pub created_at: OffsetDateTime,
+}
+
+impl PulseSurvey {
+    /// Se os números desta pesquisa podem sair para a tela.
+    #[must_use]
+    pub fn publica(&self) -> bool {
+        self.response_count >= MIN_RESPONDENTES_PULSE
+    }
+}
+
+/// A linha de auditoria que o RH grava ao remover uma nota.
+///
+/// A nota de RH é o dado mais sensível do sistema: quem apagou, o quê e quando
+/// ficam em `AuditLog`, com o mesmo desenho do `PeopleAudit` das pessoas.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HrAudit {
+    /// Quem apagou.
+    pub actor_id: String,
+    /// Ação, como o enum `AuditAction` do Prisma escreve.
+    pub action: &'static str,
+    /// Id da nota removida.
+    pub note_id: String,
+    /// A nota como estava, para o rastro.
+    pub old_value: Option<Value>,
 }
 
 /// Falha ao ler ou gravar no RH.
@@ -271,10 +302,14 @@ pub trait HrRepository: Send + Sync {
         now: OffsetDateTime,
     ) -> Pin<Box<dyn Future<Output = Result<HrNote, HrStoreError>> + Send + '_>>;
 
-    /// Apaga a nota.
+    /// Apaga a nota e grava o rastro da remoção, na mesma transação.
+    ///
+    /// Um sem o outro não pode acontecer: nota de RH não pode sumir sem rastro,
+    /// nem o rastro pode apontar para nota que continua no banco.
     fn delete_note(
         &self,
         id: &str,
+        entry: HrAudit,
     ) -> Pin<Box<dyn Future<Output = Result<(), HrStoreError>> + Send + '_>>;
 
     /// As vagas, da mais recente para a mais antiga.

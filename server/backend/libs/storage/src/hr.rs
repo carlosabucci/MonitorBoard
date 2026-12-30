@@ -7,7 +7,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    HiringRole, HiringRoleChange, HiringStage, HrNote, HrNoteView, HrPerson, HrRepository,
+    HiringRole, HiringRoleChange, HiringStage, HrAudit, HrNote, HrNoteView, HrPerson, HrRepository,
     HrStoreError, Kudos, KudosView, NewHiringRole, NewHrNote, PulseSurvey,
 };
 use sqlx::{FromRow, PgPool};
@@ -322,19 +322,43 @@ impl HrRepository for HrStore {
     fn delete_note(
         &self,
         id: &str,
+        entry: HrAudit,
     ) -> Pin<Box<dyn Future<Output = Result<(), HrStoreError>> + Send + '_>> {
         let id = id.to_owned();
 
         Box::pin(async move {
+            // Uma transação para as duas escritas: se o `AuditLog` falhar, a nota
+            // continua onde estava (e vice-versa).
+            let mut tx = self
+                .pool
+                .begin()
+                .await
+                .map_err(|error| unavailable(&error))?;
+
             let resultado = sqlx::query(r#"DELETE FROM "HrNote" WHERE "id" = $1"#)
                 .bind(&id)
-                .execute(&self.pool)
+                .execute(&mut *tx)
                 .await
                 .map_err(|error| unavailable(&error))?;
 
             if resultado.rows_affected() == 0 {
                 return Err(HrStoreError::NotFound);
             }
+
+            sqlx::query(
+                r#"INSERT INTO "AuditLog" ("id", "userId", "action", "resource", "resourceId", "oldValue")
+                   VALUES (gen_random_uuid()::text, $1, $2::"AuditAction", $3, $4, $5)"#,
+            )
+            .bind(entry.actor_id)
+            .bind(entry.action)
+            .bind("HrNote")
+            .bind(entry.note_id)
+            .bind(entry.old_value)
+            .execute(&mut *tx)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            tx.commit().await.map_err(|error| unavailable(&error))?;
 
             Ok(())
         })
