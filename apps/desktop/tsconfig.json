@@ -17,6 +17,7 @@
     /* ui-kit consumido da fonte */
     "paths": {
       "@monitorboard/ui-kit": ["../../packages/ui-kit/src/index.ts"],
+      "@monitorboard/api-client": ["../../packages/api-client/src/index.ts"],
       // Pacote de mocks consumido da fonte, igual ao ui-kit.
       "@monitorboard/mocks": ["../../packages/mocks/src/index.ts"],
       "@monitorboard/a11y": ["../../packages/a11y/src/index.ts"],

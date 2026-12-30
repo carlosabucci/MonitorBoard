@@ -95,7 +95,7 @@ export function projetoDoApp(raiz) {
 const R = (id, titulo, gate, verificar) => ({ id, titulo, gate, verificar });
 
 export const REGRAS = [
-  R("R1", "API nativa (Tauri) só em src/platform/", false, (c) => {
+  R("R1", "API nativa (Tauri) só em src/platform/", true, (c) => {
     const saida = [];
     for (const f of c.arquivosDoApp) {
       if (!/\.(ts|tsx)$/.test(f) || !f.startsWith("src/") || f.includes("src/platform/")) continue;
