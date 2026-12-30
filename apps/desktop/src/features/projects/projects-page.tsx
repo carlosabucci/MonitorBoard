@@ -14,6 +14,7 @@ import {
   Menu,
   Modal,
   PilulaFiltro,
+  Segmentado,
   Table,
 } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
@@ -128,6 +129,9 @@ type Escopo = "empresa" | string;
 
 export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  // Quadro/Lista da referência. O quadro mostra os cartões e a tabela, como no
+  // mockup; a lista deixa só a tabela.
+  const [visao, setVisao] = useState<"quadro" | "lista">("quadro");
   const [escopo, setEscopo] = useState<Escopo>("empresa");
   const [confirmando, setConfirmando] = useState<ProjetoItem | null>(null);
   const [excluindo, setExcluindo] = useState(false);
@@ -176,7 +180,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     {
       chave: "nome",
       titulo: texto("projetos.coluna.projeto"),
-      largura: "30%",
+      largura: "27%",
       comparar: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
       render: (p) => (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 500 }}>
@@ -191,7 +195,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     {
       chave: "dono",
       titulo: texto("projetos.coluna.dono"),
-      largura: "18%",
+      largura: "16%",
       render: (p) =>
         p.dono ? (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
@@ -207,7 +211,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     {
       chave: "progresso",
       titulo: texto("projetos.coluna.progresso"),
-      largura: "20%",
+      largura: "18%",
       comparar: (a, b) => a.progresso - b.progresso,
       // Na tabela a referência mostra só o número; a barra fica no cartão.
       render: (p) => (
@@ -219,7 +223,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     {
       chave: "tarefas",
       titulo: texto("projetos.coluna.tarefas"),
-      largura: 96,
+      largura: 84,
       render: (p) =>
         p.tarefas ? (
           <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--mb-text-2)" }}>
@@ -232,7 +236,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     {
       chave: "prazo",
       titulo: texto("projetos.coluna.prazo"),
-      largura: 96,
+      largura: 84,
       // A tabela mostra "28 dez", sem o ano: é o que a referência escreve, e o
       // ano cortado pela largura virava "28 dez 20…".
       render: (p) => (
@@ -244,7 +248,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     {
       chave: "status",
       titulo: texto("projetos.coluna.status"),
-      largura: 128,
+      largura: 120,
       comparar: (a, b) => a.status.localeCompare(b.status),
       render: (p) => (
         // A referência tinge só o "No prazo" (`.pill.acc`); os outros estados
@@ -260,7 +264,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     colunas.push({
       chave: "acoes",
       titulo: "",
-      largura: 44,
+      largura: 36,
       alinhar: "direita",
       render: (p) => {
         const itens: MenuItem[] = [{ rotulo: "Excluir projeto", onSelect: () => setConfirmando(p) }];
@@ -283,19 +287,14 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
         titulo={texto("projetos.titulo")}
         subtitulo={texto("projetos.resumo", undefined, { ativos, risco: emRisco })}
         acoes={
-          <>
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-              {texto("projetos.novo")}
-            </Button>
-            <Menu
-              rotulo={texto("projetos.acoes")}
-              itens={[
-                { rotulo: texto("projetos.exportarCsv"), onSelect: () => undefined },
-                { rotulo: texto("projetos.arquivar"), onSelect: () => undefined },
-              ]}
-              gatilho={(props) => <IconButton {...props} rotulo={texto("projetos.acoes")} icone={<IconeTresPontos />} />}
-            />
-          </>
+          <Menu
+            rotulo={texto("projetos.acoes")}
+            itens={[
+              { rotulo: texto("projetos.exportarCsv"), onSelect: () => undefined },
+              { rotulo: texto("projetos.arquivar"), onSelect: () => undefined },
+            ]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("projetos.acoes")} icone={<IconeTresPontos />} />}
+          />
         }
       />
 
@@ -334,6 +333,22 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
             />
           </>
         }
+        acoes={
+          <>
+            <Segmentado
+              rotulo={texto("projetos.visao")}
+              valor={visao}
+              aoMudar={setVisao}
+              opcoes={[
+                { valor: "quadro", rotulo: texto("projetos.visao.quadro") },
+                { valor: "lista", rotulo: texto("projetos.visao.lista") },
+              ]}
+            />
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("projetos.novo")}
+            </Button>
+          </>
+        }
       />
 
       {visiveis.length === 0 ? (
@@ -353,7 +368,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
             }
           />
         </Card>
-      ) : (
+      ) : visao === "lista" ? null : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16 }}>
           {visiveis.map((p) => (
             <CartaoPainel
