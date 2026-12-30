@@ -88,6 +88,9 @@ const IconePessoas = () => (
 /** Selo da etapa no desenho do `.pill` do mockup: 20px, 13px/500, bolinha de 6px. */
 function SeloEtapa({ texto: rotulo, etapa }: { texto: string; etapa: Etapa }) {
   const cor = etapa === "contratado" ? "var(--mb-accent)" : etapa === "proposta" ? "var(--mb-warn, #d97706)" : etapa === "entrevista" ? "#a1a1aa" : "#8a8a8a";
+  // A referência tinge só o "Contratado" (`.pill.acc`); as outras etapas ficam
+  // neutras, com a cor na bolinha.
+  const tingido = etapa === "contratado";
   return (
     <span
       style={{
@@ -97,8 +100,8 @@ function SeloEtapa({ texto: rotulo, etapa }: { texto: string; etapa: Etapa }) {
         height: 20,
         padding: "0 8px",
         borderRadius: 8,
-        background: "var(--p-inset, #f1f1f1)",
-        color: "var(--mb-text)",
+        background: tingido ? "var(--mb-accent-tint)" : "var(--mb-surface-2)",
+        color: tingido ? "var(--mb-accent-ink)" : "var(--mb-text)",
         fontSize: 13,
         fontWeight: 500,
         whiteSpace: "nowrap",
