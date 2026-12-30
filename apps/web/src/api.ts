@@ -178,6 +178,25 @@ export const okrApi = {
   remove: (id: string) => request<{ message: string }>("DELETE", `/okr/${id}`),
 };
 
+/** O relatório do lote de importação (#871). */
+export type ResultadoDaImportacao = {
+  criados: number;
+  atualizados: number;
+  pulados: number;
+  erros: { linha: number; campo?: string; motivo: string }[];
+  convites?: { linha: number; code: string }[];
+};
+
+/**
+ * Importação em lote (#871). Uma chamada por lote, e não uma por linha: a API
+ * grava tudo o que validou numa transação só, então metade do arquivo não fica
+ * no banco quando a última linha falha.
+ */
+export const importsApi = {
+  enviar: (alvo: "team" | "tasks", corpo: Record<string, unknown>) =>
+    request<ResultadoDaImportacao>("POST", `/imports/${alvo}`, corpo, { auth: true }),
+};
+
 export const projectsApi = {
   // Sem validação ainda: o dado de demonstração de `/projects` não devolve
   // `teamFull`, `taskCount` nem `statusBg`, e validar aqui quebraria o modo demo.
