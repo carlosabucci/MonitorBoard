@@ -29,6 +29,7 @@ import { FeedbackModule } from './modules/feedback/feedback.module';
 import { UpdatesModule } from './modules/updates/updates.module';
 import { HealthModule } from './modules/health/health.module';
 import { ObservabilityModule } from './modules/observability/observability.module';
+import { ShutdownModule } from './shared/lifecycle/shutdown.module';
 
 
 @Module({
@@ -70,6 +71,7 @@ import { ObservabilityModule } from './modules/observability/observability.modul
     UpdatesModule,
     HealthModule,
     ObservabilityModule,
+    ShutdownModule,
   ],
   controllers: [AppController],
   providers: [AppService],
