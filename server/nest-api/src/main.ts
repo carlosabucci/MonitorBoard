@@ -1,6 +1,5 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, VersioningType, Logger } from '@nestjs/common';
-import { json, urlencoded } from 'express';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
@@ -12,7 +11,7 @@ import { AllExceptionsFilter as HttpExceptionsFilter } from './shared/filters/ht
 import { TransformInterceptor } from './shared/interceptors/transform.interceptor';
 import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
 import { requestIdMiddleware } from './shared/middleware/request-id.middleware';
-import { limiteEmBytes, limiteLegivel, responderCorpoGrandeDemais } from './shared/http/body-limits';
+import { aplicarLimiteDeCorpo, limiteLegivel } from './shared/http/body-limits';
 import { MailService } from './shared/mail/mail.service';
 
 // ─── Parser de ALLOW_SERVERS ─────────────────────────────────────────────────
@@ -133,17 +132,15 @@ async function bootstrap() {
   // O teto vale para JSON e formulário. Valor inválido no ambiente cai no padrão
   // de 1 MB em vez de desligar o limite — configuração errada não pode abrir a
   // porta para um corpo de qualquer tamanho.
-  const limiteDeCorpo = limiteEmBytes(config.get<string>('BODY_LIMIT'));
-  if (limiteDeCorpo === null) {
+  // A cadeia (parsers + tradução do 413) vive em `aplicarLimiteDeCorpo` para o
+  // teste de integração da #899 montar exatamente a mesma que a produção monta.
+  const { limite: tetoDeCorpo, invalido: limiteInvalido } = aplicarLimiteDeCorpo(
+    app,
+    config.get<string>('BODY_LIMIT'),
+  );
+  if (limiteInvalido) {
     logger.warn('BODY_LIMIT inválido; usando o padrão de 1 MB');
   }
-  const tetoDeCorpo = limiteDeCorpo ?? limiteEmBytes('1mb')!;
-
-  app.use(json({ limit: tetoDeCorpo }));
-  app.use(urlencoded({ extended: true, limit: tetoDeCorpo }));
-  // Depois dos parsers e antes das rotas: é o ponto da cadeia que enxerga o erro
-  // que nasce dentro do parser.
-  app.use(responderCorpoGrandeDemais(tetoDeCorpo));
   logger.log(`📦  Limite de corpo: ${limiteLegivel(tetoDeCorpo)}`);
 
   app.use(compression());

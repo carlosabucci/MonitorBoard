@@ -1,4 +1,5 @@
-import { NextFunction, Request, Response } from 'express';
+import { INestApplication } from '@nestjs/common';
+import { NextFunction, Request, Response, json, urlencoded } from 'express';
 
 /**
  * Teto de tamanho do corpo da requisição (#838).
@@ -67,4 +68,29 @@ export function responderCorpoGrandeDemais(limiteBytes: number) {
       timestamp: new Date().toISOString(),
     });
   };
+}
+
+/**
+ * Liga o limite de corpo na aplicação: parsers com o teto do ambiente, mais o
+ * middleware que traduz o 413 para o envelope de erro da API.
+ *
+ * Mora aqui, e não em `main.ts`, porque o teste de integração (#899) precisa
+ * montar a **mesma** cadeia que a produção monta. Duplicar a ordem dos
+ * middlewares no teste provaria uma cadeia que só existe no teste.
+ *
+ * Devolve o teto efetivo e se o valor do ambiente foi recusado, para o log de
+ * subida poder avisar em vez de esconder.
+ */
+export function aplicarLimiteDeCorpo(
+  app: INestApplication,
+  valorDoAmbiente: string | undefined,
+): { limite: number; invalido: boolean } {
+  const informado = limiteEmBytes(valorDoAmbiente);
+  const limite = informado ?? limiteEmBytes(LIMITE_CORPO_PADRAO)!;
+
+  app.use(json({ limit: limite }));
+  app.use(urlencoded({ extended: true, limit: limite }));
+  app.use(responderCorpoGrandeDemais(limite));
+
+  return { limite, invalido: informado === null };
 }
