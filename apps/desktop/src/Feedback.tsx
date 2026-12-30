@@ -110,10 +110,12 @@ export function Feedback({
   aoNovoRelato,
   aoGerenciarAcesso,
 }: FeedbackProps) {
-  // Demonstração só no modo de demonstração do dev server: sem API e sem
-  // `VITE_MOCKS`, a tela nasce vazia. Produção não abre com relato de exemplo.
-  const demonstracao = relatos === undefined && mocksAtivos();
-  const lista = useMemo(() => relatos ?? (demonstracao ? DEMO_RELATOS : []), [relatos, demonstracao]);
+  // Demonstração só no modo de demonstração do dev server: sem relato nenhum
+  // (prop ausente ou lista vazia) e sem `VITE_MOCKS`, a tela nasce vazia.
+  // Produção não abre com relato de exemplo, e dado de verdade sempre vence.
+  const semRelatos = relatos === undefined || relatos.length === 0;
+  const demonstracao = semRelatos && mocksAtivos();
+  const lista = useMemo(() => (demonstracao ? DEMO_RELATOS : (relatos ?? [])), [demonstracao, relatos]);
 
   const [tipo, setTipo] = useState<TipoRelato | "todos">("todos");
   const [aba, setAba] = useState<"abertos" | "todos" | "resolvidos">("abertos");
