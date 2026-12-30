@@ -48,8 +48,11 @@ describe("foco do ui-kit", () => {
       const negativo = /outline-offset:\s*-\d/.test(css);
       if (negativo) expect(PERMITIDOS.has(arquivo), `${arquivo} usa offset negativo`).toBe(true);
     }
-    // Em `base.css`, o offset negativo existe apenas no bloco do caso cortado.
+    // Em `base.css`, o offset negativo existe apenas no bloco dos dois casos
+    // que encostam na borda — célula de tabela e célula do calendário —, e o
+    // escopo é o elemento, nunca o cartão inteiro (#173, revisão do #718).
     const base = conteudo("base.css");
-    expect(base).toMatch(/\.mb-table \.mb-table__td :focus-visible[\s\S]*?\.mb-card\.mb-card :focus-visible[\s\S]*?outline-offset:\s*-2px/);
+    expect(base).toMatch(/\.mb-table \.mb-table__td :focus-visible[\s\S]*?\.mb-calendario-dia:focus-visible[\s\S]*?outline-offset:\s*-2px/);
+    expect(base, "o anel por dentro não pode pegar o cartão inteiro").not.toMatch(/\.mb-card[^\n]*:focus-visible[^\n]*\n[^}]*outline-offset:\s*-2px/);
   });
 });
