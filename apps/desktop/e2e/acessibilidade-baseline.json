@@ -1,5 +1,5 @@
 {
-  "_comentario": "Violações graves (serious/critical) que existem hoje, por tela e por regra. O teste falha quando aparece uma tela+regra nova ou quando a contagem de uma cresce. Quando a a11y corrigir uma, a contagem cai e a linha pode ser removida daqui — o teste avisa. O seletor de cada nó aparece no log do teste, na linha ALVOS <tela>|<regra>: use essa lista para achar o elemento.",
+  "_comentario": "Violações graves (serious/critical) que existem hoje, por tela e por regra. O teste falha quando aparece uma tela+regra nova ou quando a contagem de uma cresce. Quando a a11y corrigir uma, a contagem cai e a linha pode ser removida daqui — o teste avisa. O seletor de cada nó aparece no log do teste, na linha ALVOS <tela>|<regra>: use essa lista para achar o elemento. O seletor de cada nó está em acessibilidade-baseline.md, ao lado deste arquivo.",
   "Visão geral|color-contrast": 5,
   "Caixa de entrada|color-contrast": 6,
   "Tarefas|color-contrast": 14,
