@@ -40,6 +40,17 @@ Escrita de tarefa:
 - Corpo inválido responde `500`, como o Nest hoje: está em
   [`docs/contract-divergences.md`](../../contract-divergences.md), item 1.
 
+## Fila de aprovação
+
+| Método | Rota | Corpo |
+|---|---|---|
+| GET | `/api/v1/approvals?kind=&status=&mine=true` | `{success, timestamp, data: {items: Pedido[]}}`, do mais recente para o mais antigo, teto de 100 |
+| PATCH | `/api/v1/approvals/:id/decision` | `{success, timestamp, data: Pedido}`; `400` na recusa sem motivo, `403` no próprio pedido, `404` no pedido que não existe, `409` na decisão diferente de uma já tomada |
+
+`Pedido` é `{id, kind, subjectId, decision, reason, decidedAt, createdAt, requester}`. A decisão exige
+`manage:users` até a matriz por módulo da #314 entrar, e a mesma decisão repetida devolve `200` sem
+duplicar efeito. Cada decisão grava `AuditLog` com a ação `approval_decision`, na mesma transação.
+
 ## Auditoria
 
 | Método | Rota | Resposta |
