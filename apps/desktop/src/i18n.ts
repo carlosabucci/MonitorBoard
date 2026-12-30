@@ -1181,6 +1181,7 @@ const TEXTOS = {
   "comum.excluir": { pt: "Excluir", en: "Delete", es: "Eliminar" },
   "comum.enviar": { pt: "Enviar", en: "Send", es: "Enviar" },
   "comum.tentarDeNovo": { pt: "Tentar de novo", en: "Try again", es: "Intentar de nuevo" },
+  "comum.carregando": { pt: "Carregando…", en: "Loading…", es: "Cargando…" },
   "comum.semConexao": {
     pt: "Sem conexão com a internet. O que já estava na tela continua aí.",
     en: "No internet connection. What was already on screen is still there.",

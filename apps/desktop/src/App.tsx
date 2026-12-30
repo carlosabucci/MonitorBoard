@@ -28,6 +28,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useAutoSync } from "./useAutoSync";
 import { useUpdater } from "./hooks/useUpdater";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
+import { Skeleton } from "@monitorboard/ui-kit";
 
 
 
@@ -3451,7 +3452,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                         }}
                       />
                     ) : (
-                      "Carregando o financeiro…"
+                      // Esqueleto com as medidas do conteúdo, não texto: a tela
+                      // não salta quando os números chegam (#169).
+                      <span style={{ display: "block", padding: "8px 0" }}>
+                        <Skeleton linhas={3} height={14} rotulo={texto("comum.carregando")} />
+                      </span>
                     )}
                   </div>
                 )
@@ -3486,7 +3491,9 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                         }}
                       />
                     ) : (
-                      "Carregando o Pulse…"
+                      <span style={{ display: "block", padding: "8px 0" }}>
+                        <Skeleton linhas={3} height={14} rotulo={texto("comum.carregando")} />
+                      </span>
                     )}
                   </div>
                 )
