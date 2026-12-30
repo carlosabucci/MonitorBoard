@@ -142,6 +142,50 @@ describe('campos da vaga (#952)', () => {
     expect(parcial.success).toBe(false);
   });
 
+  it('aceita vaga remota sem cidade', () => {
+    expect(CamposDaVagaSchema.safeParse({ ...base, modeloTrabalho: 'remoto' }).success).toBe(true);
+  });
+
+  it('recusa presencial e híbrido sem cidade', () => {
+    expect(erros({ ...base, modeloTrabalho: 'presencial' }).cidade).toContain('precisa da cidade');
+    expect(erros({ ...base, modeloTrabalho: 'hibrido' }).cidade).toContain('precisa da cidade');
+  });
+
+  it('aceita presencial com cidade', () => {
+    const resultado = CamposDaVagaSchema.safeParse({
+      ...base,
+      modeloTrabalho: 'presencial',
+      cidade: 'Londrina',
+    });
+    expect(resultado.success).toBe(true);
+  });
+
+  it('recusa modelo de trabalho e senioridade fora da lista', () => {
+    expect(erros({ ...base, modeloTrabalho: 'home office' }).modeloTrabalho).toBeDefined();
+    expect(erros({ ...base, senioridade: 'pleno-senior' }).senioridade).toBeDefined();
+  });
+
+  it('aceita senioridade da lista', () => {
+    expect(CamposDaVagaSchema.safeParse({ ...base, senioridade: 'junior' }).success).toBe(true);
+  });
+
+  it('recusa mais de 12 requisitos e requisito acima de 80 caracteres', () => {
+    const treze = Array.from({ length: 13 }, (_, i) => `requisito ${i}`);
+    expect(erros({ ...base, requisitos: treze }).requisitos).toContain('12 requisitos');
+    expect(erros({ ...base, requisitos: ['a'.repeat(81)] }).requisitos).toContain('80 caracteres');
+  });
+
+  it('tira requisito repetido, mantendo a ordem digitada', () => {
+    const resultado = CamposDaVagaSchema.safeParse({
+      ...base,
+      requisitos: ['Node.js', 'Postgres', 'Node.js', 'Redes'],
+    });
+
+    expect(resultado.success).toBe(true);
+    if (!resultado.success) throw new Error(JSON.stringify(resultado.error.issues));
+    expect(resultado.data.requisitos).toEqual(['Node.js', 'Postgres', 'Redes']);
+  });
+
   it('vaga sem nenhum campo novo continua válida', () => {
     expect(CamposDaVagaSchema.safeParse(base).success).toBe(true);
   });

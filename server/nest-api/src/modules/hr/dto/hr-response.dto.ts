@@ -123,6 +123,39 @@ export class VagaRespostaDto {
   @ApiProperty({
     required: false,
     nullable: true,
+    enum: ['remoto', 'hibrido', 'presencial'],
+    example: 'remoto',
+    description: 'Como o trabalho acontece. Presencial e híbrido exigem `cidade`.',
+  })
+  modeloTrabalho?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    example: 'Londrina',
+    description: 'Onde a pessoa precisa estar. Separado de `regiao`, que é a unidade federativa do contrato.',
+  })
+  cidade?: string | null;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    enum: ['estagio', 'junior', 'pleno', 'senior', 'especialista'],
+    example: 'junior',
+  })
+  senioridade?: string | null;
+
+  @ApiProperty({
+    required: false,
+    type: [String],
+    example: ['Node.js', 'Postgres', 'Redes'],
+    description: 'Até 12 itens, cada um até 80 caracteres. Sem repetição.',
+  })
+  requisitos?: string[];
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
     example: 5000,
     description: 'Valor fixo quando vem sozinho; piso quando vem com `remuneracaoMax`. Unidade principal da moeda.',
   })

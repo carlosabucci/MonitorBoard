@@ -511,6 +511,17 @@ model HiringRole {
   regiao             String?   @db.VarChar(60)
   tipoContrato       String?   @db.VarChar(20)
 
+  // Como e onde o trabalho acontece, e para quem (#952, revisão de 30/12).
+  // `cidade` é onde a pessoa precisa estar; `regiao` acima é a unidade federativa
+  // do contrato. Separados porque a tela mostra os dois.
+  modeloTrabalho String?   @db.VarChar(12)
+  cidade         String?   @db.VarChar(120)
+  senioridade    String?   @db.VarChar(20)
+
+  // Lista curta de stack e requisitos: array, e não texto livre, porque vira
+  // filtro depois. Lista do Prisma é sempre NOT NULL com default vazio.
+  requisitos     String[]  @default([])
+
   // Remuneração: valor único quando só o `min` vem, faixa quando vem o `max`.
   // Inteiro na unidade principal da moeda (5000 = R$ 5.000,00): nenhuma vaga
   // deste app é anunciada em centavos.

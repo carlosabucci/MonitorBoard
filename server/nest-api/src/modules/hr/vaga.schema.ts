@@ -29,6 +29,16 @@ export const MOEDA_SUGERIDA: Record<string, string> = {
 
 export const PERIODOS_DE_REMUNERACAO = ['hora', 'dia', 'mes', 'ano'] as const;
 
+/** Como o trabalho acontece. O cartão da vaga já mostra isso hoje como texto solto. */
+export const MODELOS_DE_TRABALHO = ['remoto', 'hibrido', 'presencial'] as const;
+
+/** Senioridade: vocabulário da empresa, por isso é lista fechada aqui e texto na coluna. */
+export const SENIORIDADES = ['estagio', 'junior', 'pleno', 'senior', 'especialista'] as const;
+
+/** Requisitos: lista curta, cada item curto. Acima disso deixa de ser requisito e vira texto. */
+export const MAXIMO_DE_REQUISITOS = 12;
+export const MAXIMO_POR_REQUISITO = 80;
+
 const link = z
   .string()
   .trim()
@@ -71,6 +81,15 @@ export const CamposDaVagaBase = z.object({
     remuneracaoMax: valor.optional(),
     moeda: moeda.optional(),
   periodoRemuneracao: z.enum(PERIODOS_DE_REMUNERACAO).optional(),
+  modeloTrabalho: z.enum(MODELOS_DE_TRABALHO).optional(),
+  cidade: z.string().trim().min(1).max(120).optional(),
+  senioridade: z.enum(SENIORIDADES).optional(),
+  requisitos: z
+    .array(z.string().trim().min(1, 'requisito vazio').max(MAXIMO_POR_REQUISITO, 'requisito acima de 80 caracteres'))
+    .max(MAXIMO_DE_REQUISITOS, 'no máximo 12 requisitos')
+    // Repetido não vira requisito novo, e a ordem em que a pessoa digitou é a ordem da tela.
+    .transform(itens => [...new Set(itens)])
+    .optional(),
 });
 
 /**
@@ -136,6 +155,16 @@ function aplicarRegrasDaVaga(vaga: z.infer<typeof CamposDaVagaBase>, ctx: z.Refi
         message: 'o máximo não pode ser menor que o mínimo',
       });
     }
+
+  // Presencial e híbrido têm endereço: sem cidade a vaga não diz onde a pessoa
+  // precisa estar. Remota não exige, e é o único caso em que a ausência é verdade.
+  if ((vaga.modeloTrabalho === 'presencial' || vaga.modeloTrabalho === 'hibrido') && !vaga.cidade) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['cidade'],
+      message: `${vaga.modeloTrabalho} precisa da cidade onde a pessoa trabalha`,
+    });
+  }
 
   if (!temValor && vaga.moeda) {
     ctx.addIssue({ code: 'custom', path: ['moeda'], message: 'moeda sem valor não significa nada' });
