@@ -3,8 +3,12 @@ import {
   UsePipes, Headers,
 } from '@nestjs/common';
 import {
-  ApiTags, ApiOperation, ApiBearerAuth, ApiResponse,
+  ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiOkResponse, ApiExtraModels, getSchemaPath,
 } from '@nestjs/swagger';
+import {
+  Login2FARespostaDto, LoginRespostaDto, MensagemRespostaDto,
+  SessaoRespostaDto, Setup2FARespostaDto, UsuarioRespostaDto,
+} from './dto/auth-response.dto';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import {
@@ -17,6 +21,7 @@ import { ZodValidationPipe } from '../../shared/pipes/zod-validation.pipe';
 import { Auth, CurrentUser, IpAddress, Public } from '../../shared/decorators';
 
 @ApiTags('Auth')
+@ApiExtraModels(LoginRespostaDto, Login2FARespostaDto)
 @Controller({ path: 'auth', version: '1' })
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -79,7 +84,12 @@ export class AuthController {
     description:
       'Retorna `accessToken` + `refreshToken`, ou `tempToken` + `requires2FA: true` se 2FA estiver ativo.',
   })
-  @ApiResponse({ status: 200, description: 'Login bem-sucedido.' })
+  @ApiOkResponse({
+    description: 'Sessão aberta, ou o desafio de 2FA.',
+    schema: {
+      oneOf: [{ $ref: getSchemaPath(LoginRespostaDto) }, { $ref: getSchemaPath(Login2FARespostaDto) }],
+    },
+  })
   @ApiResponse({ status: 401, description: 'Email ou senha incorretos.' })
   @ApiResponse({ status: 403, description: 'Conta suspensa ou bloqueada.' })
   @ApiResponse({ status: 429, description: 'Muitas tentativas. Aguarde 15 minutos.' })
@@ -112,7 +122,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Encerrar sessão' })
-  @ApiResponse({ status: 200, description: 'Logout realizado.' })
+  @ApiOkResponse({ type: MensagemRespostaDto, description: 'Logout realizado.' })
   logout(
     @CurrentUser('id') id: string,
     @IpAddress() ip: string,
@@ -127,7 +137,7 @@ export class AuthController {
   @Get('me')
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Dados do usuário autenticado' })
-  @ApiResponse({ status: 200, description: 'Perfil do usuário.' })
+  @ApiOkResponse({ type: UsuarioRespostaDto })
   me(@CurrentUser('id') id: string) {
     return this.authService.me(id);
   }
@@ -186,7 +196,7 @@ export class AuthController {
   @Post('2fa/setup')
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Iniciar setup do 2FA', description: 'Gera segredo TOTP e retorna QR Code.' })
-  @ApiResponse({ status: 201, description: 'Segredo e QR Code gerados.' })
+  @ApiOkResponse({ type: Setup2FARespostaDto, description: 'Segredo e QR Code gerados.' })
   @ApiResponse({ status: 400, description: '2FA já está ativo.' })
   setup2FA(@CurrentUser('id') id: string) {
     return this.authService.setup2FA(id);
@@ -234,7 +244,7 @@ export class AuthController {
   @Get('sessions')
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Listar as sessões abertas (um item por dispositivo)' })
-  @ApiResponse({ status: 200, description: 'Dispositivos com sessão aberta, com `current` no que fez a requisição.' })
+  @ApiOkResponse({ type: [SessaoRespostaDto], description: 'Dispositivos com sessão aberta, com `current` no que fez a requisição.' })
   getSessions(
     @CurrentUser('id') userId: string,
     @CurrentUser('sessionId') sessionId: string,
