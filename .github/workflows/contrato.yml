@@ -1,5 +1,11 @@
 name: Contrato (Nest × Rust)
 
+# O gatilho NÃO usa `paths`: com filtro de gatilho, o check não aparece nas PRs
+# que não tocam nesta área, e um check obrigatório que não aparece deixa o PR
+# travado esperando para sempre (#216). Aqui o workflow roda sempre, e um job
+# barato decide se o teste pesado roda — o check aparece como "skipped", que a
+# proteção de branch aceita. Mesmo desenho do `tauri.yml`.
+
 # O teste de contrato compara as duas APIs de verdade: sobe Postgres, aplica o
 # schema do Prisma, roda o seed, sobe o NestJS e o Rust e chama os mesmos
 # endpoints nos dois (#164).
@@ -21,10 +27,6 @@ on:
       - '.github/workflows/contrato.yml'
   pull_request:
     branches: [main]
-    paths:
-      - 'server/backend/**'
-      - 'server/nest-api/**'
-      - '.github/workflows/contrato.yml'
   workflow_dispatch:
 
 concurrency:
@@ -36,7 +38,42 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  mudancas:
+    name: O contrato mudou?
+    runs-on: ubuntu-latest
+    outputs:
+      contrato: ${{ steps.filtro.outputs.contrato }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Precisa do histórico para comparar com a base do PR.
+          fetch-depth: 0
+
+      - name: Filtrar os caminhos que importam para o contrato
+        id: filtro
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CABECA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          # Push sem base (primeiro commit do branch, ou histórico reescrito):
+          # roda, porque não dá para saber o que mudou.
+          if [ -z "${BASE:-}" ] || [ "${BASE}" = "0000000000000000000000000000000000000000" ]; then
+            echo "sem base para comparar: roda"
+            echo "contrato=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "$BASE" "$CABECA" | grep -qE '^(server/backend/|server/nest-api/|\.github/workflows/contrato\.yml)'; then
+            echo "contrato=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "contrato=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "arquivos que casam com o filtro:"
+          git diff --name-only "$BASE" "$CABECA" | grep -E '^(server/backend/|server/nest-api/|\.github/workflows/contrato\.yml)' || true
+
   contrato:
+    needs: mudancas
+    if: needs.mudancas.outputs.contrato == 'true'
     name: Contrato (Nest × Rust)
     runs-on: ubuntu-latest
     services:
