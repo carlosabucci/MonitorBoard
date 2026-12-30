@@ -247,6 +247,7 @@ const TEXTOS = {
   "contratacao.titulo": { pt: "Contratação", en: "Hiring", es: "Contratación" },
   "contratacao.resumo": { pt: "{processo} em processo · {vagas} vagas abertas", en: "{processo} in process · {vagas} open roles", es: "{processo} en proceso · {vagas} vacantes abiertas" },
   "contratacao.convidar": { pt: "Convidar recrutador", en: "Invite recruiter", es: "Invitar reclutador" },
+  "contratacao.maisOpcoes": { pt: "Mais opções da página", en: "More page options", es: "Más opciones de la página" },
   "contratacao.vagas": { pt: "{n} vagas abertas", en: "{n} open roles", es: "{n} vacantes abiertas" },
   "contratacao.recrutadores": { pt: "Todos os recrutadores", en: "All recruiters", es: "Todos los reclutadores" },
   "contratacao.exportar": { pt: "Exportar", en: "Export", es: "Exportar" },

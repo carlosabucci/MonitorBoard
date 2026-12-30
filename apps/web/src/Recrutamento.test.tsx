@@ -84,7 +84,9 @@ describe("Recrutamento", () => {
  */
 describe("Recrutamento · convidar recrutador (#877)", () => {
   const abrirMenu = async () => {
-    await userEvent.click(screen.getByRole("button", { name: "Contratação" }));
+    // O gatilho do ⋯ se chama "Mais opções da página", não o título da tela:
+    // quem usa leitor de tela precisa ouvir o que o botão faz.
+    await userEvent.click(screen.getByRole("button", { name: "Mais opções da página" }));
     return screen.getByRole("menu");
   };
 
