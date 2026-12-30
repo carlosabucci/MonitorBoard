@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro, useToast } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "../../csv";
+import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
+import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
 import { mocksAtivos } from "../../mocks";
 
@@ -164,15 +164,11 @@ export function AnnouncementsPage({
     { valor: "rascunho", chave: "comunicados.estado.rascunho" },
   ];
 
-  const { show } = useToast();
+  const exportar = useExportarCsv();
 
   // O arquivo leva o recorte da tela: o filtro de estado vale aqui também.
   function exportarComunicados() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("comunicados.titulo"),
       [
         { titulo: texto("comunicados.coluna.comunicado"), valor: (c: Comunicado) => c.titulo },
@@ -184,7 +180,6 @@ export function AnnouncementsPage({
       ],
       visiveis,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

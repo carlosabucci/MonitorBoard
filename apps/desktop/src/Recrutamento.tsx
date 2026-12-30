@@ -1,5 +1,5 @@
-import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban, useToast } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "./csv";
+import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, BarraFiltros, PilulaFiltro, ColunaKanban, CartaoKanban } from "@monitorboard/ui-kit";
+import { useExportarCsv } from "./use-exportar";
 import { texto, type ChaveSemVariaveis } from "./i18n";
 import { mocksAtivos } from "./mocks";
 
@@ -154,7 +154,7 @@ export function Recrutamento({
   vagasAbertas,
   tempoFechamentoDias,
 }: RecrutamentoProps) {
-  const { show } = useToast();
+  const exportar = useExportarCsv();
   // Demonstração só no modo de demonstração do dev server: sem API e sem
   // `VITE_MOCKS`, a tela nasce vazia. Produção não abre com candidato de exemplo.
   const demonstracao = candidatos === undefined && mocksAtivos();
@@ -173,11 +173,7 @@ export function Recrutamento({
 
   // O arquivo leva o recorte da tela: o filtro de etapa e a busca valem aqui.
   function exportarCandidatos() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("contratacao.titulo"),
       [
         { titulo: texto("contratacao.coluna.vaga"), valor: (c: Candidato) => c.vaga },
@@ -188,7 +184,6 @@ export function Recrutamento({
       ],
       lista,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (

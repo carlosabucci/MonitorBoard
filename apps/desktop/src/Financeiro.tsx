@@ -1,5 +1,5 @@
-import { Badge, useToast } from "@monitorboard/ui-kit";
-import { downloadConfiavel, exportarCsv } from "./csv";
+import { Badge } from "@monitorboard/ui-kit";
+import { useExportarCsv } from "./use-exportar";
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, BarraFiltros, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
@@ -175,7 +175,7 @@ export function Financeiro({
   metaMargem = 30,
   aoNovoLancamento,
 }: FinanceiroProps) {
-  const { show } = useToast();
+  const exportar = useExportarCsv();
   const [secao, setSecao] = useState<Secao>("visao");
 
   // Simulador: salário médio e custos fixos em campos de texto, para aceitar digitação livre.
@@ -329,11 +329,7 @@ export function Financeiro({
 
   // O arquivo leva os lançamentos como estão na tela, com tipo e status.
   function exportarLancamentos() {
-    if (!downloadConfiavel()) {
-      show({ title: texto("exportar.indisponivel") });
-      return;
-    }
-    const arquivo = exportarCsv(
+    void exportar(
       texto("financeiro.titulo"),
       [
         { titulo: texto("financeiro.coluna.data"), valor: (l: Lancamento) => l.data },
@@ -345,7 +341,6 @@ export function Financeiro({
       ],
       lancamentos,
     );
-    show({ title: texto("exportar.feito", undefined, { arquivo }) });
   }
 
   return (
