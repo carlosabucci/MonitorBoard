@@ -44,6 +44,8 @@ export type RecrutamentoProps = {
   aoMover?: (id: string, etapa: Etapa) => void;
   /** Vagas com a etapa em gravação: o cartão aparece apagado até o servidor responder (#890). */
   vagasSalvando?: string[];
+  /** Abre o convite de recrutador (o mesmo `invitesApi` da Equipe). */
+  aoConvidarRecrutador?: () => void;
 };
 
 /**
@@ -162,6 +164,7 @@ export function Recrutamento({
   tempoFechamentoDias,
   aoMover,
   vagasSalvando = [],
+  aoConvidarRecrutador,
 }: RecrutamentoProps) {
   const exportar = useExportarCsv();
   // Demonstração só no modo de demonstração do dev server: sem API e sem
@@ -224,7 +227,12 @@ export function Recrutamento({
             <Menu
               rotulo={texto("contratacao.titulo")}
               itens={[
-                { rotulo: texto("contratacao.convidar"), icone: <IconePessoaMais />, onSelect: () => undefined },
+                {
+                  rotulo: texto("contratacao.convidar"),
+                  icone: <IconePessoaMais />,
+                  desabilitado: !aoConvidarRecrutador,
+                  onSelect: () => aoConvidarRecrutador?.(),
+                },
                 { rotulo: texto("contratacao.exportarCandidatos"), icone: <IconeDownload />, onSelect: exportarCandidatos },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("contratacao.titulo")} icone={<IconeTresPontos />} />}

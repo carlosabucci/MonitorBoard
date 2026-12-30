@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { ToastProvider } from "@monitorboard/ui-kit";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Recrutamento } from "./Recrutamento";
 
@@ -58,5 +59,34 @@ describe("Recrutamento", () => {
 
     expect(screen.getByText("Vaga real")).toBeInTheDocument();
     expect(screen.queryByText(/dados de demonstração/)).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * "Convidar recrutador" existia no menu e não fazia nada (#877). O item agora
+ * abre o mesmo convite da Equipe — e fica desligado quando não há quem abra,
+ * em vez de um item aceso que não leva a lugar nenhum.
+ */
+describe("Recrutamento · convidar recrutador (#877)", () => {
+  const abrirMenu = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Contratação" }));
+    return screen.getByRole("menu");
+  };
+
+  it("chama o convite quando há quem abra", async () => {
+    const convidar = vi.fn();
+    renderTela(<Recrutamento aoConvidarRecrutador={convidar} />);
+
+    const menu = await abrirMenu();
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Convidar recrutador" }));
+
+    expect(convidar).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem o convite, o item fica desligado", async () => {
+    renderTela(<Recrutamento />);
+
+    const menu = await abrirMenu();
+    expect(within(menu).getByRole("menuitem", { name: "Convidar recrutador" })).toBeDisabled();
   });
 });
