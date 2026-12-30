@@ -72,7 +72,7 @@ import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import type { AtividadeDaPessoa } from "./features/team/person-page";
 import { InviteModal } from "./features/team/invite-modal";
 import { ROLE_DE_PAPEL } from "./features/team/papeis";
-import { ImportarModal, type AlvoDaImportacao } from "./features/importar/importar-modal";
+import type { AlvoDaImportacao } from "./features/importar/importar-modal";
 import type { ObjetivoOkr } from "./Okrs";
 
 import type { Comunicado } from "./features/announcements/announcements-page";
@@ -180,6 +180,15 @@ const carregarFeedback = () => import("./Feedback");
 const carregarContratacao = () => import("./Recrutamento");
 
 const Painel = lazy(() => carregarPainel().then((m) => ({ default: m.Painel })));
+/**
+ * O modal de importação só existe quando alguém abre o menu e escolhe importar:
+ * estático, ele entrava no pacote inicial com o leitor de CSV e a prévia, que
+ * quase ninguém abre na primeira tela. Carregado sob demanda, o pacote inicial
+ * fica abaixo da meta de 520 kB (#169).
+ */
+const ImportarModal = lazy(() =>
+  import("./features/importar/importar-modal").then((m) => ({ default: m.ImportarModal })),
+);
 const TodoPage = lazy(() => carregarTarefas().then((m) => ({ default: m.TodoPage })));
 const ProjectsPage = lazy(() => carregarProjetos().then((m) => ({ default: m.ProjectsPage })));
 const Relatorios = lazy(() => carregarRelatorios().then((m) => ({ default: m.Relatorios })));
@@ -2360,16 +2369,18 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       />
       <InviteModal aberto={conviteAberto} aoFechar={() => setConviteAberto(false)} />
 
-      <ImportarModal
-        aberto={importarAlvo !== null}
-        alvo={importarAlvo ?? "team"}
-        aoFechar={() => setImportarAlvo(null)}
-        aoConcluir={() => {
-          // O lote pode ter criado gente ou tarefa: a tela recarrega o painel,
-          // que é de onde as duas listas saem.
-          void recarregarPainel();
-        }}
-      />
+      <Suspense fallback={null}>
+        <ImportarModal
+          aberto={importarAlvo !== null}
+          alvo={importarAlvo ?? "team"}
+          aoFechar={() => setImportarAlvo(null)}
+          aoConcluir={() => {
+            // O lote pode ter criado gente ou tarefa: a tela recarrega o painel,
+            // que é de onde as duas listas saem.
+            void recarregarPainel();
+          }}
+        />
+      </Suspense>
       <ForwardModal
         aberto={encaminhando !== null}
         aoFechar={() => setEncaminhando(null)}
