@@ -118,6 +118,7 @@ function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: number }) {
 export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExcluir, nomeDoUsuario }: TarefasProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
+  const [pagina, setPagina] = useState(0);
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
   const [ocupada, setOcupada] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState<TarefaItem | null>(null);
@@ -160,8 +161,14 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     });
   }, [tarefas, filtro, busca, nomeDoUsuario]);
 
-  // O mockup mostra a lista inteira, sem paginação; a tabela virtualiza sozinha.
-  const daPagina = visiveis;
+  // A referência fecha o cartão com "Mostrando 10 de 148 tarefas" e os botões
+  // Anterior/Próxima: dez por página, e a página é presa ao resultado do filtro
+  // para uma busca curta não deixar a tela numa página que não existe mais.
+  const POR_PAGINA = 10;
+  const totalPaginas = Math.max(1, Math.ceil(visiveis.length / POR_PAGINA));
+  const paginaAtual = Math.min(pagina, totalPaginas - 1);
+  const inicioPagina = paginaAtual * POR_PAGINA;
+  const daPagina = visiveis.slice(inicioPagina, inicioPagina + POR_PAGINA);
 
   const contar = (status: StatusTarefa) => tarefas.filter((t) => t.status === status).length;
   const abertas = tarefas.filter((t) => t.status !== "concluida").length;
@@ -233,7 +240,27 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
       titulo: texto("tarefas.coluna.projeto"),
       largura: 114,
       comparar: (a, b) => a.projeto.localeCompare(b.projeto, "pt-BR"),
-      render: (l) => <Badge tamanho="sm">{l.projeto}</Badge>,
+      // A referência mostra o projeto como `.tag`: retângulo de 6px de raio com
+      // borda, e não a pílula do kit.
+      render: (l) => (
+        <span
+          style={{
+            display: "inline-block",
+            maxWidth: "100%",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            fontSize: 12.5,
+            color: "var(--mb-text-2)",
+            background: "var(--mb-surface-2)",
+            border: "1px solid var(--mb-border)",
+            borderRadius: 6,
+            padding: "1px 6px",
+          }}
+        >
+          {l.projeto}
+        </span>
+      ),
     },
     {
       chave: "responsavel",
@@ -334,7 +361,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
           </svg>
         }
         titulo={texto("tarefas.titulo")}
-        meta={texto("tarefas.resumo", undefined, { abertas, atrasadas })}
+        meta={texto("tarefas.resumo", undefined, { abertas, concluidas: concluidasSemana })}
         acoes={
           <>
             <Menu
@@ -426,6 +453,37 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
             vazio={texto("tarefas.vazio")}
             alturaLinha={36}
           />
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              margin: "12px -16px -16px",
+              padding: "10px 16px",
+              borderTop: "1px solid var(--mb-border)",
+              fontSize: 12.5,
+              color: "var(--mb-text-3)",
+            }}
+          >
+            <span>{texto("tarefas.mostrando", undefined, { mostrando: daPagina.length, total: visiveis.length })}</span>
+            <span style={{ flex: 1 }} />
+            <Button
+              tamanho="sm"
+              variante="secundaria"
+              disabled={paginaAtual === 0}
+              onClick={() => setPagina(Math.max(0, paginaAtual - 1))}
+            >
+              {texto("tarefas.pagina.anterior")}
+            </Button>
+            <Button
+              tamanho="sm"
+              variante="secundaria"
+              disabled={inicioPagina + daPagina.length >= visiveis.length}
+              onClick={() => setPagina(Math.min(totalPaginas - 1, paginaAtual + 1))}
+            >
+              {texto("tarefas.pagina.proxima")}
+            </Button>
+          </div>
           {erro ? (
             <p role="alert" style={{ margin: "8px 0 0", fontSize: 12.5, color: "var(--mb-danger)" }}>
               {erro}

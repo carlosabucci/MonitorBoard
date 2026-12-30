@@ -27,8 +27,8 @@ describe("texto", () => {
   });
 
   it("troca as variáveis do texto", () => {
-    expect(texto("tarefas.resumo", "pt", { abertas: 3, atrasadas: 1 })).toBe("3 abertas · 1 atrasadas");
-    expect(texto("tarefas.resumo", "en", { abertas: 3, atrasadas: 1 })).toBe("3 open · 1 overdue");
+    expect(texto("tarefas.resumo", "pt", { abertas: 3, concluidas: 1 })).toBe("3 abertas · 1 concluídas esta semana");
+    expect(texto("tarefas.resumo", "en", { abertas: 3, concluidas: 1 })).toBe("3 open · 1 completed this week");
   });
 
   it("troca a mesma variável repetida em todas as ocorrências", () => {
