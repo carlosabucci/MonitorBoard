@@ -186,3 +186,71 @@ describe("NovaVagaModal", () => {
     expect(screen.getByLabelText("Título da vaga")).toHaveValue("Backend júnior (Rust)");
   });
 });
+
+/**
+ * Os campos que a #954 acrescentou: modelo de trabalho, cidade, senioridade e
+ * requisitos. O que os testes prendem é a regra que a API também aplica — sem
+ * cidade, presencial e híbrido não passam — e que a lista de requisitos chega
+ * limpa: uma por linha, sem repetido e sem vazio.
+ */
+describe("NovaVagaModal · modelo, cidade e requisitos (#954)", () => {
+  it("presencial sem cidade não cria e diz o motivo", async () => {
+    const criar = vi.fn();
+    abrir(criar);
+
+    await preencherObrigatorios();
+    await userEvent.selectOptions(screen.getByLabelText(/Modelo de trabalho/), "presencial");
+    await userEvent.click(screen.getByRole("button", { name: "Criar vaga" }));
+
+    expect(criar).not.toHaveBeenCalled();
+    expect(screen.getByText("Presencial e híbrido precisam da cidade.")).toBeInTheDocument();
+  });
+
+  it("em remoto a cidade nem aparece, e não é exigida", async () => {
+    const criar = vi.fn();
+    abrir(criar);
+
+    await preencherObrigatorios();
+    await userEvent.selectOptions(screen.getByLabelText(/Modelo de trabalho/), "remoto");
+    expect(screen.queryByLabelText(/Cidade/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Criar vaga" }));
+    expect(criar).toHaveBeenCalledWith(expect.objectContaining({ modeloTrabalho: "remoto", cidade: undefined }));
+  });
+
+  it("presencial com cidade e requisitos entrega os dois limpos", async () => {
+    const criar = vi.fn();
+    abrir(criar);
+
+    await preencherObrigatorios();
+    await userEvent.selectOptions(screen.getByLabelText(/Modelo de trabalho/), "hibrido");
+    await userEvent.type(screen.getByLabelText(/Cidade/), "Londrina");
+    await userEvent.selectOptions(screen.getByLabelText(/Senioridade/), "pleno");
+    // Uma por linha, com repetido e linha em branco no meio.
+    await userEvent.type(screen.getByLabelText("Requisitos"), "Rust{enter}Rust{enter}{enter}Postgres");
+    await userEvent.click(screen.getByRole("button", { name: "Criar vaga" }));
+
+    expect(criar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        modeloTrabalho: "hibrido",
+        cidade: "Londrina",
+        senioridade: "pleno",
+        requisitos: ["Rust", "Postgres"],
+      }),
+    );
+  });
+
+  it("mais de 12 requisitos é recusado antes do envio", async () => {
+    const criar = vi.fn();
+    abrir(criar);
+
+    await preencherObrigatorios();
+    const treze = Array.from({ length: 13 }, (_, i) => `Requisito ${i + 1}`).join("\n");
+    await userEvent.click(screen.getByLabelText("Requisitos"));
+    await userEvent.paste(treze);
+    await userEvent.click(screen.getByRole("button", { name: "Criar vaga" }));
+
+    expect(criar).not.toHaveBeenCalled();
+    expect(screen.getByText("Até 12 requisitos, 80 caracteres cada.")).toBeInTheDocument();
+  });
+});
