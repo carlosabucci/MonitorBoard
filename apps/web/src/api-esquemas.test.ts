@@ -150,6 +150,28 @@ describe("lista de projetos (#836)", () => {
     expect(esquemaProjetos.safeParse([{ ...projeto, tasks: { done: 1 } }]).success).toBe(false);
   });
 
+  /**
+   * O defeito que a lista tinha: `description` era `optional`, e a API manda
+   * `null` para projeto sem descrição. Um projeto vazio na lista derrubava a
+   * resposta inteira — a tela de Projetos abria vazia por causa de um campo
+   * que ninguém preencheu.
+   */
+  it("aceita projeto com descrição, situação e datas nulas, que é como a API responde", () => {
+    const vazio = {
+      ...projeto,
+      description: null,
+      statusLabel: null,
+      situation: null,
+      createdAt: null,
+      updatedAt: null,
+      tasks: null,
+    };
+    const resultado = esquemaProjetos.safeParse([projeto, vazio]);
+    expect(resultado.success).toBe(true);
+    // O projeto sem descrição não some nem leva o outro junto.
+    expect(resultado.success && resultado.data).toHaveLength(2);
+  });
+
   it("o schema detalhado é o mesmo da lista", () => {
     expect(esquemaProjetosDetalhados.safeParse([projeto]).success).toBe(true);
   });
