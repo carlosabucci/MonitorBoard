@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Avatar, Badge, BarraFiltros, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "../../i18n";
+import "./comunicados.css";
 import { mocksAtivos } from "../../mocks";
 
 /**
@@ -232,8 +233,12 @@ export function AnnouncementsPage({
               <div style={{ padding: "20px 0", fontSize: 13, color: "var(--mb-text-3)" }}>{texto("comunicados.vazio")}</div>
             </CartaoPainel>
           ) : (
-            visiveis.map((c) => (
-              <CartaoPainel key={c.id}>
+            visiveis.map((c, indice) => (
+              // A cascata é de 40ms por cartão, limitada a cinco passos: o
+              // último entra em 200ms e a tela fecha em 440ms, dentro do
+              // orçamento de 700ms mesmo com a lista cheia.
+              <div key={c.id} className="mb-comunicado-card" style={{ animationDelay: `${Math.min(indice, 5) * 40}ms` }}>
+              <CartaoPainel>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <Avatar name={c.autor} size="sm" />
                   <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
@@ -244,7 +249,7 @@ export function AnnouncementsPage({
                   </div>
                   <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 8 }}>
                     {c.fixado ? (
-                      <span style={{ width: 5, height: 5, borderRadius: 999, background: "var(--mb-accent)" }} aria-label={texto("comunicados.fixado")} />
+                      <span className="mb-comunicado-selo" style={{ width: 5, height: 5, borderRadius: 999, background: "var(--mb-accent)" }} aria-label={texto("comunicados.fixado")} />
                     ) : null}
                     <Badge
                       tom={c.estado === "publicado" ? "success" : c.estado === "agendado" ? "warn" : "neutral"}
@@ -286,6 +291,7 @@ export function AnnouncementsPage({
                   ) : null}
                 </div>
               </CartaoPainel>
+              </div>
             ))
           )}
         </div>
