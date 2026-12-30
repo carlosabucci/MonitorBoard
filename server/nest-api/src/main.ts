@@ -182,19 +182,20 @@ async function bootstrap() {
   const swaggerLigado = config.get<string>('SWAGGER_ENABLED') === 'true' || (!producao && config.get<string>('SWAGGER_ENABLED') !== 'false');
   if (swaggerLigado) {
     const swaggerConfig = new DocumentBuilder()
-      .setTitle('Inserth API')
+      .setTitle('MonitorBoard API')
       .setDescription(
-        `## Inserth Platform\n\n` +
-        `**Autenticação:** JWT Bearer Token (access token expira em 15 minutos).\n\n` +
-        `**Rate Limiting:**\n` +
-        `- \`POST /auth/register\` — 5 req / 15 min por IP\n` +
-        `- \`POST /auth/login\` — 10 req / 15 min por IP\n` +
-        `- \`POST /auth/forgot-password\` — 3 req / 15 min por IP\n\n` +
-        `**Fluxo 2FA:** \`POST /auth/login\` retorna \`tempToken\` → use-o como Bearer em \`POST /auth/2fa/verify\`.\n\n` +
-        `**Formato das respostas:**\n\`\`\`json\n{ "success": true, "timestamp": "...", "data": { ... } }\n\`\`\``,
+        `## MonitorBoard\n\n` +
+        `API de gestão de uma empresa pequena: tarefas, projetos, equipe, financeiro e relatórios.\n\n` +
+        `**Autenticação:** JWT Bearer (access token de 15 minutos, refresh de 7 dias).\n\n` +
+        `**Rate limiting:** 100 requisições por minuto por IP no geral; nas rotas de autenticação o limite é\n` +
+        `menor e está na descrição de cada uma.\n\n` +
+        `**Fluxo 2FA:** \`POST /auth/login\` devolve \`tempToken\` quando a conta tem 2FA ativo; use-o como\n` +
+        `Bearer em \`POST /auth/2fa/verify\` para abrir a sessão.\n\n` +
+        `**Formato das respostas:** o corpo de sucesso vem embrulhado em \`{ "data": ... }\` quando há\n` +
+        `paginação; erro vem como \`{ "statusCode", "error", "message", "requestId" }\`.`,
       )
       .setVersion('1.0')
-      .setContact('Suporte Inserth', 'https://inserth.com', 'suporte@inserth.com')
+      .setContact('MonitorBoard', 'https://github.com/carlosabucci/MonitorBoard', '')
       .addBearerAuth(
         {
           type:        'http',

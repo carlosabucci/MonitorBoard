@@ -1,5 +1,9 @@
 import { Controller, Get, Post, Delete, Patch, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
+import {
+  NotaDeRhRespostaDto, PulseRespostaDto, VagaRespostaDto, KudosRespostaDto,
+} from './dto/hr-response.dto';
+import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';
 import { HrService } from './hr.service';
 import { Auth, CurrentUser, Permissions } from '../../shared/decorators';
 
@@ -11,49 +15,57 @@ export class HrController {
 
   @Get('notes')
   @ApiOperation({ summary: '🔒 Notas de RH' })
+  @ApiOkResponse({ type: [NotaDeRhRespostaDto] })
   getNotes(@CurrentUser('id') uid: string, @Query('subjectId') subjectId?: string) {
     return this.hrService.getNotes(uid, subjectId);
   }
 
   @Post('notes')
   @ApiOperation({ summary: '🔒 Criar nota de RH' })
+  @ApiOkResponse({ type: NotaDeRhRespostaDto })
   createNote(@Body() body: any, @CurrentUser('id') uid: string) {
     return this.hrService.createNote(body, uid);
   }
 
   @Delete('notes/:id')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '🔒 Remover nota de RH' })
+  @ApiOperation({ summary: '🔒 Remover nota de RH', description: 'Só o autor remove, e a remoção deixa rastro no AuditLog.' })
+  @ApiOkResponse({ type: MensagemRespostaDto })
   deleteNote(@Param('id') id: string, @CurrentUser('id') uid: string) {
     return this.hrService.deleteNote(id, uid);
   }
 
   @Get('hiring')
   @ApiOperation({ summary: '🔒 Vagas de recrutamento' })
+  @ApiOkResponse({ type: [VagaRespostaDto] })
   getHiringRoles() {
     return this.hrService.getHiringRoles();
   }
 
   @Post('hiring')
   @ApiOperation({ summary: '🔒 Criar vaga' })
+  @ApiOkResponse({ type: VagaRespostaDto })
   createHiringRole(@Body() body: any) {
     return this.hrService.createHiringRole(body);
   }
 
   @Patch('hiring/:id')
   @ApiOperation({ summary: '🔒 Atualizar vaga' })
+  @ApiOkResponse({ type: VagaRespostaDto })
   updateHiringRole(@Param('id') id: string, @Body() body: any) {
     return this.hrService.updateHiringRole(id, body);
   }
 
   @Get('pulse')
   @ApiOperation({ summary: '🔒 Dados do Pulse da empresa + kudos' })
+  @ApiOkResponse({ type: PulseRespostaDto })
   getPulse() {
     return this.hrService.getPulse();
   }
 
   @Post('kudos')
   @ApiOperation({ summary: 'Dar kudos a um colega' })
+  @ApiOkResponse({ type: KudosRespostaDto })
   createKudos(@CurrentUser('id') uid: string, @Body() body: { toId: string; message: string }) {
     return this.hrService.createKudos(uid, body);
   }
