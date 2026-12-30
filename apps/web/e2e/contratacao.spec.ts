@@ -39,19 +39,16 @@ test("o quadro lê as vagas e mover o cartão grava a etapa", async ({ page }) =
 });
 
 /**
- * `fixme` porque este caminho **não é testável com a pilha atual**, e um teste
- * que passa sem provar nada é pior que nenhum.
+ * O caminho de falha ao mover o cartão (#890).
  *
- * Quem responde `/api` no e2e é o *service worker* do msw; `page.route` do
- * Playwright intercepta a rede, e requisição atendida pelo service worker não
- * passa por lá. O 500 nunca acontece: o PATCH é atendido pelo msw e o cartão
- * se move de verdade, então não há falha para o teste observar.
- *
- * Para cobrir de verdade: ou o e2e sobe a API de pé (sem `VITE_MOCKS`), ou o
- * app expõe um jeito de trocar o handler em demonstração. As duas são mudanças
- * de infraestrutura, não de teste — registradas na issue aberta junto deste PR.
+ * A dúvida era se `page.route` alcançava a requisição: quem responde `/api` no
+ * e2e é o plugin do Vite (`apiDeDemonstracao`), que roda no servidor de
+ * desenvolvimento, e **não** o service worker do msw — o app não chama
+ * `worker.start()` nesse modo. Como a requisição sai do navegador, o
+ * `page.route` do Playwright a intercepta antes de ela chegar ao plugin, e o
+ * 500 armado aqui acontece de verdade.
  */
-test.fixme("quando a gravação falha, o cartão volta e a pessoa é avisada", async ({ page }) => {
+test("quando a gravação falha, o cartão volta e a pessoa é avisada", async ({ page }) => {
   await page.goto("/");
   const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
   await expect(navegacao).toBeVisible({ timeout: 30_000 });
