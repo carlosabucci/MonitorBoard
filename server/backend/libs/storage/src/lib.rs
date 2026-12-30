@@ -19,7 +19,9 @@ pub mod people;
 pub mod postgres;
 pub mod projects;
 pub mod reports;
+pub mod stats;
 pub mod tasks;
+pub mod team;
 pub mod users;
 
 pub use activity::ActivityStore;
@@ -38,5 +40,7 @@ pub use people::PeopleStore;
 pub use postgres::{Database, MigrateError};
 pub use projects::ProjectStore;
 pub use reports::ReportStore;
+pub use stats::StatsStore;
 pub use tasks::TaskStore;
+pub use team::TeamStore;
 pub use users::UserStore;

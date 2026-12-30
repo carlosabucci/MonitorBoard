@@ -64,6 +64,8 @@ const ROTAS: { metodo: string; caminho: string; corpo?: unknown }[] = [
   { metodo: "POST", caminho: "/auth/2fa/disable", corpo: { token: "123456" } },
   { metodo: "POST", caminho: "/auth/2fa/verify", corpo: { token: "123456" } },
   { metodo: "DELETE", caminho: "/auth/sessions/s-001" },
+  { metodo: "GET", caminho: "/team/u-001/comments" },
+  { metodo: "POST", caminho: "/team/u-001/comments", corpo: { body: "Comentário de teste" } },
 ];
 
 describe("toda rota que o api.ts chama responde", () => {
@@ -125,6 +127,18 @@ describe("as ações mudam o estado, não fingem sucesso", () => {
     const json = await res.json();
     expect(Object.keys(json)).toEqual(["message"]);
     expect(json.message).toContain("Rota não mapeada");
+  });
+
+  it("comentário entra na lista da pessoa, sem espaços nas pontas", async () => {
+    await chamar("POST", "/team/u-001/comments", { body: "  Fica para segunda.  " });
+    const lista = await (await chamar("GET", "/team/u-001/comments")).json();
+    expect(lista.data[0].body).toBe("Fica para segunda.");
+    expect(lista.data[0].author.id).toBe("u-001");
+  });
+
+  it("comentário vazio é recusado, e pessoa que não existe responde 404", async () => {
+    expect((await chamar("POST", "/team/u-001/comments", { body: "   " })).status).toBe(400);
+    expect((await chamar("GET", "/team/u-999/comments")).status).toBe(404);
   });
 
   it("resetarMocks devolve o estado inicial", async () => {

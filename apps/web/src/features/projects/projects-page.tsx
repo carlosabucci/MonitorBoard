@@ -18,6 +18,7 @@ import {
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { useExportarCsv } from "../../use-exportar";
+import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 
 /**
  * Projetos — refeita fiel a `docs/design/mockups/projetos.html`.
@@ -70,6 +71,10 @@ export type ProjetoItem = {
 export type ProjetosProps = {
   projetos?: ProjetoItem[];
   aoCriar?: () => void;
+  /** A busca da tela falhou: o aviso entra no lugar do conteúdo (#169). */
+  falha?: boolean;
+  /** Refaz a busca da tela. Sem ele, o aviso aparece sem o botão. */
+  aoTentarDeNovo?: () => void;
   /** Excluir projeto. Sem isso, o menu do cartão não oferece a ação. */
   aoExcluir?: (projeto: ProjetoItem) => void | Promise<void>;
 };
@@ -144,7 +149,7 @@ type Filtro = "todos" | StatusProjeto;
 /** Esfera do filtro: a empresa inteira ou um responsável. */
 type Escopo = "empresa" | string;
 
-export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProps) {
+export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false, aoTentarDeNovo }: ProjetosProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   // Quadro/Lista da referência. O quadro mostra os cartões e a tabela, como no
   // mockup; a lista deixa só a tabela.
@@ -392,6 +397,9 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
         }
       />
 
+      {/* O aviso entra no lugar do conteúdo, depois do cabeçalho: título,
+          pílulas e "Novo projeto" continuam na tela (#169). */}
+      <ConteudoDaTela falha={falha} vazio={projetos.length === 0} aoTentarDeNovo={aoTentarDeNovo}>
       {visiveis.length === 0 ? (
         <Card>
           {/* Vazio de tela vazia e vazio de filtro não são a mesma coisa: um pede
@@ -492,7 +500,10 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
           {erro}
         </p>
       ) : null}
+      </ConteudoDaTela>
 
+      {/* O modal de confirmação não é conteúdo da tela: ele existe por cima,
+          inclusive quando o conteúdo é o aviso de falha (#169). */}
       <Modal
         aberto={confirmando !== null}
         onFechar={() => setConfirmando(null)}

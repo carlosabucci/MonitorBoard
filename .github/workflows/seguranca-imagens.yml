@@ -66,7 +66,7 @@ jobs:
           exit-code: '0'
 
       - name: Guardar o SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom-cyclonedx
           path: sbom.cdx.json

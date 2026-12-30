@@ -300,6 +300,23 @@ const TEXTOS = {
   "contratacao.periodo.mes": { pt: "por mês", en: "per month", es: "por mes" },
   "contratacao.vaga.verAnuncio": { pt: "Ver anúncio", en: "View posting", es: "Ver anuncio" },
   "contratacao.nova.criada": { pt: "Vaga criada", en: "Role created", es: "Vacante creada" },
+  "contratacao.nova.campoModelo": { pt: "Modelo de trabalho", en: "Work model", es: "Modelo de trabajo" },
+  "contratacao.nova.escolhaModelo": { pt: "Escolha o modelo", en: "Choose the model", es: "Elige el modelo" },
+  "contratacao.nova.campoSenioridade": { pt: "Senioridade", en: "Seniority", es: "Seniority" },
+  "contratacao.nova.escolhaSenioridade": { pt: "Escolha a senioridade", en: "Choose the seniority", es: "Elige la seniority" },
+  "contratacao.nova.campoCidade": { pt: "Cidade", en: "City", es: "Ciudad" },
+  "contratacao.nova.semCidade": { pt: "Presencial e híbrido precisam da cidade.", en: "On-site and hybrid need the city.", es: "Presencial e híbrido necesitan la ciudad." },
+  "contratacao.nova.campoRequisitos": { pt: "Requisitos", en: "Requirements", es: "Requisitos" },
+  "contratacao.nova.requisitosDica": { pt: "Um por linha, até 12.", en: "One per line, up to 12.", es: "Uno por línea, hasta 12." },
+  "contratacao.nova.requisitosInvalidos": { pt: "Até 12 requisitos, 80 caracteres cada.", en: "Up to 12 requirements, 80 characters each.", es: "Hasta 12 requisitos, 80 caracteres cada uno." },
+  "contratacao.modelo.remoto": { pt: "Remoto", en: "Remote", es: "Remoto" },
+  "contratacao.modelo.hibrido": { pt: "Híbrido", en: "Hybrid", es: "Híbrido" },
+  "contratacao.modelo.presencial": { pt: "Presencial", en: "On-site", es: "Presencial" },
+  "contratacao.senioridade.estagio": { pt: "Estágio", en: "Internship", es: "Pasantía" },
+  "contratacao.senioridade.junior": { pt: "Júnior", en: "Junior", es: "Junior" },
+  "contratacao.senioridade.pleno": { pt: "Pleno", en: "Mid-level", es: "Semi-senior" },
+  "contratacao.senioridade.senior": { pt: "Sênior", en: "Senior", es: "Senior" },
+  "contratacao.senioridade.especialista": { pt: "Especialista", en: "Specialist", es: "Especialista" },
   "contratacao.urgencia.baixa": { pt: "Baixa", en: "Low", es: "Baja" },
   "contratacao.urgencia.normal": { pt: "Normal", en: "Normal", es: "Normal" },
   "contratacao.urgencia.alta": { pt: "Alta", en: "High", es: "Alta" },
@@ -899,6 +916,12 @@ const TEXTOS = {
     en: "No project in progress with this person.",
     es: "Ningún proyecto en curso con esta persona.",
   },
+  "pessoa.comentario.campo": { pt: "Comentário", en: "Comment", es: "Comentario" },
+  "pessoa.comentario.placeholder": { pt: "Deixar um comentário…", en: "Leave a comment…", es: "Dejar un comentario…" },
+  "pessoa.comentario.dica": { pt: "Só você e o time veem este comentário.", en: "Only you and the team see this comment.", es: "Solo tú y el equipo ven este comentario." },
+  "pessoa.comentario.enviar": { pt: "Comentar", en: "Comment", es: "Comentar" },
+  "pessoa.comentario.erro": { pt: "Não foi possível comentar agora.", en: "Could not comment right now.", es: "No fue posible comentar ahora." },
+  "pessoa.comentario.vazio": { pt: "Nenhum comentário ainda.", en: "No comments yet.", es: "Todavía no hay comentarios." },
   "pessoa.linhaDoTempo": { pt: "Linha do tempo", en: "Timeline", es: "Línea de tiempo" },
   "pessoa.linhaDoTempo.vazio": {
     pt: "Nenhuma atividade registrada.",
@@ -1381,14 +1404,24 @@ const TEXTOS = {
   "comum.tentarDeNovo": { pt: "Tentar de novo", en: "Try again", es: "Intentar de nuevo" },
   "comum.carregando": { pt: "Carregando…", en: "Loading…", es: "Cargando…" },
   "comum.semConexao": {
-    pt: "Sem conexão com a internet. O que já estava na tela continua aí.",
-    en: "No internet connection. What was already on screen is still there.",
-    es: "Sin conexión a internet. Lo que ya estaba en pantalla sigue ahí.",
+    pt: "Sem conexão com a internet.",
+    en: "No internet connection.",
+    es: "Sin conexión a internet.",
   },
   "comum.apiLenta": {
-    pt: "A API demorou demais para responder. O que já estava na tela continua aí.",
-    en: "The API took too long to answer. What was already on screen is still there.",
-    es: "La API tardó demasiado en responder. Lo que ya estaba en pantalla sigue ahí.",
+    pt: "A API demorou demais para responder.",
+    en: "The API took too long to answer.",
+    es: "La API tardó demasiado en responder.",
+  },
+  /**
+   * Segunda frase do aviso, separada da primeira porque só é verdade quando
+   * havia conteúdo na tela (#169). Antes ela vinha dentro das três mensagens e
+   * aparecia até na tela vazia, prometendo algo que não estava ali.
+   */
+  "comum.aviso.conteudoMantido": {
+    pt: "O que já estava na tela continua aí.",
+    en: "What was already on screen is still there.",
+    es: "Lo que ya estaba en pantalla sigue ahí.",
   },
   "tarefas.naoCarregou": {
     pt: "Não foi possível carregar as tarefas.",
@@ -1401,9 +1434,9 @@ const TEXTOS = {
     es: "No fue posible cargar esta pantalla ahora.",
   },
   "comum.apiIndisponivel": {
-    pt: "Não foi possível carregar tudo agora. O que já estava na tela continua aí.",
-    en: "Could not load everything right now. What was already on screen is still there.",
-    es: "No fue posible cargar todo ahora. Lo que ya estaba en pantalla sigue ahí.",
+    pt: "Não foi possível carregar tudo agora.",
+    en: "Could not load everything right now.",
+    es: "No fue posible cargar todo ahora.",
   },
   "financeiro.semApi": {
     pt: "Não foi possível carregar o financeiro agora. Os números aparecem quando a API responder.",

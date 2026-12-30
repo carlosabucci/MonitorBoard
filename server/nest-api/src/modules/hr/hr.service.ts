@@ -1,8 +1,35 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 import { CamposDaVagaAtualizacaoSchema, CamposDaVagaSchema } from './vaga.schema';
+import { CandidatoSchema, EntrevistaSchema, EtapaDoCandidatoSchema } from './candidato.schema';
+
+/**
+ * Quanto tempo o currículo fica guardado depois do consentimento (#963).
+ *
+ * Dois anos é o prazo que a tela promete ao candidato; mudar aqui muda o que a
+ * pessoa leu, então o número fica num lugar só, com nome.
+ */
+const MESES_DE_RETENCAO = 24;
+
+/**
+ * A mesma data, `meses` à frente — sem escorregar para o mês seguinte.
+ *
+ * `setMonth` transborda: 31 de janeiro + 1 mês vira 3 de março, porque 31 de
+ * fevereiro não existe. Para prazo de retenção, isso é dado guardado mais tempo
+ * do que a pessoa consentiu. Aqui o dia é limitado ao último do mês de destino.
+ */
+function daquiAMeses(base: Date, meses: number): Date {
+  const data = new Date(base);
+  const dia = data.getDate();
+  data.setDate(1);
+  data.setMonth(data.getMonth() + meses);
+  // Dia 0 do mês seguinte é o último dia do mês de destino.
+  const ultimoDia = new Date(data.getFullYear(), data.getMonth() + 1, 0).getDate();
+  data.setDate(Math.min(dia, ultimoDia));
+  return data;
+}
 
 const HrNoteSchema = z.object({
   subjectId: z.string().uuid(),
@@ -77,19 +104,42 @@ export class HrService {
     return { message: 'Nota removida' };
   }
 
+  /**
+   * A vaga como o app a recebe.
+   *
+   * A coluna do contador chama `candidateCount` (o plural `candidates` ficou
+   * para a lista de candidatos, #963), mas o contrato com o app não muda: ele
+   * continua lendo `candidates`. A tradução fica aqui, num lugar só.
+   */
+  private comoVagaDaApi<T extends { candidateCount: number }>(vaga: T) {
+    // O campo é renomeado **no lugar**: espalhar e acrescentar no fim mudaria a
+    // ordem das chaves, e o contrato compara o corpo serializado das duas APIs.
+    const saida: Record<string, unknown> = {};
+    for (const [chave, valor] of Object.entries(vaga)) {
+      saida[chave === 'candidateCount' ? 'candidates' : chave] = valor;
+    }
+    return saida;
+  }
+
   async getHiringRoles() {
-    return this.prisma.hiringRole.findMany({ orderBy: { createdAt: 'desc' } });
+    const vagas = await this.prisma.hiringRole.findMany({ orderBy: { createdAt: 'desc' } });
+    return vagas.map(vaga => this.comoVagaDaApi(vaga));
   }
 
   async createHiringRole(dto: any) {
-    const data = parseInput(HiringRoleSchema, dto);
-    return this.prisma.hiringRole.create({
-      data: { ...data, deadline: data.deadline ? new Date(data.deadline) : undefined } as any,
+    const { candidates, ...data } = parseInput(HiringRoleSchema, dto);
+    const vaga = await this.prisma.hiringRole.create({
+      data: {
+        ...data,
+        candidateCount: candidates,
+        deadline: data.deadline ? new Date(data.deadline) : undefined,
+      } as any,
     });
+    return this.comoVagaDaApi(vaga);
   }
 
   async updateHiringRole(id: string, dto: any) {
-    const data = parseInput(HiringRoleAtualizacaoSchema, dto);
+    const { candidates, ...data } = parseInput(HiringRoleAtualizacaoSchema, dto);
 
     // Id que não existe é 404, não erro do servidor (divergência 16 do
     // `docs/contract-divergences.md`): o `update` do Prisma estourava e virava 500.
@@ -97,13 +147,175 @@ export class HrService {
     if (!existe) throw new NotFoundException('Vaga não encontrada');
 
     try {
-      return await this.prisma.hiringRole.update({ where: { id }, data: data as any });
+      const vaga = await this.prisma.hiringRole.update({
+        where: { id },
+        data: { ...data, ...(candidates === undefined ? {} : { candidateCount: candidates }) } as any,
+      });
+      return this.comoVagaDaApi(vaga);
     } catch (erro) {
       // Corrida: outra requisição apagou a vaga entre a checagem e o update. O P2025 não
       // chega ao filtro que o traduz, então a tradução para 404 fica aqui.
       if ((erro as any)?.code === 'P2025') throw new NotFoundException('Vaga não encontrada');
       throw erro;
     }
+  }
+
+  // ─── Recrutamento: candidato, etapa e entrevista (#963) ────────────────────
+
+  /**
+   * Candidatos de uma vaga, do mais recente movimento para o mais antigo.
+   *
+   * A tela agrupa por etapa, então a ordem que importa é "quem mexeu por último
+   * primeiro": é o que faz o candidato parado aparecer no fim da coluna.
+   */
+  async getCandidatos(vagaId: string) {
+    await this.exigirVaga(vagaId);
+    return this.prisma.candidate.findMany({
+      where: { hiringRoleId: vagaId },
+      orderBy: [{ stageChangedAt: 'desc' }],
+      include: { _count: { select: { interviews: true } } },
+    });
+  }
+
+  async createCandidato(vagaId: string, dto: any, autorId: string) {
+    await this.exigirVaga(vagaId);
+    const data = parseInput(CandidatoSchema, dto);
+    const agora = new Date();
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const candidato = await tx.candidate.create({
+          data: {
+            hiringRoleId:   vagaId,
+            name:           data.name,
+            email:          data.email,
+            phone:          data.phone,
+            source:         data.source,
+            linkedinUrl:    data.linkedinUrl,
+            stage:          'screening',
+            stageChangedAt: agora,
+            // Sem consentimento não há prazo de descarte: inventar uma data para
+            // dado pessoal é pior do que não ter data.
+            consentAt:      data.consent ? agora : null,
+            retentionUntil: data.consent ? daquiAMeses(agora, MESES_DE_RETENCAO) : null,
+          },
+        });
+
+        // O primeiro evento fecha o histórico: sem ele, "mudou de etapa" nunca
+        // teria o começo, e a conversão do funil ficaria sem origem.
+        await tx.candidateStageEvent.create({
+          data: { candidateId: candidato.id, to: 'screening', byId: autorId, at: agora },
+        });
+
+        // O contador da vaga é o que a tela mostra hoje ("4 candidatos") enquanto
+        // ela não lê a lista. Sem esta linha, candidato novo entra e o número no
+        // cartão continua o de antes — e a contagem só voltaria a bater no dia em
+        // que virar derivada.
+        await tx.hiringRole.update({
+          where: { id: vagaId },
+          data: { candidateCount: { increment: 1 } },
+        });
+
+        return candidato;
+      });
+    } catch (erro) {
+      // Unicidade por vaga e e-mail. A mensagem diz o que fazer, não o que o banco reclamou.
+      if ((erro as any)?.code === 'P2002') {
+        throw new ConflictException('Este e-mail já está candidatado a esta vaga');
+      }
+      throw erro;
+    }
+  }
+
+  /**
+   * Move o candidato de etapa e registra o movimento.
+   *
+   * As duas escritas vão na mesma transação: etapa nova sem histórico deixaria o
+   * funil mentindo, e histórico sem etapa nova é rastro de uma mudança que não
+   * aconteceu.
+   */
+  async moverCandidato(id: string, dto: any, autorId: string) {
+    const data = parseInput(EtapaDoCandidatoSchema, dto);
+    const atual = await this.prisma.candidate.findUnique({
+      where: { id },
+      select: { id: true, stage: true },
+    });
+    if (!atual) throw new NotFoundException('Candidato não encontrado');
+
+    const agora = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      const candidato = await tx.candidate.update({
+        where: { id },
+        data: {
+          stage:          data.stage,
+          stageChangedAt: agora,
+          // Sair de "recusado" limpa o motivo: ele pertencia àquela etapa.
+          rejectedReason: data.stage === 'rejected' ? (data.rejectedReason ?? null) : null,
+        },
+      });
+
+      await tx.candidateStageEvent.create({
+        data: {
+          candidateId: id,
+          from:        atual.stage,
+          to:          data.stage,
+          byId:        autorId,
+          at:          agora,
+          note:        data.note,
+        },
+      });
+
+      return candidato;
+    });
+  }
+
+  async getEntrevistas(candidatoId: string) {
+    await this.exigirCandidato(candidatoId);
+    return this.prisma.interview.findMany({
+      where: { candidateId: candidatoId },
+      orderBy: { scheduledAt: 'asc' },
+      include: { interviewers: { include: { user: { select: { id: true, name: true, initials: true } } } } },
+    });
+  }
+
+  async createEntrevista(candidatoId: string, dto: any) {
+    await this.exigirCandidato(candidatoId);
+    const data = parseInput(EntrevistaSchema, dto);
+
+    // Entrevistador tem que existir **e** estar ativo: a chave estrangeira
+    // recusaria só o inexistente, e escalar conta desativada deixa a entrevista
+    // sem quem faça. O erro diz qual campo está errado em vez de estourar a FK.
+    const existentes = await this.prisma.user.count({
+      where: { id: { in: data.interviewerIds }, accountStatus: 'active' },
+    });
+    if (existentes !== data.interviewerIds.length) {
+      throw new BadRequestException('Entrevistador não encontrado ou inativo');
+    }
+
+    return this.prisma.interview.create({
+      data: {
+        candidateId: candidatoId,
+        scheduledAt: new Date(data.scheduledAt),
+        durationMin: data.durationMin,
+        kind:        data.kind,
+        meetingUrl:  data.meetingUrl,
+        notes:       data.notes,
+        interviewers: { create: data.interviewerIds.map(userId => ({ userId })) },
+      },
+      include: { interviewers: { include: { user: { select: { id: true, name: true, initials: true } } } } },
+    });
+  }
+
+  private async exigirVaga(id: string) {
+    const vaga = await this.prisma.hiringRole.findUnique({ where: { id }, select: { id: true } });
+    if (!vaga) throw new NotFoundException('Vaga não encontrada');
+    return vaga;
+  }
+
+  private async exigirCandidato(id: string) {
+    const candidato = await this.prisma.candidate.findUnique({ where: { id }, select: { id: true } });
+    if (!candidato) throw new NotFoundException('Candidato não encontrado');
+    return candidato;
   }
 
   /**

@@ -32,13 +32,15 @@ use monitorboard_okr::{OkrService, OkrState};
 use monitorboard_projects::{ProjectService, ProjectState};
 use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_roles::RolesState;
+use monitorboard_stats::{StatsService, StatsState};
 use monitorboard_storage::{
     ActivityStore, AnnouncementStore, ApprovalStore, AuditStore, CalendarStore, Database,
     FeedbackStore, FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore, OkrStore,
-    PeopleStore, ProjectStore, ReportStore, TaskStore, UserStore,
+    PeopleStore, ProjectStore, ReportStore, StatsStore, TaskStore, TeamStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
+use monitorboard_team::{TeamService, TeamState};
 use monitorboard_users::{PeopleService, PeopleState};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::timeout::TimeoutLayer;
@@ -115,6 +117,10 @@ struct Storage {
     activity: Option<ActivityState>,
     /// A fila de aprovação, montada com o serviço de sessão: ela exige sessão.
     approvals: Option<ApprovalsState>,
+    /// O módulo de estatísticas, montado com o serviço de sessão: ele exige sessão.
+    stats: Option<StatsState>,
+    /// O módulo de time, montado com o serviço de sessão: ele exige sessão.
+    team: Option<TeamState>,
     /// O módulo de mensagens, montado com o serviço de sessão: ele exige sessão.
     messages: Option<MessagesState>,
     /// O módulo de auditoria, montado com o serviço de sessão: ele exige sessão.
@@ -148,6 +154,8 @@ async fn storage(migrate: bool) -> Storage {
             announcements: None,
             activity: None,
             approvals: None,
+            stats: None,
+            team: None,
             messages: None,
             audit: None,
         };
@@ -252,6 +260,20 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    let stats = auth.as_ref().map(|servico| {
+        StatsState::new(
+            StatsService::new(Arc::new(StatsStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
+    let team = auth.as_ref().map(|servico| {
+        TeamState::new(
+            TeamService::new(Arc::new(TeamStore::new(database.pool().clone()))),
+            servico.authenticator.clone(),
+        )
+    });
+
     let messages = auth.as_ref().map(|servico| {
         MessagesState::new(
             MessageService::new(Arc::new(MessageStore::new(database.pool().clone()))),
@@ -297,6 +319,8 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         announcements,
         activity,
         approvals,
+        stats,
+        team,
         messages,
         audit,
     }
@@ -465,6 +489,8 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         announcements,
         activity,
         approvals,
+        stats,
+        team,
         messages,
         audit,
         ..
@@ -523,6 +549,12 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(approvals) = approvals {
         api = api.merge(monitorboard_approvals::router(approvals));
+    }
+    if let Some(stats) = stats {
+        api = api.merge(monitorboard_stats::router(stats));
+    }
+    if let Some(team) = team {
+        api = api.merge(monitorboard_team::router(team));
     }
     if let Some(messages) = messages {
         api = api.merge(monitorboard_messages::router(messages));
@@ -763,8 +795,10 @@ mod tests {
             notifications: None,
             announcements: None,
             activity: None,
+            team: None,
             messages: None,
             audit: None,
+            stats: None,
         }
     }
 

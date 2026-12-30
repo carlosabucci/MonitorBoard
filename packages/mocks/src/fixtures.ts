@@ -76,6 +76,40 @@ export const membros = membrosBase.map((m) => ({
   ...(m.id === "u-001" ? { horasSemana: 32, carga: 88 } : {}),
 }));
 
+/**
+ * Comentários da linha do tempo da pessoa (#918). A API devolve da mais recente
+ * para a mais antiga, com o autor já resolvido — o mock guarda o `personId` só
+ * para separar a lista de cada pessoa.
+ */
+export const comentarios = [
+  {
+    id: "c-001",
+    personId: "u-001",
+    body: "Fechamos o handoff do onboarding na sexta, o Figma já está atualizado.",
+    createdAt: "2026-12-29T17:20:00.000Z",
+    author: {
+      id: "u-004",
+      name: "Marina Alves",
+      initials: "MA",
+      avatarGradient: "linear-gradient(135deg,#2f80ed,#56ccf2)",
+      avatarUrl: null,
+    },
+  },
+  {
+    id: "c-002",
+    personId: "u-001",
+    body: "Combinado: 1:1 toda terça às 10h.",
+    createdAt: "2026-12-22T13:05:00.000Z",
+    author: {
+      id: "u-006",
+      name: "Rafael Lima",
+      initials: "RL",
+      avatarGradient: "linear-gradient(135deg,#f2994a,#f2c94c)",
+      avatarUrl: null,
+    },
+  },
+];
+
 export const stats = {
   inbox: 12, inboxUnread: 4, todo: 18, todoPending: 7,
   notifications: 5, onlineNow: 5, onlineTotal: 8, meetings: 3,

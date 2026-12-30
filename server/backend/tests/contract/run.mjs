@@ -2768,6 +2768,89 @@ async function main() {
   comparar('id curto descartado (Nest)', curtoNest.headers.get('x-request-id') === 'curto', false);
   comparar('id curto descartado (Rust)', curtoRust.headers.get('x-request-id') === 'curto', false);
 
+  // ── Estatísticas: o painel agregado da home ──────────────────────────────────
+  //
+  // Sete contadores que saem de mensagens, tarefas, notificações e pessoas. É a
+  // rota que a home abre primeiro, e um contador discordando entre as duas APIs
+  // aparece como número errado na tela.
+  compararResposta(
+    'GET /stats',
+    await chamar(NEST, 'GET', '/stats', { sub: DONO }),
+    await chamar(RUST, 'GET', '/stats', { sub: DONO }),
+  );
+  comparar(
+    'GET /stats sem sessao',
+    (await chamar(NEST, 'GET', '/stats', {})).status,
+    (await chamar(RUST, 'GET', '/stats', {})).status,
+  );
+
+  // ── Time: os membros, os contadores, os comentários da pessoa e a presença ───
+  //
+  // O time é a mesma pessoa que o RH enxerga, sem dado de RH. O cargo vira rótulo
+  // e cor pelo `ROLE_META`, e é aí que as duas APIs podem divergir sem que o teste
+  // de nenhuma delas reclame.
+  compararResposta(
+    'GET /team',
+    await chamar(NEST, 'GET', '/team', { sub: DONO }),
+    await chamar(RUST, 'GET', '/team', { sub: DONO }),
+  );
+  compararResposta(
+    'GET /team/stats',
+    await chamar(NEST, 'GET', '/team/stats', { sub: DONO }),
+    await chamar(RUST, 'GET', '/team/stats', { sub: DONO }),
+  );
+
+  const comentarioNest = await chamar(NEST, 'POST', `/team/${DONO}/comments`, {
+    sub: FUNCIONARIA,
+    corpo: { body: '  Combinado para segunda.  ' },
+  });
+  const comentarioRust = await chamar(RUST, 'POST', `/team/${DONO}/comments`, {
+    sub: FUNCIONARIA,
+    corpo: { body: '  Combinado para segunda.  ' },
+  });
+  comparar('POST /team/:id/comments (status)', comentarioNest.status, comentarioRust.status);
+  comparar(
+    'POST /team/:id/comments (corpo gravado)',
+    semInstaveis(comentarioNest.json?.data),
+    semInstaveis(comentarioRust.json?.data),
+  );
+  comparar(
+    'POST /team/:id/comments (texto sem espaços nas pontas)',
+    [comentarioNest.json?.data?.body, comentarioRust.json?.data?.body],
+    ['Combinado para segunda.', 'Combinado para segunda.'],
+  );
+
+  compararResposta(
+    'GET /team/:id/comments',
+    await chamar(NEST, 'GET', `/team/${DONO}/comments`, { sub: DONO }),
+    await chamar(RUST, 'GET', `/team/${DONO}/comments`, { sub: DONO }),
+  );
+  compararResposta(
+    'GET /team/:id/comments de quem nao existe',
+    await chamar(NEST, 'GET', '/team/00000000-0000-4000-8000-0000000000ab/comments', { sub: DONO }),
+    await chamar(RUST, 'GET', '/team/00000000-0000-4000-8000-0000000000ab/comments', { sub: DONO }),
+  );
+  comparar(
+    'POST /team/:id/comments vazio (status)',
+    (await chamar(NEST, 'POST', `/team/${DONO}/comments`, { sub: DONO, corpo: { body: '   ' } }))
+      .status,
+    (await chamar(RUST, 'POST', `/team/${DONO}/comments`, { sub: DONO, corpo: { body: '   ' } }))
+      .status,
+  );
+
+  comparar(
+    'PATCH /team/status (status)',
+    (await chamar(NEST, 'PATCH', '/team/status', { sub: DONO, corpo: { status: 'away' } })).status,
+    (await chamar(RUST, 'PATCH', '/team/status', { sub: DONO, corpo: { status: 'away' } })).status,
+  );
+  comparar(
+    'PATCH /team/status com status fora da lista',
+    (await chamar(NEST, 'PATCH', '/team/status', { sub: DONO, corpo: { status: 'invisible' } }))
+      .status,
+    (await chamar(RUST, 'PATCH', '/team/status', { sub: DONO, corpo: { status: 'invisible' } }))
+      .status,
+  );
+
   console.log(`\ncontrato: ${checks} comparações, ${failures.length} falha(s)`);
   if (failures.length > 0) process.exit(1);
 }

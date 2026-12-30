@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Delete, Patch, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import {
-  NotaDeRhRespostaDto, PulseRespostaDto, VagaRespostaDto, KudosRespostaDto,
+  CandidatoRespostaDto, EntrevistaRespostaDto, NotaDeRhRespostaDto, PulseRespostaDto, VagaRespostaDto, KudosRespostaDto,
 } from './dto/hr-response.dto';
 import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';
 import { HrService } from './hr.service';
@@ -54,6 +54,41 @@ export class HrController {
   @ApiOkResponse({ type: VagaRespostaDto })
   updateHiringRole(@Param('id') id: string, @Body() body: unknown) {
     return this.hrService.updateHiringRole(id, body);
+  }
+
+  @Get('hiring/:id/candidates')
+  @ApiOperation({ summary: '🔒 Candidatos da vaga' })
+  @ApiOkResponse({ type: [CandidatoRespostaDto] })
+  getCandidatos(@Param('id') id: string) {
+    return this.hrService.getCandidatos(id);
+  }
+
+  @Post('hiring/:id/candidates')
+  @ApiOperation({ summary: '🔒 Candidatar alguém a uma vaga' })
+  @ApiOkResponse({ type: CandidatoRespostaDto })
+  createCandidato(@Param('id') id: string, @Body() body: unknown, @CurrentUser('id') uid: string) {
+    return this.hrService.createCandidato(id, body, uid);
+  }
+
+  @Patch('candidates/:id/stage')
+  @ApiOperation({ summary: '🔒 Mover o candidato de etapa', description: 'A mudança grava histórico: de onde veio, para onde foi e quem moveu.' })
+  @ApiOkResponse({ type: CandidatoRespostaDto })
+  moverCandidato(@Param('id') id: string, @Body() body: unknown, @CurrentUser('id') uid: string) {
+    return this.hrService.moverCandidato(id, body, uid);
+  }
+
+  @Get('candidates/:id/interviews')
+  @ApiOperation({ summary: '🔒 Entrevistas do candidato' })
+  @ApiOkResponse({ type: [EntrevistaRespostaDto] })
+  getEntrevistas(@Param('id') id: string) {
+    return this.hrService.getEntrevistas(id);
+  }
+
+  @Post('candidates/:id/interviews')
+  @ApiOperation({ summary: '🔒 Marcar entrevista' })
+  @ApiOkResponse({ type: EntrevistaRespostaDto })
+  createEntrevista(@Param('id') id: string, @Body() body: unknown) {
+    return this.hrService.createEntrevista(id, body);
   }
 
   @Get('pulse')

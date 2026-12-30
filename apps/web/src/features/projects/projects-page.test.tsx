@@ -10,6 +10,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { ToastProvider } from "@monitorboard/ui-kit";
+import { texto } from "@monitorboard/i18n";
 import { describe, expect, it, vi } from "vitest";
 import { ProjectsPage, type ProjetoItem } from "./projects-page";
 
@@ -93,5 +94,30 @@ describe("ProjectsPage — vazio", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     await userEvent.click(screen.getAllByRole("button", { name: "Ver todos" })[0]);
     expect(screen.getAllByText("Redesign do painel").length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * Estado de erro da tela (#169).
+ *
+ * A regra: o cabeçalho fica (título, pílulas, "Novo projeto") e o aviso entra no
+ * lugar do conteúdo. Antes a tela inteira era trocada pelo aviso, e quem perdia
+ * a busca perdia também a referência de onde estava.
+ */
+describe("ProjectsPage — falha sem dado", () => {
+  it("mantém o cabeçalho e põe o aviso no lugar do conteúdo", () => {
+    renderTela(<ProjectsPage projetos={[]} falha aoTentarDeNovo={() => undefined} />);
+
+    expect(screen.getByRole("heading", { name: texto("projetos.titulo") })).toBeInTheDocument();
+    expect(screen.getByText(texto("comum.telaIndisponivel"))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: texto("comum.tentarDeNovo") })).toBeInTheDocument();
+  });
+
+  it("com projeto em cache, a lista continua na tela e o aviso não aparece", () => {
+    renderTela(<ProjectsPage projetos={projetos} falha aoTentarDeNovo={() => undefined} />);
+
+    // O projeto aparece no cartão e na linha da tabela: qualquer um dos dois serve.
+    expect(screen.getAllByText("Redesign do painel").length).toBeGreaterThan(0);
+    expect(screen.queryByText(texto("comum.telaIndisponivel"))).not.toBeInTheDocument();
   });
 });

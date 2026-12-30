@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Field, Modal, Select } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
-import type { PeriodoRemuneracao, TipoDeContrato, UrgenciaDaVaga } from "../../api";
+import type { ModeloTrabalho, PeriodoRemuneracao, Senioridade, TipoDeContrato, UrgenciaDaVaga } from "../../api";
 
 /**
  * Formulário de vaga, aberto pelo "Nova vaga" da Contratação (#800).
@@ -42,6 +42,12 @@ export type DadosDaNovaVaga = {
   remuneracaoMax?: number;
   moeda?: string;
   periodoRemuneracao?: PeriodoRemuneracao;
+  modeloTrabalho?: ModeloTrabalho;
+  /** Obrigatória quando o modelo é presencial ou híbrido (#954). */
+  cidade?: string;
+  senioridade?: Senioridade;
+  /** Um requisito por linha, até 12, 80 caracteres cada. */
+  requisitos?: string[];
 };
 
 const URGENCIAS: { chave: UrgenciaDaVaga; rotulo: ChaveSemVariaveis }[] = [
@@ -87,6 +93,25 @@ const PAISES: Pais[] = [
   },
 ];
 
+/** Onde a pessoa trabalha (#954). Presencial e híbrido pedem cidade. */
+const MODELOS: { valor: ModeloTrabalho; rotulo: ChaveSemVariaveis }[] = [
+  { valor: "remoto", rotulo: "contratacao.modelo.remoto" },
+  { valor: "hibrido", rotulo: "contratacao.modelo.hibrido" },
+  { valor: "presencial", rotulo: "contratacao.modelo.presencial" },
+];
+
+const SENIORIDADES: { valor: Senioridade; rotulo: ChaveSemVariaveis }[] = [
+  { valor: "estagio", rotulo: "contratacao.senioridade.estagio" },
+  { valor: "junior", rotulo: "contratacao.senioridade.junior" },
+  { valor: "pleno", rotulo: "contratacao.senioridade.pleno" },
+  { valor: "senior", rotulo: "contratacao.senioridade.senior" },
+  { valor: "especialista", rotulo: "contratacao.senioridade.especialista" },
+];
+
+/** A API recusa mais que isto, e recusa requisito vazio ou acima de 80. */
+const MAXIMO_DE_REQUISITOS = 12;
+const TAMANHO_DO_REQUISITO = 80;
+
 /** Moedas oferecidas na vaga: as que aparecem nos anúncios que a tela recebe. */
 const MOEDAS = ["BRL", "USD", "EUR", "GBP", "CAD", "MXN"];
 
@@ -117,6 +142,12 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
   const [remuneracaoMax, setRemuneracaoMax] = useState("");
   const [moeda, setMoeda] = useState("");
   const [periodo, setPeriodo] = useState("");
+  const [modeloTrabalho, setModeloTrabalho] = useState("");
+  const [cidade, setCidade] = useState("");
+  const [senioridade, setSenioridade] = useState("");
+  const [requisitos, setRequisitos] = useState("");
+  const [erroCidade, setErroCidade] = useState("");
+  const [erroRequisitos, setErroRequisitos] = useState("");
   const [erroTitulo, setErroTitulo] = useState("");
   const [erroDepartamento, setErroDepartamento] = useState("");
   const [erroPrazo, setErroPrazo] = useState("");
@@ -130,6 +161,8 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
   const [salvando, setSalvando] = useState(false);
 
   const contratosDoPais = PAISES.find((p) => p.codigo === pais)?.contratos ?? [];
+  /** Presencial e híbrido pedem cidade (#954). */
+  const precisaCidade = modeloTrabalho === "presencial" || modeloTrabalho === "hibrido";
 
   const limpar = () => {
     setTitulo("");
@@ -144,6 +177,12 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
     setRemuneracaoMax("");
     setMoeda("");
     setPeriodo("");
+    setModeloTrabalho("");
+    setCidade("");
+    setSenioridade("");
+    setRequisitos("");
+    setErroCidade("");
+    setErroRequisitos("");
     setErroTitulo("");
     setErroDepartamento("");
     setErroPrazo("");
@@ -207,7 +246,24 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
     setErroMoeda(temValor && !moedaOk ? texto("contratacao.nova.remuneracaoIncompleta") : "");
     setErroPeriodo(temValor && !periodo ? texto("contratacao.nova.remuneracaoIncompleta") : "");
 
+    // Presencial e híbrido precisam de cidade: a API recusa a vaga sem ela, e
+    // "onde fica" é a primeira pergunta de quem lê o anúncio (#954).
+    const cidadeLimpa = cidade.trim();
+    const linhasDeRequisito = requisitos
+      .split("\n")
+      .map((linha) => linha.trim())
+      .filter(Boolean);
+    const requisitosUnicos = [...new Set(linhasDeRequisito)];
+    const requisitosOk =
+      requisitosUnicos.length <= MAXIMO_DE_REQUISITOS &&
+      requisitosUnicos.every((item) => item.length <= TAMANHO_DO_REQUISITO);
+
+    setErroCidade(precisaCidade && !cidadeLimpa ? texto("contratacao.nova.semCidade") : "");
+    setErroRequisitos(!requisitosOk ? texto("contratacao.nova.requisitosInvalidos") : "");
+
     const valido =
+      (!precisaCidade || Boolean(cidadeLimpa)) &&
+      requisitosOk &&
       Boolean(tituloLimpo) &&
       Boolean(departamentoLimpo) &&
       (!prazo.trim() || Boolean(dataIso)) &&
@@ -234,6 +290,10 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
         remuneracaoMax: maximo,
         moeda: temValor ? moedaLimpa : undefined,
         periodoRemuneracao: temValor ? (periodo as PeriodoRemuneracao) : undefined,
+        modeloTrabalho: (modeloTrabalho || undefined) as ModeloTrabalho | undefined,
+        cidade: precisaCidade && cidadeLimpa ? cidadeLimpa : undefined,
+        senioridade: (senioridade || undefined) as Senioridade | undefined,
+        requisitos: requisitosUnicos.length > 0 ? requisitosUnicos : undefined,
       });
       limpar();
       aoFechar();
@@ -345,6 +405,45 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
             ) : null}
           </label>
         </div>
+        {/* #954: onde a pessoa trabalha, a senioridade e os requisitos. A
+            cidade só é pedida quando o modelo é presencial ou híbrido — em
+            remoto ela não significa nada, e a API não a exige. */}
+        <div style={linha}>
+          <Select
+            rotulo={texto("contratacao.nova.campoModelo")}
+            vazio={texto("contratacao.nova.escolhaModelo")}
+            value={modeloTrabalho}
+            onChange={(e) => {
+              setModeloTrabalho(e.target.value);
+              setErroCidade("");
+            }}
+            opcoes={MODELOS.map((m) => ({ valor: m.valor, rotulo: texto(m.rotulo) }))}
+          />
+          <Select
+            rotulo={texto("contratacao.nova.campoSenioridade")}
+            vazio={texto("contratacao.nova.escolhaSenioridade")}
+            value={senioridade}
+            onChange={(e) => setSenioridade(e.target.value)}
+            opcoes={SENIORIDADES.map((s) => ({ valor: s.valor, rotulo: texto(s.rotulo) }))}
+          />
+        </div>
+        {precisaCidade ? (
+          <Field
+            rotulo={texto("contratacao.nova.campoCidade")}
+            value={cidade}
+            onChange={(e) => setCidade(e.target.value)}
+            erro={erroCidade || undefined}
+            obrigatorio
+          />
+        ) : null}
+        <Field
+          rotulo={texto("contratacao.nova.campoRequisitos")}
+          dica={texto("contratacao.nova.requisitosDica")}
+          value={requisitos}
+          onChange={(e) => setRequisitos(e.target.value)}
+          erro={erroRequisitos || undefined}
+          multilinha
+        />
         <div style={linha}>
           <Select
             rotulo={texto("contratacao.nova.campoUrgencia")}

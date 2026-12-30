@@ -25,8 +25,10 @@ pub mod project;
 pub mod report;
 pub mod role;
 pub mod session;
+pub mod stats;
 pub mod task;
 pub mod task_input;
+pub mod team;
 pub mod user;
 
 pub use activity::{Activity, ActivityRepository, ActivityStoreError, ActivityUser};
@@ -85,6 +87,7 @@ pub use report::{
 };
 pub use role::{AccountStatus, Permission, RoleName};
 pub use session::{DeviceSession, SessionRepository, browser_of, os_of};
+pub use stats::{Dashboard, StatsRepository, StatsStoreError};
 pub use task::{
     Task, TaskActivity, TaskFilter, TaskPage, TaskPriority, TaskProject, TaskQuery, TaskStats,
     TaskStatus, TaskUser,
@@ -92,6 +95,10 @@ pub use task::{
 pub use task_input::{
     CompletedAtChange, DEFAULT_TAG, DEFAULT_TAG_CLASS, TaskChanges, TaskDraft, TaskInputError,
     TaskUpdate, sanitize, uuid_like,
+};
+pub use team::{
+    CommentAuthor, NewPersonComment, PersonComment, Presence, TeamMember, TeamRepository,
+    TeamStats, TeamStoreError,
 };
 pub use user::{
     Account, AuditEntry, CurrentSession, Invite, LoginHistoryEntry, NewUser, Sessions,

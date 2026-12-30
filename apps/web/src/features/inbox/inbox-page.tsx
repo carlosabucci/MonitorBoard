@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import { Avatar, Button, CabecalhoFaixa, CartaoPainel, Field, IconButton, Menu, Modal, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -37,6 +38,10 @@ export type MensagemInbox = {
 export type InboxProps = {
   mensagens?: MensagemInbox[];
   pastaInicial?: PastaInbox;
+  /** A busca da tela falhou: o aviso entra no lugar da caixa (#169). */
+  falha?: boolean;
+  /** Refaz a busca da tela. Sem ele, o aviso aparece sem o botão. */
+  aoTentarDeNovo?: () => void;
   aoEscrever?: () => void;
   /** Responder abre o compositor já endereçado a quem mandou. */
   aoResponder?: (mensagem: MensagemInbox) => void;
@@ -95,7 +100,7 @@ const IconeMarcarLidas = () => (
   </svg>
 );
 
-export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar, aoMarcarTodasLidas, nomeDoUsuario }: InboxProps) {
+export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar, aoMarcarTodasLidas, nomeDoUsuario, falha = false, aoTentarDeNovo }: InboxProps) {
   const exportar = useExportarCsv();
   const [pasta, setPasta] = useState<PastaInbox>(pastaInicial);
   const [aba, setAba] = useState<"todas" | "naoLidas" | "mencoes">("todas");
@@ -244,6 +249,8 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
         }
       />
 
+      {/* Falha sem dado: o aviso entra no lugar da caixa e o cabeçalho fica (#169). */}
+      <ConteudoDaTela falha={falha} vazio={mensagens.length === 0} aoTentarDeNovo={aoTentarDeNovo}>
       <CartaoPainel style={{ flex: 1, minHeight: 560 }}>
         {/* A grade recebe a altura que sobra da tela: sem isso a coluna da
             lista cresce com as 48 conversas (60px cada), estica o painel de
@@ -417,7 +424,9 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
           </div>
         </div>
       </CartaoPainel>
+      </ConteudoDaTela>
 
+      {/* Modal não é conteúdo: fica fora do bloco que a falha substitui (#169). */}
       <Modal
         aberto={tarefaDemoAberta}
         onFechar={() => setTarefaDemoAberta(false)}

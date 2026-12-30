@@ -16,3 +16,16 @@ export const ComentarioDaPessoaSchema = z.object({
 });
 
 export type ComentarioDaPessoa = z.infer<typeof ComentarioDaPessoaSchema>;
+
+/**
+ * Corpo do `PATCH /team/status`: a própria presença.
+ *
+ * Antes a rota não validava nada — o controller tipava `status` em TypeScript puro,
+ * que some em runtime —, então texto fora da lista ia ao Prisma e virava `500`. O
+ * Rust responde `400` no mesmo caso, e agora as duas respondem igual.
+ */
+export const PresencaSchema = z.object({
+  status: z.enum(['online', 'away', 'offline'], { error: 'status fora da lista' }),
+});
+
+export type Presenca = z.infer<typeof PresencaSchema>;
