@@ -290,8 +290,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
     colunas.push({
       chave: "acoes",
       titulo: "",
-      largura: 36,
-      alinhar: "direita",
+      tipo: "acoes",
       render: (p) => {
         const itens: MenuItem[] = [{ rotulo: "Excluir projeto", onSelect: () => setConfirmando(p) }];
         return (

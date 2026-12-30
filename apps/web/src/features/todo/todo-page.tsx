@@ -226,7 +226,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     {
       chave: "titulo",
       titulo: texto("tarefas.coluna.tarefa"),
-      largura: 152,
+      largura: 158,
       comparar: (a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"),
       render: (l) => (
         <span
@@ -306,7 +306,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoConcluir, aoReabrir, aoExclu
     {
       chave: "prioridade",
       titulo: texto("tarefas.coluna.prioridade"),
-      largura: 99,
+      largura: 93,
       comparar: (a, b) => a.prioridade.localeCompare(b.prioridade),
       // O mockup não tem coluna de ações. As ações da linha vivem aqui, num ⋯
       // que só aparece no hover ou no foco: o desenho parado é o do mockup e o

@@ -226,7 +226,7 @@ export function Gestao({
     {
       chave: "acoes",
       titulo: "",
-      largura: 30,
+      tipo: "acoes",
       render: (m) => (
         <Menu
           rotulo={`${texto("gestao.acoes")} · ${m.nome}`}
