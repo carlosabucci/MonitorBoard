@@ -7,6 +7,8 @@
  * vai em cada linha; o resto é aqui.
  */
 
+import { salvarArquivo } from "./platform/tauri";
+
 export type ColunaCsv<T> = {
   /** Cabeçalho da coluna, já traduzido pela tela. */
   titulo: string;
@@ -108,8 +110,8 @@ export async function exportarArquivo<T>(
     return nome;
   }
 
-  const { invoke } = await import("@tauri-apps/api/core");
-  // O caminho volta do Rust, e não o nome pedido: o diálogo deixa a pessoa
-  // renomear, e o aviso na tela tem de falar do arquivo que existe.
-  return await invoke<string | null>("salvar_csv", { nome, conteudo });
+  // A chamada nativa mora em `platform/` (regra 1 do ADR 0009). O caminho volta
+  // do Rust, e não o nome pedido: o diálogo deixa a pessoa renomear, e o aviso
+  // na tela tem de falar do arquivo que existe.
+  return await salvarArquivo(nome, conteudo);
 }
