@@ -5,10 +5,15 @@
  * encaminhar segue desligado até ter escolha de destinatário.
  */
 import "@testing-library/jest-dom/vitest";
+import type { ReactElement } from "react";
+import { ToastProvider } from "@monitorboard/ui-kit";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { InboxPage, type MensagemInbox } from "./inbox-page";
+
+/** A tela usa `useExportarCsv`, que usa o toast: monta com o provider. */
+const renderTela = (ui: ReactElement) => render(<ToastProvider>{ui}</ToastProvider>);
 
 const mensagens: MensagemInbox[] = [
   {
@@ -27,7 +32,7 @@ const mensagens: MensagemInbox[] = [
 describe("InboxPage — ações da mensagem", () => {
   it("responder entrega a mensagem para quem abre o compositor", async () => {
     const responder = vi.fn();
-    render(<InboxPage mensagens={mensagens} aoResponder={responder} />);
+    renderTela(<InboxPage mensagens={mensagens} aoResponder={responder} />);
 
     await userEvent.click(screen.getByRole("button", { name: /Proposta da Aurora/ }));
     await userEvent.click(screen.getByRole("button", { name: "Ações da conversa" }));
@@ -39,7 +44,7 @@ describe("InboxPage — ações da mensagem", () => {
 
   it("encaminhar entrega a mensagem para quem abre o modal", async () => {
     const encaminhar = vi.fn();
-    render(<InboxPage mensagens={mensagens} aoEncaminhar={encaminhar} />);
+    renderTela(<InboxPage mensagens={mensagens} aoEncaminhar={encaminhar} />);
 
     await userEvent.click(screen.getByRole("button", { name: /Proposta da Aurora/ }));
     await userEvent.click(screen.getByRole("button", { name: "Ações da conversa" }));
@@ -50,7 +55,7 @@ describe("InboxPage — ações da mensagem", () => {
   });
 
   it("sem handler, responder fica desligado", async () => {
-    render(<InboxPage mensagens={mensagens} />);
+    renderTela(<InboxPage mensagens={mensagens} />);
 
     await userEvent.click(screen.getByRole("button", { name: /Proposta da Aurora/ }));
 
@@ -62,7 +67,7 @@ describe("InboxPage — ações da mensagem", () => {
   it("mensagem sem id de quem mandou não deixa responder", async () => {
     const responder = vi.fn();
     const semId = [{ ...mensagens[0], remetenteId: undefined }];
-    render(<InboxPage mensagens={semId} aoResponder={responder} />);
+    renderTela(<InboxPage mensagens={semId} aoResponder={responder} />);
 
     await userEvent.click(screen.getByRole("button", { name: /Proposta da Aurora/ }));
 
