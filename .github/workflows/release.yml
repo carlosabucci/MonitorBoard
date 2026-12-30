@@ -4,8 +4,17 @@ name: Release
 #
 # - tag `v*`        → builda, assina, cria/atualiza a release e publica o
 #                     instalador (.exe NSIS e .msi), o `.sig` e o `latest.json`.
+#                     O app instalado lê esse `latest.json` direto do GitHub
+#                     Releases (#876) — não existe mais cópia para o Render.
+# - tag `v*-beta.*` → o mesmo build, com o canal beta: o app pergunta ao
+#                     `latest-beta.json` e a release sai como pré-release.
 # - execução manual → ensaio: builda e guarda os artefatos no próprio run,
 #                     sem criar release.
+#
+# Transição (#876): as instalações 1.0.0/1.0.1 só conhecem a API antiga. A
+# última release publicada **pelo caminho antigo** é feita com a variável de
+# repositório `UPDATER_TRANSICAO=1`, que liga o job `manifesto`. Depois dela o
+# módulo `updates` da API sai do ar.
 #
 # A tag é a versão: `v1.0.1` precisa ser igual ao `version` do
 # `apps/desktop/bundle/tauri.conf.json`, senão o job de conferência falha
@@ -39,6 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       versao: ${{ steps.versao.outputs.versao }}
+      canal: ${{ steps.canal.outputs.canal }}
     steps:
       - uses: actions/checkout@v4
 
@@ -73,6 +83,38 @@ jobs:
             echo "Tag confere com a versão."
           else
             echo "::warning::Execução manual: ensaio, sem publicar release."
+          fi
+
+      - name: Canal (estável ou beta)
+        id: canal
+        run: |
+          set -euo pipefail
+          case "${GITHUB_REF_NAME}" in
+            *-beta.*) canal="beta" ;;
+            *)        canal="estavel" ;;
+          esac
+          echo "canal=$canal" >> "$GITHUB_OUTPUT"
+          echo "Canal: $canal"
+
+      - name: O updater aponta para o GitHub Releases? (#876)
+        run: |
+          set -euo pipefail
+          conf="apps/desktop/bundle/tauri.conf.json"
+          endpoint="$(node -p "require('./$conf').plugins.updater.endpoints[0]")"
+          esperado="https://github.com/carlosabucci/MonitorBoard/releases/latest/download/latest.json"
+          echo "endpoint: $endpoint"
+          if [ "$endpoint" != "$esperado" ]; then
+            echo "::error::O updater precisa apontar para $esperado (o Render não serve mais atualização). Endpoint atual: $endpoint"
+            exit 1
+          fi
+          # A versão mora em dois lugares: o manifesto do app e o pacote que o
+          # empacota. Divergir aqui gera instalador com versão diferente da tag.
+          versao_conf="$(node -p "require('./$conf').version")"
+          versao_cargo="$(sed -n 's/^version = "\(.*\)"/\1/p' apps/desktop/bundle/Cargo.toml | head -1)"
+          echo "tauri.conf.json: $versao_conf · bundle/Cargo.toml: $versao_cargo"
+          if [ "$versao_conf" != "$versao_cargo" ]; then
+            echo "::error::Versão divergente entre tauri.conf.json ($versao_conf) e bundle/Cargo.toml ($versao_cargo). Suba as duas juntas."
+            exit 1
           fi
 
   app:
@@ -133,6 +175,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # No canal beta o app pergunta ao `latest-beta.json`. O `TAURI_CONFIG`
+          # é o merge de configuração do próprio CLI: não precisa de arquivo
+          # extra nem de caminho relativo para acertar.
+          TAURI_CONFIG: ${{ needs.conferir.outputs.canal == 'beta' && '{"plugins":{"updater":{"endpoints":["https://github.com/carlosabucci/MonitorBoard/releases/latest/download/latest-beta.json"]}}}' || '' }}
         with:
           projectPath: apps/desktop
           # Sem tag não há release: o ensaio só builda e guarda artefato.
@@ -140,11 +186,24 @@ jobs:
           releaseName: ${{ github.event_name == 'push' && format('MonitorBoard v{0}', needs.conferir.outputs.versao) || '' }}
           releaseBody: ${{ steps.notas.outputs.corpo }}
           releaseDraft: false
-          prerelease: false
+          # Tag `v*-beta.*` vira pré-release: fica fora do `latest.json`.
+          prerelease: ${{ needs.conferir.outputs.canal == 'beta' }}
           # O app distribui o NSIS (installMode "both" no tauri.conf.json).
           updaterJsonPreferNsis: true
           uploadWorkflowArtifacts: ${{ github.event_name != 'push' }}
           retryAttempts: 2
+
+      - name: Publica o latest-beta.json (canal beta)
+        if: needs.conferir.outputs.canal == 'beta' && github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir .
+          cp latest.json latest-beta.json
+          # `--clobber` porque reexecutar a mesma tag não pode falhar no asset.
+          gh release upload "$GITHUB_REF_NAME" latest-beta.json --repo "$GITHUB_REPOSITORY" --clobber
 
       - name: Tamanho do que foi gerado
         shell: bash
@@ -164,10 +223,60 @@ jobs:
             done
           } >> "$GITHUB_STEP_SUMMARY"
 
-  manifesto:
-    name: Entrada do manifesto do updater
+  conferir-release:
+    name: A release tem o que o app precisa
     needs: [conferir, app]
     if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      # Release pela metade é pior que release nenhuma: o app instalado vê
+      # "versão nova" e não consegue baixar. Este job baixa os assets que a
+      # release acabou de publicar e falha se faltar algum.
+      - name: Baixar o manifesto do canal
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          manifesto="latest.json"
+          if [ "${{ needs.conferir.outputs.canal }}" = "beta" ]; then manifesto="latest-beta.json"; fi
+          echo "manifesto=$manifesto" >> "$GITHUB_ENV"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern "$manifesto" --dir .
+
+      - name: Manifesto, assinatura e url do asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          versao="$(jq -r '.version' "$manifesto")"
+          assinatura="$(jq -r '.platforms["windows-x86_64"].signature // ""' "$manifesto")"
+          url="$(jq -r '.platforms["windows-x86_64"].url // ""' "$manifesto")"
+          echo "versão $versao"
+          if [ "$versao" != "${{ needs.conferir.outputs.versao }}" ]; then
+            echo "::error::O manifesto diz $versao e a versão do app é ${{ needs.conferir.outputs.versao }}."
+            exit 1
+          fi
+          if [ -z "$assinatura" ]; then
+            echo "::error::O manifesto saiu sem assinatura em windows-x86_64: o app recusa a atualização."
+            exit 1
+          fi
+          if [ "${url#https://github.com/$GITHUB_REPOSITORY/releases/download/}" = "$url" ]; then
+            echo "::error::A url do manifesto não é um asset da release: $url"
+            exit 1
+          fi
+          # O asset do updater (o .nsis.zip que o app baixa) tem que existir.
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '.assets[].name' | grep -qi '\.nsis\.zip$'; then
+            echo "::error::A release não tem o bundle do updater (.nsis.zip)."
+            exit 1
+          fi
+          echo "Release completa: manifesto, assinatura, asset e instalador."
+
+  manifesto:
+    name: Entrada do manifesto do updater (transição, #876)
+    needs: [conferir, app]
+    # Só roda na última release publicada pelo caminho antigo: as instalações
+    # 1.0.0/1.0.1 leem o manifesto da API do Render e não sabem do GitHub.
+    if: github.event_name == 'push' && vars.UPDATER_TRANSICAO == '1'
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o latest.json do release
