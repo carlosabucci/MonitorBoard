@@ -49,6 +49,18 @@ próprios e CSS nosso.
 
 Ação primária é preto (claro) ou branco (escuro), como no print: `#18181b` / `#f4f4f5`.
 
+**Tokens do ui-kit (`--mb-*`) que fogem do mockup por contraste.** O kit tem os
+próprios tokens em `packages/ui-kit/src/base.css`; dois deles foram ajustados
+para passar AA (#172) e não devem voltar ao valor do print:
+
+| Token | Tema | Print | Valor atual | Razão | Por quê |
+| --- | --- | --- | --- | --- | --- |
+| `--mb-text-3` | claro | `#8a8a8a` | `#767676` | 3,45:1 → 4,54:1 | é meta de 11,5–12px; AA vale 4,5:1 sem exceção para texto pequeno |
+| `--mb-danger` | escuro | `#e81123` | `#ff5c69` | 3,94:1 → 6,07:1 | vermelho de alerta sobre `#151517` (selos "Atrasado"/"Aberto") |
+
+O cálculo é o do WCAG e vive em teste: `packages/ui-kit/src/contraste.test.ts`
+reprova os dois pares se alguém voltar atrás.
+
 ### Tipografia
 
 `Inter` (400, 500, 600, 700) — a mesma fonte do admin da Shopify, SIL OFL. Escala: 12 · 13 · 13,5 · 14 · 16 · 18 · 28.
