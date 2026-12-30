@@ -33,6 +33,8 @@ describe("InviteModal", () => {
     expect(expira).toBe(48);
     expect(nota).toBe("Time de produto");
     expect(await screen.findByText("INSERTH-2026")).toBeInTheDocument();
+    // A troca de conteúdo do modal é anunciada.
+    expect(screen.getByRole("status")).toHaveTextContent("Código gerado");
     expect(aoCriar).toHaveBeenCalledWith({ code: "INSERTH-2026", status: "active" });
   });
 
@@ -45,7 +47,13 @@ describe("InviteModal", () => {
     await userEvent.click(screen.getByRole("button", { name: "Gerar código" }));
 
     expect(criar).not.toHaveBeenCalled();
-    expect(await screen.findByText(/vai de 1 a 720 horas/)).toBeInTheDocument();
+    const mensagem = await screen.findByText(/vai de 1 a 720 horas/);
+    expect(mensagem).toBeInTheDocument();
+    // O erro mora no campo de horas, não na nota, e o foco vai para ele.
+    expect(horas).toHaveAttribute("aria-invalid", "true");
+    expect(horas).toHaveFocus();
+    expect(horas).toHaveAttribute("aria-describedby", mensagem.id);
+    expect(screen.getByLabelText(/Nota/)).not.toHaveAttribute("aria-invalid");
   });
 
   it("mostra a mensagem da API quando a criação falha", async () => {
@@ -54,6 +62,10 @@ describe("InviteModal", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Gerar código" }));
 
-    expect(await screen.findByText("Código de convite inválido")).toBeInTheDocument();
+    const aviso = await screen.findByText("Código de convite inválido");
+    expect(aviso).toBeInTheDocument();
+    // Falha da API é aviso do formulário, não erro de campo.
+    expect(aviso).toHaveAttribute("role", "alert");
+    expect(screen.getByLabelText(/Expira em/)).not.toHaveAttribute("aria-invalid");
   });
 });
