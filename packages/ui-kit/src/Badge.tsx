@@ -3,7 +3,7 @@ import "./badge.css";
 
 export type BadgeTom = "neutral" | "success" | "warn" | "danger";
 export type BadgeTamanho = "sm" | "md";
-export type BadgeVariante = "neutra" | "tingida";
+export type BadgeVariante = "neutra" | "tingida" | "lisa";
 
 export type BadgeProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
   /** O estado em si. A cor só reforça: quem lê a tela precisa do texto. */
@@ -15,7 +15,9 @@ export type BadgeProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
   /**
    * `neutra` (padrão) tem fundo neutro e a cor só na bolinha. `tingida` pinta a
    * pílula inteira com o fundo claro do tom e o texto no tom escuro, como o
-   * `.pill.acc` da referência.
+   * `.pill.acc` da referência. `lisa` não tem pílula: é o `.st` da referência,
+   * bolinha de 6px e texto de 12px em `--text-3`, usado onde a tela lista pessoa
+   * e presença (Gestão).
    */
   variante?: BadgeVariante;
   /** Bolinha de 6px à esquerda. Decorativa: o estado está no texto. */
@@ -49,6 +51,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
     `mb-badge--${tom}`,
     `mb-badge--${tamanho}`,
     variante === "tingida" ? "mb-badge--tingida" : "",
+    variante === "lisa" ? "mb-badge--lisa" : "",
     className ?? "",
   ]
     .filter(Boolean)

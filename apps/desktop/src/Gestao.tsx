@@ -164,7 +164,7 @@ export function Gestao({
     {
       chave: "nome",
       titulo: texto("gestao.coluna.pessoa"),
-      largura: "24%",
+      largura: "19%",
       comparar: (a, b) => a.nome.localeCompare(b.nome, "pt-BR"),
       render: (m) => (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 500 }}>
@@ -176,14 +176,14 @@ export function Gestao({
     {
       chave: "cargo",
       titulo: texto("gestao.coluna.cargo"),
-      largura: "21%",
+      largura: "17%",
       comparar: (a, b) => a.cargo.localeCompare(b.cargo, "pt-BR"),
       render: (m) => <span style={{ color: "var(--mb-text-2)" }}>{m.cargo}</span>,
     },
     {
       chave: "time",
       titulo: texto("gestao.coluna.time"),
-      largura: "15%",
+      largura: "13%",
       comparar: (a, b) => a.departamento.localeCompare(b.departamento, "pt-BR"),
       render: (m) => (
         <span
@@ -205,21 +205,21 @@ export function Gestao({
     {
       chave: "acesso",
       titulo: texto("gestao.coluna.acesso"),
-      largura: "16%",
+      largura: "14%",
       render: (m) => <span style={{ color: "var(--mb-text-2)" }}>{texto(CHAVE_PAPEL[m.papel])}</span>,
     },
     {
       chave: "ultimoAcesso",
       titulo: texto("gestao.coluna.ultimoLogin"),
-      largura: 110,
+      largura: 92,
       render: (m) => <span style={{ color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{m.ultimoAcesso || "—"}</span>,
     },
     {
       chave: "status",
       titulo: texto("gestao.coluna.status"),
-      largura: 104,
+      largura: 100,
       render: (m) => (
-        <Badge tom={m.online ? "success" : "neutral"} bolinha tamanho="sm">
+        <Badge tom={m.online ? "success" : "neutral"} bolinha tamanho="sm" variante="lisa">
           {m.online ? texto("gestao.status.ativo") : texto("gestao.status.ausente")}
         </Badge>
       ),
@@ -227,7 +227,7 @@ export function Gestao({
     {
       chave: "acoes",
       titulo: "",
-      largura: 44,
+      largura: 30,
       render: (m) => (
         <Menu
           rotulo={`${texto("gestao.acoes")} · ${m.nome}`}
@@ -339,8 +339,19 @@ export function Gestao({
                   <>
                     {/* O sistema só tem contagem de convites; os dois do mockup entram rotulados. */}
                     <span style={{ fontSize: 11.5, color: "var(--mb-text-3)" }}>{texto("gestao.convitesDemo")}</span>
-                    {CONVITES_DEMO.map((c) => (
-                      <div key={c.email} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                    {CONVITES_DEMO.map((c, i) => (
+                      <div
+                        key={c.email}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: 10,
+                          padding: "7px 8px",
+                          borderRadius: 6,
+                          background: i % 2 === 0 ? "var(--mb-surface-2)" : undefined,
+                        }}
+                      >
                         <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{c.email}</span>
                         <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{c.time}</span>
                       </div>
@@ -370,8 +381,20 @@ export function Gestao({
 
           <CartaoPainel titulo={texto("gestao.permissoes")}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
-              {PERMISSOES.map((p) => (
-                <div key={p.papel} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12.5 }}>
+              {PERMISSOES.map((p, i) => (
+                <div
+                  key={p.papel}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    fontSize: 12.5,
+                    padding: "7px 8px",
+                    borderRadius: 6,
+                    // `.rl:nth-child(odd){background:var(--surface-2)}` da referência.
+                    background: i % 2 === 0 ? "var(--mb-surface-2)" : undefined,
+                  }}
+                >
                   <span style={{ color: "var(--mb-text-2)" }}>{texto(CHAVE_PAPEL[p.papel])}</span>
                   <span style={{ color: "var(--mb-text-3)" }}>{texto(p.chave)}</span>
                 </div>
