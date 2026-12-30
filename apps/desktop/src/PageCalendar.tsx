@@ -1,7 +1,7 @@
 import { useState, useEffect, type JSX } from "react";
 import { CabecalhoFaixa } from "@monitorboard/ui-kit";
 import type { Task, Project, CalendarEvent as ApiCalendarEvent, CreateCalendarEventPayload } from "./api";
-import { formatarComFormato } from "./format";
+import { formatarComFormato } from "./lib/format";
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 

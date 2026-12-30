@@ -15,7 +15,7 @@ import {
   guardPage,
   type Page,
   type RoleName,
-} from "./permissions";
+} from "./lib/permissions";
 
 const TODAS: Page[] = [
   "overview", "inbox", "todo", "notifications", "calendar",

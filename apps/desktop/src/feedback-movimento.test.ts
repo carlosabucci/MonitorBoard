@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { atrasoDaCascata } from "./movimento";
+import { atrasoDaCascata } from "./lib/movimento";
 import { ORCAMENTO_DE_ENTRADA, duracaoDoToken, maiorAtraso } from "./movimento-cascata";
 
 /**

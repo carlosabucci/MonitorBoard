@@ -2,8 +2,8 @@ import { useMemo, useRef, useState } from "react";
 import { BarraFiltros, Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { idiomaEmUso, texto, type ChaveSemVariaveis } from "./i18n";
-import { textoPlural } from "./i18n-plural";
-import { formatarComFormato } from "./format";
+import { textoPlural } from "./lib/i18n-plural";
+import { formatarComFormato } from "./lib/format";
 
 /**
  * Calendário — a tela de calendário refeita com os primitivos do kit.

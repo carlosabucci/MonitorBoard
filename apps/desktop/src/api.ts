@@ -237,7 +237,7 @@ type UsuarioDaBusca = { id: string; name: string; initials: string; avatarGradie
 import type { ProjetoItem } from "./features/projects/projects-page";
 import type { ObjetivoOkr } from "./Okrs";
 import type { Comunicado } from "./features/announcements/announcements-page";
-import { formatarComFormato } from "./format";
+import { formatarComFormato } from "./lib/format";
 
 async function tryApi<T>(fn: () => Promise<T>, fallback?: T): Promise<T | undefined> {
   try { 
