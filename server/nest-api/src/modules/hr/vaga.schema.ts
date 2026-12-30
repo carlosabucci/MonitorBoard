@@ -57,7 +57,7 @@ const link = z
   );
 
 const pais = z
-  .string()
+  .string({ error: 'informe o país da vaga' })
   .trim()
   .length(2, 'pais usa o código de duas letras (BR, US)')
   .transform(valor => valor.toUpperCase())
@@ -71,12 +71,25 @@ const moeda = z
 
 const valor = z.number().int('remuneração é em unidade inteira da moeda').positive('remuneração precisa ser positiva');
 
-/** O formato de cada campo, sem as regras que dependem do conjunto. */
+/**
+ * O formato de cada campo, sem as regras que dependem do conjunto.
+ *
+ * `pais` e `tipoContrato` são **obrigatórios** no cadastro desde que o
+ * formulário passou a mandá-los (#972 no app, `hiringApi.create` com os oito
+ * campos). Sem país a vaga não tem lista de contratos, e sem contrato a tela
+ * mostra "—" numa coluna que o recrutador usa para filtrar. Na atualização eles
+ * continuam opcionais, porque `partial()` vale para o corpo do PATCH.
+ */
 export const CamposDaVagaBase = z.object({
     linkVaga: link.optional(),
-    pais: pais.optional(),
+    pais,
     regiao: z.string().trim().min(1).max(60).optional(),
-    tipoContrato: z.string().trim().min(1).max(20).transform(valor => valor.toLowerCase()).optional(),
+    tipoContrato: z
+      .string({ error: 'informe o tipo de contrato' })
+      .trim()
+      .min(1, 'informe o tipo de contrato')
+      .max(20)
+      .transform(valor => valor.toLowerCase()),
     remuneracaoMin: valor.optional(),
     remuneracaoMax: valor.optional(),
     moeda: moeda.optional(),
