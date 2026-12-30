@@ -14,6 +14,9 @@ target
 *.key
 *.pem
 
+# Kubernetes (#843): o modelo é `secret.example.yaml`; o valor real nunca é versionado
+server/k8s/**/secret.yaml
+
 # Logs
 *.log
 npm-debug.log*

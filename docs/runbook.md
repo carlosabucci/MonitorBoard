@@ -47,7 +47,6 @@ espera os `healthcheck` ficarem saudáveis antes de imprimir as URLs.
 
 ---
 
-<<<<<<< HEAD
 ### HTTPS local com domínio único (#835)
 
 Com o perfil `dev` no ar, o Caddy serve o ambiente em `https://monitorboard.localhost`: `/api/*` vai
@@ -65,7 +64,6 @@ curl -k https://monitorboard.localhost/api/v1/health   # 200 antes de confiar na
   `https://monitorboard.localhost:8443`; a origem em `ALLOW_SERVERS` passa a incluir a porta.
 - **Limpar**: `docker compose -f server/compose.yml down` derruba os containers e mantém o volume;
   `down -v` apaga também o certificado e a CA, e a próxima subida gera outra.
-=======
 ### S3, SQS e Lambda locais (#834)
 
 O MiniStack sobe no perfil `dev` e responde os três serviços na 4566. O backend aponta para ele com
@@ -82,7 +80,27 @@ npm run aws:local -- --verificar
 - **Saúde do emulador**: `curl -s http://localhost:4566/_ministack/health`.
 - **Limpar**: `npm run aws:local -- --limpar` apaga bucket e fila; `docker compose -f server/compose.yml down -v` apaga também o volume de estado.
 - **Lambda**: ainda não há função para subir. O `mailer` é um binário local (`cargo run -p monitorboard-mailer -- lambdas/mailer/events/verify-email.json`); o handler e o produtor da fila entram com o auth (#20).
->>>>>>> db192f4 (🐳 chore(dev): MiniStack local para S3, SQS e Lambda (#834))
+### Kubernetes local como vitrine (#843)
+
+Não é o alvo de deploy (ADR 0015): é um cluster kind na máquina, para ver a aplicação rodando com
+sonda, réplica e orçamento de interrupção.
+
+```bash
+# ferramentas: docker, kind e kubectl no PATH
+npm run k8s:local              # constrói a imagem, carrega no cluster e aplica o overlay local
+kubectl get pods -n monitorboard
+kubectl logs -n monitorboard deploy/monitorboard-api --tail=50
+kubectl port-forward -n monitorboard svc/monitorboard-api 8080:80   # API em localhost:8080
+npm run k8s:local -- --limpar  # derruba o cluster
+```
+
+- **Secret**: copie `server/k8s/base/secret.example.yaml` para `secret.yaml` (que não é versionado),
+  preencha e `kubectl apply -f`. Sem ele o pod sobe, mas a API responde `not_configured` no health.
+- **HPA**: `kubectl get hpa -n monitorboard` só mostra métrica com `metrics-server` no cluster. No
+  kind ele precisa do `--kubelet-insecure-tls`; sem isso a coluna fica `<unknown>`, e o manifesto
+  não tem culpa.
+- **Derrubar um pod de propósito**: `kubectl delete pod -n monitorboard -l app.kubernetes.io/name=monitorboard-api --wait=false`
+  e o `kubectl get pods -w` mostra o outro atendendo (é o que o PDB protege).
 
 ## 1. Deploy da API (Nest hoje, Rust depois)
 

@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: monitorboard-api
+  namespace: monitorboard
+  annotations:
+    # O TLS termina no cluster; a API atrás dele confia em X-Forwarded-For
+    # (`trust proxy` no `main.ts`).
+    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [monitorboard.local]
+      secretName: monitorboard-tls
+  rules:
+    - host: monitorboard.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: monitorboard-api
+                port:
+                  name: http

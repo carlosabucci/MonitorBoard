@@ -22,6 +22,7 @@ npm run perf:fumaca       # k6 na API local (k6 é binário: server/perf/README.
 npm run aws:local         # bucket e fila no MiniStack local (S3, SQS e Lambda, #834)
 npm run versao -- patch   # sobe a versão em todos os arquivos e no docs/CHANGELOG.md
 npm run check:versao      # gate: os arquivos dizem a mesma versão?
+npm run k8s:local         # vitrine em kind: cluster local com a API (precisa de kind e kubectl)
 ```
 
 UI (`apps/web`) e casco (`apps/desktop`):

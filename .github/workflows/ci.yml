@@ -221,3 +221,16 @@ jobs:
         run: node --test scripts/versao.test.mjs
       - name: Os arquivos dizem a mesma versão (#875)
         run: npm run check:versao
+  manifestos:
+    name: Manifestos (kustomize)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # `kubectl kustomize` é o kustomize embutido: os manifestos são validados
+      # sem cluster e sem instalar nada (#843). Campo depreciado ou recurso que
+      # não existe aparece aqui, não no dia em que alguém aplica.
+      - name: As duas sobreposições constroem
+        run: |
+          set -euo pipefail
+          kubectl kustomize server/k8s/overlays/local > /dev/null
+          kubectl kustomize server/k8s/overlays/producao > /dev/null

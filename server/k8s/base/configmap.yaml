@@ -1,0 +1,15 @@
+# O que não é segredo. Os valores de desenvolvimento estão aqui de propósito: o
+# manifesto é para rodar em cluster local, e produção usa a sobreposição dela.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: monitorboard-api
+  namespace: monitorboard
+data:
+  APP_ENV: production
+  PORT: '3000'
+  ALLOW_SERVERS: monitorboard.local
+  REDIS_HOST: redis
+  REDIS_PORT: '6379'
+  # A drenagem do desligamento limpo cabe no `terminationGracePeriodSeconds` do Deployment.
+  SHUTDOWN_TIMEOUT_MS: '10000'
