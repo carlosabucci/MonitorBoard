@@ -1040,6 +1040,25 @@ export interface VagaContratacao {
   updatedAt: string;
 }
 
+/** Urgência da vaga como chave estável; o rótulo quem traduz é a tela. */
+export type UrgenciaDaVaga = "baixa" | "normal" | "alta";
+
+/** O que o formulário de vaga entrega para a API gravar (#800). */
+export interface NovaVaga {
+  titulo: string;
+  departamento: string;
+  urgencia: UrgenciaDaVaga;
+  /** Dia do prazo como o `<input type="date">` devolve (`2026-12-30`). */
+  prazo?: string;
+}
+
+/** A cor da etiqueta de urgência no cartão do quadro. */
+const COR_DA_URGENCIA: Record<UrgenciaDaVaga, string> = {
+  baixa: "var(--blue)",
+  normal: "var(--blue)",
+  alta: "var(--orange)",
+};
+
 export const hiringApi = {
   list: async () => {
     const res = await request<VagaContratacao[] | { data?: VagaContratacao[] }>("GET", "/hr/hiring");
@@ -1058,6 +1077,25 @@ export const hiringApi = {
       auth: true,
       semRepeticao: true,
       prazoMs: 5_000,
+    });
+    return (res as { data?: VagaContratacao }).data ?? (res as VagaContratacao);
+  },
+  /**
+   * Cria a vaga: é o que o "Nova vaga" da Contratação grava (#800). A rota é a
+   * mesma que lista (`POST /hr/hiring`), com o esquema de lá: título e
+   * departamento são os únicos obrigatórios, a etapa nasce em `screening` e a
+   * urgência é texto. A cor da etiqueta acompanha a urgência aqui, para a tela
+   * não repetir a tabela de cores.
+   */
+  create: async (dados: NovaVaga) => {
+    const res = await request<VagaContratacao | { data?: VagaContratacao }>("POST", "/hr/hiring", {
+      title: dados.titulo,
+      dept: dados.departamento,
+      urgency: dados.urgencia,
+      urgencyColor: COR_DA_URGENCIA[dados.urgencia],
+      // O `HiringRoleSchema` pede data-hora; o formulário tem dia. Meio-dia
+      // local evita a vaga que "vence ontem" por fuso.
+      deadline: dados.prazo ? new Date(`${dados.prazo}T12:00:00`).toISOString() : undefined,
     });
     return (res as { data?: VagaContratacao }).data ?? (res as VagaContratacao);
   },

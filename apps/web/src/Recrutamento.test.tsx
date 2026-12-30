@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { ToastProvider } from "@monitorboard/ui-kit";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Recrutamento } from "./Recrutamento";
 
@@ -58,5 +59,20 @@ describe("Recrutamento", () => {
 
     expect(screen.getByText("Vaga real")).toBeInTheDocument();
     expect(screen.queryByText(/dados de demonstração/)).not.toBeInTheDocument();
+  });
+
+  it("com quem grava a vaga, o botão Nova vaga abre o formulário", async () => {
+    renderTela(<Recrutamento aoCriarVaga={async () => undefined} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Nova vaga/ }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByLabelText("Título da vaga")).toBeInTheDocument();
+  });
+
+  it("sem quem grava a vaga, o botão Nova vaga não aparece", () => {
+    renderTela(<Recrutamento />);
+
+    expect(screen.queryByRole("button", { name: /Nova vaga/ })).not.toBeInTheDocument();
   });
 });
