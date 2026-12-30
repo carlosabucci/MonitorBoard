@@ -1,0 +1,46 @@
+/* Shimmer — bloco de carregamento com brilho deslizante. Só token. */
+
+.mb-shimmer {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--mb-surface-2);
+}
+
+/* O brilho anda por dentro do bloco: transform, não background, para não
+   recriar a pintura a cada quadro. */
+.mb-shimmer__brilho {
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--mb-surface-3) 50%,
+    transparent 100%
+  );
+  animation: mb-shimmer-brilho 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.mb-shimmer--parado .mb-shimmer__brilho {
+  animation: none;
+  transform: none;
+  background: none;
+}
+
+@keyframes mb-shimmer-brilho {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Quem pediu menos movimento vê opacidade estática: nada desliza, nada pisca. */
+@media (prefers-reduced-motion: reduce) {
+  .mb-shimmer__brilho {
+    animation: none;
+    transform: none;
+    background: var(--mb-surface-3);
+    opacity: 0.6;
+  }
+}
