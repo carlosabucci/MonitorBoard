@@ -214,7 +214,9 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                * "Filtros" e não sabe se o filtro está ligado (#734).
                */
               aria-pressed={aba === "naoLidas"}
-              aria-label={texto("inbox.filtros.rotulo")}
+              /* O nome acessível tem de conter o texto visível ("Filtros"),
+                 senão o axe acusa label-content-name-mismatch (#734). */
+              aria-label={`${texto("inbox.filtros")}: ${texto("inbox.filtros.rotulo")}`}
               icone={
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M22 3H2l8 9.5V19l4 2v-8.5L22 3Z" />
