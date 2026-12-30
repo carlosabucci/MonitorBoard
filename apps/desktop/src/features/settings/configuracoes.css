@@ -1,0 +1,47 @@
+/*
+ * Movimento da tela de Configurações (#149).
+ *
+ * O que anima: a seção entra com fade de 180ms ao trocar de aba, e o botão do
+ * interruptor desliza com a mola do design-system em 180ms.
+ *
+ * O que não anima: texto, número e nada que o usuário não pediu para ver
+ * mudando.
+ *
+ * O botão do interruptor animava `left`, que é propriedade de layout: cada
+ * quadro obriga o navegador a recalcular a posição de tudo na linha. Agora ele
+ * fica em `left: 2` e anda de `transform`, que a GPU compõe sozinha.
+ */
+
+.mb-config-secao {
+  animation: mb-config-entra var(--mb-t-quick) var(--mb-ease-standard) both;
+}
+
+@keyframes mb-config-entra {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mb-config-interruptor {
+  transition: background-color var(--mb-t-quick) var(--mb-ease-standard);
+}
+
+.mb-config-botao {
+  transition: transform var(--mb-t-quick) var(--mb-ease-spring);
+}
+
+/* Movimento reduzido desliga de vez: 0.01ms é o "sem animação" do app. */
+@media (prefers-reduced-motion: reduce) {
+  .mb-config-secao {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+  }
+
+  .mb-config-interruptor,
+  .mb-config-botao {
+    transition-duration: 0.01ms !important;
+  }
+}
