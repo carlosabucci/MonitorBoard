@@ -44,10 +44,12 @@
   }
 }
 
-/* Movimento reduzido desliga de vez, não deixa mais lento. */
+/* Movimento reduzido: a convenção das folhas do app — `0.01ms !important`, que
+   é o que `movimento-app.test.ts` exige e está registrada em `movimento.ts`. */
 @media (prefers-reduced-motion: reduce) {
   .mb-comunicado-card,
   .mb-comunicado-selo {
-    animation: none;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
   }
 }
