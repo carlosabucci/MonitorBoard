@@ -1,9 +1,9 @@
 //! Corpo do `POST`/`PATCH` de tarefa: chave desconhecida falha, tipo errado falha,
 //! e o que passa sai sanitizado e com os defaults do contrato.
 //!
-//! O Nest valida com zod dentro do serviço, então erro de corpo vira `ZodError` e o
-//! filtro responde `500 "Erro interno do servidor"`. Aqui o erro é tipado e o fluxo
-//! escolhe o status: hoje `500`, para a paridade do contrato (`docs/contract-divergences.md`).
+//! O Nest valida com zod dentro do serviço, então erro de corpo vira `ZodError`; o filtro
+//! dele traduz em `400` com a mesma lista de `campo: motivo`. Aqui o erro é tipado e o
+//! fluxo responde o mesmo `400`, com a mensagem do zod (`docs/contract-divergences.md`).
 
 use monitorboard_domain::{
     DEFAULT_TAG, DEFAULT_TAG_CLASS, TaskChanges, TaskDraft, TaskInputError, TaskPriority,

@@ -310,7 +310,7 @@ async fn post_creates_the_task_in_the_envelope() {
 
 #[cfg(feature = "contract-test")]
 #[tokio::test]
-async fn post_with_a_body_the_schema_refuses_is_a_500_like_the_nest_api() {
+async fn post_with_a_body_the_schema_refuses_is_a_400_like_the_nest_api() {
     let (app, _store) = app();
 
     let response = app
@@ -322,12 +322,12 @@ async fn post_with_a_body_the_schema_refuses_is_a_500_like_the_nest_api() {
         .await
         .unwrap();
 
-    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     let body = body(response).await;
 
     assert_eq!(
         body,
-        serde_json::json!({ "message": "Internal server error" })
+        serde_json::json!({ "message": "body: Unrecognized key(s) in object: 'assigneeIds'" })
     );
 }
 

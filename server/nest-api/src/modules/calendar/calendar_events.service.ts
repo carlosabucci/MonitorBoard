@@ -3,6 +3,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
+import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 // ─── SCHEMAS ──────────────────────────────────────────────────────────────────
 
@@ -60,7 +61,7 @@ export class CalendarEventsService {
   // ── CREATE ──────────────────────────────────────────────────────────────────
 
   async create(dto: any, creatorId: string) {
-    const data = CreateEventSchema.parse(dto);
+    const data = parseInput(CreateEventSchema, dto);
     const { attendeeIds, ...rest } = data;
 
     const creator = await this.prisma.user.findUnique({
@@ -120,7 +121,7 @@ export class CalendarEventsService {
     if (existing.creatorId !== userId && !isAdmin)
       throw new ForbiddenException('Sem permissão para editar este evento');
 
-    const data = UpdateEventSchema.parse(dto);
+    const data = parseInput(UpdateEventSchema, dto);
     const { attendeeIds, ...rest } = data as any;
 
     const updated = await this.prisma.calendarEvent.update({
