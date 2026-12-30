@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import { useExportarCsv } from "../../use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -44,6 +45,10 @@ export type MembroEquipe = {
 
 export type EquipeProps = {
   membros?: MembroEquipe[];
+  /** A busca da tela falhou: o aviso entra no lugar da lista (#169). */
+  falha?: boolean;
+  /** Refaz a busca da tela. Sem ele, o aviso aparece sem o botão. */
+  aoTentarDeNovo?: () => void;
   /** Tarefas do sistema, para a página da pessoa mostrar as dela. */
   tarefas?: Task[];
   /** Projetos do sistema, para o cartão "Projeto atual" da página da pessoa. */
@@ -199,7 +204,7 @@ const IconeBusca = () => (
   </svg>
 );
 
-export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoImportar, aoVerProjeto, podeEditarFuncao, pessoaInicialId }: EquipeProps) {
+export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoImportar, aoVerProjeto, podeEditarFuncao, pessoaInicialId, falha = false, aoTentarDeNovo }: EquipeProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [busca, setBusca] = useState("");
   /** Pessoa aberta na página de perfil; `null` mostra a lista. */
@@ -402,6 +407,8 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
         }
       />
 
+      {/* Falha sem dado: o aviso entra no lugar da lista e o cabeçalho fica (#169). */}
+      <ConteudoDaTela falha={falha} vazio={membros.length === 0} aoTentarDeNovo={aoTentarDeNovo}>
       <CartaoPainel titulo={texto("equipe.lista.titulo")} subtitulo={texto("equipe.lista.nota", undefined, { n: visiveis.length })}>
         {visiveis.length === 0 ? (
           <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
@@ -418,6 +425,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
           />
         )}
       </CartaoPainel>
+      </ConteudoDaTela>
     </div>
   );
 }
