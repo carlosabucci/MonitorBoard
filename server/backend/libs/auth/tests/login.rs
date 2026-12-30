@@ -513,6 +513,25 @@ impl monitorboard_domain::SessionRepository for Sessoes {
 
         Box::pin(async { Ok(()) })
     }
+
+    fn list(
+        &self,
+        _user_id: &str,
+    ) -> Pin<
+        Box<
+            dyn Future<
+                    Output = Result<
+                        Vec<monitorboard_domain::DeviceSession>,
+                        monitorboard_domain::UserStoreError,
+                    >,
+                > + Send
+                + '_,
+        >,
+    > {
+        let linhas = self.linhas.lock().unwrap().clone();
+
+        Box::pin(async move { Ok(linhas) })
+    }
 }
 
 #[tokio::test]

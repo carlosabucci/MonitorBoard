@@ -4,15 +4,15 @@ use std::sync::Arc;
 
 use axum::Router;
 use axum::extract::rejection::JsonRejection;
-use axum::extract::{FromRef, Json, State};
+use axum::extract::{FromRef, Json, Path, State};
 use axum::http::HeaderMap;
 use axum::routing::{delete, get, patch, post};
 use monitorboard_auth::{
-    Authenticator, LoginError, LoginOutcome, ProfileError, RefreshError, RegistrationError,
-    ResetError, SessionService, TwoFactorError,
+    Authenticator, DeviceError, LoginError, LoginOutcome, ProfileError, RefreshError,
+    RegistrationError, ResetError, SessionService, TwoFactorError,
 };
 use monitorboard_domain::MailTransport;
-use monitorboard_http::auth::CurrentUser;
+use monitorboard_http::auth::{CurrentSession, CurrentUser};
 use monitorboard_http::envelope::{ApiResponse, Created};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::ratelimit::{self, Limite, RateLimiter};
@@ -21,10 +21,9 @@ use serde_json::{Value, json};
 use time::OffsetDateTime;
 
 use crate::dto::{
-    AccessTokenResponse, ChangePasswordRequest, CurrentSessionResponse, ForgotPasswordRequest,
-    LoginHistoryResponse, LoginRequest, MeResponse, MessageResponse, RefreshRequest,
-    RegisterRequest, RegisterResponse, ResetPasswordRequest, SessionsResponse, VerifyCodeRequest,
-    VerifyRegisterRequest,
+    AccessTokenResponse, ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, MeResponse,
+    MessageResponse, RefreshRequest, RegisterRequest, RegisterResponse, ResetPasswordRequest,
+    SessionDeviceResponse, VerifyCodeRequest, VerifyRegisterRequest,
 };
 use crate::modules::registration;
 
@@ -152,8 +151,9 @@ pub fn router(state: AuthState) -> Router {
         .route("/auth/change-password", patch(change_password))
         .route("/auth/forgot-password", post(forgot_password))
         .route("/auth/reset-password", post(reset_password))
-        .route("/auth/sessions", get(sessions))
+        .route("/auth/sessions", get(list_sessions))
         .route("/auth/sessions/all", delete(revoke_all_sessions))
+        .route("/auth/sessions/{id}", delete(revoke_session))
         .route("/auth/2fa/setup", post(setup_two_factor))
         .route("/auth/2fa/enable", post(enable_two_factor))
         .route("/auth/2fa/disable", post(disable_two_factor))
@@ -312,45 +312,53 @@ async fn change_password(
     }))
 }
 
-async fn sessions(
+async fn list_sessions(
     State(sessions): State<Arc<SessionService>>,
-    CurrentUser(user): CurrentUser,
-) -> Result<ApiResponse<SessionsResponse>, ApiError> {
-    let (atual, historico) = sessions
-        .sessions(&user.id)
+    atual: CurrentSession,
+) -> Result<ApiResponse<Vec<SessionDeviceResponse>>, ApiError> {
+    let abertas = sessions
+        .list_sessions(&atual.user.id)
         .await
-        .map_err(|erro| profile_error(&erro))?;
+        .map_err(|erro| device_error(&erro))?;
 
-    let logins = historico
+    let lista = abertas
         .into_iter()
-        .map(|linha| LoginHistoryResponse {
-            id: linha.id,
-            ip_address: linha
-                .ip_address
-                .unwrap_or_else(|| "Desconhecido".to_owned()),
-            user_agent: linha
-                .user_agent
-                .unwrap_or_else(|| "Desconhecido".to_owned()),
-            created_at: linha.created_at.map(monitorboard_http::time::iso8601),
-            failed: linha.failed,
+        .map(|sessao| SessionDeviceResponse {
+            current: atual.session_id.as_deref() == Some(sessao.id.as_str()),
+            browser: monitorboard_domain::browser_of(sessao.user_agent.as_deref()),
+            os: monitorboard_domain::os_of(sessao.user_agent.as_deref()),
+            ip: sessao.ip.unwrap_or_else(|| "Desconhecido".to_owned()),
+            last_used: monitorboard_http::time::iso8601(
+                sessao.last_used_at.unwrap_or(sessao.expires_at),
+            ),
+            user_agent: sessao.user_agent,
+            id: sessao.id,
         })
         .collect();
 
-    Ok(ApiResponse::new(SessionsResponse {
-        current_session: CurrentSessionResponse {
-            ip_address: atual
-                .ip_address
-                .unwrap_or_else(|| "Desconhecido".to_owned()),
-            // O Nest usa `lastLoginAt ?? new Date()`: sem login, o instante da resposta.
-            last_seen_at: monitorboard_http::time::iso8601(
-                atual
-                    .last_seen_at
-                    .unwrap_or_else(time::OffsetDateTime::now_utc),
-            ),
-            expires_at: atual.expires_at.map(monitorboard_http::time::iso8601),
-            is_active: atual.is_active,
-        },
-        login_history: logins,
+    Ok(ApiResponse::new(lista))
+}
+
+async fn revoke_session(
+    State(sessions): State<Arc<SessionService>>,
+    Path(id): Path<String>,
+    atual: CurrentSession,
+    headers: HeaderMap,
+) -> Result<ApiResponse<MessageResponse>, ApiError> {
+    let ip = ip(&headers);
+
+    sessions
+        .close_device(
+            &atual.user.id,
+            &id,
+            atual.session_id.as_deref(),
+            ip.as_deref(),
+        )
+        .await
+        .map_err(|erro| device_error(&erro))?;
+
+    Ok(ApiResponse::new(MessageResponse {
+        message: "Sessão encerrada".to_owned(),
     }))
 }
 
@@ -805,6 +813,20 @@ fn profile_error(error: &ProfileError) -> ApiError {
         | ProfileError::SamePassword => {
             ApiError::new(axum::http::StatusCode::BAD_REQUEST, error.to_string())
         }
+    }
+}
+
+/// Traduz a falha de sessão por dispositivo para o status do contrato.
+fn device_error(error: &DeviceError) -> ApiError {
+    match error {
+        DeviceError::NotFound => {
+            ApiError::new(axum::http::StatusCode::NOT_FOUND, "Sessão não encontrada")
+        }
+        DeviceError::Current => ApiError::new(
+            axum::http::StatusCode::BAD_REQUEST,
+            "Não é possível encerrar a sessão atual",
+        ),
+        DeviceError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
     }
 }
 

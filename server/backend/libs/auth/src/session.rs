@@ -65,6 +65,22 @@ impl Authenticator {
     /// when the `sub` is gone, [`AuthError::Suspended`]/[`AuthError::Deleted`] for a
     /// blocked account and [`AuthError::Store`] when the database does not answer.
     pub async fn authenticate(&self, token: &str, now: OffsetDateTime) -> Result<User, AuthError> {
+        Ok(self.authenticate_with_session(token, now).await?.0)
+    }
+
+    /// Como [`Authenticator::authenticate`], e devolve também o id da sessão do token.
+    ///
+    /// O `jti` do token de acesso é o id da linha em `Session`; é o que o
+    /// `GET /auth/sessions` usa para marcar a sessão atual.
+    ///
+    /// # Errors
+    ///
+    /// The same refusals as [`Authenticator::authenticate`].
+    pub async fn authenticate_with_session(
+        &self,
+        token: &str,
+        now: OffsetDateTime,
+    ) -> Result<(User, Option<String>), AuthError> {
         let claims = self.tokens.verify(token, now).map_err(AuthError::Token)?;
 
         let account = self
@@ -76,7 +92,7 @@ impl Authenticator {
         match account.user.account_status {
             AccountStatus::Suspended => Err(AuthError::Suspended),
             AccountStatus::Deleted => Err(AuthError::Deleted),
-            AccountStatus::Active | AccountStatus::Pending => Ok(account.user),
+            AccountStatus::Active | AccountStatus::Pending => Ok((account.user, claims.jti)),
         }
     }
 }
