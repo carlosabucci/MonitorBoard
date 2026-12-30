@@ -205,6 +205,7 @@ model User {
   hrNotesCreated   HrNote[]           @relation("HrNoteAuthor")
   personCommentsReceived PersonComment[] @relation("PersonCommentSubject")
   candidateStageEvents   CandidateStageEvent[] @relation("CandidateStageEventBy")
+  interviewAssignments   InterviewInterviewer[]
   personCommentsWritten  PersonComment[] @relation("PersonCommentAuthor")
 
   inviteCodesCreated InviteCode[] @relation("InviteCreatedBy")
@@ -497,7 +498,9 @@ model HiringRole {
   title        String
   dept         String
   stage        HiringStage @default(screening)
-  candidates   Int         @default(0)
+  // Contador antigo: a tela mostra "4 candidatos" sem carregar a lista. Vira
+  // contagem derivada quando a tela ler `candidates` (#963).
+  candidateCount Int       @default(0)
   deadline     DateTime?
   urgency      String      @default("Normal")
   urgencyColor String      @default("var(--blue)")
@@ -532,9 +535,8 @@ model HiringRole {
   periodoRemuneracao String?   @db.VarChar(10)
 
   // Candidatos da vaga (#963). Apagar a vaga leva os candidatos junto: eles não
-  // existem fora dela. O campo `candidates` acima é o contador antigo, que a
-  // tela ainda mostra; vira contagem derivada quando a tela ler a lista.
-  candidateList Candidate[]
+  // existem fora dela.
+  candidates Candidate[]
 
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
@@ -576,6 +578,8 @@ model Candidate {
   @@unique([hiringRoleId, email])
   @@index([hiringRoleId, stage])
   @@index([hiringRoleId, stageChangedAt])
+  // O job de descarte varre por prazo de retenção (#963).
+  @@index([retentionUntil])
 }
 
 // Histórico de etapa do candidato (#963).
@@ -611,13 +615,27 @@ model Interview {
   kind           String   @default("entrevista")
   meetingUrl     String?
   notes          String?
-  interviewerIds String[] @default([])
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  candidate    Candidate             @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  interviewers InterviewInterviewer[]
 
   @@index([candidateId, scheduledAt])
+}
+
+// Quem entrevista (#963). Tabela de ligação, e não lista de ids na entrevista:
+// lista não tem integridade — usuário apagado deixaria id solto — e a tela vai
+// perguntar "minhas entrevistas", que é varredura por `userId`.
+model InterviewInterviewer {
+  interviewId String
+  userId      String
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([interviewId, userId])
+  @@index([userId])
 }
 
 model PulseSurvey {
