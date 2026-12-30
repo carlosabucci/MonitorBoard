@@ -356,12 +356,18 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir }: ProjetosProp
           {visiveis.map((p) => (
             <CartaoPainel
               key={p.id}
-              titulo={p.nome}
-              acoes={
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              titulo={
+                // A referência põe o selo de situação logo depois do nome do
+                // projeto, não no canto das ações.
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  {p.nome}
                   <Badge tom={TOM_STATUS[p.status]} bolinha tamanho="sm">
                     {texto(CHAVE_STATUS[p.status])}
                   </Badge>
+                </span>
+              }
+              acoes={
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                   {aoExcluir ? (
                     <Menu
                       rotulo={`Ações do projeto ${p.nome}`}
