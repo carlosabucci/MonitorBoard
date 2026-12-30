@@ -60,6 +60,11 @@ curl -k https://monitorboard.localhost/api/v1/health   # 200 antes de confiar na
 - **Confiar na CA uma vez**: `docker compose -f server/compose.yml cp caddy:/data/caddy/pki/authorities/local/root.crt ./root.crt`
   e importe no navegador (Chrome/Edge: Configurações → Privacidade → Certificados → Autoridades; no
   Firefox é o gerenciador de certificados dele).
+- **Domínio novo em Rust (#956)**: o app fala uma origem só (`/api/v1/...`). O `server/Caddyfile` manda
+  cada prefixo para quem atende: `/api/v1/attachments/*` e `/api/v1/approvals/*` vão para o serviço
+  `backend-rust` do Compose (respondem 502 até os serviços existirem), e todo o resto de `/api/*` vai
+  para o Nest. `npm run estrutura` confere que todo prefixo do Caddy aponta para um serviço que existe
+  no Compose, na mesma porta.
 - **Porta 443 ocupada**: troque a porta do serviço `caddy` no Compose (`'8443:443'`) e acesse
   `https://monitorboard.localhost:8443`; a origem em `ALLOW_SERVERS` passa a incluir a porta.
 - **Limpar**: `docker compose -f server/compose.yml down` derruba os containers e mantém o volume;

@@ -112,6 +112,36 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # A API em Rust (#956). Domínio novo nasce aqui, não no Nest (ADR 0006); o
+  # proxy manda para cá os prefixos que já migraram (veja o `Caddyfile`).
+  backend-rust:
+    profiles: ['dev']
+    build:
+      context: ./backend
+    ports:
+      - '8080:8080'
+    env_file:
+      - ./backend/.env
+    environment:
+      # Dentro do container os hosts são os nomes dos serviços.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-inserth}:${POSTGRES_PASSWORD:-password}@postgres:5432/${POSTGRES_DB:-inserth_db}
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      ALLOW_SERVERS: https://monitorboard.localhost,localhost:1573
+      RUST_LOG: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8080/api/v1/health/live > /dev/null || exit 1']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
   # HTTPS local com domínio único (#835): o app e a API na mesma origem.
   caddy:
     profiles: ['dev']
