@@ -55,11 +55,13 @@ pub fn router(state: ApprovalsState) -> Router {
         .with_state(state)
 }
 
-/// A permissão de decidir.
+/// A permissão de ver e decidir a fila.
 ///
-/// A matriz por módulo da #314 ainda não existe; até ela chegar, decide quem já
-/// decide pessoas e projetos (`manage:users`), e a matriz estreita isto depois. O
-/// que não depende dela e já vale: ninguém decide o próprio pedido.
+/// A matriz por módulo da #314 ainda não existe; até ela chegar, vê e decide quem
+/// já decide pessoas e projetos (`manage:users`), e a matriz estreita isto depois.
+/// Ver também exige a permissão: a fila mostra pedido de outras pessoas, e quem
+/// não pode decidir não tem por que listar. O que não depende da matriz e já vale:
+/// ninguém decide o próprio pedido.
 fn decide_permite() -> Requirement {
     Requirement::permissions([Permission::ManageUsers])
 }
@@ -69,7 +71,7 @@ async fn list(
     CurrentUser(user): CurrentUser,
     Query(filtro): Query<HashMap<String, String>>,
 ) -> Result<ApiResponse<ApprovalListResponse>, ApiError> {
-    require(&user, &Requirement::none())?;
+    require(&user, &decide_permite())?;
 
     let filtro: Vec<(String, String)> = filtro.into_iter().collect();
     let pedidos = service
