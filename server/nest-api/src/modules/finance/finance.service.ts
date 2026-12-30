@@ -11,6 +11,8 @@ const TransactionSchema = z.object({
   category:    z.string().default('Geral'),
   tag:         z.string().default('Geral'),
   tagColor:    z.string().default('var(--blue)'),
+  // Estado do pagamento: "paid" (pago) ou "pending" (a pagar). Opcional, como no Rust.
+  status:      z.string().optional(),
   date:        z.coerce.date().optional(),
 });
 
@@ -301,6 +303,7 @@ export class FinanceService {
       category:    t.category,
       tag:         t.tag,
       tagColor:    t.tagColor,
+      status:      t.status ?? null,
       date:        fmtDate(new Date(t.date)),
       rawDate:     new Date(t.date).toISOString(),
       val:         fmtVal(amount, t.type),

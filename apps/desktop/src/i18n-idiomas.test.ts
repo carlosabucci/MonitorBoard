@@ -27,6 +27,7 @@ const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "feedback.tipo.total",
   "feedback.coluna.total",
   "financeiro.categorias.total",
+  "financeiro.coluna.status",
   "recrutamento.kpi.gap",
   "recrutamento.coluna.gap",
   "pulse.kpi.enps",
