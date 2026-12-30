@@ -22,9 +22,10 @@ function montar() {
       checks: { database: { status: 'ok' } },
     }),
   };
+  const shutdown = { desligandoAgora: false };
   const res = { status: jest.fn() };
-  const controller = new HealthController(healthService as any);
-  return { healthService, res, controller };
+  const controller = new HealthController(healthService as any, shutdown as any);
+  return { healthService, res, controller, shutdown };
 }
 
 function request(headers: Record<string, string> = {}) {
@@ -87,5 +88,30 @@ describe('HealthController — detalhe só com token', () => {
     await controller.check(request({ authorization: 'Bearer um-token-bem-comprido' }), res as any);
 
     expect(res.status).toHaveBeenCalledWith(200);
+  });
+});
+
+describe('HealthController — desligamento limpo (#841)', () => {
+  it('/health/ready responde 503 a partir do primeiro SIGTERM', async () => {
+    const { controller, res, shutdown, healthService } = montar();
+    shutdown.desligandoAgora = true;
+
+    const corpo = await controller.ready(res as any);
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(corpo).toMatchObject({ status: 'down', detail: 'desligando' });
+    // Banco não é consultado quando já está desligando: não há por que esperar
+    // uma dependência para responder que a instância está saindo.
+    expect(healthService.ready).not.toHaveBeenCalled();
+  });
+
+  it('/health/ready segue consultando o banco fora do desligamento', async () => {
+    const { controller, res, healthService } = montar();
+
+    const corpo = await controller.ready(res as any);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(corpo).toMatchObject({ status: 'ok' });
+    expect(healthService.ready).toHaveBeenCalled();
   });
 });
