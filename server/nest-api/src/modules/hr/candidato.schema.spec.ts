@@ -87,7 +87,9 @@ describe('candidato, etapa e entrevista (#963)', () => {
     });
 
     it('recusa entrevistador que não é id', () => {
-      expect(erros(EntrevistaSchema, { ...entrevista, interviewerIds: ['ana'] }).interviewerIds)
+      // O erro do item do array cai no caminho `interviewerIds.0`, não no campo
+      // inteiro: é assim que o zod aponta qual elemento está errado.
+      expect(erros(EntrevistaSchema, { ...entrevista, interviewerIds: ['ana'] })['interviewerIds.0'])
         .toContain('entrevistador inválido');
     });
 
