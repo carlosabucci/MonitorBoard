@@ -84,7 +84,7 @@ jobs:
         run: npm run build
       - name: Testes e cobertura
         # Gate de cobertura da #168, na rampa: o piso é o medido hoje
-        # (linhas 17%, funções 13%, branches 14%), não os 70% do alvo — piso
+        # (linhas 63%, statements 62%, funções 34%, branches 31%), não os 70% do alvo — piso
         # acima do medido só deixa a fila vermelha. O piso sobe junto com o
         # teste, e o número do run sai no resumo do job.
         run: |
@@ -93,7 +93,7 @@ jobs:
           {
             echo "### Cobertura da API"
             echo ""
-            echo "Piso do gate: linhas 58%, statements 58%, funções 26%, branches 24% (rampa da #168; alvo 70%)."
+            echo "Piso do gate: linhas 62%, statements 61%, funções 32%, branches 29% (rampa da #168; alvo 70%)."
             echo ""
             echo '```'
             sed -n '/^File /,/^$/p' /tmp/cobertura-api.txt | tail -20
