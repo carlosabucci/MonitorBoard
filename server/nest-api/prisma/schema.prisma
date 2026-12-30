@@ -204,6 +204,7 @@ model User {
   hrNotes          HrNote[]           @relation("HrNoteSubject")
   hrNotesCreated   HrNote[]           @relation("HrNoteAuthor")
   personCommentsReceived PersonComment[] @relation("PersonCommentSubject")
+  candidateStageEvents   CandidateStageEvent[] @relation("CandidateStageEventBy")
   personCommentsWritten  PersonComment[] @relation("PersonCommentAuthor")
 
   inviteCodesCreated InviteCode[] @relation("InviteCreatedBy")
@@ -530,11 +531,93 @@ model HiringRole {
   moeda              String?   @db.VarChar(3)
   periodoRemuneracao String?   @db.VarChar(10)
 
+  // Candidatos da vaga (#963). Apagar a vaga leva os candidatos junto: eles não
+  // existem fora dela. O campo `candidates` acima é o contador antigo, que a
+  // tela ainda mostra; vira contagem derivada quando a tela ler a lista.
+  candidateList Candidate[]
+
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
   // Recrutamento lista as vagas abertas, mais recentes primeiro.
   @@index([open, createdAt])
+}
+
+// Candidato de uma vaga (#963).
+//
+// O funil vive aqui: a etapa atual, quando ela mudou e o histórico que permite
+// medir conversão depois. `stage` reaproveita `HiringStage` de propósito — a
+// vaga e o candidato falam das mesmas etapas, e dois enums iguais divergem.
+//
+// `consentAt` e `retentionUntil` existem porque currículo é dado pessoal: a
+// candidatura guarda quando a pessoa consentiu e até quando o dado pode ficar.
+model Candidate {
+  id                 String      @id @default(uuid())
+  hiringRoleId       String
+  name               String
+  email              String
+  phone              String?
+  source             String      @default("site")
+  linkedinUrl        String?
+  resumeAttachmentId String?
+  stage              HiringStage @default(screening)
+  stageChangedAt     DateTime    @default(now())
+  rejectedReason     String?
+  consentAt          DateTime?
+  retentionUntil     DateTime?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  hiringRole  HiringRole            @relation(fields: [hiringRoleId], references: [id], onDelete: Cascade)
+  stageEvents CandidateStageEvent[]
+  interviews  Interview[]
+
+  // A mesma pessoa não entra duas vezes na mesma vaga; em vagas diferentes, sim.
+  @@unique([hiringRoleId, email])
+  @@index([hiringRoleId, stage])
+  @@index([hiringRoleId, stageChangedAt])
+}
+
+// Histórico de etapa do candidato (#963).
+//
+// Cada mudança grava de onde veio, para onde foi, quem moveu e quando. É o que
+// permite responder "há quanto tempo está parado" e "de onde vem o contratado"
+// sem depender de campo sobrescrito.
+model CandidateStageEvent {
+  id          String       @id @default(uuid())
+  candidateId String
+  from        HiringStage?
+  to          HiringStage
+  byId        String
+  at          DateTime     @default(now())
+  note        String?
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  by        User      @relation("CandidateStageEventBy", fields: [byId], references: [id])
+
+  @@index([candidateId, at])
+}
+
+// Entrevista marcada para um candidato (#963).
+//
+// `interviewerIds` é lista de ids de usuário: quem entrevista é do time, e a
+// entrevista é lida junto com o candidato — não vale uma tabela de ligação só
+// para isso. `meetingUrl` é opcional porque entrevista presencial existe.
+model Interview {
+  id             String   @id @default(uuid())
+  candidateId    String
+  scheduledAt    DateTime
+  durationMin    Int      @default(60)
+  kind           String   @default("entrevista")
+  meetingUrl     String?
+  notes          String?
+  interviewerIds String[] @default([])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  candidate Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId, scheduledAt])
 }
 
 model PulseSurvey {
