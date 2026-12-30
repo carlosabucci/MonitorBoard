@@ -242,7 +242,7 @@ const TEXTOS = {
   "contratacao.coluna.vaga": { pt: "Vaga", en: "Role", es: "Vacante" },
   "contratacao.coluna.etapa": { pt: "Etapa", en: "Stage", es: "Etapa" },
   "contratacao.coluna.dono": { pt: "Recrutador", en: "Recruiter", es: "Reclutador" },
-  "contratacao.coluna.status": { pt: "Status", en: "Status", es: "Estado" },
+  "contratacao.coluna.status": { pt: "Situação", en: "Status", es: "Situación" },
   "contratacao.coluna.contexto": { pt: "Contexto", en: "Context", es: "Contexto" },
   "contratacao.titulo": { pt: "Contratação", en: "Hiring", es: "Contratación" },
   "contratacao.resumo": { pt: "{processo} em processo · {vagas} vagas abertas", en: "{processo} in process · {vagas} open roles", es: "{processo} en proceso · {vagas} vacantes abiertas" },
