@@ -70,7 +70,10 @@ jobs:
         run: |
           npx prisma generate
           npx prisma migrate deploy
-          npx prisma db seed
+          # O mesmo comando que o Compose usa (`server/compose.yml`, serviço
+          # `migrate`): o `prisma db seed` embrulha o script e falha quando não
+          # encontra o runner; o script direto é o caminho que o projeto usa.
+          npm run prisma:seed
 
       - name: Construir a API
         working-directory: server/nest-api
