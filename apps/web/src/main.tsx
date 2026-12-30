@@ -1,15 +1,8 @@
-import React, { Suspense, lazy } from "react";
+import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { ToastProvider, logoPreto } from "@monitorboard/ui-kit";
 import App from "./App";
-
-// As superfícies de revisão do kit (`#/ui`, `#/variacoes-cartao`) importam
-// todas as telas. Carregadas de forma estática aqui, elas puxariam as 16 telas
-// para o pacote inicial e o carregamento preguiçoso do app não valeria nada
-// (#39). Por isso cada uma só é buscada quando a rota pede.
-const UiCatalog = lazy(() => import("./UiCatalog").then((m) => ({ default: m.UiCatalog })));
-const CartoesVariacoes = lazy(() => import("./CartoesVariacoes").then((m) => ({ default: m.CartoesVariacoes })));
-const CartoesVariacoes2 = lazy(() => import("./CartoesVariacoes2").then((m) => ({ default: m.CartoesVariacoes2 })));
+import { CartoesVariacoes, CartoesVariacoes2, UiCatalog } from "./casca/superficies";
 
 // O catálogo do ui-kit vive em `#/ui`, fora do fluxo do produto: serve para
 // revisar primitivo e estado sem precisar entrar em cada tela.
