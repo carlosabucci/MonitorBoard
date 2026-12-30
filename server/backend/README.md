@@ -71,9 +71,11 @@ Rodam no workflow `Rust` do CI.
 | `tasks` leitura: listagem, filtro, paginação e recorte por cargo | feito (#19 fatia 3) |
 | `tasks` escrita: `POST`, `PATCH`, `DELETE`, validação e atividade | feito (#19 fatia 4) |
 | `announcements`: lista, detalhe, publicação, edição e remoção | feito (#317) |
+| teto de corpo explícito, com `413` no corpo de erro da API | feito (#838): `BODY_LIMIT`, padrão 1 MB |
 | contrato Nest ↔ Rust no CI | feito (#19 fatia 5): job `Contrato (Nest × Rust)` compara as duas no mesmo Postgres |
-| auth e RBAC | falta (#20) |
-| demais domínios | falta (#150 a #161) |
+| auth e RBAC | feito (#20): 15 rotas de sessão, Argon2id (o hash bcrypt antigo é trocado no login), 2FA, sessões por dispositivo; o endurecimento da #502 está no código, a issue segue aberta |
+| `users`, `projects`, `calendar`, `finance`, `reports`, `okr`, `feedback`, `notifications`, `invites`, `hr` | feito (#150 a #161) |
+| `messages`, `activity`, `stats`, `team`, `roles`, `audit`, `updates` | falta: são os módulos do Nest que ainda não têm crate nem issue própria (o buraco do mapa está na #317) |
 | SSE, TLS no processo, métricas | falta (#317) |
 
 Enquanto a coluna da direita tiver item, o NestJS é a API que o app consome.
