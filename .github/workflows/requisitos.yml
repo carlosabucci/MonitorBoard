@@ -30,6 +30,109 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  api:
+    name: Metas da API (p95, erro e memória)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: monitorboard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/monitorboard
+      SEED_PASSWORD: senha-de-demonstracao
+      PERF_PASSWORD: senha-de-demonstracao
+      # A API valida o ambiente na subida e recusa boot com segredo curto ou
+      # ausente (`server/nest-api/src/config/env.ts`). Os valores são os mesmos
+      # do job de contrato: nenhum é segredo de verdade, só precisa do tamanho
+      # mínimo que o schema exige.
+      JWT_SECRET: metas-segredo-de-trinta-e-dois-caracteres
+      JWT_REFRESH_SECRET: metas-outro-segredo-de-trinta-e-dois
+      UPDATER_SECRET: metas-segredo-16
+      COMPANY_INVITE_CODE: metas-2026-unico
+      TOTP_ENC_KEY: metas-chave-do-segredo-totp-32-chars
+      OBSERVABILITY_TOKEN: metas-token-de-bench-16
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/nest-api/package-lock.json
+
+      - name: Instalar dependências da API
+        working-directory: server/nest-api
+        run: npm ci
+
+      - name: Preparar o banco
+        working-directory: server/nest-api
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+          # O mesmo comando que o Compose usa (`server/compose.yml`, serviço
+          # `migrate`): o `prisma db seed` embrulha o script e falha quando não
+          # encontra o runner; o script direto é o caminho que o projeto usa.
+          npm run prisma:seed
+
+      - name: Construir a API
+        working-directory: server/nest-api
+        run: npm run build
+
+      - name: Subir a API e esperar o health
+        working-directory: server/nest-api
+        run: |
+          set -euo pipefail
+          # O `nest build` põe o entrypoint em `dist/main.js` quando o tsconfig
+          # compila só `src`, e em `dist/src/main.js` quando o `prisma/seed.ts`
+          # entra no programa (o `rootDir` passa a ser a raiz). O `start:prod`
+          # fixa `dist/main`; aqui a entrada é a que o build realmente gerou.
+          # `ls` sai com 2 quando um dos dois não existe, e com `set -e` isso
+          # derruba o passo antes do `if`: o `|| true` deixa a checagem abaixo
+          # decidir, e o log mostra o que o build realmente gerou.
+          ENTRADA=$( (ls dist/main.js dist/src/main.js 2>/dev/null || true) | head -1)
+          if [ -z "$ENTRADA" ]; then
+            echo "::error::o build não gerou entrypoint em dist/main.js nem em dist/src/main.js"
+            find dist -maxdepth 3 -name '*.js' | head -20
+            exit 1
+          fi
+          echo "entrada da API: $ENTRADA"
+          node "$ENTRADA" > /tmp/api.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -sf http://localhost:3000/api/v1/health/live > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "::error::a API não respondeu em 30s"
+          cat /tmp/api.log
+          exit 1
+
+      - name: Medir e conferir as metas
+        # Mede contra a API que acabou de subir, com o seed de demonstração:
+        # é o número de `docs/requisitos.json` (p95 250 ms, erro 1%, memória 300 MB).
+        run: |
+          set -o pipefail
+          npm run bench:api -- --check 2>&1 | tee /tmp/bench-api.txt
+          {
+            echo "### Metas da API"
+            echo ""
+            echo '```'
+            cat /tmp/bench-api.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Log da API quando falhar
+        if: failure()
+        run: cat /tmp/api.log || true
+
   metas:
     name: Metas de tamanho
     runs-on: ubuntu-latest
