@@ -911,6 +911,7 @@ const TEXTOS = {
   "inbox.novaMensagem": { pt: "Nova mensagem", en: "New message", es: "Nuevo mensaje" },
   "inbox.todasAsCaixas": { pt: "Todas as caixas", en: "All mailboxes", es: "Todas las bandejas" },
   "inbox.filtros": { pt: "Filtros", en: "Filters", es: "Filtros" },
+  "inbox.filtros.rotulo": { pt: "mostrar só as não lidas", en: "show only unread", es: "mostrar solo las no leídas" },
   "inbox.marcarTodasComoLidas": { pt: "Marcar todas como lidas", en: "Mark all as read", es: "Marcar todas como leídas" },
   "inbox.abas": { pt: "Filtro da lista", en: "List filter", es: "Filtro de la lista" },
   "inbox.aba.mencoes": { pt: "Menções", en: "Mentions", es: "Menciones" },

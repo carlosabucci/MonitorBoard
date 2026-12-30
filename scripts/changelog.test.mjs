@@ -56,3 +56,17 @@ test("Dependabot fica em seção própria, separado da manutenção", () => {
   // A ordem importa: dependência é o último bloco, depois de manutenção.
   assert.ok(texto.indexOf("### Dependências") > texto.indexOf("### Manutenção"));
 });
+
+test("Dependabot de desenvolvimento também entra em Dependências", () => {
+  // `deps-dev` é o escopo que o Dependabot usa para devDependencies (#736).
+  const texto = formatar({
+    versao: "1.2.0",
+    data: "2026-12-30",
+    titulos: [
+      "✨ feat(app): tela nova (#1)",
+      "⬆️ chore(deps-dev): Bump vite from 5 to 6 (#337)",
+    ],
+  });
+  assert.match(texto, /### Dependências\n\n- \*\*deps-dev:\*\* Bump vite/);
+  assert.doesNotMatch(texto, /### Manutenção/);
+});
