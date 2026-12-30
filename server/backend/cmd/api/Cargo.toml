@@ -25,6 +25,7 @@ monitorboard-activity.workspace = true
 monitorboard-announcements.workspace = true
 monitorboard-auth.workspace = true
 monitorboard-mail.workspace = true
+monitorboard-approvals.workspace = true
 monitorboard-audit.workspace = true
 monitorboard-auth-service.workspace = true
 monitorboard-calendar.workspace = true
