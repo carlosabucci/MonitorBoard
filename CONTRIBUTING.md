@@ -255,23 +255,38 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image
   --severity HIGH,CRITICAL --ignore-unfixed monitorboard-api:ci
 ```
 
-Estado de 30/12/2026 (`npm run auditoria`):
+Estado de 30/12/2026 (`npm run auditoria`), depois do `@nestjs/cli` 12 e do override do `picomatch`:
 
 | pacote | produção | desenvolvimento |
 | --- | --- | --- |
 | app (`apps/web`) | 0 | 7 (2 críticos: `tinypool` e `vitest`, 5 moderados) |
-| API (`server/nest-api`) | 10 moderados | 14 (4 altos: cadeia do `@nestjs/cli` 10, 7 moderados, 3 baixos) |
+| API (`server/nest-api`) | 10 moderados | 7 moderados |
 
-Os 10 altos de 29/12 caíram para 4: a cadeia do `@typescript-eslint` 6 saiu na atualização da
-ferramenta. Os 4 que ficaram são todos da cadeia do `@nestjs/cli` 10 — `@angular-devkit/core`,
-`@angular-devkit/schematics`, `glob`, `picomatch`, `tmp` —, e o `npm audit` só sabe corrigir
-subindo o `@nestjs/cli` para a 12 (major).
+**Aviso alto: zero na API, incluindo ferramenta de build.** Os 4 altos que vinham da cadeia do
+`@nestjs/cli` 10 saíram com a subida para a 12; o `picomatch` que sobrava em 4.0.1 (cadeia do
+`@angular-devkit/schematics`, vindo de dependência de dependência) foi fixado por `overrides` em
+`server/nest-api/package.json` — `"picomatch@^4": "^4.0.7"`, escopado na faixa 4 para não arrastar as
+cópias 2.x que `micromatch` e `jest-util` usam.
 
-**Exceção em vigor, revisão em 15/01/2027 (#214):** os 4 altos de desenvolvimento da API e os 2
-críticos de desenvolvimento do app (`vitest`/`tinypool`) ficam abertos até a atualização da
-ferramenta — `@nestjs/cli` 12 pelo Dependabot, `vitest` na atualização da ferramenta de teste. Nenhum
-deles roda em produção: a auditoria de produção segue em zero alto e zero crítico nos dois pacotes.
-Se a revisão passar sem atualização, a exceção não se renova sozinha: o número volta a ser bloqueio.
+**Exceção em vigor, revisão em 31/01/2027 (#777):** os 10 moderados de produção da API ficam abertos
+até a API Nest sair do repositório (paridade do Rust, #317 e #90). Cada um, com o motivo:
+
+| pacote | aviso | correção | por que fica |
+| --- | --- | --- | --- |
+| `@nestjs/core` | GHSA-36xv-jgw5-4q75, injeção em saída usada por componente a jusante | 12.8.0 (major) | major de framework numa API que sai |
+| `@nestjs/platform-express` | via `@nestjs/core` | 12.8.0 (major) | idem |
+| `@nestjs/common` | via `file-type` | patch, preso pela faixa do Nest | idem |
+| `file-type` | loop no parser ASF e bomba de descompressão ZIP | patch | idem |
+| `qs` | quatro avisos de DoS em `stringify` e no limite de array | patch | idem |
+| `@nestjs/schedule` | via `@nestjs/core` e `uuid` | 12.0.5 (major) | idem |
+| `@nestjs/swagger` | via `@nestjs/core` | 12.2.0 (major) | idem |
+| `@nestjs/throttler` | via `@nestjs/core` | 6.8.0 (major) | idem |
+| `@nestjs/cache-manager` | via `@nestjs/core` | 12.0.6 (major) | idem |
+| `uuid` | falta checagem de limite de buffer em v3/v5/v6 | 11.1.1 | a raiz já está na 11.1.1; a cópia velha vem dentro do `@nestjs/schedule` |
+
+Nenhum deles roda no app: são a API Nest, que está em descarte. Se a revisão de 31/01/2027 chegar com a
+API Nest ainda no repositório, a exceção não se renova sozinha: ou o número vira bloqueio, ou a saída da
+Nest entra na frente. Exceção sem data é aviso que ninguém vai olhar de novo.
 
 Regra: **aviso alto ou crítico em dependência de produção é PR de correção antes de qualquer feature**.
 Aviso em ferramenta de build entra na atualização da ferramenta (#34 para a API) ou vira exceção com
