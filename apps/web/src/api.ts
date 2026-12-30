@@ -1066,6 +1066,10 @@ export interface VagaContratacao {
   remuneracaoMax?: number | null;
   moeda?: string | null;
   periodoRemuneracao?: PeriodoRemuneracao | null;
+  modeloTrabalho?: ModeloTrabalho | null;
+  cidade?: string | null;
+  senioridade?: Senioridade | null;
+  requisitos?: string[] | null;
 }
 
 /** Urgência da vaga como chave estável; o rótulo quem traduz é a tela. */
@@ -1081,6 +1085,12 @@ export type TipoDeContrato = "clt" | "pj" | "estagio" | "temporario" | "w2" | "1
 
 /** Período da remuneração: "R$ 5.000" sem período não significa nada (#952). */
 export type PeriodoRemuneracao = "hora" | "dia" | "mes" | "ano";
+
+/** Onde a pessoa trabalha (#954). Presencial e híbrido exigem cidade na API. */
+export type ModeloTrabalho = "remoto" | "hibrido" | "presencial";
+
+/** Senioridade da vaga (#954). */
+export type Senioridade = "estagio" | "junior" | "pleno" | "senior" | "especialista";
 
 /** O que o formulário de vaga entrega para a API gravar (#800, #952). */
 export interface NovaVaga {
@@ -1103,6 +1113,12 @@ export interface NovaVaga {
   /** ISO 4217 (`BRL`, `USD`). */
   moeda?: string;
   periodoRemuneracao?: PeriodoRemuneracao;
+  modeloTrabalho?: ModeloTrabalho;
+  /** Obrigatória quando o modelo é presencial ou híbrido. */
+  cidade?: string;
+  senioridade?: Senioridade;
+  /** Até 12 itens, 80 caracteres cada; a API recusa repetido e vazio. */
+  requisitos?: string[];
 }
 
 /** A cor da etiqueta de urgência no cartão do quadro. */
@@ -1156,6 +1172,12 @@ export const hiringApi = {
       remuneracaoMax: dados.remuneracaoMax,
       moeda: dados.moeda,
       periodoRemuneracao: dados.periodoRemuneracao,
+      // #954: onde a pessoa trabalha, a cidade quando o modelo pede, a
+      // senioridade e os requisitos do anúncio.
+      modeloTrabalho: dados.modeloTrabalho,
+      cidade: dados.cidade,
+      senioridade: dados.senioridade,
+      requisitos: dados.requisitos,
       // O `HiringRoleSchema` pede data-hora; o formulário tem dia. Meio-dia
       // local evita a vaga que "vence ontem" por fuso.
       deadline: dados.prazo ? new Date(`${dados.prazo}T12:00:00`).toISOString() : undefined,
