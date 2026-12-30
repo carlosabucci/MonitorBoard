@@ -271,3 +271,17 @@ export function simboloMoeda(idioma: Idioma = idiomaEmUso(), moeda: string = MOE
 export function _tamanhoDoCache(): number {
   return cacheData.size + cacheNumero.size;
 }
+
+/**
+ * "mar 2025": o "no time desde" da página da pessoa.
+ *
+ * Data de entrada no time é mês e ano, não dia: o dia não acrescenta nada e o
+ * formato curto cabe na faixa de números.
+ */
+export function mesAno(iso?: string | null): string | undefined {
+  if (!iso) return undefined;
+  const data = paraData(iso);
+  if (Number.isNaN(data.getTime())) return undefined;
+  const mes = dataFormatter(idiomaEmUso(), { month: "short" }).format(data).replace(".", "");
+  return `${mes} ${data.getFullYear()}`;
+}

@@ -17,6 +17,8 @@ export class ActivityService {
       boldParts: a.boldParts,
       dotColor:  a.dotColor,
       time:      this.formatTime(a.createdAt),
+      // O instante também vai: a linha do tempo da pessoa agrupa por dia.
+      createdAt: a.createdAt,
       user:      a.user,
     }));
   }

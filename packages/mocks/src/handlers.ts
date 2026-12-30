@@ -146,6 +146,9 @@ export const handlers = [
   http.get(`${API}/projects`, () => responder(ok(listaProjetos))),
   http.get(`${API}/okr`, () => responder(ok(listaOkrs))),
   http.get(`${API}/team`, () => responder(ok(membros))),
+  // A página da pessoa busca as notas de RH dela; a demonstração não tem nenhuma,
+  // como a referência do `detalhe.html` mostra.
+  http.get(`${API}/hr/notes`, () => responder(ok([]))),
 
   // ─── Caixa de entrada e notificações ─────────────────────────────────────────
   http.get(`${API}/messages/inbox`, () => responder(ok(listaMensagens.filter((m) => !m.deleted && !m.archived)))),

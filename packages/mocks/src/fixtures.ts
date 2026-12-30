@@ -11,6 +11,19 @@
 
 const hoje = "2026-12-28";
 
+/** Instantes relativos ao dia em que a demonstração roda. */
+const agora = new Date();
+const minutosAtras = (m: number) => new Date(agora.getTime() - m * 60_000).toISOString();
+const ontemAs = (h: number) => {
+  const d = new Date(agora);
+  d.setDate(d.getDate() - 1);
+  d.setHours(h, 0, 0, 0);
+  return d.toISOString();
+};
+
+/** E-mail de demonstração de uma pessoa, a partir do primeiro nome. */
+const emailDemo = (nome: string) => `${nome.split(" ")[0].toLowerCase()}@inserth.com`;
+
 export const usuarioDemo = {
   id: "u-001",
   name: "Ana Ribeiro",
@@ -27,7 +40,7 @@ export const usuarioDemo = {
   createdAt: "2025-03-02T12:00:00.000Z",
 };
 
-export const membros = [
+const membrosBase = [
   { id: "u-001", name: "Ana Ribeiro", initials: "AR", role: "Product Designer", roleBg: "#efe9ff", roleColor: "#5b3df5", dept: "Design", acesso: "admin", ultimoLogin: "hoje 09:02", status: "online" as const, avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)" },
   { id: "u-002", name: "Diego Prado", initials: "DP", role: "Dev sênior", roleBg: "#e7f8ef", roleColor: "#0a7d4f", dept: "Engenharia", acesso: "admin", ultimoLogin: "hoje 08:41", status: "online" as const, avatarGradient: "linear-gradient(135deg,#11998e,#38ef7d)" },
   { id: "u-003", name: "Carla Nunes", initials: "CN", role: "Analista financeiro", roleBg: "#ffe9f2", roleColor: "#c11574", dept: "Financeiro", acesso: "financeiro", ultimoLogin: "ontem", status: "online" as const, avatarGradient: "linear-gradient(135deg,#f857a6,#ff5858)" },
@@ -50,6 +63,18 @@ export const membros = [
   { id: "u-020", name: "Renan Costa", initials: "RC", role: "Suporte", roleBg: "#fff4e5", roleColor: "#b25e09", dept: "Operações", acesso: "membro", ultimoLogin: "5 dias", status: "offline" as const, avatarGradient: "linear-gradient(135deg,#f2994a,#f2c94c)" },
   { id: "u-021", name: "Iara Mendes", initials: "IM", role: "People", roleBg: "#efe9ff", roleColor: "#5b3df5", dept: "Pessoas", acesso: "membro", ultimoLogin: "ontem", status: "online" as const, avatarGradient: "linear-gradient(135deg,#6d5efc,#b18cff)" },
 ];
+
+/**
+ * A equipe como a API devolve, mais o que a página da pessoa mostra: e-mail e
+ * data de entrada em todas, e horas da semana e carga na Ana — os dois números
+ * que a referência do `detalhe.html` traz e que a API ainda não calcula.
+ */
+export const membros = membrosBase.map((m) => ({
+  ...m,
+  email: emailDemo(m.name),
+  createdAt: "2025-03-02T12:00:00.000Z",
+  ...(m.id === "u-001" ? { horasSemana: 32, carga: 88 } : {}),
+}));
 
 export const stats = {
   inbox: 12, inboxUnread: 4, todo: 18, todoPending: 7,
@@ -247,10 +272,24 @@ export const financeiro = {
  * enquanto o mock só rodava em teste de rota; quando o app passou a consumir de
  * verdade, a tela quebrou com `text` indefinido.
  */
+const autorDemo = (id: string) => {
+  const m = membrosBase.find((x) => x.id === id);
+  if (!m) return null;
+  return { id: m.id, name: m.name, initials: m.initials, avatarGradient: m.avatarGradient };
+};
+
+/**
+ * O feed de atividade. Cada item leva o autor e o instante: é o que permite a
+ * linha do tempo de uma pessoa na página dela (Hoje, Ontem, data).
+ */
 export const atividade = [
-  { id: "a-001", dotColor: "var(--green)", text: "Bruno concluiu “Revisar contrato Vitta”", time: "há 12 min" },
-  { id: "a-002", dotColor: "var(--blue)", text: "Ana enviou um comunicado para 8 pessoas", time: "há 40 min" },
-  { id: "a-003", dotColor: "var(--purple)", text: "Gabi entrou no time de Engenharia", time: "ontem" },
+  { id: "a-001", dotColor: "var(--green)", text: "Bruno concluiu “Revisar contrato Vitta”", time: "há 12 min", createdAt: minutosAtras(12), user: autorDemo("u-005") },
+  { id: "a-002", dotColor: "var(--blue)", text: "Ana enviou um comunicado para 8 pessoas", time: "há 40 min", createdAt: minutosAtras(40), user: autorDemo("u-001") },
+  { id: "a-003", dotColor: "var(--purple)", text: "Gabi entrou no time de Engenharia", time: "ontem", createdAt: ontemAs(9), user: autorDemo("u-009") },
+  // A linha do tempo da Ana, como no `detalhe.html`: agora, 12 min e ontem.
+  { id: "a-004", dotColor: "var(--green)", text: "Ana moveu 3 tarefas para Concluída", time: "agora", createdAt: minutosAtras(1), user: autorDemo("u-001") },
+  { id: "a-005", dotColor: "var(--blue)", text: "Ana comentou em Revisar tokens do ui-kit", time: "12 min", createdAt: minutosAtras(12), user: autorDemo("u-001") },
+  { id: "a-006", dotColor: "var(--purple)", text: "Ana entrou no projeto Redesign do app", time: "18h", createdAt: ontemAs(18), user: autorDemo("u-001") },
 ];
 
 export const convites = { total: 12, usados: 7, pendentes: 4, expirados: 1, revogados: 0 };

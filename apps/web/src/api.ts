@@ -129,9 +129,23 @@ export interface TeamMember {
   roleBg: string; roleColor: string; dept: string;
   status: "online" | "offline" | "away"; avatarGradient: string;
   avatarUrl?: string | null;
+  /** E-mail da pessoa: a página dela mostra e copia. */
+  email?: string;
+  /** Data de entrada no time: vira o "no time desde" da página da pessoa. */
+  createdAt?: string;
+  /** Horas apontadas na semana. Só a demonstração fornece: não há apontamento na API. */
+  horasSemana?: number;
+  /** Carga atual em %. Só a demonstração fornece: não há capacidade no modelo. */
+  carga?: number;
 }
 
-export interface Activity { id: string; dotColor: string; text: string; time: string; }
+export interface Activity {
+  id: string; dotColor: string; text: string; time: string;
+  /** Autor da atividade. É o que permite a linha do tempo de uma pessoa. */
+  user?: { id: string; name: string; initials: string; avatarGradient?: string } | null;
+  /** Instante da atividade: agrupa a linha do tempo em Hoje, Ontem e data. */
+  createdAt?: string;
+}
 
 export interface Project {
   id: string; name: string; color: string; progress: number;
@@ -1011,9 +1025,21 @@ export interface PulseData {
   agregados?: PulseAgregados;
 }
 
+export interface HrNote {
+  id: string;
+  subjectId: string;
+  title: string;
+  body: string;
+  private: boolean;
+  createdAt: string;
+  author?: { id: string; name: string } | null;
+}
+
 export const hrApi = {
   getPulse:     ()                                  => request<PulseData>("GET",  "/hr/pulse"),
   createKudos:  (toId: string, message: string)    => request<ApiKudos>("POST", "/hr/kudos", { toId, message }),
+  /** Notas de RH sobre uma pessoa. Exige `view:hr_notes`: sem a permissão a API responde 403. */
+  getNotes:     (subjectId: string)                 => request<HrNote[]>("GET",  `/hr/notes?subjectId=${encodeURIComponent(subjectId)}`),
 };
 
 /** Etapa da vaga: é a coluna do quadro de Contratação (#472). */
