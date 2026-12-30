@@ -1016,6 +1016,40 @@ export const hrApi = {
   createKudos:  (toId: string, message: string)    => request<ApiKudos>("POST", "/hr/kudos", { toId, message }),
 };
 
+/** Etapa da vaga: é a coluna do quadro de Contratação (#472). */
+export type EtapaVaga = "screening" | "technical" | "interview" | "offer" | "hired" | "rejected";
+
+/** Uma vaga de contratação. O cartão do quadro é uma vaga, não um candidato. */
+export interface VagaContratacao {
+  id: string;
+  title: string;
+  dept: string;
+  stage: EtapaVaga;
+  candidates: number;
+  deadline: string | null;
+  urgency: string;
+  urgencyColor: string;
+  open: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const hiringApi = {
+  list: async () => {
+    const res = await request<VagaContratacao[] | { data?: VagaContratacao[] }>("GET", "/hr/hiring");
+    return Array.isArray(res) ? res : (res.data ?? []);
+  },
+  /**
+   * Muda a etapa da vaga: é o que o arrastar do quadro grava (#472). A rota é a
+   * que já edita a vaga (`PATCH /hr/hiring/:id`) e devolve a vaga do servidor,
+   * para a tela mostrar o que foi gravado e não a própria suposição.
+   */
+  updateStage: async (id: string, stage: EtapaVaga) => {
+    const res = await request<VagaContratacao | { data?: VagaContratacao }>("PATCH", `/hr/hiring/${id}`, { stage });
+    return (res as { data?: VagaContratacao }).data ?? (res as VagaContratacao);
+  },
+};
+
 // ─── PREFERENCES API ──────────────────────────────────────────────────────────
 export interface UserPreferences {
   notifPush?:  boolean;

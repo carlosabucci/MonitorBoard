@@ -37,6 +37,11 @@ export type RecrutamentoProps = {
   vagasAbertas?: number;
   /** Tempo médio de fechamento em dias; `null` quando não há fonte. */
   tempoFechamentoDias?: number | null;
+  /**
+   * Grava a mudança de etapa da vaga (#472). Sem esta função o quadro não é
+   * zona de destino: arrastar mostraria um estado que o produto não tem.
+   */
+  aoMover?: (id: string, etapa: Etapa) => void;
 };
 
 /**
@@ -153,6 +158,7 @@ export function Recrutamento({
   candidatos,
   vagasAbertas,
   tempoFechamentoDias,
+  aoMover,
 }: RecrutamentoProps) {
   const exportar = useExportarCsv();
   // Demonstração só no modo de demonstração do dev server: sem API e sem
@@ -170,6 +176,20 @@ export function Recrutamento({
   const candidatosAtivos = demonstracao ? 26 : lista.length;
   const emEntrevista = demonstracao ? 2 : lista.filter((c) => c.etapa === "entrevista").length;
   const propostas = demonstracao ? 1 : lista.filter((c) => c.etapa === "proposta").length;
+
+  /**
+   * Teclado: o cartão vai para a coluna vizinha, e quem sabe a ordem das colunas
+   * é esta tela. É o mesmo caminho do arrastar, só que sem mouse.
+   */
+  function moverPorTeclado(id: string, direcao: -1 | 1) {
+    if (!aoMover) return;
+    const candidato = lista.find((item) => item.id === id);
+    if (!candidato) return;
+    const indice = ETAPAS.findIndex((etapa) => etapa.chave === candidato.etapa);
+    const destino = ETAPAS[indice + direcao];
+    if (!destino) return;
+    aoMover(id, destino.chave);
+  }
 
   // O arquivo leva o recorte da tela: o filtro de etapa e a busca valem aqui.
   function exportarCandidatos() {
@@ -242,6 +262,7 @@ export function Recrutamento({
               cor={etapa.tom}
               contagem={daEtapa.length}
               vazio={texto("contratacao.colunaVazia")}
+              aoReceber={aoMover ? (id) => aoMover(id, etapa.chave) : undefined}
               /* A referência deixa cada coluna do tamanho do conteúdo; o kit
                  põe min-height 420 para o quadro de Projetos, onde a coluna
                  vazia ainda é alvo de arraste. */
@@ -250,11 +271,14 @@ export function Recrutamento({
               {daEtapa.map((candidato) => (
                 <CartaoKanban
                   key={candidato.id}
+                  // Sem `aoMover` o cartão não arrasta: não há para onde ir.
+                  id={aoMover ? candidato.id : undefined}
                   titulo={candidato.vaga}
                   meta={candidato.meta}
                   tags={candidato.tags}
-                  dono={{ nome: candidato.donoNome, iniciais: candidato.donoIniciais }}
-                  selo={<SeloEtapa texto={candidato.status} etapa={candidato.etapa} />}
+                  dono={candidato.donoNome ? { nome: candidato.donoNome, iniciais: candidato.donoIniciais } : undefined}
+                  selo={<SeloEtapa texto={candidato.status || texto(CHAVE_ETAPA[candidato.etapa])} etapa={candidato.etapa} />}
+                  aoMover={aoMover ? moverPorTeclado : undefined}
                 />
               ))}
             </ColunaKanban>
