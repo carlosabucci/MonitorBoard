@@ -110,11 +110,14 @@ describe("Calendario — teclado na grade do mês (#170)", () => {
     fireEvent.keyDown(dia, { key: "ArrowRight" });
     expect(document.activeElement).toBe(container.querySelector('[data-dia="2026-12-30"]'));
 
+    // A grade termina na última semana do mês (2 de janeiro de 2027), então a
+    // seta para baixo no dia 30 para no último dia em vez de abrir uma semana
+    // a mais.
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowDown" });
-    expect(document.activeElement).toBe(container.querySelector('[data-dia="2027-01-06"]'));
+    expect(document.activeElement).toBe(container.querySelector('[data-dia="2027-01-02"]'));
 
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowUp" });
-    expect(document.activeElement).toBe(container.querySelector('[data-dia="2026-12-30"]'));
+    expect(document.activeElement).toBe(container.querySelector('[data-dia="2026-12-26"]'));
   });
 
   it("Home e End vão ao começo e ao fim da semana", () => {
