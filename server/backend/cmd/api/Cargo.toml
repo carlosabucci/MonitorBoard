@@ -45,6 +45,7 @@ monitorboard-roles.workspace = true
 monitorboard-storage.workspace = true
 monitorboard-system.workspace = true
 monitorboard-tasks.workspace = true
+monitorboard-team.workspace = true
 monitorboard-users.workspace = true
 axum.workspace = true
 time.workspace = true

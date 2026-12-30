@@ -37,7 +37,7 @@ export class TeamController {
   @Patch('status')
   @ApiOperation({ summary: 'Atualizar próprio status de presença' })
   @ApiOkResponse({ type: StatusDePresencaRespostaDto })
-  updateStatus(@CurrentUser('id') id: string, @Body('status') status: 'online' | 'away' | 'offline') {
-    return this.teamService.updateStatus(id, status);
+  updateStatus(@CurrentUser('id') id: string, @Body() corpo: unknown) {
+    return this.teamService.updateStatus(id, corpo);
   }
 }

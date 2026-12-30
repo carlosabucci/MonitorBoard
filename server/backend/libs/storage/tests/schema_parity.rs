@@ -215,6 +215,17 @@ const EXPECTED_COLUMNS: &[(&str, &[Column])] = &[
         ],
     ),
     (
+        "PersonComment",
+        &[
+            ("id", "text", false),
+            ("subjectId", "text", false),
+            ("authorId", "text", false),
+            ("body", "text", false),
+            ("createdAt", "timestamp without time zone", false),
+            ("updatedAt", "timestamp without time zone", false),
+        ],
+    ),
+    (
         "HrNote",
         &[
             ("id", "text", false),
@@ -341,6 +352,7 @@ const EXPECTED_INDEXES: &[&str] = &[
     "Feedback_type_idx",
     "FinanceTransaction_date_idx",
     "FinanceTransaction_type_idx",
+    "PersonComment_subjectId_createdAt_idx",
     "HiringRole_open_createdAt_idx",
     "HrNote_authorId_idx",
     "HrNote_createdAt_idx",
