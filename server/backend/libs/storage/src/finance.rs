@@ -14,27 +14,6 @@ use monitorboard_domain::{
 use sqlx::{FromRow, PgPool, Postgres, QueryBuilder};
 use time::{OffsetDateTime, PrimitiveDateTime};
 
-/// O estado do pagamento como o Postgres o guarda: o enum `PaymentStatus`.
-///
-/// Precisa do tipo declarado: um `&str` não é aceito num parâmetro que o banco
-/// tipa como enum (`column "status" is of type "PaymentStatus" but expression is
-/// of type text`), e o cast `::text::"PaymentStatus"` no SQL não resolve.
-#[derive(Debug, Clone, Copy, sqlx::Type)]
-#[sqlx(type_name = "PaymentStatus", rename_all = "lowercase")]
-enum StatusPg {
-    Paid,
-    Pending,
-}
-
-impl From<PaymentStatus> for StatusPg {
-    fn from(estado: PaymentStatus) -> Self {
-        match estado {
-            PaymentStatus::Paid => Self::Paid,
-            PaymentStatus::Pending => Self::Pending,
-        }
-    }
-}
-
 /// As colunas do lançamento.
 ///
 /// É macro para caber no `concat!`: o `query_as` do sqlx 0.9 só aceita SQL literal.
@@ -47,7 +26,7 @@ macro_rules! colunas {
         t."category"    AS category,
         t."tag"         AS tag,
         t."tagColor"    AS tag_color,
-        t."status"::text AS status,
+        t."status"      AS status,
         t."date"        AS date,
         t."createdById" AS created_by_id,
         t."createdAt"   AS created_at"#
@@ -281,7 +260,7 @@ impl FinanceRepository for FinanceStore {
             .bind(&novo.category)
             .bind(&novo.tag)
             .bind(&novo.tag_color)
-            .bind(novo.status.map(StatusPg::from))
+            .bind(novo.status.map(PaymentStatus::as_str))
             .bind(novo.date)
             .bind(&novo.created_by_id)
             .bind(now)
@@ -323,7 +302,7 @@ impl FinanceRepository for FinanceStore {
             .bind(change.category)
             .bind(change.tag)
             .bind(change.tag_color)
-            .bind(change.status.map(StatusPg::from))
+            .bind(change.status.map(PaymentStatus::as_str))
             .bind(change.date)
             .bind(now)
             .execute(&self.pool)
