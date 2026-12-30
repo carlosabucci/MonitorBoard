@@ -10,6 +10,14 @@ import "./base.css";
 
 export { duration, easing, motion, spring, transition } from "./tokens";
 
+/**
+ * A marca do app em PNG, importada em vez de servida de `public/`: a URL sai do
+ * bundler (com hash), então nada em `public/` e nada de storage para uma imagem
+ * de 4 kB que o próprio pacote carrega.
+ */
+export { default as logoPreto } from "./assets/logo-preto.png";
+export { default as logoBranco } from "./assets/logo-branco.png";
+
 export { useReducedMotion } from "./useReducedMotion";
 export type { DurationToken, EasingToken } from "./tokens";
 

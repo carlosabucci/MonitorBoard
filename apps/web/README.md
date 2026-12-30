@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/logo-preto.png" width="76" alt="MonitorBoard" />
+<img src="../../packages/ui-kit/src/assets/logo-preto.png" width="76" alt="MonitorBoard" />
 
 # MonitorBoard
 
