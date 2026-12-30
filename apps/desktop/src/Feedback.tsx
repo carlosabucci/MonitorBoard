@@ -147,13 +147,13 @@ export function Feedback({
     {
       chave: "titulo",
       titulo: texto("feedback.coluna.relato"),
-      largura: "36%",
+      largura: "38%",
       render: (r) => <span style={{ fontWeight: 500 }}>{r.titulo}</span>,
     },
     {
       chave: "tipo",
       titulo: texto("feedback.coluna.tipo"),
-      largura: "12%",
+      largura: "15%",
       render: (r) => (
         <Badge tamanho="sm" tom="neutral">
           {texto(CHAVE_TIPO[r.tipo])}
@@ -163,7 +163,7 @@ export function Feedback({
     {
       chave: "estado",
       titulo: texto("feedback.coluna.estado"),
-      largura: "16%",
+      largura: "15%",
       render: (r) => (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
           <span style={{ width: 6, height: 6, borderRadius: 999, background: corEstado(r.estado), flex: "0 0 auto" }} aria-hidden="true" />
@@ -174,13 +174,13 @@ export function Feedback({
     {
       chave: "autor",
       titulo: texto("feedback.coluna.autor"),
-      largura: "16%",
+      largura: "14%",
       render: (r) => <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>{r.autor}</span>,
     },
     {
       chave: "data",
       titulo: texto("feedback.coluna.data"),
-      largura: "10%",
+      largura: "9%",
       render: (r) => (
         <span style={{ fontSize: 12.5, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{r.data ?? r.quando}</span>
       ),
@@ -190,7 +190,7 @@ export function Feedback({
           {
             chave: "votos",
             titulo: texto("feedback.coluna.votos"),
-            largura: "10%",
+            largura: "9%",
             alinhar: "direita" as const,
             comparar: (a: Relato, b: Relato) => (a.votos ?? 0) - (b.votos ?? 0),
             render: (r: Relato) => (
@@ -252,8 +252,13 @@ export function Feedback({
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16 }}>
         <CartaoNumero titulo={texto("feedback.kpi.abertos")} valor={String(abertos)} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("feedback.kpi.resolvidos")} valor={String(resolvidosNoMes)} variacao="sem-faisca" />
-        <CartaoNumero titulo={texto("feedback.kpi.resposta")} valor="—" nota={texto("feedback.indisponivel")} variacao="sem-faisca" />
+        <CartaoNumero titulo={texto("feedback.kpi.resolvidos")} valor={String(demonstracao ? 9 : resolvidosNoMes)} variacao="sem-faisca" />
+        <CartaoNumero
+          titulo={texto("feedback.kpi.resposta")}
+          valor={demonstracao ? "1,8 dia" : "—"}
+          nota={demonstracao ? undefined : texto("feedback.indisponivel")}
+          variacao="sem-faisca"
+        />
         <CartaoNumero
           titulo={texto("feedback.kpi.votos")}
           valor={temVotos ? String(votos) : "—"}
@@ -262,7 +267,7 @@ export function Feedback({
         />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 300px", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 2.05fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
         <CartaoPainel titulo={texto("feedback.lista.titulo")} subtitulo={texto("feedback.lista.nota", undefined, { n: visiveis.length })}>
           <div style={{ marginTop: 8 }}>
             {visiveis.length === 0 ? (
@@ -282,9 +287,8 @@ export function Feedback({
                 itens={maisVotados.map((r) => ({
                   nome: r.titulo,
                   pct: maiorVoto > 0 ? Math.round(((r.votos ?? 0) / maiorVoto) * 100) : 0,
-                  legenda: String(r.votos ?? 0),
+                  valor: String(r.votos ?? 0),
                 }))}
-                sufixo=""
               />
             </CartaoPainel>
           )}
