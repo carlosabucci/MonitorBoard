@@ -12,11 +12,16 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { ToastProvider } from "@monitorboard/ui-kit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Task } from "../../api";
+import { ApiError, type Task } from "../../api";
 import type { MembroEquipe } from "./team-page";
 
 const { getNotes } = vi.hoisted(() => ({ getNotes: vi.fn() }));
-vi.mock("../../api", () => ({ hrApi: { getNotes } }));
+// O `ApiError` é a classe real: o teste tem que rejeitar com o mesmo tipo que a
+// tela usa para decidir permissão, não com um `Error` genérico.
+vi.mock("../../api", async (original) => ({
+  ...(await original<typeof import("../../api")>()),
+  hrApi: { getNotes },
+}));
 
 import { PersonPage } from "./person-page";
 
@@ -138,7 +143,7 @@ describe("PersonPage", () => {
   });
 
   it("sem permissão para as notas, o bloco explica em vez de fingir que não há", async () => {
-    getNotes.mockRejectedValue(new Error("403 Forbidden"));
+    getNotes.mockRejectedValue(new ApiError(403, "Sem permissão"));
     renderTela(<PersonPage {...props} />);
     expect(await screen.findByText(/As notas são visíveis para quem cuida de pessoas/)).toBeInTheDocument();
   });

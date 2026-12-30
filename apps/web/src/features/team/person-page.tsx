@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Button, Menu, Skeleton, useToast } from "@monitorboard/ui-kit";
 import type { MenuItem } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
-import { hrApi, type HrNote, type Task } from "../../api";
+import { ApiError, hrApi, type HrNote, type Task } from "../../api";
 import { useExportarCsv } from "../../use-exportar";
 import { formatarComFormato } from "../../lib/format";
 import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
@@ -180,8 +180,10 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
       })
       .catch((erro: unknown) => {
         if (!vivo) return;
-        const mensagem = erro instanceof Error ? erro.message : "";
-        setNotas(/403|permiss|proibid/i.test(mensagem) ? { situacao: "restrito" } : { situacao: "erro" });
+        // Sem a permissão `view:hr_notes` a API responde 403. Quem decide é o
+        // status do `ApiError`, como no resto do app — a mensagem do servidor
+        // não é contrato e muda de idioma.
+        setNotas(erro instanceof ApiError && erro.status === 403 ? { situacao: "restrito" } : { situacao: "erro" });
       });
     return () => {
       vivo = false;
