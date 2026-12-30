@@ -107,8 +107,12 @@ async function entrar(opcoes) {
     );
   }
   const corpo = await resposta.json();
-  if (!corpo.accessToken) throw new Error("login sem accessToken (2FA ligado nesta conta?)");
-  return corpo.accessToken;
+  // A API embrulha toda resposta em `{ success, timestamp, data }`
+  // (`TransformInterceptor`). Ler `data` quando existe e o corpo cru quando
+  // não existe cobre as duas formas sem quebrar os testes que montam o mock.
+  const dados = corpo?.data ?? corpo;
+  if (!dados.accessToken) throw new Error("login sem accessToken (2FA ligado nesta conta?)");
+  return dados.accessToken;
 }
 
 /** Uma medição: aquece, mede N requisições por rota e lê a memória do health. */
@@ -141,6 +145,8 @@ export async function medir(opcoes, dependencias = {}) {
     headers: opcoes.token ? { ...cabecalho, "X-Metrics-Token": opcoes.token } : cabecalho,
   });
   const corpoHealth = health.ok ? await health.json() : {};
+  // Mesmo embrulho do login: `/health` responde dentro de `data`.
+  const dadosHealth = corpoHealth?.data ?? corpoHealth;
 
   return {
     data: new Date().toISOString().slice(0, 10),
@@ -149,8 +155,8 @@ export async function medir(opcoes, dependencias = {}) {
     p95: percentil(ordenadas, 95),
     p99: percentil(ordenadas, 99),
     erroPct: Number(((falhas / Math.max(total, 1)) * 100).toFixed(2)),
-    rssMb: corpoHealth?.checks?.memory?.rssMb ?? null,
-    heapDetalhe: corpoHealth?.checks?.memory?.detail ?? null,
+    rssMb: dadosHealth?.checks?.memory?.rssMb ?? null,
+    heapDetalhe: dadosHealth?.checks?.memory?.detail ?? null,
   };
 }
 
