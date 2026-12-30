@@ -203,6 +203,30 @@ export function formatarComFormato(
   return f.format(d);
 }
 
+/**
+ * Intervalo de datas numa frase só: `21 – 27 de dez. de 2026`, `Dec 21 – 27, 2026`.
+ *
+ * O `formatRange` do `Intl` sabe onde cada idioma põe o mês, como abrevia e onde
+ * corta a repetição; montar "a – b" na mão dava "21 dez – 27 dez" nos três
+ * idiomas. Onde o motor não tem `formatRange`, cai no par separado por " – ".
+ */
+export function formatarIntervalo(
+  inicio: string | number | Date,
+  fim: string | number | Date,
+  opcoes: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" },
+  idioma: Idioma = idiomaEmUso(),
+  fuso: string = FUSO_PADRAO,
+): string {
+  const a = paraData(inicio);
+  const b = paraData(fim);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return "—";
+  const f = dataFormatter(idioma, { ...opcoes, timeZone: fuso }) as Intl.DateTimeFormat & {
+    formatRange?: (x: Date, y: Date) => string;
+  };
+  if (typeof f.formatRange === "function") return f.formatRange(a, b);
+  return `${f.format(a)} – ${f.format(b)}`;
+}
+
 /** Só para teste: quantos formatters estão em cache. */
 export function _tamanhoDoCache(): number {
   return cacheData.size + cacheNumero.size;

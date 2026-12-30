@@ -6,6 +6,7 @@ import {
   formatarData,
   formatarDataHora,
   formatarHora,
+  formatarIntervalo,
   formatarMoeda,
   formatarMoedaCompacta,
   formatarNumero,
@@ -102,6 +103,25 @@ describe("formatarNumero, formatarMoeda e formatarPercentual", () => {
   it("valor não finito vira travessão", () => {
     expect(formatarNumero(Number.NaN)).toBe("—");
     expect(formatarMoeda(Number.POSITIVE_INFINITY)).toBe("—");
+  });
+});
+
+describe("formatarIntervalo", () => {
+  const inicio = "2026-12-21T12:00:00-03:00";
+  const fim = "2026-12-27T12:00:00-03:00";
+  /** O intervalo do Intl usa espaço fino em volta do travessão; compara-se com espaço comum. */
+  const semEspacoFino = (s: string) => normal(s).replace(/[\u2009\u202f]/g, " ");
+
+  it("usa o formato de intervalo de cada idioma", () => {
+    // Cada idioma abrevia o mês do seu jeito e não repete o que já está claro:
+    // montar "a – b" na mão dava "21 dez – 27 dez" nos três.
+    expect(semEspacoFino(formatarIntervalo(inicio, fim, undefined, "en"))).toBe("Dec 21 – 27, 2026");
+    expect(semEspacoFino(formatarIntervalo(inicio, fim, undefined, "pt"))).toBe("21 – 27 de dez. de 2026");
+    expect(semEspacoFino(formatarIntervalo(inicio, fim, undefined, "es"))).toBe("21–27 dic 2026");
+  });
+
+  it("data inválida vira travessão", () => {
+    expect(formatarIntervalo("nao é data", fim)).toBe("—");
   });
 });
 
