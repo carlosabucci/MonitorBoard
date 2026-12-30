@@ -19,6 +19,7 @@ npm run bench             # mede o tamanho do app e escreve docs/bench/app-<data
 npm run bench:check       # o mesmo, saindo 1 quando estoura a meta
 npm run perf:seed         # dataset de carga: 10 mil tarefas, 5 mil lançamentos
 npm run perf:fumaca       # k6 na API local (k6 é binário: server/perf/README.md)
+npm run aws:local         # bucket e fila no MiniStack local (S3, SQS e Lambda, #834)
 npm run versao -- patch   # sobe a versão em todos os arquivos e no docs/CHANGELOG.md
 npm run check:versao      # gate: os arquivos dizem a mesma versão?
 ```
