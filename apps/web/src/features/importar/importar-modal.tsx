@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Button, Modal } from "@monitorboard/ui-kit";
+import { Button, Checkbox, Modal, Radio, Select } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
 import {
   lerCsv,
@@ -190,30 +190,30 @@ export function ImportarModal({ aberto, alvo, aoFechar, aoConcluir, enviar }: Im
             <p className="importar-ajuda">
               {texto("importar.faltando", undefined, { campos: faltando.map((c) => c.titulo).join(", ") })}
             </p>
+            {/* O `Select` do kit, não o nativo: mesma moldura, mesma seta e
+                mesmo foco dos outros campos do app — o nativo desenhava a seta
+                colada na borda e destoava do resto do formulário (#871). */}
             {colunas.map((coluna) => (
-              <label key={coluna.chave} className="importar-mapa">
-                <span>{coluna.titulo}</span>
-                <select
-                  aria-label={coluna.titulo}
-                  value={mapa[coluna.chave] ?? ""}
-                  onChange={(evento) => {
-                    const indice = evento.target.value === "" ? undefined : Number(evento.target.value);
-                    setMapa((atual) => {
-                      const novo = { ...atual };
-                      if (indice === undefined) delete novo[coluna.chave];
-                      else novo[coluna.chave] = indice;
-                      return novo;
-                    });
-                  }}
-                >
-                  <option value="">{texto("importar.naoUsar")}</option>
-                  {cabecalho.map((titulo, indice) => (
-                    <option key={`${titulo}-${indice}`} value={indice}>
-                      {titulo}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Select
+                key={coluna.chave}
+                rotulo={coluna.titulo}
+                obrigatorio={coluna.obrigatoria}
+                vazio={texto("importar.naoUsar")}
+                value={mapa[coluna.chave] === undefined ? "" : String(mapa[coluna.chave])}
+                onChange={(evento) => {
+                  const indice = evento.target.value === "" ? undefined : Number(evento.target.value);
+                  setMapa((atual) => {
+                    const novo = { ...atual };
+                    if (indice === undefined) delete novo[coluna.chave];
+                    else novo[coluna.chave] = indice;
+                    return novo;
+                  });
+                }}
+                opcoes={cabecalho.map((titulo, indice) => ({
+                  valor: String(indice),
+                  rotulo: titulo,
+                }))}
+              />
             ))}
           </>
         )}
@@ -229,22 +229,25 @@ export function ImportarModal({ aberto, alvo, aoFechar, aoConcluir, enviar }: Im
               })}
             </p>
 
+            {/* Escolha única do kit: o radio nativo tinha outra métrica e ficava
+                solto ao lado dos campos (#871). */}
             <div className="importar-modo" role="radiogroup" aria-label={texto("importar.duplicata")}>
-              <label>
-                <input type="radio" name="modo" checked={modo === "pular"} onChange={() => setModo("pular")} />
-                {texto("importar.pular")}
-              </label>
-              <label>
-                <input type="radio" name="modo" checked={modo === "atualizar"} onChange={() => setModo("atualizar")} />
-                {texto("importar.atualizar")}
-              </label>
+              <Radio
+                name="modo"
+                rotulo={texto("importar.pular")}
+                marcado={modo === "pular"}
+                aoMudar={() => setModo("pular")}
+              />
+              <Radio
+                name="modo"
+                rotulo={texto("importar.atualizar")}
+                marcado={modo === "atualizar"}
+                aoMudar={() => setModo("atualizar")}
+              />
             </div>
 
             {alvo === "team" && (
-              <label className="importar-convidar">
-                <input type="checkbox" checked={convidar} onChange={(evento) => setConvidar(evento.target.checked)} />
-                {texto("importar.convidar")}
-              </label>
+              <Checkbox rotulo={texto("importar.convidar")} marcado={convidar} aoMudar={setConvidar} />
             )}
 
             <table className="importar-tabela">
