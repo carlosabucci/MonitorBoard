@@ -27,4 +27,7 @@ regexes = [
   # `contrato-` é o que os identifica; sem esta linha cada PR que encosta no
   # arquivo reprova a varredura.
   '''(?i)contrato-(segredo|outro|chave|2026)''',
+  # A chave opaca do objeto do anexo (<purpose>/<aaaa>/<mm>/<id>) é caminho no
+  # balde, não segredo. A regra genérica de chave pega `key: "recibo/2026/12/..."`.
+  '''(?i)^(recibo|contrato|avatar|laudo|anexo)/[0-9]{4}/[0-9]{2}/[a-z0-9-]+$''',
 ]

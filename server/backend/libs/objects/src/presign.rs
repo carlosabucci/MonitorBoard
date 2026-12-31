@@ -47,6 +47,7 @@ pub fn presign(
     metodo: Metodo,
     chave: &str,
     expira_em: u64,
+    extras: &[(&str, &str)],
     agora: OffsetDateTime,
 ) -> String {
     let instante = agora.to_offset(time::UtcOffset::UTC);
@@ -68,13 +69,17 @@ pub fn presign(
     let escopo = format!("{data}/{}/s3/aws4_request", store.region());
     let credencial = format!("{}/{escopo}", store.access_key());
 
-    let mut parametros = [
+    let mut parametros = vec![
         ("X-Amz-Algorithm", "AWS4-HMAC-SHA256".to_owned()),
         ("X-Amz-Credential", credencial),
         ("X-Amz-Date", carimbo.clone()),
         ("X-Amz-Expires", expira_em.to_string()),
         ("X-Amz-SignedHeaders", "host".to_owned()),
     ];
+    for (nome, valor) in extras {
+        parametros.push((nome, (*valor).to_owned()));
+    }
+
     parametros.sort_by(|a, b| a.0.cmp(b.0));
 
     let query = parametros
@@ -242,6 +247,7 @@ mod tests {
             Metodo::Put,
             "recibo/2026/12/pedaco",
             super::VALIDADE_UPLOAD,
+            &[],
             datetime!(2026-12-30 15:00:00 UTC),
         );
 
@@ -267,6 +273,7 @@ mod tests {
             Metodo::Put,
             "recibo/2026/12/pedaco",
             600,
+            &[],
             datetime!(2026-12-30 15:00:00 UTC),
         );
 
@@ -283,6 +290,7 @@ mod tests {
             Metodo::Get,
             "documento/2026/12/x",
             60,
+            &[],
             datetime!(2026-12-30 15:00:00 UTC),
         );
         let outro = presign(
@@ -290,6 +298,7 @@ mod tests {
             Metodo::Get,
             "documento/2026/12/x",
             60,
+            &[],
             datetime!(2026-12-30 15:00:00 UTC),
         );
 

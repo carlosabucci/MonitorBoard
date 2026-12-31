@@ -40,6 +40,21 @@ Escrita de tarefa:
 - Corpo inválido responde `500`, como o Nest hoje: está em
   [`docs/contract-divergences.md`](../../contract-divergences.md), item 1.
 
+## Anexo privado
+
+| Método | Rota | Corpo |
+|---|---|---|
+| POST | `/api/v1/attachments/upload-url` | `{purpose, contentType, byteSize, filename}` → `201 {attachmentId, uploadUrl, expiresAt}`; a URL vale 10 min e o `PUT` vai direto no balde |
+| POST | `/api/v1/attachments/:id/complete` | `{sha256}` → `200 {id, byteSize, contentType}`; confere tamanho e tipo real (primeiros bytes) no balde |
+| GET | `/api/v1/attachments/:id/url?disposition=inline\|attachment` | `200 {url, expiresAt}`; a URL vale 60 s |
+| DELETE | `/api/v1/attachments/:id` | `200 {message}`; marca lógica primeiro, objeto depois |
+
+As rotas só existem com balde configurado (`S3_BUCKET`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`,
+`AWS_SECRET_ACCESS_KEY`, e `AWS_ENDPOINT_URL` no local, como no ADR 0014). Propósitos: `recibo` e
+`documento` aceitam imagem e PDF até 10 MB; `avatar` aceita imagem até 2 MB. O nome original nunca
+vira caminho — a chave é `<purpose>/<aaaa>/<mm>/<uuid>`. Dono lê e apaga o próprio anexo;
+`manage:users` lê e apaga de qualquer um, até a matriz por módulo da #314 entrar.
+
 ## Fila de aprovação
 
 | Método | Rota | Corpo |

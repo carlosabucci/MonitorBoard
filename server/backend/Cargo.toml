@@ -13,6 +13,7 @@ license-file = "../../LICENSE"
 monitorboard-activity = { path = "services/activity" }
 monitorboard-announcements = { path = "services/announcements" }
 monitorboard-approvals = { path = "services/approvals" }
+monitorboard-attachments = { path = "services/attachments" }
 monitorboard-audit = { path = "services/audit" }
 monitorboard-auth = { path = "libs/auth" }
 monitorboard-auth-service = { path = "services/auth" }
@@ -49,6 +50,7 @@ secrecy = { version = "0.10.3", features = ["serde"] }
 chacha20poly1305 = "0.10.1"
 base64 = "0.22.1"
 sha2 = "0.10.9"
+ureq = { version = "2.12", default-features = false, features = ["tls"] }
 governor = "0.8.1"
 zeroize = "1.8.1"
 totp-rs = { version = "6.0.0", features = ["otpauth", "gen_secret", "qr"] }

@@ -13,6 +13,7 @@ use axum::response::{IntoResponse, Response};
 use monitorboard_activity::{ActivityService, ActivityState};
 use monitorboard_announcements::{AnnouncementService, AnnouncementsState};
 use monitorboard_approvals::{ApprovalService, ApprovalsState};
+use monitorboard_attachments::{AttachmentsService, AttachmentsState, BaldeProbe};
 use monitorboard_audit::{AuditService, AuditState};
 use monitorboard_auth::{AccessTokens, RefreshTokens, TokenSettings};
 use monitorboard_auth_service::AuthService;
@@ -34,9 +35,9 @@ use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_roles::RolesState;
 use monitorboard_stats::{StatsService, StatsState};
 use monitorboard_storage::{
-    ActivityStore, AnnouncementStore, ApprovalStore, AuditStore, CalendarStore, Database,
-    FeedbackStore, FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore, OkrStore,
-    PeopleStore, ProjectStore, ReportStore, StatsStore, TaskStore, TeamStore, UserStore,
+    ActivityStore, AnnouncementStore, ApprovalStore, AttachmentStore, AuditStore, CalendarStore,
+    Database, FeedbackStore, FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore,
+    OkrStore, PeopleStore, ProjectStore, ReportStore, StatsStore, TaskStore, TeamStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -115,6 +116,8 @@ struct Storage {
     announcements: Option<AnnouncementsState>,
     /// O feed de atividade, montado com o serviço de sessão: ele exige sessão.
     activity: Option<ActivityState>,
+    /// O anexo privado, montado só quando há balde configurado.
+    attachments: Option<AttachmentsState>,
     /// A fila de aprovação, montada com o serviço de sessão: ela exige sessão.
     approvals: Option<ApprovalsState>,
     /// O módulo de estatísticas, montado com o serviço de sessão: ele exige sessão.
@@ -153,6 +156,7 @@ async fn storage(migrate: bool) -> Storage {
             notifications: None,
             announcements: None,
             activity: None,
+            attachments: None,
             approvals: None,
             stats: None,
             team: None,
@@ -253,6 +257,27 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    // O anexo só sobe com balde configurado: sem `S3_BUCKET` as rotas não existem,
+    // e o resto da API fica de pé.
+    let attachments =
+        match monitorboard_objects::ObjectStore::from_env(|nome| std::env::var(nome).ok()) {
+            Ok(Some(balde)) => auth.as_ref().map(|servico| {
+                AttachmentsState::new(
+                    AttachmentsService::new(
+                        Arc::new(AttachmentStore::new(database.pool().clone())),
+                        Arc::new(balde),
+                        Arc::new(BaldeProbe),
+                    ),
+                    servico.authenticator.clone(),
+                )
+            }),
+            Ok(None) => None,
+            Err(erro) => {
+                tracing::error!(%erro, "configuracao do balde invalida");
+                std::process::exit(1);
+            }
+        };
+
     let approvals = auth.as_ref().map(|servico| {
         ApprovalsState::new(
             ApprovalService::new(Arc::new(ApprovalStore::new(database.pool().clone()))),
@@ -318,6 +343,7 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         notifications,
         announcements,
         activity,
+        attachments,
         approvals,
         stats,
         team,
@@ -488,6 +514,7 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         notifications,
         announcements,
         activity,
+        attachments,
         approvals,
         stats,
         team,
@@ -546,6 +573,9 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
     }
     if let Some(activity) = activity {
         api = api.merge(monitorboard_activity::router(activity));
+    }
+    if let Some(attachments) = attachments {
+        api = api.merge(monitorboard_attachments::router(attachments));
     }
     if let Some(approvals) = approvals {
         api = api.merge(monitorboard_approvals::router(approvals));
@@ -795,6 +825,7 @@ mod tests {
             notifications: None,
             announcements: None,
             activity: None,
+            attachments: None,
             approvals: None,
             team: None,
             messages: None,
