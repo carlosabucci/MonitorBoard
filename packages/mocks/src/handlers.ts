@@ -68,6 +68,7 @@ let listaOkrs = clonar(okrs);
 let listaEventos = clonar(eventos);
 let listaVagas = clonar(vagas);
 let listaModelos = clonar(modelosDeComunicado);
+let listaComunicadosCriados: Record<string, unknown>[] = [];
 let listaComentarios = clonar(comentarios);
 let listaCandidatos = clonar(candidatos);
 let listaAusencias = clonar(ausencias);
@@ -778,9 +779,49 @@ export const handlers = [
   http.delete(`${API}/users/me`, () => responder(ok({ message: "Conta encerrada" }))),
 
   // ─── Comunicados ─────────────────────────────────────────────────────────────
+  /**
+   * Comunicado novo (#1083). `templateId` só preenche o rascunho: o comunicado
+   * guarda o texto, então apagar o modelo depois não o alcança.
+   */
+  http.post(`${API}/announcements`, async ({ request }) => {
+    const corpo = (await request.json()) as {
+      title?: string;
+      body?: string;
+      tag?: string;
+      tagBg?: string;
+      tagColor?: string;
+      pinned?: boolean;
+      templateId?: string;
+    };
+    const modelo = corpo.templateId ? listaModelos.find((m) => m.id === corpo.templateId) : undefined;
+    if (corpo.templateId && !modelo) return responder(falha("Modelo não encontrado", 404));
+
+    const titulo = (corpo.title ?? modelo?.title ?? "").trim();
+    const textoDoCorpo = (corpo.body ?? modelo?.body ?? "").trim();
+    if (!titulo || !textoDoCorpo) return responder(falha("Título e texto são obrigatórios", 400));
+
+    const agora = instanteAgora().toISOString();
+    const criado = {
+      id: `a-${String(listaComunicadosCriados.length + 6).padStart(3, "0")}`,
+      title: titulo,
+      body: textoDoCorpo,
+      tag: corpo.tag ?? modelo?.tag ?? "Geral",
+      tagBg: corpo.tagBg ?? modelo?.tagBg ?? "#f2f4f7",
+      tagColor: corpo.tagColor ?? modelo?.tagColor ?? "#475467",
+      pinned: corpo.pinned ?? false,
+      authorId: usuario.id,
+      createdAt: agora,
+      updatedAt: agora,
+    };
+    listaComunicadosCriados.unshift(criado);
+    return responder(ok(criado, 201));
+  }),
   http.get(`${API}/announcements`, () =>
     responder(
       ok([
+        // Os criados pela tela entram na frente: o POST e o GET contam a mesma
+        // história, como no serviço.
+        ...listaComunicadosCriados,
         {
           id: "a-001",
           title: "Recesso de fim de ano",
@@ -1038,6 +1079,7 @@ export function resetarMocks() {
   listaRegras = clonar(regrasDeAusencia);
   listaFeedbackDeEntrevista = clonar(feedbackDeEntrevista);
   listaModelos = clonar(modelosDeComunicado);
+  listaComunicadosCriados = [];
   notificacoes.splice(0, notificacoes.length, ...clonar(notificacoesOriginais));
   listaTransacoes = financeiro.transactions.map(lancamentoDe);
   preferencias = { ...preferenciasDemo };
