@@ -93,3 +93,91 @@ describe("ComposeModal", () => {
     expect(await screen.findByText("Destinatário não encontrado")).toBeInTheDocument();
   });
 });
+
+/**
+ * O resto do compositor: os campos obrigatórios um a um, o caminho de resposta
+ * (que abre já preenchido) e o fechar que limpa o formulário.
+ */
+describe("ComposeModal › validação e resposta", () => {
+  it("sem assunto, não envia e avisa", async () => {
+    await abrirModal(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} />);
+
+    await userEvent.selectOptions(screen.getByLabelText(/Para/), "u-002");
+    await userEvent.type(screen.getByLabelText(/Mensagem/), "Corpo sem assunto");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    expect(enviar).not.toHaveBeenCalled();
+    expect(await screen.findByText("Escreva um assunto.")).toBeInTheDocument();
+  });
+
+  it("sem mensagem, não envia e avisa", async () => {
+    await abrirModal(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} />);
+
+    await userEvent.selectOptions(screen.getByLabelText(/Para/), "u-002");
+    await userEvent.type(screen.getByLabelText(/Assunto/), "Assunto sem corpo");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    expect(enviar).not.toHaveBeenCalled();
+    expect(await screen.findByText("Escreva a mensagem.")).toBeInTheDocument();
+  });
+
+  it("responder abre o compositor já endereçado", async () => {
+    enviar.mockResolvedValue({ id: "m-012" });
+    await abrirModal(
+      <ComposeModal
+        aberto
+        aoFechar={() => undefined}
+        pessoas={pessoas}
+        destinatarioInicial="u-003"
+        assuntoInicial="Re: Revisão"
+        corpoInicial="> Consegue olhar hoje?"
+      />,
+    );
+
+    expect(screen.getByLabelText(/Para/)).toHaveValue("u-003");
+    expect(screen.getByLabelText(/Assunto/)).toHaveValue("Re: Revisão");
+    expect(screen.getByLabelText(/Mensagem/)).toHaveValue("> Consegue olhar hoje?");
+
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+    expect(enviar.mock.calls[0][0]).toMatchObject({ recipientId: "u-003", subject: "Re: Revisão" });
+  });
+
+  it("falha que não é Error cai na mensagem genérica", async () => {
+    enviar.mockRejectedValue("sem rede");
+    await abrirModal(<ComposeModal aberto aoFechar={() => undefined} pessoas={pessoas} />);
+
+    await userEvent.selectOptions(screen.getByLabelText(/Para/), "u-002");
+    await userEvent.type(screen.getByLabelText(/Assunto/), "Oi");
+    await userEvent.type(screen.getByLabelText(/Mensagem/), "Teste");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    expect(await screen.findByText(/Não foi possível enviar/)).toBeInTheDocument();
+  });
+
+  it("cancelar fecha sem enviar", async () => {
+    const aoFechar = vi.fn();
+    await abrirModal(<ComposeModal aberto aoFechar={aoFechar} pessoas={pessoas} />);
+
+    await userEvent.type(screen.getByLabelText(/Assunto/), "Vou desistir");
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+    expect(enviar).not.toHaveBeenCalled();
+  });
+
+  it("depois de enviado, o botão é Pronto e ele fecha", async () => {
+    enviar.mockResolvedValue({ id: "m-013" });
+    const aoFechar = vi.fn();
+    await abrirModal(<ComposeModal aberto aoFechar={aoFechar} pessoas={pessoas} />);
+
+    await userEvent.selectOptions(screen.getByLabelText(/Para/), "u-002");
+    await userEvent.type(screen.getByLabelText(/Assunto/), "Oi");
+    await userEvent.type(screen.getByLabelText(/Mensagem/), "Teste");
+    await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    const pronto = await screen.findByRole("button", { name: "Pronto" });
+    await userEvent.click(pronto);
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+  });
+});
