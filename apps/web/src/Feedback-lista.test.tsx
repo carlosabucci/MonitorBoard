@@ -146,8 +146,46 @@ describe("Feedback — números", () => {
     montar();
 
     expect(
-      screen.getByText(texto("feedback.resumoMes", undefined, { abertos: 3, resolvidos: 9 })),
+      screen.getByText(
+        texto("feedback.resumoMes", undefined, {
+          abertos: 3,
+          resolvidos: 9,
+          rotulo: texto("feedback.rotulo.itensAbertos"),
+        }),
+      ),
     ).toBeInTheDocument();
+  });
+
+  it("com um relato aberto só, o resumo diz \"1 item aberto\"", () => {
+    // A concordância do cabeçalho é o que ninguém olha: com um item só,
+    // "1 itens abertos" passava batido pelo teste que usava 3.
+    montar({ relatos: [RELATOS[0]], resolvidosNoMes: 1 });
+
+    expect(
+      screen.getByText(
+        texto("feedback.resumoMes", undefined, {
+          abertos: 1,
+          resolvidos: 1,
+          rotulo: texto("feedback.rotulo.itemAberto"),
+        }),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("tempo médio de 1,5 dia fica no plural", () => {
+    // O singular só vale quando o número que aparece é exatamente 1: com
+    // `dias < 2`, um dia e meio saía "1,5 dia".
+    montar({
+      relatos: [
+        {
+          ...RELATOS[2],
+          criadoEm: "2026-12-01T09:00:00.000Z",
+          resolvidoEm: "2026-12-02T21:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(screen.getByText(`1,5 ${texto("feedback.dias")}`)).toBeInTheDocument();
   });
 
   it("o cartão Por tipo conta cada tipo e fecha no total da lista", () => {

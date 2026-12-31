@@ -1787,7 +1787,18 @@ export default function App() {
         prioridade: prioridade(r.priority),
         autor: r.author?.name ?? "—",
         quando: quando(r.createdAt),
+        votos: r.votos,
+        criadoEm: r.createdAt,
+        resolvidoEm: r.resolvedAt ?? undefined,
       })) as Relato[],
+      // Resolvidos no mês: a data de resolução manda. Relato sem data de
+      // resolução não conta, mesmo com estado de resolvido.
+      resolvidosNoMes: relatosApp.filter((r) => {
+        if (!r.resolvedAt) return false;
+        const quando = new Date(r.resolvedAt);
+        const agora = new Date();
+        return quando.getFullYear() === agora.getFullYear() && quando.getMonth() === agora.getMonth();
+      }).length,
       acessos: acessosApp.map((u) => ({
         id: u.id,
         nome: u.name,
@@ -2919,6 +2930,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 <TelaFeedback
                   relatos={dadosReaisDoFeedback.relatos}
                   acessos={dadosReaisDoFeedback.acessos}
+                  // Quantos foram resolvidos no mês corrente. Sem esta conta o
+                  // cartão dizia "0 resolvidos no mês" mesmo com relato
+                  // resolvido em dezembro na própria tela.
+                  resolvidosNoMes={dadosReaisDoFeedback.resolvidosNoMes}
                   falha={Boolean(falhasDeFundo.painel)}
                   aoTentarDeNovo={() => void recarregarPainel()}
                 />
