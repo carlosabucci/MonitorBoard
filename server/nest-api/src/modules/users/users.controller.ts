@@ -1,6 +1,5 @@
 import {
-  Controller, Get, Patch, Delete, Body, Param, Query, HttpCode, HttpStatus, Version,
-} from '@nestjs/common';
+  Controller, Get, Patch, Delete, Body, Param, Query, HttpCode, HttpStatus, } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery, ApiOkResponse } from '@nestjs/swagger';
 import {
   PaginaDeUsuariosRespostaDto, UsuarioDetalhadoRespostaDto, UsuarioPublicoRespostaDto,

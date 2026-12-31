@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Param, Version } from '@nestjs/common';
+import { Controller, Get, Patch, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import { ContagemDeNaoLidasDto, NotificacaoRespostaDto } from './dto/notification-response.dto';
 import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';

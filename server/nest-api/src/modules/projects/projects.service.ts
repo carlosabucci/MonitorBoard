@@ -160,7 +160,9 @@ export class ProjectsService {
 
   async create(dto: any, creatorId: string) {
     const data = parseInput(CreateProjectSchema, dto);
+    // `memberIds` sai do payload: os membros têm rota própria.
     const { memberIds, ...rest } = data;
+    void memberIds;
     const project = await this.prisma.project.create({
       data: {
         ...rest,

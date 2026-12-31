@@ -205,11 +205,13 @@ describe('campos da vaga (#952)', () => {
 
   it('cadastro sem país é recusado, com a mensagem do campo', () => {
     const { pais: _semPais, ...semPais } = vagaValida;
+    void _semPais;
     expect(erros(semPais).pais).toContain('informe o país da vaga');
   });
 
   it('cadastro sem tipo de contrato é recusado', () => {
     const { tipoContrato: _semContrato, ...semContrato } = vagaValida;
+    void _semContrato;
     expect(erros(semContrato).tipoContrato).toContain('informe o tipo de contrato');
   });
 });

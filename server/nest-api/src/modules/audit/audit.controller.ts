@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Version } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import { PaginaDeAuditoriaRespostaDto, ResumoDaAuditoriaRespostaDto } from './dto/audit-response.dto';
 import { AuditService } from './audit.service';

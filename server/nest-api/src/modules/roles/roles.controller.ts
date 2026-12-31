@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Version } from '@nestjs/common';
+import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import { CargoRespostaDto, PermissaoConcedidaRespostaDto } from './dto/role-response.dto';
 import { RolesService } from './roles.service';

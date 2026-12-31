@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { ROLE_META } from '../../shared/constants/permissions';
-import { RoleName } from '../../shared/types/role.types';
 import {
   ComentarioDaPessoa,
   ComentarioDaPessoaSchema,

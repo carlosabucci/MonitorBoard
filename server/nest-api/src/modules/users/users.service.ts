@@ -4,7 +4,6 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
 import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/paginate';
-import { RoleName } from '../../shared/types/role.types';
 import { z } from 'zod';
 import { EventsBusService } from '../events/events.service';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
@@ -176,7 +175,7 @@ export class UsersService {
   async softDelete(id: string, actorId: string, ip: string) {
     if (id === actorId) throw new ForbiddenException('Não pode remover a própria conta');
     await this.findOne(id);
-    const user = await this.prisma.user.update({
+    await this.prisma.user.update({
       where: { id },
       data: { deletedAt: new Date(), accountStatus: 'deleted', refreshToken: null },
       select: this.selectPublic,

@@ -62,7 +62,9 @@ export class CalendarEventsService {
 
   async create(dto: any, creatorId: string) {
     const data = parseInput(CreateEventSchema, dto);
+    // `attendeeIds` sai do payload: os participantes têm rota própria.
     const { attendeeIds, ...rest } = data;
+    void attendeeIds;
 
     const creator = await this.prisma.user.findUnique({
       where: { id: creatorId },
