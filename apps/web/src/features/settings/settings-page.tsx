@@ -11,6 +11,7 @@ import { TwoFactorModal } from "./two-factor-modal";
 import { SessionsModal, type SessaoAtiva } from "./sessions-modal";
 import { DeleteAccountModal } from "./delete-account-modal";
 import { guardarSilencio, silencioLigado } from "../../platform/preferencias-locais";
+import { lerCru, reduzirFoto } from "./foto-de-perfil";
 
 type CanalIntegracao = {
   id: string;
@@ -609,13 +610,19 @@ export function SettingsPage({
     setSilencio(novo);
   };
 
-  function escolherFoto(e: ChangeEvent<HTMLInputElement>) {
+  async function escolherFoto(e: ChangeEvent<HTMLInputElement>) {
     const arquivo = e.target.files?.[0];
     if (!arquivo || !aoTrocarFoto) return;
-    const leitor = new FileReader();
-    leitor.onload = (ev) => aoTrocarFoto(typeof ev.target?.result === "string" ? ev.target.result : null);
-    leitor.readAsDataURL(arquivo);
+    // O campo é limpo antes do trabalho assíncrono: o `File` já está em mãos e
+    // assim dá para escolher o mesmo arquivo de novo.
     e.target.value = "";
+
+    // 256x256 antes de virar data URL: foto de celular ia inteira para o
+    // `localStorage` e para a API. Se o navegador não conseguir reduzir, a
+    // foto crua ainda vale mais do que nada.
+    const reduzida = await reduzirFoto(arquivo);
+    const foto = reduzida ?? (await lerCru(arquivo));
+    if (foto) aoTrocarFoto(foto);
   }
 
   async function salvar() {

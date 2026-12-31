@@ -1408,4 +1408,5 @@ export const TEXTOS_ES: readonly string[] = [
   "Fijar arriba de la lista",
   "Título y texto son obligatorios.",
   "No se pudo publicar ahora.",
+  "La foto quedó guardada en este navegador, pero no se pudo enviar al servidor.",
 ];
