@@ -5,12 +5,23 @@
  * e atrasadas das tarefas carregadas, a série do gráfico de `completedAt`, os
  * prazos de `dueDate` e o progresso de `/projects`. O que não tem fonte continua
  * como indisponível — o teste prende as duas metades.
+ *
+ * Cada asserção fica presa ao bloco onde o número deve aparecer. Um `getAllByText
+ * ("7")` solto passa com qualquer "7" da tela — inclusive o do desenho, que é
+ * justamente o que este trabalho tirou de lá.
  */
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { texto } from "@monitorboard/i18n";
 import { Painel } from "./Painel";
+
+/** O bloco do resumo da semana: a lista de sete linhas à direita do gráfico. */
+const resumoDaSemana = () => screen.getByRole("complementary", { name: texto("painel.resumo.titulo") });
+
+/** A linha do resumo com aquele rótulo, para conferir o número ao lado dele. */
+const linhaDoResumo = (rotulo: string) =>
+  within(resumoDaSemana()).getByText(rotulo).closest("div") as HTMLElement;
 
 describe("Painel — números com fonte", () => {
   it("concluídas e atrasadas da semana saem das tarefas", () => {
@@ -22,9 +33,15 @@ describe("Painel — números com fonte", () => {
       />,
     );
 
-    // O número aparece no cartão do gráfico e na linha do resumo.
-    expect(screen.getAllByText("7").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("2").length).toBeGreaterThan(0);
+    expect(linhaDoResumo(texto("painel.resumo.concluidas"))).toHaveTextContent("7");
+    expect(linhaDoResumo(texto("painel.resumo.atrasadas"))).toHaveTextContent("2");
+  });
+
+  it("sem resumo da API, a linha diz que não há fonte em vez de mostrar o número do desenho", () => {
+    render(<Painel tarefas={[]} aoTentarDeNovo={() => undefined} />);
+
+    expect(linhaDoResumo(texto("painel.resumo.concluidas"))).toHaveTextContent("—");
+    expect(linhaDoResumo(texto("painel.resumo.atrasadas"))).toHaveTextContent("—");
   });
 
   it("a série do gráfico usa o que veio da API", () => {
@@ -53,8 +70,16 @@ describe("Painel — números com fonte", () => {
       />,
     );
 
-    expect(screen.getAllByText("Onboarding").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Fechamento financeiro").length).toBeGreaterThan(0);
+    // O menor ancestral que tem o título do bloco e o item: prova que o dado
+    // caiu dentro do bloco certo, não em qualquer lugar da tela.
+    const blocoCom = (titulo: string, item: string) => {
+      let no = screen.getByText(titulo).parentElement;
+      while (no && !no.textContent?.includes(item)) no = no.parentElement;
+      return no;
+    };
+
+    expect(blocoCom(texto("painel.porProjeto"), "Onboarding")).not.toBeNull();
+    expect(blocoCom(texto("painel.prazos.titulo"), "Fechamento financeiro")).not.toBeNull();
   });
 
   it("sem fonte nenhuma, os blocos dizem que não há dado em vez de inventar", () => {
