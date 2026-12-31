@@ -10,7 +10,7 @@
  * vindo de fora) e a única que dá para testar sem navegador nem sistema.
  */
 
-import type { Notification } from "../../api-esquemas";
+import type { Notification } from "../api-esquemas";
 
 /** Chaves de tela que o app conhece. O nome é o mesmo de `PageKey` no `App`. */
 export type Destino =
