@@ -4,6 +4,8 @@ import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { RolesGuard } from '../guards/roles.guard';
 import { Permission } from '../types/role.types';
 import { RoleName } from '../types/role.types';
+import type { Request } from 'express';
+import { ipDoCliente } from '../http/ip-do-cliente';
 
 export const ROLES_KEY = 'roles';
 export const PERMISSIONS_KEY = 'permissions';
@@ -37,16 +39,9 @@ export const CurrentUser = createParamDecorator(
 
 export const IpAddress = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): string => {
-    const request = ctx
-      .switchToHttp()
-      .getRequest<{
-        headers: Record<string, string | undefined>;
-        socket?: { remoteAddress?: string };
-      }>();
-    return (
-      request.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
-      request.socket.remoteAddress ||
-      '0.0.0.0'
-    );
+    // `req.ip`, não `x-forwarded-for[0]`: o primeiro valor do cabeçalho é o que
+    // o cliente escreveu, e este IP vai para a auditoria (auditoria S4).
+    const request = ctx.switchToHttp().getRequest<Request>();
+    return ipDoCliente(request);
   },
 );

@@ -88,6 +88,8 @@ export type ProjetosProps = {
    * não rodaria de novo. O objeto é novo a cada clique.
    */
   destaque?: { id: string; vez: number };
+  /** Quanto tempo o cartão do projeto pedido fica realçado. O teste passa um valor curto. */
+  duracaoDoDestaqueMs?: number;
 };
 
 const CHAVE_STATUS: Record<StatusProjeto, ChaveSemVariaveis> = {
@@ -143,12 +145,23 @@ const IconeFunil = () => (
 
 
 
+/** Tempo que o cartão do projeto pedido fica realçado. */
+const DURACAO_DO_DESTAQUE_MS = 3200;
+
 type Filtro = "todos" | StatusProjeto;
 
 /** Esfera do filtro: a empresa inteira ou um responsável. */
 type Escopo = "empresa" | string;
 
-export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false, aoTentarDeNovo, destaque }: ProjetosProps) {
+export function ProjectsPage({
+  projetos = [],
+  aoCriar,
+  aoExcluir,
+  falha = false,
+  aoTentarDeNovo,
+  destaque,
+  duracaoDoDestaqueMs = DURACAO_DO_DESTAQUE_MS,
+}: ProjetosProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   // Quadro/Lista da referência. O quadro mostra os cartões e a tabela, como no
   // mockup; a lista deixa só a tabela.
@@ -173,12 +186,12 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false,
     const rolar = window.setTimeout(() => {
       cartoes.current.get(id)?.scrollIntoView?.({ behavior: "smooth", block: "center" });
     }, 0);
-    const apagar = window.setTimeout(() => setRealcado(null), 3200);
+    const apagar = window.setTimeout(() => setRealcado(null), duracaoDoDestaqueMs);
     return () => {
       window.clearTimeout(rolar);
       window.clearTimeout(apagar);
     };
-  }, [destaque]);
+  }, [destaque, duracaoDoDestaqueMs]);
 
   async function excluirConfirmado() {
     if (!confirmando || !aoExcluir) return;
