@@ -7,10 +7,11 @@ import { MetricsRegistry } from './metrics.registry';
  * O rótulo `route` sai do template da rota (`/tasks/:id`), nunca do caminho da requisição:
  * caminho com id criaria uma série nova por registro e derrubaria o coletor.
  */
-export function routeTemplate(request: any): string {
-  const path = request?.route?.path;
+export function routeTemplate(request: unknown): string {
+  const req = request as { route?: { path?: string }; baseUrl?: string } | null | undefined;
+  const path = req?.route?.path;
   if (!path) return 'unmatched';
-  return `${request.baseUrl ?? ''}${path}` || '/';
+  return `${req.baseUrl ?? ''}${path}` || '/';
 }
 
 /**
@@ -18,9 +19,10 @@ export function routeTemplate(request: any): string {
  * `response.statusCode` ainda é 200 nesse momento — sem ler o erro, todo 4xx e 5xx entraria como
  * sucesso na métrica.
  */
-export function statusOf(error: any): number {
-  if (typeof error?.getStatus === 'function') return error.getStatus();
-  if (typeof error?.status === 'number') return error.status;
+export function statusOf(error: unknown): number {
+  const e = error as { getStatus?: () => number; status?: number } | null | undefined;
+  if (typeof e?.getStatus === 'function') return e.getStatus();
+  if (typeof e?.status === 'number') return e.status;
   return 500;
 }
 
@@ -30,8 +32,8 @@ export class MetricsInterceptor implements NestInterceptor {
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const http = context.switchToHttp();
-    const request = http.getRequest();
-    const response = http.getResponse();
+    const request = http.getRequest<{ route?: { path?: string }; baseUrl?: string; method?: string }>();
+    const response = http.getResponse<{ statusCode: number }>();
     const startedAt = process.hrtime.bigint();
     let failureStatus: number | undefined;
 

@@ -25,9 +25,11 @@ export const Auth = (...permissions: Permission[]) =>
     ...(permissions.length ? [Permissions(...permissions)] : []),
   );
 
+type RequisicaoComUsuario = { user?: Record<string, unknown> };
+
 export const CurrentUser = createParamDecorator(
   (data: string | undefined, ctx: ExecutionContext) => {
-    const request = ctx.switchToHttp().getRequest();
+    const request = ctx.switchToHttp().getRequest<RequisicaoComUsuario>();
     const user = request.user;
     return data ? user?.[data] : user;
   },
@@ -35,7 +37,12 @@ export const CurrentUser = createParamDecorator(
 
 export const IpAddress = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): string => {
-    const request = ctx.switchToHttp().getRequest();
+    const request = ctx
+      .switchToHttp()
+      .getRequest<{
+        headers: Record<string, string | undefined>;
+        socket?: { remoteAddress?: string };
+      }>();
     return (
       request.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
       request.socket.remoteAddress ||
