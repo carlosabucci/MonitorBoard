@@ -653,6 +653,16 @@ model PulseSurvey {
   @@unique([week, year])
 }
 
+/// Categoria do kudo (#1129): é o que o Pulse usa para o filtro e o card do mês.
+enum CategoriaDeKudo {
+  inovacao
+  colaboracao
+  lideranca
+  resultado
+  apoio
+  qualidade
+}
+
 model Kudos {
   id        String   @id @default(uuid())
   giverId   String
@@ -660,6 +670,8 @@ model Kudos {
   message   String
   giver     User     @relation("KudosGiver", fields: [giverId], references: [id])
   receiver  User     @relation("KudosReceiver", fields: [toId], references: [id])
+  /// Nula nos kudos anteriores à #1129: nada de categoria inventada.
+  categoria CategoriaDeKudo?
   createdAt DateTime @default(now())
 
   @@index([toId])

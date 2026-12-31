@@ -63,3 +63,41 @@ describe("montarPulse", () => {
     expect(quandoRelativo("nao-e-data", AGORA)).toBe("—");
   });
 });
+
+/**
+ * A categoria do kudo passou a existir na API (#1129). A tela monta o rótulo a
+ * partir de um mapa fechado, então o que chega de fora precisa ser filtrado
+ * aqui — senão a pílula sai vazia em vez de a tela ignorar o valor.
+ */
+describe("montarPulse · categoria do kudo (#1129)", () => {
+  const comCategoria = (categoria: string | null): PulseData => ({
+    ...dados,
+    kudos: [{ ...dados.kudos[0], categoria }],
+    agregados: { ...dados.agregados!, categoriasMes: [{ categoria: "inovacao", kudos: 5 }] },
+  });
+
+  it("repassa a categoria conhecida e a contagem do mês", () => {
+    const tela = montarPulse(comCategoria("inovacao"), AGORA);
+
+    expect(tela.kudos[0].categoria).toBe("inovacao");
+    expect(tela.categoriasMes).toEqual([{ categoria: "inovacao", kudos: 5 }]);
+  });
+
+  it("kudo antigo, sem categoria, continua sem categoria", () => {
+    expect(montarPulse(comCategoria(null), AGORA).kudos[0].categoria).toBeNull();
+  });
+
+  it("categoria desconhecida é descartada, no kudo e na tabela do mês", () => {
+    const tela = montarPulse(
+      {
+        ...dados,
+        kudos: [{ ...dados.kudos[0], categoria: "outros" }],
+        agregados: { ...dados.agregados!, categoriasMes: [{ categoria: "outros", kudos: 3 }] },
+      },
+      AGORA,
+    );
+
+    expect(tela.kudos[0].categoria).toBeNull();
+    expect(tela.categoriasMes).toEqual([]);
+  });
+});

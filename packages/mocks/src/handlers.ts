@@ -765,7 +765,7 @@ export const handlers = [
 
   // ─── Reconhecimento: kudos do Pulse ─────────────────────────────────────────
   http.post(`${API}/hr/kudos`, async ({ request }) => {
-    const corpo = (await request.json()) as { toId?: string; message?: string };
+    const corpo = (await request.json()) as { toId?: string; message?: string; categoria?: string | null };
     const destino = membros.find((m) => m.id === corpo?.toId);
     if (!destino) return responder(falha("Pessoa não encontrada", 404));
     if (!corpo?.message?.trim()) return responder(falha("Mensagem é obrigatória", 400));
@@ -777,6 +777,9 @@ export const handlers = [
           message: corpo.message,
           giver: { id: usuario.id, name: usuario.name },
           receiver: { id: destino.id, name: destino.name },
+          // Categoria do kudo (#1129): a demonstração devolve o que recebeu, do
+          // mesmo jeito que a API de verdade.
+          categoria: corpo.categoria ?? null,
         },
         201,
       ),

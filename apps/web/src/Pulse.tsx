@@ -123,7 +123,8 @@ const TOP_DEMO: TopReconhecido[] = [
   { id: "t5", pessoa: "L. Prado", area: "Design", kudos: 2 },
 ];
 
-const CATEGORIAS: CategoriaKudos[] = ["inovacao", "colaboracao", "lideranca", "resultado", "apoio", "qualidade"];
+/** As categorias que a tela sabe escrever. A API usa a mesma lista (#1129). */
+export const CATEGORIAS: CategoriaKudos[] = ["inovacao", "colaboracao", "lideranca", "resultado", "apoio", "qualidade"];
 
 const CHAVE_CATEGORIA: Record<CategoriaKudos, ChaveSemVariaveis> = {
   inovacao: "pulse.categoria.inovacao",
