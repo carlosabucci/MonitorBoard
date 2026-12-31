@@ -22,7 +22,7 @@ use monitorboard_config::{Config, Environment};
 use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
 use monitorboard_feedback::{FeedbackService, FeedbackState};
 use monitorboard_finance::{FinanceService, FinanceState};
-use monitorboard_hr::{HrService, HrState};
+use monitorboard_hr::{DocumentsService, HrService, HrState};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_invites::InvitesService;
@@ -36,8 +36,9 @@ use monitorboard_roles::RolesState;
 use monitorboard_stats::{StatsService, StatsState};
 use monitorboard_storage::{
     ActivityStore, AnnouncementStore, ApprovalStore, AttachmentStore, AuditStore, CalendarStore,
-    Database, FeedbackStore, FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore,
-    OkrStore, PeopleStore, ProjectStore, ReportStore, StatsStore, TaskStore, TeamStore, UserStore,
+    Database, DocumentStore, FeedbackStore, FinanceStore, HrStore, InviteStore, MessageStore,
+    NotificationStore, OkrStore, PeopleStore, ProjectStore, ReportStore, StatsStore, TaskStore,
+    TeamStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -229,9 +230,36 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
         )
     });
 
+    // O balde é um só para o processo: o anexo da #956 e o documento da #962 leem e
+    // escrevem no mesmo lugar. Sem `S3_BUCKET` as rotas que dependem dele não existem
+    // e o resto da API fica de pé.
+    let balde = match monitorboard_objects::ObjectStore::from_env(|nome| std::env::var(nome).ok()) {
+        Ok(balde) => balde.map(Arc::new),
+        Err(erro) => {
+            tracing::error!(%erro, "configuracao do balde invalida");
+            std::process::exit(1);
+        }
+    };
+
+    let attachments = auth.as_ref().and_then(|servico| {
+        Some(AttachmentsState::new(
+            AttachmentsService::new(
+                Arc::new(AttachmentStore::new(database.pool().clone())),
+                balde.clone()?,
+                Arc::new(BaldeProbe),
+            ),
+            servico.authenticator.clone(),
+        ))
+    });
+
     let hr = auth.as_ref().map(|servico| {
         HrState::new(
             HrService::new(Arc::new(HrStore::new(database.pool().clone()))),
+            DocumentsService::new(
+                Arc::new(DocumentStore::new(database.pool().clone())),
+                Arc::new(AttachmentStore::new(database.pool().clone())),
+                balde.clone(),
+            ),
             servico.authenticator.clone(),
         )
     });
@@ -256,27 +284,6 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
             servico.authenticator.clone(),
         )
     });
-
-    // O anexo só sobe com balde configurado: sem `S3_BUCKET` as rotas não existem,
-    // e o resto da API fica de pé.
-    let attachments =
-        match monitorboard_objects::ObjectStore::from_env(|nome| std::env::var(nome).ok()) {
-            Ok(Some(balde)) => auth.as_ref().map(|servico| {
-                AttachmentsState::new(
-                    AttachmentsService::new(
-                        Arc::new(AttachmentStore::new(database.pool().clone())),
-                        Arc::new(balde),
-                        Arc::new(BaldeProbe),
-                    ),
-                    servico.authenticator.clone(),
-                )
-            }),
-            Ok(None) => None,
-            Err(erro) => {
-                tracing::error!(%erro, "configuracao do balde invalida");
-                std::process::exit(1);
-            }
-        };
 
     let approvals = auth.as_ref().map(|servico| {
         ApprovalsState::new(
