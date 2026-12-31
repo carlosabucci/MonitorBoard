@@ -4523,71 +4523,169 @@ html body :focus-visible {
   outline-offset: -2px;
 }
 
-/* ─── Paleta de comandos (#869) ─────────────────────────────────────────────── */
+/* ─── Paleta de comandos (#869, vestida pelo bloco do beUI em #873) ─────────── */
+
+/* O fundo escurece em 180ms; o painel desce 8px e aparece no mesmo tempo, com
+   a mesma curva de saída suave do beUI (EASE_OUT). Fechar espelha a abertura em
+   140ms, um pouco mais rápido, que é como o beUI sai. */
+@keyframes paleta-fundo-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes paleta-fundo-sai   { from { opacity: 1; } to { opacity: 0; } }
+@keyframes paleta-painel-entra {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes paleta-painel-sai {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-8px); }
+}
 
 .paleta-fundo {
   position: fixed; inset: 0; z-index: 9998;
-  background: rgba(0,0,0,0.28);
+  background: rgba(0,0,0,0.25);
   display: flex; align-items: flex-start; justify-content: center;
   padding-top: 12vh;
+  animation: paleta-fundo-entra 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.paleta-fundo-saindo {
+  animation: paleta-fundo-sai 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .paleta {
   width: min(620px, calc(100vw - 32px));
   background: var(--paleta-bg);
   border: 1px solid var(--divider);
-  border-radius: 14px;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+  border-radius: 16px;
+  box-shadow: 0 16px 48px -12px rgba(0,0,0,0.35);
   overflow: hidden;
+  will-change: transform, opacity;
+  animation: paleta-painel-entra 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* O anel global (`html body :focus-visible`) desenha 2px em volta do elemento
-   focado. Aqui o painel é `overflow: hidden`, então sobrava uma barra grossa
-   colada na borda de baixo do campo. O campo tem indicador próprio: a linha de
-   baixo acende em 2px, sem anel cortado. */
-.paleta-campo:focus-visible {
-  outline: none;
-  box-shadow: inset 0 -2px 0 var(--blue);
+.paleta-saindo {
+  animation: paleta-painel-sai 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
-.paleta-campo {
-  width: 100%; border: 0; outline: none;
-  padding: 16px 18px;
-  font: inherit; font-size: 15px;
-  color: var(--text);
-  background: transparent;
+.paleta-topo {
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 16px;
   border-bottom: 1px solid var(--divider);
 }
 
+.paleta-icone {
+  width: 16px; height: 16px; flex: none;
+  color: var(--text3);
+}
+
+/* O anel global (`html body :focus-visible`) desenharia 2px em volta do campo
+   dentro de um painel `overflow: hidden`. No beUI o campo não tem indicador
+   próprio: o cursor de texto já mostra onde se digita. */
+.paleta-campo:focus-visible { outline: none; }
+
+.paleta-campo {
+  width: 100%; height: 48px; flex: 1;
+  border: 0; outline: none;
+  font: inherit; font-size: 14px;
+  color: var(--text);
+  background: transparent;
+}
+
 .paleta-lista {
-  list-style: none; margin: 0; padding: 6px;
-  max-height: 46vh; overflow-y: auto;
+  max-height: min(352px, 55vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  scrollbar-width: none;
+}
+
+.paleta-lista::-webkit-scrollbar { display: none; }
+
+.paleta-lista-interior { position: relative; }
+
+/* O realce é uma peça só: desliza entre as linhas em 150ms, como a `layoutId`
+   do beUI, em vez de acender e apagar por linha. Tinta do texto a 6%, não um
+   cinza fixo — no escuro e no claro ela acompanha a cor da letra. */
+.paleta-realce {
+  position: absolute; left: 0; right: 0; top: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), height 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.paleta-realce-sem-transicao { transition: none; }
+
+.paleta-grupo-bloco { position: relative; }
+
+.paleta-grupo {
+  display: block;
+  padding: 8px 12px 4px;
+  font-size: 11px; font-weight: 500;
+  color: var(--text3);
 }
 
 .paleta-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 12px; border-radius: 9px;
-  cursor: pointer; font-size: 13.5px; color: var(--text);
+  position: relative;
+  display: flex; align-items: center; gap: 12px;
+  height: 36px; padding: 0 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--text3);
+  transition: color 150ms ease;
 }
 
-.paleta-item-ativo { background: var(--surface-inset); }
+.paleta-item-ativo { color: var(--text); }
 
-.paleta-grupo {
-  font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em;
-  color: var(--text3); min-width: 74px;
+.paleta-titulo {
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-.paleta-titulo { flex: 1; }
-
-.paleta-atalho {
-  font-size: 11px; color: var(--text3);
-  border: 1px solid var(--divider); border-radius: 5px;
-  padding: 1px 6px;
+.paleta-atalho,
+.paleta-tecla {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 4px;
+  border: 1px solid var(--divider); border-radius: 6px;
+  font-family: inherit; font-size: 11px;
+  color: var(--text3);
 }
+
+.paleta-atalho { flex: none; background: var(--paleta-bg); }
+
+.paleta-rodape {
+  display: flex; align-items: center; gap: 16px;
+  height: 40px; padding: 0 16px;
+  border-top: 1px solid var(--divider);
+  font-size: 12px; color: var(--text3);
+}
+
+.paleta-dica { display: inline-flex; align-items: center; gap: 6px; }
+.paleta-dica-fim { margin-left: auto; }
 
 .paleta-vazio {
-  margin: 0; padding: 18px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; height: 160px;
   font-size: 13px; color: var(--text3);
+}
+
+.paleta-vazio p { margin: 0; }
+
+.paleta-vazio-icone {
+  display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px;
+  border: 1px solid var(--divider); border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paleta-fundo,
+  .paleta,
+  .paleta-fundo-saindo,
+  .paleta-saindo {
+    animation: none;
+  }
+  .paleta-realce { transition: none; }
+  .paleta-item { transition: none; }
 }
 
 /* Visível só para leitor de tela. */
