@@ -1289,4 +1289,6 @@ export const TEXTOS_ES: readonly string[] = [
   "Otro",
   "Técnica",
   "Rechazado",
+  "Silenciar las notificaciones del sistema",
+  "nada aparece fuera de la app; el centro sigue guardando todo",
 ];

@@ -1289,4 +1289,6 @@ export const TEXTOS_EN: readonly string[] = [
   "Other",
   "Technical",
   "Rejected",
+  "Silence system notifications",
+  "nothing shows outside the app; the center still keeps everything",
 ];

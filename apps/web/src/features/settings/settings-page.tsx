@@ -9,6 +9,7 @@ import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal"
 import { TwoFactorModal } from "./two-factor-modal";
 import { SessionsModal, type SessaoAtiva } from "./sessions-modal";
 import { DeleteAccountModal } from "./delete-account-modal";
+import { guardarSilencio, silencioLigado } from "../../platform/preferencias-locais";
 
 type CanalIntegracao = {
   id: string;
@@ -526,6 +527,12 @@ export function SettingsPage({
   const [formConta, setFormConta] = useState({ nome, email, cargo });
   const [inicioSemana, setInicioSemana] = useState("segunda");
   const [notificacoes, setNotificacoes] = useState(notificacoesIniciais);
+  /**
+   * Silêncio das notificações nativas (#867). Não vai no payload de
+   * preferências: é uma decisão deste computador, guardada no armazenamento
+   * local por `preferencias-locais`.
+   */
+  const [silencio, setSilencio] = useState(() => silencioLigado());
   const [compartilhar, setCompartilhar] = useState(compartilharInicial);
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
@@ -587,6 +594,11 @@ export function SettingsPage({
   const [doisFatoresAtivo, setDoisFatoresAtivo] = useState(doisFatores);
 
   const alternar = (chave: keyof typeof notificacoes) => setNotificacoes((n) => ({ ...n, [chave]: !n[chave] }));
+  const alternarSilencio = () => {
+    const novo = !silencio;
+    guardarSilencio(novo);
+    setSilencio(novo);
+  };
 
   function escolherFoto(e: ChangeEvent<HTMLInputElement>) {
     const arquivo = e.target.files?.[0];
@@ -1023,6 +1035,17 @@ export function SettingsPage({
                   ligado={notificacoes.comunicados}
                   aoMudar={() => alternar("comunicados")}
                   rotulo={texto("preferencias.notificacoes.comunicados")}
+                />
+              }
+            />
+            <Linha
+              titulo={texto("preferencias.notificacoes.silencio")}
+              descricao={texto("preferencias.notificacoes.silencioNota")}
+              direita={
+                <Interruptor
+                  ligado={silencio}
+                  aoMudar={alternarSilencio}
+                  rotulo={texto("preferencias.notificacoes.silencio")}
                 />
               }
             />
