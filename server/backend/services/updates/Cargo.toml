@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
-license-file = "../../LICENSE"
+license-file.workspace = true
 description = "Serviço do atualizador: o manifesto do Tauri e o download do bundle"
 
 [dependencies]
