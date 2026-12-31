@@ -52,11 +52,14 @@ describe("Painel: dado real", () => {
     expect(screen.getByText(texto("comum.telaIndisponivel"))).toBeInTheDocument();
   });
 
-  it("com dado em cache e falha, o conteúdo continua na tela", () => {
+  it("com dado em cache e falha, o conteúdo continua e a faixa avisa que ele pode estar velho", () => {
     render(<Painel falha pendentes={7} tarefas={tarefas} />);
 
     expect(screen.getByText("Revisar tokens do ui-kit")).toBeInTheDocument();
+    // O aviso de "esta tela não carregou" não entra: a tela está ali. O que
+    // entra é a faixa de "não carregou tudo", acima do conteúdo.
     expect(screen.queryByText(texto("comum.telaIndisponivel"))).not.toBeInTheDocument();
+    expect(screen.getByText(texto("comum.apiIndisponivel"))).toBeInTheDocument();
   });
 });
 

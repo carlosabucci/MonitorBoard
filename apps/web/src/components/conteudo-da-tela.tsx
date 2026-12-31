@@ -25,16 +25,57 @@ export type ConteudoDaTelaProps = {
  * continua sabendo onde está — título, pílulas e ação primária ficam na tela,
  * como em Tarefas. Trocar a tela inteira pelo aviso escondia justamente a parte
  * que dizia ao usuário onde ele estava.
+ *
+ * Falha com dado na mão é outro caso: o conteúdo fica e uma faixa no topo avisa
+ * que o que está ali pode estar velho. Antes a tela mostrava o número antigo com
+ * cara de fresco, sem aviso nenhum, e quem olhasse não tinha como saber que a
+ * última busca tinha falhado.
  */
 export function ConteudoDaTela({ falha, vazio, aoTentarDeNovo, children }: ConteudoDaTelaProps) {
-  if (!falha || !vazio) return <>{children}</>;
+  if (!falha) return <>{children}</>;
 
+  const tentar = aoTentarDeNovo ?? (() => undefined);
+
+  if (vazio) {
+    return (
+      <div style={{ padding: "48px 0", display: "flex", justifyContent: "center", fontSize: 13, color: "var(--mb-text-2)" }}>
+        <EstadoIndisponivel mensagem={texto("comum.telaIndisponivel")} aoTentarDeNovo={tentar} />
+      </div>
+    );
+  }
+
+  // Falha com dado na mão: o conteúdo continua, e a faixa diz que ele pode
+  // estar desatualizado. O texto é o de "não carregou tudo", não o de "esta
+  // tela não carregou": a tela está ali, o que falhou foi a busca.
+  //
+  // A faixa não é região viva por conta própria: quem anuncia é o
+  // `EstadoIndisponivel`, que já traz `role="status"`. Um `role` no invólucro
+  // faria a mesma frase ser anunciada duas vezes, e o anúncio sai quando a
+  // faixa aparece, não a cada render — o texto é o mesmo, então o DOM não muda
+  // e a região não repete.
   return (
-    <div style={{ padding: "48px 0", display: "flex", justifyContent: "center", fontSize: 13, color: "var(--mb-text-2)" }}>
-      <EstadoIndisponivel
-        mensagem={texto("comum.telaIndisponivel")}
-        aoTentarDeNovo={aoTentarDeNovo ?? (() => undefined)}
-      />
-    </div>
+    <>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 12,
+          padding: "10px 14px",
+          borderRadius: 10,
+          border: "1px solid var(--p-linha, var(--mb-border))",
+          background: "var(--p-painel, var(--mb-surface))",
+          color: "var(--mb-text-2)",
+          fontSize: 13,
+        }}
+      >
+        <EstadoIndisponivel
+          mensagem={texto("comum.apiIndisponivel")}
+          aoTentarDeNovo={tentar}
+          arranjo="linha"
+        />
+      </div>
+      {children}
+    </>
   );
 }
