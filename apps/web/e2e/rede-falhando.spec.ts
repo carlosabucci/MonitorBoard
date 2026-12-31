@@ -115,7 +115,36 @@ test.describe("rede falhando", () => {
     await expect(aviso).toBeHidden({ timeout: 20_000 });
   });
 
-  test("com a API em 500, as outras telas não ficam em branco", async ({ page }) => {
+  /**
+   * O mapa das 16 telas com a API fora do ar (#169).
+   *
+   * "Não ficar em branco" era invariante fraco demais: o cabeçalho sozinho já
+   * não é vazio, então a tela podia perder o conteúdo inteiro e o teste passar.
+   * Aqui cada tela de dado precisa dizer o que aconteceu.
+   *
+   * Ficam de fora, com motivo:
+   * - **Pulse**: o ciclo de eNPS não vem de endpoint, então a tela mostra a
+   *   referência rotulada mesmo com a rota de kudos fora (tem teste próprio);
+   * - **Configurações**: não busca dado de tela — cada ação (salvar, sessões,
+   *   idioma) avisa a própria falha, e é o que os testes dela prendem.
+   */
+  const TELAS_DE_DADO = [
+    "Caixa de entrada",
+    "Tarefas",
+    "Notificações",
+    "Calendário",
+    "Equipe",
+    "Projetos",
+    "OKR",
+    "Relatórios",
+    "Comunicados",
+    "Financeiro",
+    "Contratação",
+    "Gestão",
+    "Feedback",
+  ];
+
+  test("com a API em 500, cada tela de dado diz o que aconteceu", async ({ page }) => {
     await page.goto("/");
     const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
     await expect(navegacao).toBeVisible({ timeout: 30_000 });
@@ -124,11 +153,16 @@ test.describe("rede falhando", () => {
       rota.fulfill({ status: 500, contentType: "application/json", body: '{"message":"erro"}' }),
     );
 
-    for (const tela of ["Tarefas", "Projetos", "Calendário", "Relatórios", "OKR", "Gestão"]) {
+    // A faixa da casca e o aviso da própria tela são as duas frases possíveis;
+    // qual delas aparece depende de a tela ter busca própria ou herdar a do app.
+    const aviso = page.getByText(/Não foi possível carregar (esta tela|tudo) agora/);
+
+    for (const tela of TELAS_DE_DADO) {
       await navegacao.getByRole("button", { name: new RegExp(`^${tela}`) }).click();
       const principal = page.locator("main");
       await expect(principal).toBeVisible();
       await expect(principal).not.toBeEmpty();
+      await expect(aviso.first(), `${tela} com a API em 500`).toBeVisible({ timeout: 20_000 });
     }
   });
 });
