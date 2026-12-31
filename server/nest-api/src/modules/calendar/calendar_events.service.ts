@@ -138,8 +138,7 @@ export class CalendarEventsService {
     });
     const creatorName = creator?.name ?? 'Alguém';
 
-    // If no attendeeIds specified, notify all active users
-    const targetIds = await this.resolveAttendees(attendeeIds, creatorId);
+    const targetIds = this.resolveAttendees(attendeeIds, creatorId);
 
     const event = await this.prisma.calendarEvent.create({
       data: {
@@ -291,17 +290,17 @@ export class CalendarEventsService {
 
   // ── HELPERS ─────────────────────────────────────────────────────────────────
 
-  private async resolveAttendees(ids: string[] | undefined, creatorId: string): Promise<string[]> {
-    if (ids && ids.length > 0) {
-      // Always include creator
-      return [...new Set([creatorId, ...ids])];
-    }
-    // Notify all active users
-    const users = await this.prisma.user.findMany({
-      where: { deletedAt: null },
-      select: { id: true },
-    });
-    return users.map((u: { id: string }) => u.id);
+  /**
+   * Quem participa do evento.
+   *
+   * Sem `attendeeIds`, o evento é só de quem criou. Antes, sem convidados, o
+   * serviço inscrevia **todos** os usuários ativos e notificava cada um
+   * (auditoria): um evento pessoal caía na agenda da empresa inteira.
+   */
+  private resolveAttendees(ids: string[] | undefined, creatorId: string): string[] {
+    if (!ids || ids.length === 0) return [creatorId];
+    // O criador sempre participa do próprio evento.
+    return [...new Set([creatorId, ...ids])];
   }
 
   /**
