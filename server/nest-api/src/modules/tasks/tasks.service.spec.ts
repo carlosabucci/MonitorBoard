@@ -1,4 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
+import type { PrismaService } from '../../config/prisma.module';
+import type { EventsBusService } from '../events/events.service';
 import { CreateTaskSchema, TasksService } from './tasks.service';
 
 /**
@@ -11,7 +13,8 @@ import { CreateTaskSchema, TasksService } from './tasks.service';
  */
 describe('criar tarefa sem título (#1148)', () => {
   const prismaDeMentira = {} as never;
-  const servico = new TasksService(prismaDeMentira);
+  const barramentoDeMentira = { emit: jest.fn() } as unknown as EventsBusService;
+  const servico = new TasksService(prismaDeMentira, barramentoDeMentira);
   const criador = '11111111-1111-4111-8111-111111111111';
 
   it('recusa corpo sem `title` com 400, não 500', async () => {
@@ -46,5 +49,97 @@ describe('criar tarefa sem título (#1148)', () => {
 
     expect(resultado.success).toBe(true);
     expect(resultado.success && resultado.data.title).toBe('Revisar contrato');
+  });
+});
+
+/**
+ * A publicação da mudança de tarefa (ADR 0016).
+ *
+ * Tarefa é o dado mais quente da tela: quem cria, quem recebe e quem perde a
+ * tarefa precisam saber na hora. O evento leva só o id, e a audiência é do
+ * servidor — este arquivo confere que ela inclui o responsável anterior (senão
+ * a tarefa fica na lista de quem deixou de ser responsável) e os cargos que
+ * enxergam todas.
+ */
+describe('tarefa publica a mudança no barramento', () => {
+  function montar() {
+    const prisma = {
+      user:      { findUnique: jest.fn() },
+      task:      { create: jest.fn(), findUnique: jest.fn(), update: jest.fn(), delete: jest.fn() },
+      activity:  { create: jest.fn() },
+    };
+    const events = { emit: jest.fn().mockReturnValue(true) };
+    const servico = new TasksService(prisma as unknown as PrismaService, events as unknown as EventsBusService);
+    return { prisma, events, servico };
+  }
+
+  // UUID de verdade: o schema valida `assigneeId` e um id inventado morre em 400.
+  const U1 = '11111111-1111-4111-8111-111111111111';
+  const U2 = '22222222-2222-4222-8222-222222222222';
+  const U3 = '33333333-3333-4333-8333-333333333333';
+
+  const tarefa = (extra: Record<string, unknown> = {}) => ({
+    id: 't1',
+    title: 'Revisar contrato',
+    creator: { id: U1 },
+    assignee: { id: U2 },
+    ...extra,
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('criar avisa criador, responsável e os cargos que veem tudo', async () => {
+    const m = montar();
+    m.prisma.user.findUnique.mockResolvedValue({ name: 'Ana' });
+    m.prisma.task.create.mockResolvedValue(tarefa());
+    m.prisma.activity.create.mockResolvedValue({});
+
+    await m.servico.create({ title: 'Revisar contrato', assigneeId: U2 }, U1);
+
+    expect(m.events.emit).toHaveBeenCalledWith(
+      'tasks.changed',
+      { usuarios: [U1, U2], cargos: ['owner', 'admin', 'manager'] },
+      ['t1'],
+    );
+  });
+
+  it('trocar o responsável avisa também quem era o responsável antes', async () => {
+    const m = montar();
+    m.prisma.task.findUnique.mockResolvedValue({ id: 't1', creatorId: U1, assigneeId: U2 });
+    m.prisma.task.update.mockResolvedValue(tarefa({ assignee: { id: U3 } }));
+
+    await m.servico.update('t1', { done: true }, U1, 'employee');
+
+    const [, escopo, ids] = m.events.emit.mock.calls[0];
+    expect(escopo.usuarios).toEqual(expect.arrayContaining([U1, U2, U3]));
+    expect(ids).toEqual(['t1']);
+  });
+
+  it('remover avisa criador e responsável', async () => {
+    const m = montar();
+    m.prisma.task.findUnique.mockResolvedValue({ creatorId: U1, assigneeId: U2 });
+    m.prisma.task.update.mockResolvedValue({});
+
+    await m.servico.remove('t1', U1, 'employee');
+
+    expect(m.events.emit).toHaveBeenCalledWith(
+      'tasks.changed',
+      { usuarios: [U1, U2], cargos: ['owner', 'admin', 'manager'] },
+      ['t1'],
+    );
+  });
+
+  it('tarefa sem responsável não põe `undefined` na audiência', async () => {
+    const m = montar();
+    m.prisma.user.findUnique.mockResolvedValue({ name: 'Ana' });
+    m.prisma.task.create.mockResolvedValue(tarefa({ assignee: null }));
+    m.prisma.activity.create.mockResolvedValue({});
+
+    await m.servico.create({ title: 'Sozinha' }, U1);
+
+    const [, escopo] = m.events.emit.mock.calls[0];
+    expect(escopo.usuarios).toEqual([U1]);
   });
 });

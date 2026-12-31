@@ -52,7 +52,7 @@ describe('UsersService.deleteOwnAccount — autoexclusão', () => {
       metadata: { self: true },
     });
 
-    expect(m.events.emit).toHaveBeenCalledWith('user.deleted', { userId: 'u1' });
+    expect(m.events.emit).toHaveBeenCalledWith('user.changed', { todos: true }, ['u1']);
   });
 
   it('só toca na conta do dono do token, nunca em outra', async () => {
