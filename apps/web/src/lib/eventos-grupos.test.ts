@@ -17,7 +17,9 @@ describe("gruposDoEvento", () => {
   });
 
   test("mensagem, agenda e financeiro mexem no contador", () => {
-    expect(gruposDoEvento("messages.changed")).toEqual(["stats"]);
+    // Mensagem nova também muda a lista da caixa de entrada, que agora carrega
+    // na visita da página em vez de no login.
+    expect(gruposDoEvento("messages.changed")).toEqual(["stats", "inbox"]);
     expect(gruposDoEvento("calendar.changed")).toEqual(["stats"]);
     expect(gruposDoEvento("finance.changed")).toEqual(["stats"]);
   });

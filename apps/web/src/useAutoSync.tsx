@@ -34,12 +34,16 @@ import {
   fetchTeam,
   fetchTasks,
   fetchActivity,
+  fetchOKRs,
+  fetchAnnouncements,
   type User,
   type Stats,
   type Notification,
   type TeamMember,
   type Task,
   type Activity,
+  type OKR,
+  type Announcement,
   TokenStore,
 } from "./api";
 
@@ -77,9 +81,9 @@ const PAGE_NEEDS: Record<Page, DataGroup[]> = {
   calendar:      ["stats"],
   team:          ["team"],
   projects:      ["stats"],
-  okr:           ["stats"],
+  okr:           ["okrs", "stats"],
   reports:       ["stats"],
-  announcements: ["stats"],
+  announcements: ["announcements", "stats"],
   settings:      [],
   finances:      ["stats"],
   hiring:        ["team"],
@@ -97,6 +101,8 @@ export interface UseAutoSyncOptions {
   setNotifications:  React.Dispatch<React.SetStateAction<Notification[]>>;
   setTeam:           React.Dispatch<React.SetStateAction<TeamMember[]>>;
   setTasks:          React.Dispatch<React.SetStateAction<Task[]>>;
+  setOkrs:           React.Dispatch<React.SetStateAction<OKR[]>>;
+  setAnnouncements:  React.Dispatch<React.SetStateAction<Announcement[]>>;
   setActivity:       React.Dispatch<React.SetStateAction<Activity[]>>;
 
   setRoleName: React.Dispatch<React.SetStateAction<RoleName>>;
@@ -152,6 +158,7 @@ export function useAutoSync({
   page,
   setUser, setStats, setNotifications,
   setTeam, setTasks, setActivity,
+  setOkrs, setAnnouncements,
   setRoleName, setRole,
   ROLE_META,
   initialRoleName,
@@ -164,6 +171,8 @@ export function useAutoSync({
   const hashTeam        = useRef("");
   const hashTasks       = useRef("");
   const hashActivity    = useRef("");
+  const hashOkrs        = useRef("");
+  const hashAnnouncements = useRef("");
 
   // Ref do cargo atual — semeada com o valor REAL do login para evitar toast falso
   const roleNameRef = useRef<RoleName>(initialRoleName);
@@ -224,6 +233,19 @@ export function useAutoSync({
     if (a) setIfChanged(setActivity, a, hashActivity);
   }, [setActivity]);
 
+  const syncOkrs = useCallback(async () => {
+    if (!TokenStore.isLoggedIn()) return;
+    const o = await fetchOKRs();
+    // A tela fala a forma antiga; o cast morre junto com ela (#43).
+    if (o) setIfChanged(setOkrs, o as unknown as OKR[], hashOkrs);
+  }, [setOkrs]);
+
+  const syncAnnouncements = useCallback(async () => {
+    if (!TokenStore.isLoggedIn()) return;
+    const a = await fetchAnnouncements();
+    if (a) setIfChanged(setAnnouncements, a as unknown as Announcement[], hashAnnouncements);
+  }, [setAnnouncements]);
+
   // Mapa grupo → função
   const groupFnRef = useRef<Record<DataGroup, () => Promise<void>>>({
     user:          syncUser,
@@ -232,6 +254,11 @@ export function useAutoSync({
     team:          syncTeam,
     tasks:         syncTasks,
     activity:      syncActivity,
+    okrs:          syncOkrs,
+    announcements: syncAnnouncements,
+    // `inbox` ainda não tem grupo próprio: a lista da caixa vem de
+    // `carregarDadosDeFundo`, fora deste hook.
+    inbox:         async () => undefined,
   });
   // Atualiza as funções no ref quando elas mudam (sem precisar de dependências extras)
   useEffect(() => {
@@ -239,8 +266,10 @@ export function useAutoSync({
       user: syncUser, stats: syncStats,
       notifications: syncNotifications, team: syncTeam,
       tasks: syncTasks, activity: syncActivity,
+      okrs: syncOkrs, announcements: syncAnnouncements,
+      inbox: async () => undefined,
     };
-  }, [syncUser, syncStats, syncNotifications, syncTeam, syncTasks, syncActivity]);
+  }, [syncUser, syncStats, syncNotifications, syncTeam, syncTasks, syncActivity, syncOkrs, syncAnnouncements]);
 
   const syncGroups = useCallback(async (groups: DataGroup[]) => {
     if (!TokenStore.isLoggedIn()) return;
