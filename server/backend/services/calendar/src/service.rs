@@ -125,6 +125,11 @@ impl CalendarService {
         Ok(crate::ical::calendario(&eventos, now))
     }
 
+    /// Os eventos de quem chamou, na ordem em que o feed os escreve.
+    ///
+    /// # Errors
+    ///
+    /// [`CalendarError::Store`] quando o banco não responde.
     pub async fn list(&self, user_id: &str) -> Result<Vec<CalendarEvent>, CalendarError> {
         Ok(self.events.list_for_user(user_id).await?)
     }
