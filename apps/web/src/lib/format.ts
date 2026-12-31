@@ -113,13 +113,16 @@ export function formatoDeDataEmUso(): FormatoDeData {
  * O `iso` é montado à mão a partir das partes no fuso pedido: `toISOString`
  * converte para UTC e, perto da meia-noite, devolveria o dia anterior.
  */
-function escreverData(d: Date, idioma: Idioma, fuso: string, comAno: boolean, papel: "data" | "prazo"): string {
+function escreverData(d: Date, idioma: Idioma, fuso: string | undefined, comAno: boolean, papel: "data" | "prazo"): string {
+  // Sem fuso explícito vale o do sistema, que é o que `formatarComFormato` já
+  // fazia: quem migrou para cá não pode mudar de dia.
+  const opcoesDeFuso = fuso ? { timeZone: fuso } : {};
   // "padrão" resolve para o que aquele lugar já escrevia: a data curta era
   // numérica e o prazo era por extenso.
   const formato = formatoDeDataAtivo === "padrao" ? (papel === "prazo" ? "longo" : "curto") : formatoDeDataAtivo;
 
   if (formato === "iso") {
-    const partes = dataFormatter(idioma, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: fuso }).formatToParts(d);
+    const partes = dataFormatter(idioma, { day: "2-digit", month: "2-digit", year: "numeric", ...opcoesDeFuso }).formatToParts(d);
     const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? "";
     const ano = valor("year");
     const mes = valor("month");
@@ -132,14 +135,14 @@ function escreverData(d: Date, idioma: Idioma, fuso: string, comAno: boolean, pa
     // pt-BR também, porque a referência escreve "28 dez 2026".
     return formatarComFormato(
       d,
-      { day: "numeric", month: "short", ...(comAno ? { year: "numeric" as const } : {}), timeZone: fuso },
+      { day: "numeric", month: "short", ...(comAno ? { year: "numeric" as const } : {}), ...opcoesDeFuso },
       idioma,
     )
       .replace(".", "")
       .replace(/ de /g, " ");
   }
 
-  return dataFormatter(idioma, { day: "2-digit", month: "2-digit", ...(comAno ? { year: "numeric" as const } : {}), timeZone: fuso }).format(d);
+  return dataFormatter(idioma, { day: "2-digit", month: "2-digit", ...(comAno ? { year: "numeric" as const } : {}), ...opcoesDeFuso }).format(d);
 }
 
 /** Data curta: `28/12/2026`, `12/28/2026`, `28/12/2026` — ou o formato escolhido. */
@@ -156,7 +159,7 @@ export function formatarData(valor: string | number | Date, idioma: Idioma = idi
  * mostra a data escrita por extenso. Sem ano, a tabela fica com `28/12`, `28 dez`
  * ou `12-28`.
  */
-export function formatarDataDePrazo(valor: string | number | Date, idioma: Idioma = idiomaEmUso(), comAno = true, fuso: string = FUSO_PADRAO): string {
+export function formatarDataDePrazo(valor: string | number | Date, idioma: Idioma = idiomaEmUso(), comAno = true, fuso?: string): string {
   const d = paraData(valor);
   if (Number.isNaN(d.getTime())) return "—";
   return escreverData(d, idioma, fuso, comAno, "prazo");

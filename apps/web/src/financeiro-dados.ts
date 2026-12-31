@@ -1,6 +1,6 @@
 import type { FinanceHealthStats, FinanceOverview, FinanceTeamPayroll } from "./api";
 import type { CategoriaDespesa, Lancamento, MesFinanceiro, PessoaCusto } from "./Financeiro";
-import { formatarComFormato } from "./lib/format";
+import { formatarDataDePrazo } from "./lib/format";
 
 /**
  * Traduz o que a API financeira devolve para as props da tela nova.
@@ -49,7 +49,7 @@ export function montarFinanceiro(
     id: t.id ?? `tx-${i}`,
     // A API manda ISO ("2026-12-28"); a tabela do mockup escreve "28 dez".
     // Meio-dia local para a data do calendário não recuar de dia no fuso.
-    data: t.date ? formatarComFormato(new Date(`${t.date.slice(0, 10)}T12:00:00`), { day: "numeric", month: "short" }).replace(".", "").replace(/ de /g, " ") : "—",
+    data: t.date ? formatarDataDePrazo(new Date(`${t.date.slice(0, 10)}T12:00:00`), undefined, false) : "—",
     descricao: t.description ?? "—",
     categoria: t.category ?? "—",
     tipo: t.type === "revenue" ? "entrada" : "saida",

@@ -85,7 +85,7 @@ import type { Comunicado } from "./features/announcements/announcements-page";
 import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
-import { definirFormatoDeData, definirIdiomaAtivo, formatarComFormato, formatarRelativo, formatoDeDataValido, mesAno, type FormatoDeData } from "./lib/format";
+import { definirFormatoDeData, definirIdiomaAtivo, formatarComFormato, formatarDataDePrazo, formatarRelativo, formatoDeDataValido, mesAno, type FormatoDeData } from "./lib/format";
 import { carregarIdioma, idiomaCarregado } from "@monitorboard/i18n";
 import { prazoDoProjeto } from "./lib/prazo";
 import { mocksAtivos } from "./mocks";
@@ -774,7 +774,7 @@ function NewTaskModal({ open, onClose, onAdd, team }: {
               {date && (
                 <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, color: "var(--text3)", fontWeight: 500 }}>
                   <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                  {formatarComFormato(new Date(date + "T00:00:00"), { day: "numeric", month: "short" })}
+                  {formatarDataDePrazo(new Date(date + "T00:00:00"), undefined, false)}
                 </span>
               )}
               {selectedMember && (
@@ -2094,7 +2094,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       if (k === hojeChave) return "hoje";
       if (k === chaveDia(amanha)) return "amanhã";
       if (k === chaveDia(ontem)) return "ontem";
-      return `${d.getDate()} ${MESES[d.getMonth()]}`;
+      // A data do prazo sai do formatador do app, e não de `getDate()` com uma
+      // lista de meses local: era por aqui que a preferência de formato não
+      // alcançava a tela de Tarefas (#73).
+      return formatarDataDePrazo(d, undefined, false);
     };
 
     const statusPainel = (t: Task): PainelTarefa["status"] => {
@@ -2762,7 +2765,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                     checkin={
                       mocksAtivos()
                         ? {
-                            data: formatarComFormato(new Date(), { day: "numeric", month: "short" }).replace(".", "").replace(" de ", " "),
+                            data: formatarDataDePrazo(new Date(), undefined, false),
                             atualizados: 6,
                             total: 10,
                             pendentes: ["Rafael Lima", "Carla Nunes"],
