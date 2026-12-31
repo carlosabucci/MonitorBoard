@@ -191,6 +191,9 @@ const carregarNotificacoes = () => import("./features/notifications/notification
 const carregarEquipe = () => import("./features/team/team-page");
 const carregarOkrs = () => import("./Okrs");
 const carregarPulse = () => import("./PulseEnps");
+/** Chave da foto de perfil no navegador, para a casca abrir já com ela. */
+const CHAVE_FOTO = "inserth:avatarPhoto";
+
 const carregarComunicados = () => import("./features/announcements/announcements-page");
 const carregarPreferencias = () => import("./features/settings/settings-page");
 const carregarGestao = () => import("./Gestao");
@@ -890,21 +893,35 @@ export default function App() {
   const [respondendo, setRespondendo] = useState<MensagemInbox | null>(null);
   const [encaminhando, setEncaminhando] = useState<MensagemInbox | null>(null);
   const [roleChangeToast, setRoleChangeToast] = useState<string | null>(null);
-  const [avatarPhoto, setAvatarPhoto] = useState<string | null>(
-    () => localStorage.getItem("inserth:avatarPhoto")
-  );
+  const [avatarPhoto, setAvatarPhoto] = useState<string | null>(() => {
+    // Navegador com armazenamento bloqueado: o app abre sem foto, não quebra.
+    try {
+      return localStorage.getItem(CHAVE_FOTO);
+    } catch {
+      return null;
+    }
+  });
   // ref para aceder ao user.id dentro de callbacks sem stale closure
   const userRef = useRef<User | null>(null);
   const handleAvatarPhoto = useCallback((url: string | null) => {
     setAvatarPhoto(url);
-    if (url) localStorage.setItem("inserth:avatarPhoto", url);
-    else localStorage.removeItem("inserth:avatarPhoto");
+    try {
+      if (url) localStorage.setItem(CHAVE_FOTO, url);
+      else localStorage.removeItem(CHAVE_FOTO);
+    } catch {
+      // Sem armazenamento local a foto vale nesta sessão e some ao recarregar;
+      // a API abaixo ainda pode guardá-la, então não é caso de erro na tela.
+    }
     // Sincroniza com o backend → todos os outros usuários veem a foto atualizada
     const uid = userRef.current?.id;
     if (uid) {
-      usersApi.updateProfile(uid, { avatarUrl: url ?? null }).catch(() => {});
+      usersApi.updateProfile(uid, { avatarUrl: url ?? null }).catch(() => {
+        // Antes a falha era engolida: a foto ficava só neste navegador e a
+        // pessoa achava que todo mundo estava vendo.
+        show({ title: texto("preferencias.conta.fotoNaoEnviada"), tone: "danger" });
+      });
     }
-  }, []);
+  }, [show]);
 
   // Mantém userRef sempre sincronizado com o state, sem causar re-renders extras
   useEffect(() => { userRef.current = user; }, [user]);
@@ -1104,7 +1121,11 @@ export default function App() {
     // Se o backend já tem uma foto de perfil salva, carregá-la tem prioridade sobre o cache local
     if (u.avatarUrl) {
       setAvatarPhoto(u.avatarUrl);
-      localStorage.setItem("inserth:avatarPhoto", u.avatarUrl);
+      try {
+        localStorage.setItem(CHAVE_FOTO, u.avatarUrl);
+      } catch {
+        // idem: sem armazenamento local a foto vem da API a cada login.
+      }
     }
     setStats(data.stats);
 
