@@ -4,6 +4,17 @@ import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
+// ─── TIPOS DAS AGREGAÇÕES ─────────────────────────────────────────────────────
+
+/** Quantos lançamentos recentes a visão geral devolve (a tela mostra 20). */
+const RECENTES = 20;
+
+/** Uma linha de `GROUP BY type` / `GROUP BY category` com a soma dos valores. */
+type SomaPorTipo = { type: string; _sum: { amount: Prisma.Decimal | null } };
+type SomaPorCategoria = { category: string; _sum: { amount: Prisma.Decimal | null } };
+/** Uma linha do `GROUP BY` por mês: o mês, o tipo e a soma dos valores. */
+type SomaPorMes = { mes: Date; tipo: string; total: Prisma.Decimal | string | number };
+
 // ─── VALIDATION SCHEMAS ───────────────────────────────────────────────────────
 
 /** Campos do lançamento sem padrão: o padrão fica só na criação (auditoria A1). */
@@ -60,25 +71,27 @@ export class FinanceService {
 
   // ── OVERVIEW (KPIs + recent transactions + breakdown) ──────────────────────
   async getOverview() {
-    const txs = await this.prisma.financeTransaction.findMany({
-      orderBy: { date: 'desc' },
-    });
+    // Quatro consultas agregadas em vez de um `findMany` da tabela inteira
+    // (auditoria P2): com 50k lançamentos a tela abria em 2.177 ms e trazia
+    // 15,3 MB do banco para montar 7 kB de resposta. Agora o banco soma
+    // (GROUP BY) e só os 20 últimos lançamentos vêm inteiros.
+    const [porTipo, porCategoria, porMes, recentes] = await Promise.all([
+      this.prisma.financeTransaction.groupBy({ by: ['type'], _sum: { amount: true } }),
+      this.prisma.financeTransaction.groupBy({
+        by:     ['category'],
+        where:  { type: 'expense' },
+        _sum:   { amount: true },
+      }),
+      this._somaPorMes(),
+      this.prisma.financeTransaction.findMany({
+        orderBy: { date: 'desc' },
+        take:    RECENTES,
+      }),
+    ]);
 
-    const revenue  = txs.filter(t => t.type === 'revenue').reduce((s, t) => s + Number(t.amount), 0);
-    const expenses = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
-    const profit   = revenue - expenses;
-    const mrr      = revenue;
-
-    // Monthly trend — last 6 months
-    const trend = this._buildMonthlyTrend(txs, 6);
-
-    // Expense breakdown by category
-    const byCategory = txs
-      .filter(t => t.type === 'expense')
-      .reduce((acc: Record<string, number>, t) => {
-        acc[t.category] = (acc[t.category] || 0) + Number(t.amount);
-        return acc;
-      }, {});
+    const { revenue, expenses } = this._totaisPorTipo(porTipo);
+    const profit = revenue - expenses;
+    const mrr    = revenue;
 
     return {
       kpis: {
@@ -88,13 +101,9 @@ export class FinanceService {
         profit:       Math.round(profit),
         profitMargin: revenue > 0 ? Math.round((profit / revenue) * 100) : 0,
       },
-      trend,
-      transactions: txs.slice(0, 20).map(t => this._formatTx(t)),
-      byCategory: Object.entries(byCategory).map(([category, val]) => ({
-        category,
-        val: Math.round(val),
-        pct: expenses > 0 ? Math.round(((val) / expenses) * 100) : 0,
-      })).sort((a, b) => b.val - a.val),
+      trend:        this._montarTendencia(porMes, 6),
+      transactions: recentes.map(t => this._formatTx(t)),
+      byCategory:   this._montarBreakdown(porCategoria, expenses),
     };
   }
 
@@ -169,32 +178,22 @@ export class FinanceService {
 
   // ── MONTHLY TREND (standalone endpoint) ───────────────────────────────────
   async getMonthlyTrend(months = 6) {
-    const txs = await this.prisma.financeTransaction.findMany({
-      orderBy: { date: 'asc' },
-    });
-    return this._buildMonthlyTrend(txs, months);
+    return this._montarTendencia(await this._somaPorMes(), months);
   }
 
   // ── EXPENSE BREAKDOWN ─────────────────────────────────────────────────────
   async getExpenseBreakdown() {
-    const txs = await this.prisma.financeTransaction.findMany({
+    const porCategoria = await this.prisma.financeTransaction.groupBy({
+      by:    ['category'],
       where: { type: 'expense' },
-      orderBy: { date: 'desc' },
+      _sum:  { amount: true },
     });
-    const total = txs.reduce((s, t) => s + Number(t.amount), 0);
-    const byCategory: Record<string, number> = {};
-    txs.forEach(t => {
-      byCategory[t.category] = (byCategory[t.category] || 0) + Number(t.amount);
-    });
-    return Object.entries(byCategory).map(([category, val]) => ({
-      category,
-      val: Math.round(val),
-      pct: total > 0 ? Math.round((val / total) * 100) : 0,
-    })).sort((a, b) => b.val - a.val);
+    const total = porCategoria.reduce((s, l) => s + Number(l._sum.amount ?? 0), 0);
+    return this._montarBreakdown(porCategoria, total);
   }
 
   // ── TEAM PAYROLL (from User table) ─────────────────────────────────────────
-  async getTeamPayroll() {
+  async getTeamPayroll(receitaConhecida?: number) {
     const users = await this.prisma.user.findMany({
       where: { accountStatus: 'active' },
       select: {
@@ -247,9 +246,9 @@ export class FinanceService {
       ? Math.round(members.reduce((s, m) => s + m.performance, 0) / members.length)
       : 0;
 
-    // Derive revenue from transactions to compute payroll % of revenue
-    const txs = await this.prisma.financeTransaction.findMany({ where: { type: 'revenue' } });
-    const revenue = txs.reduce((s, t) => s + Number(t.amount), 0);
+    // Receita somada no banco: a folha só precisa do total, não dos lançamentos
+    // (auditoria P2). Quem já tem o total em mãos passa por parâmetro.
+    const revenue = receitaConhecida ?? (await this._somasPorTipo()).revenue;
 
     return {
       members,
@@ -265,15 +264,13 @@ export class FinanceService {
 
   // ── SUMMARY STATS FOR HEALTH CARDS ────────────────────────────────────────
   async getHealthStats() {
-    const [txs, teamData] = await Promise.all([
-      this.prisma.financeTransaction.findMany({ orderBy: { date: 'desc' } }),
-      this.getTeamPayroll(),
-    ]);
+    // Duas somas no banco em vez de dois scans da tabela (o overview e a saúde
+    // liam a tabela inteira cada um; `health()` lia duas vezes — auditoria P2).
+    const { revenue, expenses } = await this._somasPorTipo();
+    const teamData = await this.getTeamPayroll(revenue);
 
-    const revenue  = txs.filter(t => t.type === 'revenue').reduce((s, t) => s + Number(t.amount), 0);
-    const expenses = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
-    const profit   = revenue - expenses;
-    const margin   = revenue > 0 ? Math.round((profit / revenue) * 100) : 0;
+    const profit = revenue - expenses;
+    const margin = revenue > 0 ? Math.round((profit / revenue) * 100) : 0;
 
     // Simple health score: margin + low payroll pct + positive trend
     const healthScore = Math.min(100, Math.max(0, Math.round(
@@ -298,12 +295,13 @@ export class FinanceService {
 
   // ── CATEGORIES list ────────────────────────────────────────────────────────
   async getCategories() {
-    const rows = await this.prisma.financeTransaction.findMany({
-      select: { category: true },
-      distinct: ['category'],
+    // `distinct` do Prisma deduplica no cliente, depois de trazer a tabela
+    // inteira. `groupBy` faz o DISTINCT no banco (auditoria P2).
+    const linhas = await this.prisma.financeTransaction.groupBy({
+      by:      ['category'],
       orderBy: { category: 'asc' },
     });
-    return rows.map(r => r.category);
+    return linhas.map(l => l.category);
   }
 
   // ── PRIVATE HELPERS ────────────────────────────────────────────────────────
@@ -327,20 +325,66 @@ export class FinanceService {
     };
   }
 
-  private _buildMonthlyTrend(txs: FinanceTransaction[], months: number) {
-    const byMonth: Record<string, { revenue: number; expenses: number; label: string }> = {};
+  /** Receita e despesa somadas por mês no banco: uma linha por mês, não uma por lançamento. */
+  private _somaPorMes() {
+    return this.prisma.$queryRaw<SomaPorMes[]>`
+      SELECT date_trunc('month', "date") AS mes, "type"::text AS tipo, SUM("amount") AS total
+      FROM "FinanceTransaction"
+      GROUP BY 1, 2
+      ORDER BY 1 ASC
+    `;
+  }
 
-    txs.forEach(t => {
-      const d    = new Date(t.date);
-      const key  = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      const label = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit', timeZone: 'UTC' });
-      if (!byMonth[key]) byMonth[key] = { revenue: 0, expenses: 0, label };
-      if (t.type === 'revenue') byMonth[key].revenue += Number(t.amount);
-      if (t.type === 'expense') byMonth[key].expenses += Number(t.amount);
+  private async _somasPorTipo() {
+    const linhas = await this.prisma.financeTransaction.groupBy({
+      by:   ['type'],
+      _sum: { amount: true },
     });
+    return this._totaisPorTipo(linhas);
+  }
 
-    return Object.entries(byMonth)
-      .sort(([a], [b]) => a.localeCompare(b))
+  private _totaisPorTipo(linhas: SomaPorTipo[]) {
+    const soma = (tipo: string) =>
+      linhas.filter(l => l.type === tipo).reduce((s, l) => s + Number(l._sum.amount ?? 0), 0);
+    return { revenue: soma('revenue'), expenses: soma('expense') };
+  }
+
+  /** A quebra por categoria que a tela desenha, a partir das somas do banco. */
+  private _montarBreakdown(linhas: SomaPorCategoria[], total: number) {
+    return linhas
+      .map(l => ({ category: l.category, bruto: Number(l._sum.amount ?? 0) }))
+      .sort((a, b) => b.bruto - a.bruto || a.category.localeCompare(b.category))
+      .map(({ category, bruto }) => ({
+        category,
+        val: Math.round(bruto),
+        pct: total > 0 ? Math.round((bruto / total) * 100) : 0,
+      }));
+  }
+
+  /**
+   * A tendência mensal a partir das somas por mês do banco.
+   *
+   * O rótulo continua saindo de `toLocaleDateString('pt-BR')` em UTC, como
+   * antes: é ele que a tela mostra, e mudar o formato mudaria o eixo do gráfico.
+   */
+  private _montarTendencia(linhas: SomaPorMes[], months: number) {
+    const porMes = new Map<number, { label: string; revenue: number; expenses: number }>();
+
+    for (const linha of linhas) {
+      const d     = new Date(linha.mes);
+      const chave = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+      const mes   = porMes.get(chave) ?? {
+        label:    d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit', timeZone: 'UTC' }),
+        revenue:  0,
+        expenses: 0,
+      };
+      if (linha.tipo === 'revenue') mes.revenue  += Number(linha.total);
+      if (linha.tipo === 'expense') mes.expenses += Number(linha.total);
+      porMes.set(chave, mes);
+    }
+
+    return [...porMes.entries()]
+      .sort(([a], [b]) => a - b)
       .slice(-months)
       .map(([, v]) => ({
         month:    v.label,
