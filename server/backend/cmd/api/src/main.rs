@@ -22,7 +22,9 @@ use monitorboard_config::{Config, Environment};
 use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
 use monitorboard_feedback::{FeedbackService, FeedbackState};
 use monitorboard_finance::{FinanceService, FinanceState};
-use monitorboard_hr::{DocumentsService, HrService, HrState, PulseCyclesService};
+use monitorboard_hr::{
+    DocumentsService, HrService, HrState, PublicLinkService, PulseCyclesService,
+};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_invites::InvitesService;
@@ -261,6 +263,7 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
                 balde.clone(),
             ),
             PulseCyclesService::new(Arc::new(PulseCycleStore::new(database.pool().clone()))),
+            PublicLinkService::new(Arc::new(HrStore::new(database.pool().clone()))),
             servico.authenticator.clone(),
         )
     });

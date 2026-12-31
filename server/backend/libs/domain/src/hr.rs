@@ -393,6 +393,101 @@ impl PulseSurvey {
     }
 }
 
+/// O link público de candidatura de uma vaga (#966).
+///
+/// O token na URL é a credencial do candidato: a rota não pede sessão, e por isso o link
+/// é revogável e tem prazo. Ele também deixa de valer quando a vaga fecha — essa parte é
+/// regra de leitura, não coluna, para não depender de alguém lembrar de revogar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HiringPublicLink {
+    /// Id.
+    pub id: String,
+    /// A vaga.
+    pub role_id: String,
+    /// O segredo que vai na URL.
+    pub token: String,
+    /// Quando foi criado.
+    pub created_at: OffsetDateTime,
+    /// Até quando vale, quando o RH marcou prazo.
+    pub expires_at: Option<OffsetDateTime>,
+    /// Quando foi revogado; nulo enquanto vale.
+    pub revoked_at: Option<OffsetDateTime>,
+}
+
+impl HiringPublicLink {
+    /// Se o link ainda vale no instante dado.
+    #[must_use]
+    pub fn vivo(&self, now: OffsetDateTime) -> bool {
+        self.revoked_at.is_none() && self.expires_at.is_none_or(|ate| ate > now)
+    }
+}
+
+/// A vaga como o candidato a vê: só o que pode ser público.
+///
+/// Sem id interno, sem contagem de candidato e sem lista de quem já se candidatou: o token
+/// não expõe identificador nem movimento da vaga.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PublicRole {
+    /// Título.
+    pub title: String,
+    /// Departamento.
+    pub dept: String,
+    /// Como o trabalho acontece.
+    pub modelo_trabalho: Option<String>,
+    /// Contrato (`clt`, `pj`, `w2`...).
+    pub tipo_contrato: Option<String>,
+    /// Cidade, quando a vaga exige uma.
+    pub cidade: Option<String>,
+    /// Senioridade.
+    pub senioridade: Option<String>,
+    /// Requisitos, na ordem digitada.
+    pub requisitos: Vec<String>,
+    /// Remuneração mínima.
+    pub remuneracao_min: Option<i32>,
+    /// Remuneração máxima.
+    pub remuneracao_max: Option<i32>,
+    /// Moeda.
+    pub moeda: Option<String>,
+    /// País do contrato.
+    pub pais: Option<String>,
+}
+
+/// O que a rota pública devolve: a vaga e se ela ainda aceita candidatura.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PublicOpening {
+    /// A vaga, no recorte público.
+    pub role: PublicRole,
+    /// A vaga em si.
+    pub role_id: String,
+    /// Se a vaga está aberta. Fechada, o link não serve para nada.
+    pub open: bool,
+}
+
+/// A candidatura que chega pelo link público.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewCandidate {
+    /// A vaga.
+    pub role_id: String,
+    /// Nome.
+    pub name: String,
+    /// E-mail de contato.
+    pub email: String,
+    /// Telefone, quando informado.
+    pub phone: Option<String>,
+    /// Perfil, quando informado.
+    pub linkedin_url: Option<String>,
+    /// Currículo, quando enviado pelo caminho do anexo privado.
+    pub resume_attachment_id: Option<String>,
+    /// De onde veio: `site` no link público.
+    pub source: String,
+    /// Quando a pessoa consentiu.
+    pub consent_at: OffsetDateTime,
+    /// Até quando o dado pode ficar guardado.
+    pub retention_until: OffsetDateTime,
+    /// O instante da candidatura.
+    pub now: OffsetDateTime,
+}
+
 /// A linha de auditoria que o RH grava ao remover uma nota.
 ///
 /// A nota de RH é o dado mais sensível do sistema: quem apagou, o quê e quando
@@ -495,6 +590,41 @@ pub trait HrRepository: Send + Sync {
     ) -> Pin<Box<dyn Future<Output = Result<Vec<KudoDoMes>, HrStoreError>> + Send + '_>>;
 
     /// Quantas contas ativas existem.
+    /// Cria (ou rotaciona) o link público da vaga.
+    fn create_public_link(
+        &self,
+        role_id: &str,
+        token: &str,
+        expires_at: Option<OffsetDateTime>,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<HiringPublicLink, HrStoreError>> + Send + '_>>;
+
+    /// O link público vivo da vaga, se houver.
+    fn public_link(
+        &self,
+        role_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<HiringPublicLink>, HrStoreError>> + Send + '_>>;
+
+    /// Revoga o link vivo da vaga. `false` quando não havia um.
+    fn revoke_public_link(
+        &self,
+        role_id: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, HrStoreError>> + Send + '_>>;
+
+    /// A vaga de um token vivo, no recorte público.
+    fn opening_by_token(
+        &self,
+        token: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<PublicOpening>, HrStoreError>> + Send + '_>>;
+
+    /// Grava a candidatura. `false` quando a pessoa já se candidatou a esta vaga.
+    fn create_candidate(
+        &self,
+        novo: &NewCandidate,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, HrStoreError>> + Send + '_>>;
+
     fn active_user_count(
         &self,
     ) -> Pin<Box<dyn Future<Output = Result<i64, HrStoreError>> + Send + '_>>;

@@ -14,14 +14,17 @@ use monitorboard_auth::{AccessTokens, Authenticator, TokenSettings};
 use monitorboard_domain::{
     Account, AccountStatus, Attachment, AttachmentRepository, AttachmentStoreError, AuditEntry,
     CategoriaDeKudo, CurrentSession, Document, DocumentAck, DocumentFilter, DocumentRepository,
-    DocumentStoreError, HiringRole, HiringRoleChange, HrAudit, HrNote, HrNoteView, HrPerson,
-    HrRepository, HrStoreError, Invite, KudoDoMes, Kudos, KudosView, LoginHistoryEntry,
-    NewAttachment, NewDocument, NewHiringRole, NewHrNote, NewPulseCycle, NewUser, PulseCycle,
-    PulseCycleCounts, PulseCycleQuestion, PulseCycleRepository, PulseCycleScore, PulseCycleStatus,
+    DocumentStoreError, HiringPublicLink, HiringRole, HiringRoleChange, HrAudit, HrNote,
+    HrNoteView, HrPerson, HrRepository, HrStoreError, Invite, KudoDoMes, Kudos, KudosView,
+    LoginHistoryEntry, NewAttachment, NewCandidate, NewDocument, NewHiringRole, NewHrNote,
+    NewPulseCycle, NewUser, PublicOpening, PublicRole, PulseCycle, PulseCycleCounts,
+    PulseCycleQuestion, PulseCycleRepository, PulseCycleScore, PulseCycleStatus,
     PulseCycleStoreError, PulseSurvey, Purpose, RoleName, User, UserProfile, UserRepository,
     UserStoreError,
 };
-use monitorboard_hr::{DocumentsService, HrService, HrState, PulseCyclesService, router};
+use monitorboard_hr::{
+    DocumentsService, HrService, HrState, PublicLinkService, PulseCyclesService, router,
+};
 use serde_json::Value;
 use time::OffsetDateTime;
 use tower::ServiceExt;
@@ -41,6 +44,8 @@ const VAGA: &str = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 /// O RH em memória.
 struct Rh {
+    links: Mutex<Vec<HiringPublicLink>>,
+    candidatos: Mutex<Vec<(String, String, String)>>,
     notas: Mutex<Vec<HrNote>>,
     vagas: Mutex<Vec<HiringRole>>,
     kudos: Mutex<Vec<Kudos>>,
@@ -51,6 +56,8 @@ struct Rh {
 impl Rh {
     fn novo() -> Arc<Self> {
         Arc::new(Self {
+            links: Mutex::new(Vec::new()),
+            candidatos: Mutex::new(Vec::new()),
             notas: Mutex::new(vec![nota_amostra()]),
             vagas: Mutex::new(Vec::new()),
             kudos: Mutex::new(Vec::new()),
@@ -208,6 +215,9 @@ impl HrRepository for Rh {
         if let Some(periodo_remuneracao) = change.periodo_remuneracao {
             vaga.periodo_remuneracao = Some(periodo_remuneracao);
         }
+        if let Some(open) = change.open {
+            vaga.open = open;
+        }
         vaga.updated_at = now;
 
         let nova = vaga.clone();
@@ -259,6 +269,123 @@ impl HrRepository for Rh {
             .collect();
 
         Box::pin(async move { Ok(kudos) })
+    }
+
+    fn create_public_link(
+        &self,
+        role_id: &str,
+        token: &str,
+        expires_at: Option<OffsetDateTime>,
+        now: OffsetDateTime,
+    ) -> Resposta<HiringPublicLink> {
+        let mut links = self.links.lock().unwrap();
+
+        for link in links.iter_mut() {
+            if link.role_id == role_id && link.revoked_at.is_none() {
+                link.revoked_at = Some(now);
+            }
+        }
+
+        let link = HiringPublicLink {
+            id: format!("link-{}", links.len() + 1),
+            role_id: role_id.to_owned(),
+            token: token.to_owned(),
+            created_at: now,
+            expires_at,
+            revoked_at: None,
+        };
+
+        links.push(link.clone());
+
+        Box::pin(async move { Ok(link) })
+    }
+
+    fn public_link(&self, role_id: &str) -> Resposta<Option<HiringPublicLink>> {
+        let achado = self
+            .links
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|link| link.role_id == role_id && link.revoked_at.is_none())
+            .cloned();
+
+        Box::pin(async move { Ok(achado) })
+    }
+
+    fn revoke_public_link(&self, role_id: &str, now: OffsetDateTime) -> Resposta<bool> {
+        let mut links = self.links.lock().unwrap();
+        let mut revogou = false;
+
+        for link in links.iter_mut() {
+            if link.role_id == role_id && link.revoked_at.is_none() {
+                link.revoked_at = Some(now);
+                revogou = true;
+            }
+        }
+
+        Box::pin(async move { Ok(revogou) })
+    }
+
+    fn opening_by_token(
+        &self,
+        token: &str,
+        now: OffsetDateTime,
+    ) -> Resposta<Option<PublicOpening>> {
+        let link = self
+            .links
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|link| link.token == token && link.vivo(now))
+            .cloned();
+
+        let Some(link) = link else {
+            return Box::pin(async move { Ok(None) });
+        };
+
+        let vaga = self
+            .vagas
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|vaga| vaga.id == link.role_id)
+            .cloned();
+
+        let abertura = vaga.map(|vaga| PublicOpening {
+            role_id: vaga.id.clone(),
+            open: vaga.open,
+            role: PublicRole {
+                title: vaga.title.clone(),
+                dept: vaga.dept.clone(),
+                modelo_trabalho: vaga.modelo_trabalho.clone(),
+                tipo_contrato: vaga.tipo_contrato.clone(),
+                cidade: vaga.cidade.clone(),
+                senioridade: vaga.senioridade.clone(),
+                requisitos: vaga.requisitos.clone(),
+                remuneracao_min: vaga.remuneracao_min,
+                remuneracao_max: vaga.remuneracao_max,
+                moeda: vaga.moeda.clone(),
+                pais: vaga.pais.clone(),
+            },
+        });
+
+        Box::pin(async move { Ok(abertura) })
+    }
+
+    fn create_candidate(&self, novo: &NewCandidate) -> Resposta<bool> {
+        let mut candidatos = self.candidatos.lock().unwrap();
+
+        let ja_esta = candidatos
+            .iter()
+            .any(|(vaga, email, _nome)| vaga == &novo.role_id && email == &novo.email);
+
+        if ja_esta {
+            return Box::pin(async move { Ok(false) });
+        }
+
+        candidatos.push((novo.role_id.clone(), novo.email.clone(), novo.name.clone()));
+
+        Box::pin(async move { Ok(true) })
     }
 
     fn active_user_count(&self) -> Resposta<i64> {
@@ -797,10 +924,13 @@ fn app(rh: Arc<Rh>) -> (Router, Arc<AccessTokens>) {
         ],
     });
 
+    let repositorio: Arc<dyn HrRepository> = rh;
+
     let estado = HrState::new(
-        HrService::new(rh),
+        HrService::new(Arc::clone(&repositorio)),
         DocumentsService::new(Docs::novo(), Anexos::novo(), None),
         PulseCyclesService::new(Ciclos::novo()),
+        PublicLinkService::new(repositorio),
         Authenticator::new(Arc::clone(&tokens), contas),
     );
 
@@ -2083,4 +2213,283 @@ async fn the_comparison_brings_the_scores_of_both_cycles() {
     .await;
 
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+/// Cria a vaga amostra pela rota, como o RH faz.
+async fn abrir_vaga(app: &Router, autorizacao: &str) -> String {
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/hiring",
+        Some(serde_json::json!({
+            "title": "Pessoa desenvolvedora",
+            "dept": "Engenharia",
+            "pais": "BR",
+            "tipoContrato": "clt",
+        })),
+        Some(autorizacao),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+
+    body["data"]["id"].as_str().unwrap().to_owned()
+}
+
+/// Cria o link público da vaga e devolve o token.
+async fn criar_link(app: &Router, autorizacao: &str, vaga: &str) -> String {
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/hr/hiring/{vaga}/public-link"),
+        None,
+        Some(autorizacao),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+
+    body["data"]["token"].as_str().unwrap().to_owned()
+}
+
+#[tokio::test]
+async fn the_public_link_opens_the_role_without_a_session_and_revoking_kills_it() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+
+    let vaga = abrir_vaga(&app, &dono).await;
+    let token_publico = criar_link(&app, &dono, &vaga).await;
+
+    // Sem cabeçalho de sessão: quem abre é o candidato.
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        &format!("/public/vagas/{token_publico}"),
+        None,
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["data"]["title"],
+        serde_json::json!("Pessoa desenvolvedora")
+    );
+    // A vaga do helper não declara modelo de trabalho: o campo sai nulo, e o que a página
+    // pública não pode ter é identificador interno.
+    assert!(body["data"]["modeloTrabalho"].is_null());
+    assert!(body["data"]["requisitos"].is_array());
+    assert_eq!(body["data"]["open"], serde_json::json!(true));
+    // O recorte público não carrega id interno nem contagem de candidato.
+    assert!(body["data"].get("id").is_none());
+    assert!(body["data"].get("candidates").is_none());
+
+    let (status, _) = chamar(
+        app.clone(),
+        "DELETE",
+        &format!("/hr/hiring/{vaga}/public-link"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, _) = chamar(
+        app.clone(),
+        "GET",
+        &format!("/public/vagas/{token_publico}"),
+        None,
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    // Token que nunca existiu responde igual: nada de revelar se o link existiu.
+    let (status, _) = chamar(app, "GET", "/public/vagas/nao-existe", None, None).await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_closed_role_closes_the_public_page_too() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+
+    let vaga = abrir_vaga(&app, &dono).await;
+    let token_publico = criar_link(&app, &dono, &vaga).await;
+
+    let (status, _) = chamar(
+        app.clone(),
+        "PATCH",
+        &format!("/hr/hiring/{vaga}"),
+        Some(serde_json::json!({ "open": false })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, _) = chamar(
+        app.clone(),
+        "GET",
+        &format!("/public/vagas/{token_publico}"),
+        None,
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    // E vaga fechada não ganha link novo.
+    let (status, _) = chamar(
+        app,
+        "POST",
+        &format!("/hr/hiring/{vaga}/public-link"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn an_application_needs_consent_and_the_same_person_does_not_duplicate() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+
+    let vaga = abrir_vaga(&app, &dono).await;
+    let token_publico = criar_link(&app, &dono, &vaga).await;
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/public/vagas/{token_publico}/candidaturas"),
+        Some(serde_json::json!({
+            "name": "Ana Souza",
+            "email": "ana@exemplo.com",
+        })),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    let candidatura = serde_json::json!({
+        "name": "Ana Souza",
+        "email": "Ana@Exemplo.com",
+        "phone": "+55 43 99999-0000",
+        "linkedinUrl": "https://exemplo.com/ana",
+        "consent": true,
+    });
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/public/vagas/{token_publico}/candidaturas"),
+        Some(candidatura.clone()),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+
+    // Candidatar de novo não cria segundo registro, e a resposta é a mesma.
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/public/vagas/{token_publico}/candidaturas"),
+        Some(candidatura),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+
+    let candidatos = rh.candidatos.lock().unwrap().clone();
+    assert_eq!(candidatos.len(), 1);
+    assert_eq!(candidatos[0].1, "ana@exemplo.com");
+
+    // E-mail sem arroba é 400, não candidato no banco.
+    let (status, _) = chamar(
+        app,
+        "POST",
+        &format!("/public/vagas/{token_publico}/candidaturas"),
+        Some(serde_json::json!({
+            "name": "Sem Arroba",
+            "email": "sem-arroba",
+            "consent": true,
+        })),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn the_honeypot_swallows_the_robot_and_the_ip_limit_stops_the_flood() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+
+    let vaga = abrir_vaga(&app, &dono).await;
+    let token_publico = criar_link(&app, &dono, &vaga).await;
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/public/vagas/{token_publico}/candidaturas"),
+        Some(serde_json::json!({
+            "name": "Robô",
+            "email": "robo@exemplo.com",
+            "consent": true,
+            "website": "http://spam.example",
+        })),
+        None,
+    )
+    .await;
+
+    // A resposta é a de uma candidatura aceita, e nada foi gravado. O robô conta no
+    // limite como qualquer um: a armadilha não é porta de graça.
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(rh.candidatos.lock().unwrap().len(), 0);
+
+    // O limite por IP é 5 na janela, e o robô também gastou uma: cabem mais quatro.
+    for indice in 0..4 {
+        let (status, _) = chamar(
+            app.clone(),
+            "POST",
+            &format!("/public/vagas/{token_publico}/candidaturas"),
+            Some(serde_json::json!({
+                "name": format!("Pessoa {indice}"),
+                "email": format!("pessoa{indice}@exemplo.com"),
+                "consent": true,
+            })),
+            None,
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::CREATED, "tentativa {indice}");
+    }
+
+    let (status, _) = chamar(
+        app,
+        "POST",
+        &format!("/public/vagas/{token_publico}/candidaturas"),
+        Some(serde_json::json!({
+            "name": "Pessoa 6",
+            "email": "pessoa6@exemplo.com",
+            "consent": true,
+        })),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
 }
