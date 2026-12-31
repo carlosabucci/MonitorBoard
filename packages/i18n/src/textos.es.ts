@@ -21,6 +21,7 @@ export const TEXTOS_ES: readonly string[] = [
   "Siguiente",
   "Todas",
   "Mías",
+  "Todavía no sabemos quién eres en esta sesión",
   "Atrasadas",
   "Sin plazo",
   "Por hacer",

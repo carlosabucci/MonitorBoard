@@ -21,6 +21,7 @@ export const TEXTOS_EN: readonly string[] = [
   "Next",
   "All",
   "Mine",
+  "We do not know who you are in this session yet",
   "Overdue",
   "No due date",
   "To do",

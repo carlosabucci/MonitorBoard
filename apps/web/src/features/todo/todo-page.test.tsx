@@ -112,6 +112,12 @@ describe("TodoPage — filtros", () => {
     expect(screen.queryByText("Com prazo")).toBeNull();
   });
 
+  it("sem saber quem é a pessoa, a pílula Minhas fica desligada em vez de mostrar tudo", () => {
+    renderTela(<TodoPage tarefas={[comPrazo, deOutraPessoa]} />);
+
+    expect(screen.getByRole("button", { name: /Minhas/ })).toBeDisabled();
+  });
+
   it("Minhas não traz a tarefa de quem tem o meu nome dentro do nome dela", async () => {
     renderTela(<TodoPage tarefas={[comPrazo, deOutraPessoa]} nomeDoUsuario="Ana Ribeiro" />);
 
