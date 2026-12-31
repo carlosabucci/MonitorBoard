@@ -1,6 +1,7 @@
 import { Avatar, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, Menu, PilulaFiltro, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { texto } from "@monitorboard/i18n";
+import { IconeCalendario, IconeTresPontosPequeno as IconeTresPontos } from "./components/icones";
 
 /**
  * Pulse — o ciclo de pesquisa, fiel a `docs/design/mockups/pulse.html`.
@@ -44,12 +45,7 @@ const CICLO_DEMO = {
   detratores: 1,
 };
 
-const IconeCalendario = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="3.7" y="5.5" width="16.6" height="14.8" rx="4.4" />
-    <path d="M8.3 3.5v3.2M15.7 3.5v3.2M3.7 10.6h16.6" />
-  </svg>
-);
+
 
 const IconePessoas = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -66,13 +62,7 @@ const IconeMais = () => (
   </svg>
 );
 
-const IconeTresPontos = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.6" />
-    <circle cx="12" cy="12" r="1.6" />
-    <circle cx="19" cy="12" r="1.6" />
-  </svg>
-);
+
 
 export type PulseProps = {
   /** `true` quando o conteúdo é o do mockup, sem pesquisa real por trás. */

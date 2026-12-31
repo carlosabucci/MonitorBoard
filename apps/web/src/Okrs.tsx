@@ -15,6 +15,7 @@ import { formatarPeriodoDoTrimestre } from "./lib/format";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { IconeTresPontos } from "./components/icones";
+import { IconeMais } from "./components/icones";
 
 /**
  * OKR — refeita fiel a `docs/design/mockups/okr.html`.
@@ -123,11 +124,7 @@ const IconeCheck = () => (
   </svg>
 );
 
-const IconeMais = () => (
-  <svg viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
+
 
 export function Okrs({
   objetivos = [],

@@ -7,6 +7,7 @@ import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { formatarDataDePrazo, formatarMoeda, simboloMoeda } from "./lib/format";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import { IconeTresPontos } from "./components/icones";
+import { IconeMais } from "./components/icones";
 /**
  * Financeiro — a tela financeira refeita com os primitivos do kit.
  *
@@ -156,11 +157,7 @@ const IconeEmpresa = () => (
   </svg>
 );
 
-const IconeMais = () => (
-  <svg viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
+
 
 /** Receita e despesa ao longo dos meses, em linhas: é o `GraficoLinhas` do kit. */
 function GraficoReceitaDespesa({ meses }: { meses: MesFinanceiro[] }) {

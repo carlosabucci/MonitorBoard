@@ -19,6 +19,7 @@ import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { useExportarCsv } from "../../use-exportar";
 import { EstadoIndisponivel } from "../../components/estado-indisponivel";
 import { IconeTresPontos } from "../../components/icones";
+import { IconeMais } from "../../components/icones";
 
 /**
  * Tarefas — refeita fiel a `docs/design/mockups/tasks.html`.
@@ -99,11 +100,7 @@ const TOM_STATUS: Record<StatusTarefa, "neutral" | "success" | "warn" | "danger"
   concluida: "success",
 };
 
-const IconeMais = () => (
-  <svg viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
+
 
 const IconeBusca = () => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">

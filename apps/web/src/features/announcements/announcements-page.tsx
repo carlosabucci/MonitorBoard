@@ -6,6 +6,7 @@ import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { atrasoDaCascata } from "../../lib/movimento";
 import "./comunicados.css";
 import { mocksAtivos } from "../../mocks";
+import { IconeTresPontosPequeno as IconeTresPontos } from "../../components/icones";
 
 /**
  * Comunicados — a tela que antes era um cartão "em breve".
@@ -76,15 +77,7 @@ function IconeMais() {
   );
 }
 
-function IconeTresPontos() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="5" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="19" cy="12" r="1.6" />
-    </svg>
-  );
-}
+
 
 const IconeEtiqueta = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -17,6 +17,7 @@ import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import { mocksAtivos } from "./mocks";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
+import { IconeTresPontosPequeno as IconeTresPontos } from "./components/icones";
 
 /**
  * Gestão — refeita fiel a `docs/design/mockups/gestao.html`.
@@ -138,15 +139,7 @@ function IconeRecarregar() {
   );
 }
 
-function IconeTresPontos() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="5" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="19" cy="12" r="1.6" />
-    </svg>
-  );
-}
+
 
 export function Gestao({
   membros = [],
