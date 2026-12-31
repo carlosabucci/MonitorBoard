@@ -58,7 +58,7 @@ import { PillPicker } from "./components/PillPicker";
 import { MemberPicker } from "./components/MemberPicker";
 import { focarTelaQuandoMontar } from "./a11y/foco-tela";
 import { AuthScreen } from "./AuthScreen";
-import type { PainelTarefa } from "./Painel";
+import type { PainelProjeto, PainelPrazo, PainelTarefa } from "./Painel";
 import type { TarefaItem } from "./features/todo/todo-page";
 import type { ProjetoItem } from "./features/projects/projects-page";
 
@@ -2087,6 +2087,53 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       return { quem: "", oQue: texto };
     };
 
+    // ── Números do painel com fonte (#1034) ────────────────────────────────────
+    // Concluídas por dia, nas duas últimas semanas: a linha cheia é a semana que
+    // terminou hoje, a tracejada é a anterior. Sai de `completedAt`, que a API
+    // manda; criadas e reabertas ficam sem fonte porque a tarefa não guarda data
+    // de criação e o sistema não registra reabertura.
+    const DIA = 86_400_000;
+    const baseHoje = inicioDoDia(hoje);
+    const concluidaEm = (t: Task): Date | null => {
+      if (!t.completedAt) return null;
+      const d = new Date(t.completedAt);
+      return Number.isNaN(d.getTime()) ? null : d;
+    };
+    const porDia = (inicio: number) => {
+      const serie = new Array(7).fill(0) as number[];
+      for (const t of tasks) {
+        const d = concluidaEm(t);
+        if (!d) continue;
+        const i = Math.round((inicioDoDia(d) - inicio) / DIA);
+        if (i >= 0 && i < 7) serie[i] += 1;
+      }
+      return serie;
+    };
+    const concluidasDaSemana = tasks.filter((t) => {
+      const d = concluidaEm(t);
+      return d !== null && inicioDoDia(d) > baseHoje - 7 * DIA && inicioDoDia(d) <= baseHoje;
+    }).length;
+
+    const prazosDaApi: PainelPrazo[] = abertas
+      .filter((t) => t.dueDate && !Number.isNaN(new Date(t.dueDate).getTime()))
+      .slice(0, 4)
+      .map((t) => {
+        const d = new Date(t.dueDate as string);
+        return {
+          dia: String(d.getDate()).padStart(2, "0"),
+          mes: MESES[d.getMonth()].toUpperCase(),
+          titulo: t.title,
+          dono: `${t.projectName ?? t.tag ?? "—"} · ${responsavel(t)}`,
+        };
+      });
+
+    const projetosProgresso: PainelProjeto[] = projects.map((p) => ({
+      nome: p.name,
+      pct: p.progress,
+      feitas: p.tasks?.done ?? 0,
+      total: p.tasks?.total ?? 0,
+    }));
+
     return {
       nome: user.name.split(" ")[0],
       pendentes: stats.todoPending,
@@ -2100,6 +2147,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         prazo: prazo(t),
         status: statusPainel(t),
       })) as PainelTarefa[],
+      serieConcluidas: tasks.length > 0 ? { atual: porDia(baseHoje - 6 * DIA), anterior: porDia(baseHoje - 13 * DIA) } : undefined,
+      projetosProgresso: projetosProgresso.length > 0 ? projetosProgresso : undefined,
+      prazosDaApi: prazosDaApi.length > 0 ? prazosDaApi : undefined,
+      resumoSemana: tasks.length > 0 ? { concluidas: concluidasDaSemana, atrasadas: abertas.filter((t) => !!t.dueDate && !Number.isNaN(new Date(t.dueDate).getTime()) && inicioDoDia(new Date(t.dueDate)) < baseHoje).length } : undefined,
       atividade: activity.slice(0, 4).map((a) => {
         const { quem, oQue } = separarAutor(a.text);
         return { id: a.id, quem, o_que: oQue, quando: a.time };
@@ -2563,6 +2614,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   reunioes={dadosReaisDoPainel.reunioes}
                   projetos={dadosReaisDoPainel.projetos}
                   tarefas={dadosReaisDoPainel.tarefasPainel}
+                  serieConcluidas={dadosReaisDoPainel.serieConcluidas}
+                  projetosProgresso={dadosReaisDoPainel.projetosProgresso}
+                  prazosDaApi={dadosReaisDoPainel.prazosDaApi}
+                  resumoSemana={dadosReaisDoPainel.resumoSemana}
                   atividade={dadosReaisDoPainel.atividade}
                   // Falha sem dado: o aviso entra no lugar do conteúdo e o
                   // cabeçalho continua na tela (#169).
