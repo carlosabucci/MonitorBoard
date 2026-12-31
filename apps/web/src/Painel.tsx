@@ -6,6 +6,7 @@ import { IconeMais, IconeAtualizar } from "./ui/icones";
 import { texto } from "@monitorboard/i18n";
 import { formatarComFormato, formatarIntervalo } from "./lib/format";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
+import { mocksAtivos } from "./mocks";
 
 // glifos miúdos do cabeçalho
 function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" }) {
@@ -236,6 +237,18 @@ export function Painel({
   aoTentarDeNovo,
 }: PainelProps) {
   const [atualizando, setAtualizando] = useState(false);
+  /**
+   * No modo de demonstração os números do desenho continuam, porque é o que vai
+   * para print. Fora dele, o que a API não entrega aparece como indisponível:
+   * número de exemplo com cara de dado real é pior do que um traço (#169, #1034).
+   */
+  const demonstrando = mocksAtivos();
+  const comFonte = (valorDemo: string) => (demonstrando ? valorDemo : "—");
+  /** O bloco que só tem dado do desenho: no modo real, diz que não há fonte. */
+  const semFonte = (listaDemo: React.ReactNode) =>
+    demonstrando ? listaDemo : (
+      <div style={{ fontSize: 12.5, color: "var(--mb-text-3)", padding: "10px 0" }}>{texto("contratacao.semFonte")}</div>
+    );
 
   // O botão mostra o que está acontecendo: desabilita enquanto a busca roda e
   // volta ao normal mesmo se ela falhar (o aviso de falha é da tela).
@@ -251,13 +264,12 @@ export function Painel({
   // A semana da referência, em data de verdade: o literal "Dez 21 – 27, 2026"
   // aparecia assim também em inglês e espanhol.
   const [periodo] = useState(() => formatarIntervalo("2026-12-21T12:00:00", "2026-12-27T12:00:00"));
-  // TODO(#169): criadas, concluídas, reabertas e atrasadas da semana não estão
-  // no que o App busca — os números abaixo são os do desenho.
+  // TODO(#1034): criadas, concluídas, reabertas e atrasadas da semana ainda não
+  // vêm da API. No modo de demonstração fica o número do desenho; fora dele, "—".
   const resumo = [
-    [texto("painel.resumo.criadas"), "74"], [texto("painel.resumo.concluidas"), "62"],
-    [texto("painel.resumo.reabertas"), "3"], [texto("painel.resumo.atrasadas"), "9"],
-    // TODO(#169): horas da semana não vêm da API.
-    [texto("painel.resumo.horas"), "1.284 h"],
+    [texto("painel.resumo.criadas"), comFonte("74")], [texto("painel.resumo.concluidas"), comFonte("62")],
+    [texto("painel.resumo.reabertas"), comFonte("3")], [texto("painel.resumo.atrasadas"), comFonte("9")],
+    [texto("painel.resumo.horas"), comFonte("1.284 h")],
     [texto("painel.resumo.reunioes"), reunioes === undefined ? "6" : String(reunioes)],
     [texto("painel.resumo.emAberto"), pendentes === undefined ? "148" : String(pendentes)],
   ];
@@ -340,14 +352,15 @@ export function Painel({
       {/* quatro números */}
       <div style={grade("k4")}>
         <CartaoNumero titulo={texto("painel.kpi.abertas")} valor={pendentes === undefined ? "148" : String(pendentes)} forma="abertas" />
-        {/* TODO(#169): concluídas da semana e horas não vêm da API. */}
-        <CartaoNumero titulo={texto("painel.kpi.concluidasSemana")} valor="62" forma="concluidas" />
+        {/* Sem fonte na API: no modo de demonstração fica o número do desenho,
+            fora dele o cartão diz que não há dado (#169, #1034). */}
+        <CartaoNumero titulo={texto("painel.kpi.concluidasSemana")} valor={comFonte("62")} forma="concluidas" />
         <CartaoNumero
           titulo={texto("painel.kpi.projetos")}
           valor={projetosAbertos === undefined ? "12" : String(projetosAbertos)}
           forma="projetos"
         />
-        <CartaoNumero titulo={texto("painel.kpi.horas")} valor="1.284 h" forma="horas" />
+        <CartaoNumero titulo={texto("painel.kpi.horas")} valor={comFonte("1.284 h")} forma="horas" />
       </div>
 
       {/* gráfico + resumo */}
@@ -356,8 +369,8 @@ export function Painel({
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
               <div style={{ ...rotulo, fontSize: 14 }}>{texto("painel.grafico.titulo")}</div>
-              <div style={{ fontSize: 30, fontWeight: 600, color: T.texto, marginTop: 8, letterSpacing: "-0.02em" }}>62</div>
-              <div style={{ fontSize: 12.5, color: T.fraco }}>{texto("painel.grafico.nota", undefined, { media: "8,9" })}</div>
+              <div style={{ fontSize: 30, fontWeight: 600, color: T.texto, marginTop: 8, letterSpacing: "-0.02em" }}>{comFonte("62")}</div>
+              <div style={{ fontSize: 12.5, color: T.fraco }}>{texto("painel.grafico.nota", undefined, { media: comFonte("8,9") })}</div>
             </div>
             <span style={{ fontSize: 13, color: T.verde }}>{texto("painel.verRelatorio")}</span>
           </div>
@@ -393,16 +406,19 @@ export function Painel({
       <div style={{ ...grade("k3"), minHeight: 326 }}>
         <div style={cartaoPainel}>
           <CardTitulo acao={<span style={{ fontSize: 13, fontWeight: 500, color: T.verde }}>{texto("painel.verTodos")}</span>}>{texto("painel.porProjeto")}</CardTitulo>
-          <ListaComBarra
-            variante="projetos"
-            itens={projetos.map(p => ({ nome: p.nome, pct: p.pct, legenda: texto("painel.projeto.legenda", undefined, { feitas: p.feitas, total: p.total }) }))}
-          />
+          {semFonte(
+            <ListaComBarra
+              variante="projetos"
+              itens={projetos.map(p => ({ nome: p.nome, pct: p.pct, legenda: texto("painel.projeto.legenda", undefined, { feitas: p.feitas, total: p.total }) }))}
+            />,
+          )}
         </div>
 
         <div style={cartaoPainel}>
           <CardTitulo>{texto("painel.prazos.titulo")}</CardTitulo>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 11 }}>
-            {prazos.map(p => (
+            {!demonstrando ? <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("contratacao.semFonte")}</span> : null}
+            {demonstrando && prazos.map(p => (
               <div key={p.titulo} style={{ display: "flex", gap: 10 }}>
                 <div style={{
                   width: 34, height: 34, flex: "0 0 34px", border: `1px solid ${T.linha}`, borderRadius: 8,
@@ -427,7 +443,8 @@ export function Painel({
             <span style={{ fontSize: 12, color: T.fraco }}>{texto("painel.equipe.online", undefined, { n: 5, total: 8 })}</span>
           </div>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 10 }}>
-            {equipe.map(p => (
+            {!demonstrando ? <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("contratacao.semFonte")}</span> : null}
+            {demonstrando && equipe.map(p => (
               <div key={p.nome} style={{ display: "flex", alignItems: "center", gap: 9 }}>
                 <div style={{
                   width: 26, height: 26, borderRadius: 999, background: "var(--p-avatar, #f0f0f2)", color: T.suave,
@@ -503,10 +520,12 @@ export function Painel({
 
         <aside aria-label={texto("painel.carga.titulo")} style={{ ...cartaoPainel, paddingTop: 16, paddingBottom: 16 }}>
           <CardTitulo acao={<span style={{ fontSize: 12.5, color: T.fraco }}>{texto("painel.carga.nota")}</span>} style={{ alignItems: "baseline", gap: 8, justifyContent: "flex-start" }}>{texto("painel.carga.titulo")}</CardTitulo>
-          <ListaComBarra
-            variante="carga"
-            itens={carga.map(c => ({ nome: c.nome, pct: c.pct, cor: c.cor, legenda: texto("painel.carga.legenda", undefined, { n: c.tarefas }) }))}
-          />
+          {semFonte(
+            <ListaComBarra
+              variante="carga"
+              itens={carga.map(c => ({ nome: c.nome, pct: c.pct, cor: c.cor, legenda: texto("painel.carga.legenda", undefined, { n: c.tarefas }) }))}
+            />,
+          )}
         </aside>
       </div>
       </ConteudoDaTela>

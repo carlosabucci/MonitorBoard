@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { texto } from "@monitorboard/i18n";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Painel } from "./Painel";
 
 /**
@@ -57,5 +57,33 @@ describe("Painel: dado real", () => {
 
     expect(screen.getByText("Revisar tokens do ui-kit")).toBeInTheDocument();
     expect(screen.queryByText(texto("comum.telaIndisponivel"))).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * O que a API não entrega não pode aparecer como dado real (#169, #1034).
+ *
+ * No modo de demonstração os números do desenho continuam — é o que vai para
+ * print. Fora dele, cartão e linha sem fonte dizem "—".
+ */
+describe("Painel: número sem fonte", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("fora do modo de demonstração, concluídas e horas aparecem como indisponíveis", () => {
+    vi.stubEnv("VITE_MOCKS", "0");
+    render(<Painel pendentes={7} />);
+
+    // Os dois cartões sem fonte não mostram número nenhum.
+    expect(screen.queryByText("62")).not.toBeInTheDocument();
+    expect(screen.queryByText("1.284 h")).not.toBeInTheDocument();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("no modo de demonstração, o número do desenho continua", () => {
+    vi.stubEnv("VITE_MOCKS", "1");
+    render(<Painel pendentes={7} />);
+
+    expect(screen.getAllByText("62").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1.284 h").length).toBeGreaterThan(0);
   });
 });
