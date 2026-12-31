@@ -8,8 +8,9 @@
 use std::sync::Arc;
 
 use monitorboard_domain::{
-    Announcement, AnnouncementChange, AnnouncementRepository, AnnouncementStoreError,
-    NewAnnouncement,
+    Ajuste, Announcement, AnnouncementChange, AnnouncementRepository, AnnouncementStoreError,
+    AnnouncementTemplate, AnnouncementTemplateRepository, NewAnnouncement, NewAnnouncementTemplate,
+    TemplateChange,
 };
 use serde_json::{Map, Value};
 use time::OffsetDateTime;
@@ -53,13 +54,95 @@ impl From<AnnouncementStoreError> for AnnouncementError {
 #[derive(Clone)]
 pub struct AnnouncementService {
     comunicados: Arc<dyn AnnouncementRepository>,
+    modelos: Arc<dyn AnnouncementTemplateRepository>,
 }
 
 impl AnnouncementService {
-    /// Junta o repositório de comunicados.
+    /// Junta o repositório de comunicados e o de modelos.
     #[must_use]
-    pub fn new(comunicados: Arc<dyn AnnouncementRepository>) -> Self {
-        Self { comunicados }
+    pub fn new(
+        comunicados: Arc<dyn AnnouncementRepository>,
+        modelos: Arc<dyn AnnouncementTemplateRepository>,
+    ) -> Self {
+        Self {
+            comunicados,
+            modelos,
+        }
+    }
+
+    /// Os modelos de comunicado, do mais novo para o mais antigo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AnnouncementError::Store`] when the database does not answer.
+    pub async fn templates(&self) -> Result<Vec<AnnouncementTemplate>, AnnouncementError> {
+        Ok(self.modelos.list().await?)
+    }
+
+    /// Cria um modelo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AnnouncementError::Invalid`] for a field out of the schema and
+    /// [`AnnouncementError::Store`] for the database.
+    pub async fn create_template(
+        &self,
+        corpo: &Value,
+        author_id: &str,
+        now: OffsetDateTime,
+    ) -> Result<AnnouncementTemplate, AnnouncementError> {
+        let objeto = corpo
+            .as_object()
+            .ok_or(AnnouncementError::Invalid("Corpo invalido"))?;
+
+        let title = titulo(objeto)?.ok_or(AnnouncementError::Invalid(TITULO_INVALIDO))?;
+        let body = corpo_obrigatorio(objeto)?;
+
+        let novo = NewAnnouncementTemplate {
+            title,
+            body,
+            tag: texto(objeto, "tag").unwrap_or_else(|| DEFAULT_TAG.to_owned()),
+            tag_bg: texto(objeto, "tagBg").unwrap_or_else(|| DEFAULT_TAG_BG.to_owned()),
+            tag_color: texto(objeto, "tagColor").unwrap_or_else(|| DEFAULT_TAG_COLOR.to_owned()),
+            channel: texto(objeto, "channel"),
+            audience: texto(objeto, "audience"),
+            created_by_id: author_id.to_owned(),
+        };
+
+        Ok(self.modelos.create(novo, now).await?)
+    }
+
+    /// Edita um modelo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AnnouncementError::NotFound`] for a gone template and
+    /// [`AnnouncementError::Invalid`] for a field out of the schema.
+    pub async fn update_template(
+        &self,
+        id: &str,
+        corpo: &Value,
+        now: OffsetDateTime,
+    ) -> Result<AnnouncementTemplate, AnnouncementError> {
+        self.modelos
+            .find(id)
+            .await?
+            .ok_or(AnnouncementError::NotFound)?;
+
+        let change = template_change(corpo)?;
+
+        Ok(self.modelos.update(id, change, now).await?)
+    }
+
+    /// Apaga um modelo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AnnouncementError::NotFound`] for a gone template.
+    pub async fn remove_template(&self, id: &str) -> Result<String, AnnouncementError> {
+        self.modelos.delete(id).await?;
+
+        Ok("Modelo removido".to_owned())
     }
 
     /// Todos os comunicados: fixados primeiro, depois os mais recentes.
@@ -95,7 +178,27 @@ impl AnnouncementService {
         author_id: &str,
         now: OffsetDateTime,
     ) -> Result<Announcement, AnnouncementError> {
-        let novo = new_announcement(corpo, author_id)?;
+        // O modelo só preenche o rascunho: o comunicado nasce como qualquer outro, com
+        // autor e data próprios, e guarda o texto — apagar o modelo depois não o alcança.
+        let corpo = match corpo.get("templateId").filter(|valor| !valor.is_null()) {
+            Some(valor) => {
+                let id = valor
+                    .as_str()
+                    .filter(|id| !id.is_empty())
+                    .ok_or(AnnouncementError::Invalid("Modelo invalido"))?;
+
+                let modelo = self
+                    .modelos
+                    .find(id)
+                    .await?
+                    .ok_or(AnnouncementError::NotFound)?;
+
+                preencher_com_modelo(corpo, &modelo)
+            }
+            None => corpo.clone(),
+        };
+
+        let novo = new_announcement(&corpo, author_id)?;
 
         Ok(self.comunicados.create(novo, now).await?)
     }
@@ -239,6 +342,88 @@ fn booleano(objeto: &Map<String, Value>, chave: &str) -> Result<Option<bool>, An
     valor.as_bool().map(Some).ok_or(AnnouncementError::Invalid(
         "Fixado deve ser verdadeiro ou falso",
     ))
+}
+
+/// Traduz o corpo da edição do modelo, com a mesma regra do `.partial()`.
+///
+/// Texto vazio em `channel` e `audience` limpa o campo: são sugestões, e tirar a sugestão
+/// é uma edição legítima.
+///
+/// # Errors
+///
+/// Returns [`AnnouncementError::Invalid`] with the message of the rule that failed.
+pub fn template_change(corpo: &Value) -> Result<TemplateChange, AnnouncementError> {
+    let objeto = corpo
+        .as_object()
+        .ok_or(AnnouncementError::Invalid("Corpo invalido"))?;
+
+    let mut change = TemplateChange {
+        title: titulo(objeto)?,
+        tag: texto(objeto, "tag"),
+        tag_bg: texto(objeto, "tagBg"),
+        tag_color: texto(objeto, "tagColor"),
+        channel: anulavel(objeto, "channel"),
+        audience: anulavel(objeto, "audience"),
+        body: None,
+    };
+
+    if objeto.get("body").is_some_and(|valor| !valor.is_null()) {
+        change.body = Some(corpo_obrigatorio(objeto)?);
+    }
+
+    Ok(change)
+}
+
+/// O campo de sugestão: ausente não mexe, vazio limpa, com texto troca.
+fn anulavel(objeto: &Map<String, Value>, campo: &str) -> Ajuste {
+    match objeto.get(campo) {
+        None => Ajuste::Manter,
+        Some(valor) if valor.is_null() => Ajuste::Limpar,
+        Some(valor) => match valor.as_str().map(str::trim) {
+            Some("") => Ajuste::Limpar,
+            Some(texto) => Ajuste::Definir(texto.to_owned()),
+            None => Ajuste::Manter,
+        },
+    }
+}
+
+/// Copia do modelo o que o corpo não trouxe.
+///
+/// O que o cliente escreveu manda: o modelo é o ponto de partida, não a regra. Campo
+/// ausente ou nulo no corpo herda o do modelo.
+fn preencher_com_modelo(corpo: &Value, modelo: &AnnouncementTemplate) -> Value {
+    let mut objeto = corpo.as_object().cloned().unwrap_or_default();
+
+    let ausente = |objeto: &Map<String, Value>, campo: &str| {
+        objeto
+            .get(campo)
+            .is_none_or(|valor| valor.is_null() || valor.as_str().is_some_and(str::is_empty))
+    };
+
+    if ausente(&objeto, "title") {
+        objeto.insert("title".to_owned(), Value::String(modelo.title.clone()));
+    }
+    if ausente(&objeto, "body") {
+        objeto.insert("body".to_owned(), Value::String(modelo.body.clone()));
+    }
+    if ausente(&objeto, "tag") {
+        objeto.insert("tag".to_owned(), Value::String(modelo.tag.clone()));
+    }
+    if ausente(&objeto, "tagBg") {
+        objeto.insert("tagBg".to_owned(), Value::String(modelo.tag_bg.clone()));
+    }
+    if ausente(&objeto, "tagColor") {
+        objeto.insert(
+            "tagColor".to_owned(),
+            Value::String(modelo.tag_color.clone()),
+        );
+    }
+
+    // O modelo em si não vai para o comunicado: o rascunho nasce preenchido, e o vínculo
+    // morre aqui.
+    objeto.remove("templateId");
+
+    Value::Object(objeto)
 }
 
 #[cfg(test)]

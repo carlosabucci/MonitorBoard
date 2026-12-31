@@ -12,7 +12,7 @@ use monitorboard_http::error::ApiError;
 use serde_json::Value;
 use time::OffsetDateTime;
 
-use crate::dto::{AnnouncementAusente, AnnouncementDetail, AnnouncementResponse};
+use crate::dto::{AnnouncementAusente, AnnouncementDetail, AnnouncementResponse, TemplateResponse};
 use crate::service::{AnnouncementError, AnnouncementService};
 
 /// O estado das rotas: as regras e quem lê o token.
@@ -49,6 +49,14 @@ impl FromRef<AnnouncementsState> for AnnouncementService {
 pub fn router(state: AnnouncementsState) -> Router {
     Router::new()
         .route("/announcements", get(list).post(create))
+        .route(
+            "/announcements/templates",
+            get(templates).post(create_template),
+        )
+        .route(
+            "/announcements/templates/{id}",
+            axum::routing::patch(update_template).delete(remove_template),
+        )
         .route(
             "/announcements/{id}",
             get(find).patch(update).delete(remove),
@@ -171,4 +179,76 @@ fn announcements_error(error: &AnnouncementError) -> ApiError {
 /// Corpo que não é JSON.
 fn invalid_body() -> ApiError {
     ApiError::new(axum::http::StatusCode::BAD_REQUEST, "Corpo invalido")
+}
+
+/// A permissão das rotas de modelo: quem publica comunicado é quem escreve modelo.
+///
+/// Isso resolve também o cuidado de vazamento do público: a lista de modelos é material de
+/// quem escreve, e quem não publica não a lê.
+fn modelar() -> Requirement {
+    publicar()
+}
+
+async fn templates(
+    State(service): State<AnnouncementService>,
+    CurrentUser(user): CurrentUser,
+) -> Result<ApiResponse<Vec<TemplateResponse>>, ApiError> {
+    require(&user, &modelar())?;
+
+    let modelos = service
+        .templates()
+        .await
+        .map_err(|erro| announcements_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        modelos.iter().map(TemplateResponse::from).collect(),
+    ))
+}
+
+async fn create_template(
+    State(service): State<AnnouncementService>,
+    CurrentUser(user): CurrentUser,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<Created<TemplateResponse>, ApiError> {
+    require(&user, &modelar())?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    let modelo = service
+        .create_template(&corpo, &user.id, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| announcements_error(&erro))?;
+
+    Ok(Created::new(TemplateResponse::from(&modelo)))
+}
+
+async fn update_template(
+    State(service): State<AnnouncementService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<ApiResponse<TemplateResponse>, ApiError> {
+    require(&user, &modelar())?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    let modelo = service
+        .update_template(&id, &corpo, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| announcements_error(&erro))?;
+
+    Ok(ApiResponse::new(TemplateResponse::from(&modelo)))
+}
+
+async fn remove_template(
+    State(service): State<AnnouncementService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+) -> Result<ApiResponse<Value>, ApiError> {
+    require(&user, &modelar())?;
+
+    let mensagem = service
+        .remove_template(&id)
+        .await
+        .map_err(|erro| announcements_error(&erro))?;
+
+    Ok(ApiResponse::new(serde_json::json!({ "message": mensagem })))
 }

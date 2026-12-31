@@ -13,9 +13,10 @@ use http_body_util::BodyExt;
 use monitorboard_announcements::{AnnouncementService, AnnouncementsState, router};
 use monitorboard_auth::{AccessTokens, Authenticator, TokenSettings};
 use monitorboard_domain::{
-    Account, AccountStatus, Announcement, AnnouncementChange, AnnouncementRepository,
-    AnnouncementStoreError, AuditEntry, CurrentSession, Invite, LoginHistoryEntry, NewAnnouncement,
-    NewUser, RoleName, User, UserProfile, UserRepository, UserStoreError,
+    Account, AccountStatus, Ajuste, Announcement, AnnouncementChange, AnnouncementRepository,
+    AnnouncementStoreError, AnnouncementTemplate, AnnouncementTemplateRepository, AuditEntry,
+    CurrentSession, Invite, LoginHistoryEntry, NewAnnouncement, NewAnnouncementTemplate, NewUser,
+    RoleName, TemplateChange, User, UserProfile, UserRepository, UserStoreError,
 };
 use serde_json::Value;
 use time::OffsetDateTime;
@@ -23,6 +24,7 @@ use tower::ServiceExt;
 
 type Resposta<T> = Pin<Box<dyn Future<Output = Result<T, AnnouncementStoreError>> + Send>>;
 type Conta<T> = Pin<Box<dyn Future<Output = Result<T, UserStoreError>> + Send>>;
+type RespostaModelo<T> = Pin<Box<dyn Future<Output = Result<T, AnnouncementStoreError>> + Send>>;
 
 const SEGREDO: &str = "segredo-de-teste-com-mais-de-32-caracteres";
 const DONO: &str = "11111111-1111-4111-8111-111111111111";
@@ -300,6 +302,127 @@ fn comunicado_amostra(fixado: bool) -> Announcement {
     }
 }
 
+/// Modelos em memória.
+#[derive(Default)]
+struct Modelos {
+    linhas: Mutex<Vec<AnnouncementTemplate>>,
+}
+
+impl Modelos {
+    fn novo() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+}
+
+impl AnnouncementTemplateRepository for Modelos {
+    fn list(&self) -> RespostaModelo<Vec<AnnouncementTemplate>> {
+        let mut linhas = self.linhas.lock().unwrap().clone();
+        linhas.sort_by_key(|modelo| std::cmp::Reverse(modelo.created_at));
+
+        Box::pin(async move { Ok(linhas) })
+    }
+
+    fn find(&self, id: &str) -> RespostaModelo<Option<AnnouncementTemplate>> {
+        let achado = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|modelo| modelo.id == id)
+            .cloned();
+
+        Box::pin(async move { Ok(achado) })
+    }
+
+    fn create(
+        &self,
+        novo: NewAnnouncementTemplate,
+        now: OffsetDateTime,
+    ) -> RespostaModelo<AnnouncementTemplate> {
+        let mut linhas = self.linhas.lock().unwrap();
+
+        let modelo = AnnouncementTemplate {
+            id: format!("bbbbbbbb-bbbb-4bbb-8bbb-{:012}", linhas.len() + 1),
+            title: novo.title,
+            body: novo.body,
+            tag: novo.tag,
+            tag_bg: novo.tag_bg,
+            tag_color: novo.tag_color,
+            channel: novo.channel,
+            audience: novo.audience,
+            created_by_id: Some(novo.created_by_id),
+            created_at: now,
+            updated_at: now,
+        };
+
+        linhas.push(modelo.clone());
+
+        Box::pin(async move { Ok(modelo) })
+    }
+
+    fn update(
+        &self,
+        id: &str,
+        change: TemplateChange,
+        now: OffsetDateTime,
+    ) -> RespostaModelo<AnnouncementTemplate> {
+        let id = id.to_owned();
+        let mut linhas = self.linhas.lock().unwrap();
+
+        let Some(modelo) = linhas.iter_mut().find(|modelo| modelo.id == id) else {
+            return Box::pin(async move { Err(AnnouncementStoreError::NotFound) });
+        };
+
+        if let Some(title) = change.title {
+            modelo.title = title;
+        }
+        if let Some(body) = change.body {
+            modelo.body = body;
+        }
+        if let Some(tag) = change.tag {
+            modelo.tag = tag;
+        }
+        if let Some(tag_bg) = change.tag_bg {
+            modelo.tag_bg = tag_bg;
+        }
+        if let Some(tag_color) = change.tag_color {
+            modelo.tag_color = tag_color;
+        }
+        match change.channel {
+            Ajuste::Manter => {}
+            Ajuste::Limpar => modelo.channel = None,
+            Ajuste::Definir(valor) => modelo.channel = Some(valor),
+        }
+        match change.audience {
+            Ajuste::Manter => {}
+            Ajuste::Limpar => modelo.audience = None,
+            Ajuste::Definir(valor) => modelo.audience = Some(valor),
+        }
+
+        modelo.updated_at = now;
+
+        let modelo = modelo.clone();
+
+        Box::pin(async move { Ok(modelo) })
+    }
+
+    fn delete(&self, id: &str) -> RespostaModelo<()> {
+        let mut linhas = self.linhas.lock().unwrap();
+        let antes = linhas.len();
+        linhas.retain(|modelo| modelo.id != id);
+
+        let apagou = linhas.len() != antes;
+
+        Box::pin(async move {
+            if apagou {
+                Ok(())
+            } else {
+                Err(AnnouncementStoreError::NotFound)
+            }
+        })
+    }
+}
+
 fn app(comunicados: Arc<Comunicados>) -> (Router, Arc<AccessTokens>) {
     let tokens = Arc::new(
         AccessTokens::new(TokenSettings::new(SEGREDO, Some("Inserth".to_owned()), None).unwrap())
@@ -315,7 +438,7 @@ fn app(comunicados: Arc<Comunicados>) -> (Router, Arc<AccessTokens>) {
     });
 
     let estado = AnnouncementsState::new(
-        AnnouncementService::new(comunicados),
+        AnnouncementService::new(comunicados, Modelos::novo()),
         Authenticator::new(Arc::clone(&tokens), contas),
     );
 
@@ -585,4 +708,202 @@ async fn removing_needs_delete_any_and_a_gone_announcement_is_404() {
         body["message"],
         serde_json::json!("Comunicado não encontrado")
     );
+}
+
+#[tokio::test]
+async fn a_template_is_created_listed_edited_and_deleted() {
+    let (app, tokens) = app(Comunicados::com(vec![]));
+    let dono = token(&tokens, DONO);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/announcements/templates",
+        Some(serde_json::json!({
+            "title": "Manutenção programada",
+            "body": "O sistema fica fora do ar no sábado, das 22h às 2h.",
+            "tag": "Manutenção",
+            "channel": "e-mail",
+            "audience": "toda a empresa",
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(
+        body["data"]["title"],
+        serde_json::json!("Manutenção programada")
+    );
+    assert_eq!(body["data"]["channel"], serde_json::json!("e-mail"));
+    let modelo = body["data"]["id"].as_str().unwrap().to_owned();
+
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        "/announcements/templates",
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"].as_array().unwrap().len(), 1);
+    // Modelo não é comunicado: a lista de comunicados continua vazia.
+    let (status, body) = chamar(app.clone(), "GET", "/announcements", None, Some(&dono)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"], serde_json::json!([]));
+
+    let (status, body) = chamar(
+        app.clone(),
+        "PATCH",
+        &format!("/announcements/templates/{modelo}"),
+        Some(serde_json::json!({ "title": "Manutenção de sábado", "audience": "" })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["data"]["title"],
+        serde_json::json!("Manutenção de sábado")
+    );
+    // Público vazio limpa a sugestão.
+    assert!(body["data"]["audience"].is_null());
+
+    let (status, _) = chamar(
+        app.clone(),
+        "DELETE",
+        &format!("/announcements/templates/{modelo}"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        "/announcements/templates",
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"], serde_json::json!([]));
+
+    let (status, _) = chamar(
+        app,
+        "DELETE",
+        &format!("/announcements/templates/{modelo}"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn an_announcement_starts_from_a_template_and_survives_its_deletion() {
+    let (app, tokens) = app(Comunicados::com(vec![]));
+    let dono = token(&tokens, DONO);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/announcements/templates",
+        Some(serde_json::json!({
+            "title": "Boas-vindas",
+            "body": "Bem-vindo ao time. Na primeira semana, fale com o seu padrinho.",
+            "tag": "Pessoas",
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let modelo = body["data"]["id"].as_str().unwrap().to_owned();
+
+    // O corpo traz só o modelo: o resto vem preenchido, e o comunicado nasce normal.
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/announcements",
+        Some(serde_json::json!({ "templateId": modelo })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(body["data"]["title"], serde_json::json!("Boas-vindas"));
+    assert_eq!(body["data"]["tag"], serde_json::json!("Pessoas"));
+    assert_eq!(body["data"]["authorId"], serde_json::json!(DONO));
+    // O vínculo morre no rascunho: não sai id de modelo na resposta do comunicado.
+    assert!(body["data"].get("templateId").is_none());
+
+    let comunicado = body["data"]["id"].as_str().unwrap().to_owned();
+
+    // Apagar o modelo não toca no comunicado publicado.
+    let (status, _) = chamar(
+        app.clone(),
+        "DELETE",
+        &format!("/announcements/templates/{modelo}"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, body) = chamar(app.clone(), "GET", "/announcements", None, Some(&dono)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"][0]["id"], serde_json::json!(comunicado));
+    assert_eq!(
+        body["data"][0]["body"],
+        serde_json::json!("Bem-vindo ao time. Na primeira semana, fale com o seu padrinho.")
+    );
+
+    // Modelo que não existe é 404, e não comunicado vazio.
+    let (status, _) = chamar(
+        app,
+        "POST",
+        "/announcements",
+        Some(serde_json::json!({ "templateId": "00000000-0000-4000-8000-000000000000" })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn an_employee_neither_reads_nor_writes_templates() {
+    let (app, tokens) = app(Comunicados::com(vec![]));
+    let funcionaria = token(&tokens, FUNCIONARIA);
+
+    let (status, _) = chamar(
+        app.clone(),
+        "GET",
+        "/announcements/templates",
+        None,
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let (status, _) = chamar(
+        app,
+        "POST",
+        "/announcements/templates",
+        Some(serde_json::json!({ "title": "Meu modelo", "body": "Texto" })),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
 }
