@@ -5,13 +5,13 @@
  * devolve o foco para quem abriu. O que é visual (posição do painel, sombra)
  * não é assunto deste teste.
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
+import type { Comando } from "./comandos";
 import { PaletaDeComandos } from "./PaletaDeComandos";
 import { useAtalhoDaPaleta } from "./use-atalho-da-paleta";
-import type { Comando } from "./comandos";
 
 /** A paleta como o app monta: um botão abre, o atalho abre, Esc fecha. */
 function Cenario({ comandos }: { comandos: Comando[] }) {
@@ -52,7 +52,8 @@ describe("Paleta de comandos", () => {
     expect(screen.getByRole("dialog", { name: "Paleta de comandos" })).toBeTruthy();
 
     await usuario.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
+    // A saída leva 140ms (o painel desce e some); o diálogo sai depois disso.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("filtra enquanto digita e anuncia quantos sobraram", async () => {
@@ -62,8 +63,10 @@ describe("Paleta de comandos", () => {
 
     await usuario.type(screen.getByRole("combobox", { name: "Buscar comando" }), "tarefa");
 
+    // Desde #873 o grupo é um rótulo acima da seção, não texto dentro da linha,
+    // então cada opção carrega só o título e o atalho.
     const opcoes = screen.getAllByRole("option");
-    expect(opcoes.map((o) => o.textContent)).toEqual(["NavegarTarefasG T", "CriarNova tarefa"]);
+    expect(opcoes.map((o) => o.textContent)).toEqual(["TarefasG T", "Nova tarefa"]);
     expect(screen.getByText("2 comandos")).toBeTruthy();
   });
 
@@ -76,7 +79,7 @@ describe("Paleta de comandos", () => {
     await usuario.keyboard("{ArrowDown}{Enter}");
 
     expect(executados).toEqual(["nav-equipe"]);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("a seta para cima volta do primeiro para o último", async () => {
@@ -110,7 +113,7 @@ describe("Paleta de comandos", () => {
     expect(document.activeElement).toBe(screen.getByRole("combobox"));
 
     await usuario.keyboard("{Escape}");
-    expect(document.activeElement).toBe(abridor);
+    await waitFor(() => expect(document.activeElement).toBe(abridor));
   });
 
   it("o item destacado é o que o campo aponta em aria-activedescendant", async () => {
