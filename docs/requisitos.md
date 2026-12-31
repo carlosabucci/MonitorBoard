@@ -13,9 +13,9 @@ medido**, nunca "dentro da meta".
 
 | Métrica | Meta | Medido | Como se mede |
 | --- | --- | --- | --- |
-| Bundle JS (soma de todos os chunks) | 900 kB (900000 B) | 752 kB (769658 B) | `npx vite build` em `apps/web`, soma de `dist/assets/*.js` |
-| CSS (soma de todos os arquivos) | 240 kB (240000 B) | 187 kB (191137 B) | idem, `dist/assets/*.css` |
-| Maior chunk JS | 520 kB (520000 B) | 467 kB (478137 B) | idem, o maior arquivo de `dist/assets/*.js` |
+| Bundle JS (soma de todos os chunks) | 900 kB (900000 B) | 866 kB (885800 B) | `npx vite build` em `apps/web`, soma de `dist/assets/*.js` |
+| CSS (soma de todos os arquivos) | 240 kB (240000 B) | 190 kB (194000 B) | idem, `dist/assets/*.css` |
+| Maior chunk JS | 520 kB (520000 B) | 504 kB (515800 B) | idem, o maior arquivo de `dist/assets/*.js` |
 
 Por que esses números: o bundle medido hoje é o piso do que existe (o app é
 consumido como está), e a meta é ~17% acima — espaço para uma feature média

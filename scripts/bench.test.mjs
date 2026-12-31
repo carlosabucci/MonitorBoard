@@ -59,6 +59,14 @@ test("cada métrica do JSON está no documento, com a mesma meta", () => {
   }
 });
 
+test("o dia é o do projeto, não o do runner", () => {
+  // 00:07 UTC do dia 31 ainda é dia 30 em São Paulo: o CI rodando à noite não
+  // pode achar que virou o dia e comparar a medida de hoje com ela mesma.
+  assert.equal(hoje(new Date("2026-12-31T00:07:00Z")), "2026-12-30");
+  assert.equal(hoje(new Date("2026-12-31T03:00:00Z")), "2026-12-31");
+  assert.equal(hoje(new Date("2026-12-30T12:00:00Z")), "2026-12-30");
+});
+
 test("o medido do documento é o medido do JSON", () => {
   for (const m of metricas) {
     const [, , medido] = linhaDoDocumento(m.titulo);
@@ -90,8 +98,13 @@ test("medirApp devolve null quando não há build", () => {
   assert.equal(medirApp(join(RAIZ, "nao-existe/dist")), null);
 });
 
-test("hoje é data em UTC", () => {
-  assert.equal(hoje(new Date("2026-12-30T23:30:00-03:00")), "2026-12-31");
+test("hoje é o dia do projeto, não o do runner", () => {
+  // O runner do CI roda em UTC. Às 23:30 de São Paulo já é o dia seguinte em
+  // UTC — e o gate tratava a medida da noite como se fosse a de "ontem",
+  // comparando o app com ele mesmo e reprovando todo PR feito à noite.
+  assert.equal(hoje(new Date("2026-12-30T23:30:00-03:00")), "2026-12-30");
+  assert.equal(hoje(new Date("2026-12-31T00:07:00Z")), "2026-12-30");
+  assert.equal(hoje(new Date("2026-12-31T03:00:00Z")), "2026-12-31");
 });
 
 test("bytesDeTexto é o inverso do formatarBytes", () => {
