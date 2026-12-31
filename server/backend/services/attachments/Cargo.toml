@@ -1,0 +1,28 @@
+[package]
+name = "monitorboard-attachments"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+description = "Rotas do anexo privado: a URL de upload, o complete, a leitura e o apagar"
+
+[dependencies]
+monitorboard-auth.workspace = true
+monitorboard-domain.workspace = true
+monitorboard-http.workspace = true
+monitorboard-objects.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true

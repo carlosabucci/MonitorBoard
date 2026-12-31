@@ -10,6 +10,8 @@
 
 pub mod config;
 pub mod presign;
+pub mod probe;
 
 pub use config::{ObjectStore, ObjectStoreError};
-pub use presign::presign;
+pub use presign::{Metodo, presign};
+pub use probe::{Probe, ProbeError, probe, tipo_real};
