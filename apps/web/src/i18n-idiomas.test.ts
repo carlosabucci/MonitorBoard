@@ -38,6 +38,8 @@ const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "feedback.kpi.bugs",
   "feedback.tipo.bug",
   "okrs.titulo",
+  // Marca: LinkedIn se escreve assim nas três línguas.
+  "candidato.origem.linkedin",
   "equipe.papel.owner",
   "equipe.papel.admin",
   "equipe.papel.techLead",

@@ -57,6 +57,12 @@ export type RecrutamentoProps = {
   aoCriarVaga?: (dados: NovaVaga) => Promise<void>;
   /** Abre o convite de recrutador (o mesmo `invitesApi` da Equipe). */
   aoConvidarRecrutador?: () => void;
+  /**
+   * Abre a vaga (#963): o cartão vira o caminho para o pipeline de candidatos.
+   * Sem esta função o título do cartão é texto, e o quadro continua só
+   * arrastável.
+   */
+  aoAbrirVaga?: (id: string) => void;
 };
 
 /**
@@ -174,6 +180,7 @@ export function Recrutamento({
   vagasAbertas,
   tempoFechamentoDias,
   aoMover,
+  aoAbrirVaga,
   vagasSalvando = [],
   aoCriarVaga,
   aoConvidarRecrutador,
@@ -305,6 +312,7 @@ export function Recrutamento({
                   dono={candidato.donoNome ? { nome: candidato.donoNome, iniciais: candidato.donoIniciais } : undefined}
                   selo={<SeloEtapa texto={candidato.status || texto(CHAVE_ETAPA[candidato.etapa])} etapa={candidato.etapa} />}
                   aoMover={aoMover ? moverPorTeclado : undefined}
+                  aoAbrir={aoAbrirVaga ? () => aoAbrirVaga(candidato.id) : undefined}
                   salvando={vagasSalvando.includes(candidato.id)}
                   link={candidato.link}
                 />
