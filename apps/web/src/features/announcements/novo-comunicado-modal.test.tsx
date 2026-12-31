@@ -75,16 +75,30 @@ describe("Novo comunicado", () => {
     expect(aoCriar).toHaveBeenCalledTimes(1);
   });
 
-  it("com modelo escolhido, o templateId vai junto", async () => {
+  it("escolher modelo preenche título, texto e etiqueta na tela", async () => {
     const usuario = userEvent.setup();
     render(<NovoComunicadoModal aberto onFechar={() => undefined} />);
 
     await usuario.selectOptions(await screen.findByLabelText("Começar de um modelo"), "tmpl-001");
+
+    // A pessoa vê o texto do modelo e pode editar antes de publicar.
+    expect(screen.getByLabelText("Título")).toHaveValue("Manutenção programada");
+    expect(screen.getByLabelText("Texto")).toHaveValue("Na sexta o sistema fica fora do ar.");
+    expect(screen.getByLabelText("Etiqueta")).toHaveValue("Sistema");
+  });
+
+  it("com modelo escolhido, o templateId vai junto e o texto digitado manda", async () => {
+    const usuario = userEvent.setup();
+    render(<NovoComunicadoModal aberto onFechar={() => undefined} />);
+
+    await usuario.selectOptions(await screen.findByLabelText("Começar de um modelo"), "tmpl-001");
+    await usuario.clear(screen.getByLabelText("Título"));
     await usuario.type(screen.getByLabelText("Título"), "Manutenção de sexta");
-    await usuario.type(screen.getByLabelText("Texto"), "Sexta, 22h.");
     await usuario.click(screen.getByRole("button", { name: "Publicar comunicado" }));
 
-    await waitFor(() => expect(criarComunicado).toHaveBeenCalledWith(expect.objectContaining({ templateId: "tmpl-001" })));
+    await waitFor(() =>
+      expect(criarComunicado).toHaveBeenCalledWith(expect.objectContaining({ templateId: "tmpl-001", title: "Manutenção de sexta" })),
+    );
   });
 
   it("falha da API não fecha o formulário e avisa", async () => {

@@ -60,6 +60,26 @@ export function NovoComunicadoModal({ aberto, onFechar, aoCriar }: NovoComunicad
     onFechar();
   };
 
+  /**
+   * Escolher modelo preenche o rascunho na tela.
+   *
+   * O `templateId` continua indo junto (o servidor também preenche, como rede
+   * de segurança), mas o caminho real é este: a pessoa vê o texto, edita o que
+   * quiser e publica. Sem isso, escolher modelo e clicar em publicar levava
+   * "título e texto são obrigatórios" com o formulário em branco.
+   */
+  const escolherModelo = (id: string) => {
+    setModelo(id);
+    const escolhido = modelos.find((m) => m.id === id);
+    if (!escolhido) return;
+    setTitulo(escolhido.title);
+    setCorpo(escolhido.body);
+    if (escolhido.tag) {
+      const conhecida = ETIQUETAS.find((e) => e.valor === escolhido.tag);
+      setEtiqueta(conhecida ? conhecida.valor : ETIQUETAS[0].valor);
+    }
+  };
+
   const salvar = async () => {
     setErro(null);
     if (!titulo.trim() || !corpo.trim()) {
@@ -114,7 +134,7 @@ export function NovoComunicadoModal({ aberto, onFechar, aoCriar }: NovoComunicad
           <Select
             rotulo={texto("comunicados.novo.modelo")}
             value={modelo}
-            onChange={(e) => setModelo(e.target.value)}
+            onChange={(e) => escolherModelo(e.target.value)}
             opcoes={[
               { valor: "", rotulo: texto("comunicados.novo.semModelo") },
               ...modelos.map((m) => ({ valor: m.id, rotulo: m.title })),
