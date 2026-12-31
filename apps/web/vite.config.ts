@@ -109,13 +109,12 @@ export default defineConfig(async () => {
       restoreMocks: true,
 
       // Gate de cobertura da #168, na rampa: o piso anda um ponto abaixo do
-      // medido, e cada leva de teste sobe o piso junto. O alvo de 80% é da #790.
+      // medido, e cada leva de teste sobe o piso junto. O alvo de 80% é da #790,
+      // e as quatro métricas passaram dele.
       //
       // Medido no CI da main (`App (React + Tauri)`, passo "Testes e cobertura",
-      // run da #1074): 77,70% de instruções, 74,82% de ramos, 68,08% de funções
-      // e 80,41% de linhas. As quatro levas de teste da #790 (Okrs, AuthScreen,
-      // Financeiro e os normalizadores do api.ts) levaram os ramos de 71,05%
-      // para 74,82%, e o piso sobe atrás: o que a suíte já garante não pode
+      // run da #1130): 87,09% de instruções, 84,73% de ramos, 80,39% de funções
+      // e 89,00% de linhas. O piso sobe atrás: o que a suíte já garante não pode
       // regredir sem alguém ver.
       //
       // A contagem de ramo mudou no vitest 5. O provider v8 conta ramo de outra
@@ -127,10 +126,10 @@ export default defineConfig(async () => {
       // portão.
       coverage: {
         thresholds: {
-          lines: 78,
-          statements: 75,
-          functions: 66,
-          branches: 74,
+          lines: 88,
+          statements: 86,
+          functions: 79,
+          branches: 83,
         },
       },
     },
