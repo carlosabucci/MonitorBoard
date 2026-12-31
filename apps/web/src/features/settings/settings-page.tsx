@@ -260,11 +260,15 @@ function iniciais(nome: string) {
     .join("");
 }
 
-/** Caixa de texto do formulário da conta: largura fixa, como no mockup. */
+/**
+ * O ícone do botão de salvar. É o do mockup: um check dentro de um quadrado
+ * de cantos redondos. Antes era um disquete, que é a metáfora de 1990 e não a
+ * da referência.
+ */
 const IconeSalvar = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5.4 4.6h10.4l3.6 3.6v11.2a1.6 1.6 0 0 1-1.6 1.6H5.4a1.6 1.6 0 0 1-1.6-1.6V6.2a1.6 1.6 0 0 1 1.6-1.6Z" />
-    <path d="M8.4 4.6v4.8h6.4V4.6M8.4 20.4v-5.2h7.2v5.2" />
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3.7" y="3.7" width="16.6" height="16.6" rx="5.2" />
+    <path d="m8.5 12.1 2.4 2.4 4.6-5" />
   </svg>
 );
 
@@ -613,9 +617,35 @@ export function SettingsPage({
           aoAlterarSenha={aoAlterarSenha}
         />
       ) : null}
+      {/* As ações e a pílula vão na faixa do cabeçalho, como no mockup: a
+          faixa ganha as duas linhas (título com as ações à direita, filtros com
+          a pílula) e mede os 100px da régua, igual às outras telas. Antes a
+          Configurações era a única tela com a faixa de 56px, porque as duas
+          ações tinham descido para a fileira da pílula. */}
       <CabecalhoPagina
         titulo={texto("preferencias.titulo")}
         subtitulo={texto("preferencias.resumo")}
+        acoes={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => setFormConta({ nome, email, cargo })}
+              style={{ border: 0, background: "transparent", padding: "0 12px", borderRadius: 8, fontSize: 13, lineHeight: "32px", color: "var(--mb-text-2)", cursor: "pointer" }}
+            >
+              {texto("preferencias.descartar")}
+            </button>
+            <Button tamanho="sm" variante="primaria" icone={<IconeSalvar />} onClick={() => void salvar()} carregando={salvando}>
+              {salvo ? texto("preferencias.salvo") : texto("preferencias.salvarAlteracoes")}
+            </Button>
+          </span>
+        }
+        filtros={
+          /* A pílula é fixa na referência: engrenagem e "Preferências da conta",
+             não o nome da seção aberta. */
+          <PilulaFiltro seta={false} icone={<IconeSecao chave="conta" />}>
+            {texto("preferencias.barra")}
+          </PilulaFiltro>
+        }
       />
 
       {erroSalvar ? (
@@ -623,28 +653,6 @@ export function SettingsPage({
           {erroSalvar}
         </p>
       ) : null}
-
-      {/* Barra da referência: o que se está editando à esquerda, a ação de
-          salvar à direita, colada no formulário. */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        {/* A pílula é fixa na referência: engrenagem e "Preferências da conta",
-            não o nome da seção aberta. */}
-        <PilulaFiltro seta={false} icone={<IconeSecao chave="conta" />}>
-          {texto("preferencias.barra")}
-        </PilulaFiltro>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 14 }}>
-          <button
-            type="button"
-            onClick={() => setFormConta({ nome, email, cargo })}
-            style={{ border: 0, background: "transparent", padding: 0, fontSize: 13, lineHeight: "32px", color: "var(--mb-text-2)", cursor: "pointer" }}
-          >
-            {texto("preferencias.descartar")}
-          </button>
-          <Button tamanho="sm" variante="primaria" icone={<IconeSalvar />} onClick={() => void salvar()} carregando={salvando}>
-            {salvo ? texto("preferencias.salvo") : texto("preferencias.salvarAlteracoes")}
-          </Button>
-        </span>
-      </div>
 
       {/* Um cartão só para a tela, com a coluna de seções dentro: `.setwrap`
           do mockup (190px + conteúdo, borda única, raio 12). */}

@@ -32,6 +32,7 @@ const TELAS = [
   "Notificações",
   "Comunicados",
   "Feedback",
+  "Configurações",
 ];
 
 const VÃO_DO_MOCKUP = 12;
@@ -39,7 +40,12 @@ const ALTURA_DA_FAIXA = 100;
 
 async function abrirTela(page: Page, nome: string) {
   const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
-  await navegacao.getByRole("button", { name: new RegExp(`^${nome}`) }).click();
+  const noTrilho = navegacao.getByRole("button", { name: new RegExp(`^${nome}`) });
+  // A Configurações fica no rodapé do trilho, fora do landmark de navegação:
+  // quando o botão não está lá, procura na página inteira. Era por isso que a
+  // única tela fora da guarda era justamente a que tinha a faixa divergente.
+  const botao = (await noTrilho.count()) ? noTrilho : page.getByRole("button", { name: new RegExp(`^${nome}`) });
+  await botao.first().click();
   await expect(page.locator(".page.active h1")).toHaveText(nome, { timeout: 20_000 });
   // A tela entra com a animação do kit (180ms): medir antes disso pega o
   // retângulo no meio do caminho.
