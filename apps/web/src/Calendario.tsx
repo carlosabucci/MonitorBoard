@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu, Segmentado, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { idiomaEmUso, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -63,6 +63,15 @@ export type CalendarioProps = {
   /** A busca da tela falhou: o aviso entra no lugar do conteúdo (#169). */
   falha?: boolean;
   aoTentarDeNovo?: () => void;
+  /**
+   * Busca os eventos de um mês (AAAA-MM) quando a pessoa anda com as setas.
+   *
+   * Sem isso a tela desenha só o que veio na prop `eventos` — é o caso dos
+   * testes e do modo de demonstração. Com isso, cada mês visitado pede a janela
+   * dele à API, que passou a filtrar por data (auditoria P5): sem esse pedido,
+   * a navegação ficaria presa ao que o servidor manda por padrão.
+   */
+  aoPedirMes?: (mes: string) => Promise<EventoCalendario[]>;
 };
 
 
@@ -177,16 +186,50 @@ export function Calendario({
   aoCriar,
   falha = false,
   aoTentarDeNovo,
+  aoPedirMes,
 }: CalendarioProps) {
   const exportar = useExportarCsv();
   const [visao, setVisao] = useState<Visao>("mes");
   const [diaSelecionado, setDiaSelecionado] = useState(hoje);
   /** Mes na tela. Comeca no mes dos dados e anda com as setas da barra. */
   const [mesVisivel, setMesVisivel] = useState(mes);
+  /**
+   * Os eventos do mês que está na tela.
+   *
+   * Começa com o que veio na prop (o mês atual, buscado pelo app no boot) e é
+   * trocado a cada mês visitado, quando há `aoPedirMes`. Antes a tela recebia a
+   * lista inteira uma vez e filtrava o mês em memória — o que só funcionava
+   * porque a API devolvia todo o histórico.
+   */
+  const [eventosDaJanela, setEventosDaJanela] = useState<EventoCalendario[]>(eventos);
   /** Tipos que o filtro da barra esconde. Vazio mostra tudo. */
   const [tiposOcultos, setTiposOcultos] = useState<TipoEvento[]>([]);
   const gradeRef = useRef<HTMLDivElement>(null);
   const semanaRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Pede à API a janela do mês visível.
+   *
+   * O `atual` evita que a resposta de um mês que já saiu da tela sobrescreva a
+   * do mês que está nela: andar rápido com a seta dispara mais de um pedido, e
+   * o último a responder venceria sem essa guarda.
+   */
+  useEffect(() => {
+    if (!aoPedirMes) return;
+    let atual = true;
+    aoPedirMes(mesVisivel)
+      .then((doMes) => {
+        if (atual) setEventosDaJanela(doMes);
+      })
+      .catch(() => {
+        // Falha ao trocar de mês não apaga o que está na tela: o aviso da tela
+        // (`falha`) é da busca de fundo, e apagar os eventos seria pior do que
+        // mostrar o mês anterior até a próxima tentativa.
+      });
+    return () => {
+      atual = false;
+    };
+  }, [aoPedirMes, mesVisivel]);
 
   /** Leva o foco para o dia na posição `indice` de uma grade, sem sair dela. */
   function focarCelula(ref: React.RefObject<HTMLDivElement | null>, indice: number) {
@@ -268,8 +311,8 @@ export function Calendario({
   }
 
   const eventosVisiveis = useMemo(
-    () => eventos.filter((e) => !tiposOcultos.includes(e.tipo)),
-    [eventos, tiposOcultos],
+    () => eventosDaJanela.filter((e) => !tiposOcultos.includes(e.tipo)),
+    [eventosDaJanela, tiposOcultos],
   );
 
   const porDia = useMemo(() => {

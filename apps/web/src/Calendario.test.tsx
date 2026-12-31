@@ -8,7 +8,7 @@ import type { ReactElement } from "react";
 import { ToastProvider } from "@monitorboard/ui-kit";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { texto } from "@monitorboard/i18n";
 import { Calendario, type EventoCalendario } from "./Calendario";
 
@@ -18,6 +18,40 @@ const renderTela = (ui: ReactElement) => render(<ToastProvider>{ui}</ToastProvid
 const eventos: EventoCalendario[] = [
   { id: "e1", titulo: "Revisão do plano", data: "2026-12-30", hora: "10:00", tipo: "reuniao" },
 ];
+
+/**
+ * A API passou a filtrar por data (auditoria P5): sem a tela pedir a janela do
+ * mês visitado, andar com as setas mostraria mês vazio.
+ */
+describe("Calendario — janela do mês pedida à API", () => {
+  it("pede o mês novo ao andar de mês e desenha o que voltou", async () => {
+    const aoPedirMes = vi.fn(async () => [
+      { id: "e2", titulo: "Retrospectiva", data: "2027-01-12", hora: "09:00", tipo: "reuniao" as const },
+    ]);
+
+    renderTela(
+      <Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" aoPedirMes={aoPedirMes} />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Próximo mês" }));
+
+    await waitFor(() => expect(aoPedirMes).toHaveBeenCalledWith("2027-01"));
+    await waitFor(() =>
+      expect(screen.getAllByText("Retrospectiva").length).toBeGreaterThan(0),
+    );
+    // O contador do cabeçalho passa a ser o do mês novo: um evento, não o de
+    // dezembro. É o que prova que a tela trocou a lista, e não só o título.
+    expect(screen.getAllByText(/Janeiro 2027 · 1 eventos/).length).toBeGreaterThan(0);
+  });
+
+  it("sem a função de busca, a tela desenha só o que veio na prop", async () => {
+    renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Próximo mês" }));
+
+    await waitFor(() => expect(screen.getAllByText(/Janeiro 2027 · 0 eventos/).length).toBeGreaterThan(0));
+  });
+});
 
 describe("Calendario — cabeçalho e navegação", () => {
   it("mostra mês com ano e a contagem de eventos", () => {
