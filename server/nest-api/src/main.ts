@@ -142,7 +142,16 @@ async function bootstrap() {
   }
   logger.log(`📦  Limite de corpo: ${limiteLegivel(tetoDeCorpo)}`);
 
-  app.use(compression());
+  // O `compression` bufferiza até encher o bloco: em `text/event-stream` isso é
+  // o frame parado no buffer em vez de chegar na hora, e SSE sem imediatez não
+  // serve para nada. O filtro deixa o resto do tráfego comprimido como antes.
+  app.use(compression({
+    filter: (req, res) => {
+      const tipo = String(res.getHeader('Content-Type') ?? '');
+      if (tipo.includes('text/event-stream')) return false;
+      return (compression as unknown as { filter: (req: unknown, res: unknown) => boolean }).filter(req, res);
+    },
+  }));
   app.use(cookieParser());
 
   // ─── Routing ───────────────────────────────────────────────────────────────
