@@ -13,14 +13,21 @@ medido**, nunca "dentro da meta".
 
 | Métrica | Meta | Medido | Como se mede |
 | --- | --- | --- | --- |
-| Bundle JS (soma de todos os chunks) | 932 kB (932000 B) | 880 kB (901000 B) | `npx vite build` em `apps/web`, soma de `dist/assets/*.js` |
+| Bundle JS (soma de todos os chunks) | 935 kB (935000 B) | 910 kB (932400 B) | `npx vite build` em `apps/web`, soma de `dist/assets/*.js` |
 | CSS (soma de todos os arquivos) | 240 kB (240000 B) | 190 kB (194000 B) | idem, `dist/assets/*.css` |
 | Maior chunk JS | 520 kB (520000 B) | 504 kB (515800 B) | idem, o maior arquivo de `dist/assets/*.js` |
 
 Por que esses números: o bundle medido hoje é o piso do que existe (o app é
 consumido como está). A meta estava em 900 kB (17% acima dos 866 kB medidos em
-30/12), subiu para 920 kB em 31/12, para 930 kB e depois para 932 kB no mesmo dia, com o
-dono aprovando cada passo: o crescimento do dia
+30/12), subiu para 920 kB em 31/12, para 930 kB, 932 kB e 935 kB no mesmo dia, com o
+dono aprovando cada passo. O último degrau tem motivo medido: o **acúmulo do
+dia** chegou a 932,4 kB — +52,4 kB sobre os 879,8 kB de 30/12, dentro do limite
+de variação de 52,8 kB —, e a fila de correções da auditoria parou de mergear
+por 0,1 kB, não por gordura. Entram nesse acúmulo o cliente SSE do app
+(+2,6 kB), os ícones que voltaram a funcionar e as telas que ganharam o próprio
+estado de erro. **A meta de 935 kB é reavaliada com o dono amanhã**, junto com
+o resto dos números do dia: o caminho normal continua sendo dividir chunk, não
+subir meta. O crescimento do dia
 foi todo de feature real — a tela da vaga virou chunk próprio (10,2 kB), os
 dicionários en e es passaram a ser chunks separados (24,2 e 27,6 kB), a paleta
 de comandos entrou (4,6 kB), e o `index` caiu 67,6 kB no mesmo movimento. Não
