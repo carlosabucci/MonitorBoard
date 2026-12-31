@@ -30,6 +30,15 @@ function dataDoLancamento(iso: string): string {
   return Number.isNaN(d.getTime()) ? "—" : formatarDataDePrazo(d, undefined, false);
 }
 
+/**
+ * O valor em centavos exatos.
+ *
+ * Somar float de dinheiro rende sobra de binário: 0.1 + 0.2 dá
+ * 0.30000000000000004, e isso ia inteiro para o CSV do mês. Arredondar em
+ * centavos na saída é o mínimo que um relatório financeiro precisa (#41).
+ */
+const emCentavos = (valor: number) => Math.round(valor * 100) / 100;
+
 export type TipoLancamento = "entrada" | "saida";
 
 export type Lancamento = {
@@ -394,7 +403,7 @@ export function Financeiro({
         descricao: l.descricao,
         categoria: l.categoria,
         tipo: texto(CHAVE_TIPO_LANCAMENTO[l.tipo]),
-        valor: l.valor,
+        valor: emCentavos(l.valor),
         status: l.status ? texto(l.status === "paid" ? "financeiro.status.pago" : "financeiro.status.agendado") : "",
       })),
       {
@@ -404,7 +413,7 @@ export function Financeiro({
         tipo: "",
         // O total é o dos lançamentos do arquivo, não o do cartão do mês: numa
         // planilha, a linha de total tem de fechar com as linhas acima dela.
-        valor: lancamentos.reduce((soma, l) => soma + (l.tipo === "entrada" ? l.valor : -l.valor), 0),
+        valor: emCentavos(lancamentos.reduce((soma, l) => soma + (l.tipo === "entrada" ? l.valor : -l.valor), 0)),
         status: "",
       },
     ];
