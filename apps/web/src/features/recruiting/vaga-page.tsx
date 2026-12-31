@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, CartaoPainel, Menu, CabecalhoPagina } from "@monitorboard/ui-kit";
+import { NovoCandidatoModal } from "./novo-candidato-modal";
 import { texto } from "@monitorboard/i18n";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import {
@@ -52,6 +53,7 @@ export function VagaPage({ vaga, aoVoltar }: VagaPageProps) {
   const [carregando, setCarregando] = useState(true);
   const [falha, setFalha] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [novoAberto, setNovoAberto] = useState(false);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -141,6 +143,11 @@ export function VagaPage({ vaga, aoVoltar }: VagaPageProps) {
       </div>
 
       <CabecalhoPagina
+        acoes={
+          <Button variante="primaria" onClick={() => setNovoAberto(true)}>
+            {texto("candidato.novo.botao")}
+          </Button>
+        }
         titulo={vaga.title}
         subtitulo={`${vaga.dept} · ${rotuloDaEtapa(vaga.stage)} · ${texto(
           "vaga.candidatos",
@@ -239,6 +246,16 @@ export function VagaPage({ vaga, aoVoltar }: VagaPageProps) {
           </div>
         ) : null}
       </ConteudoDaTela>
+
+      <NovoCandidatoModal
+        aberto={novoAberto}
+        onFechar={() => setNovoAberto(false)}
+        aoSalvar={async (dados) => {
+          const criado = await candidatosApi.criar(vaga.id, dados);
+          setCandidatos((lista) => [criado, ...lista]);
+          setEscolhido(criado.id);
+        }}
+      />
     </div>
   );
 }

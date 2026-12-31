@@ -16,6 +16,7 @@ import type { CandidatoDaVaga, VagaContratacao } from "../../api";
 const listar = vi.fn();
 const mover = vi.fn();
 const entrevistas = vi.fn();
+const criar = vi.fn();
 
 vi.mock("../../api", async (original) => ({
   ...(await original<typeof import("../../api")>()),
@@ -23,7 +24,7 @@ vi.mock("../../api", async (original) => ({
     listar: (...args: unknown[]) => listar(...args),
     mover: (...args: unknown[]) => mover(...args),
     entrevistas: (...args: unknown[]) => entrevistas(...args),
-    criar: vi.fn(),
+    criar: (...args: unknown[]) => criar(...args),
     marcarEntrevista: vi.fn(),
   },
 }));
@@ -60,6 +61,7 @@ describe("VagaPage", () => {
     mover.mockReset();
     entrevistas.mockReset();
     entrevistas.mockResolvedValue([]);
+    criar.mockReset();
   });
 
   it("mostra o pipeline com os candidatos em cada etapa", async () => {
@@ -116,5 +118,33 @@ describe("VagaPage", () => {
     expect(await screen.findByText("Não foi possível carregar esta tela agora.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Pessoa desenvolvedora backend" })).toBeInTheDocument();
+  });
+});
+
+describe("VagaPage · novo candidato", () => {
+  it("cadastra pela API e põe o candidato na lista, já escolhido", async () => {
+    listar.mockResolvedValue([]);
+    criar.mockResolvedValue({
+      id: "c9",
+      hiringRoleId: "v1",
+      name: "Nina Castro",
+      email: "nina@exemplo.com",
+      source: "indicacao",
+      stage: "screening",
+      stageChangedAt: "2026-12-30T12:00:00.000Z",
+      createdAt: "2026-12-30T12:00:00.000Z",
+      updatedAt: "2026-12-30T12:00:00.000Z",
+    });
+    render(<VagaPage vaga={vaga} aoVoltar={() => undefined} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Novo candidato" }));
+    await userEvent.type(await screen.findByLabelText("Nome"), "Nina Castro");
+    await userEvent.type(screen.getByLabelText("E-mail"), "nina@exemplo.com");
+    await userEvent.click(screen.getByRole("button", { name: "Cadastrar" }));
+
+    await waitFor(() =>
+      expect(criar).toHaveBeenCalledWith("v1", expect.objectContaining({ name: "Nina Castro", email: "nina@exemplo.com" })),
+    );
+    expect((await screen.findAllByText("Nina Castro")).length).toBeGreaterThan(0);
   });
 });
