@@ -1,0 +1,23 @@
+[package]
+name = "monitorboard-updates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file = "../../LICENSE"
+description = "Serviço do atualizador: o manifesto do Tauri e o download do bundle"
+
+[dependencies]
+monitorboard-http.workspace = true
+axum.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+serde_json.workspace = true
+tower.workspace = true
+
+[lints]
+workspace = true

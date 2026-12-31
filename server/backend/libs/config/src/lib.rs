@@ -5,6 +5,7 @@
 //! request that needed it.
 
 use std::env;
+use std::path::PathBuf;
 
 /// Origins the Tauri client uses in a production build, always accepted.
 const TAURI_ORIGINS: [&str; 3] = [
@@ -153,6 +154,10 @@ pub struct Config {
     pub jwt_issuer: String,
     /// Validade do token de acesso, em segundos.
     pub jwt_ttl_seconds: u64,
+    /// Segredo que fecha o download do atualizador, quando definido.
+    pub updater_secret: Option<String>,
+    /// Diretório de onde o atualizador lê o manifesto e os bundles.
+    pub updates_dir: PathBuf,
 }
 
 /// Menor segredo aceito, o mesmo mínimo da validação de ambiente do Nest.
@@ -257,6 +262,10 @@ impl Config {
             None => DEFAULT_JWT_TTL_SECONDS,
         };
 
+        let updater_secret = read("UPDATER_SECRET").map(|raw| raw.trim().to_owned());
+        let updates_dir =
+            PathBuf::from(read("UPDATES_DIR").unwrap_or_else(|| "updates".to_owned()));
+
         let config = Self {
             environment,
             host,
@@ -270,6 +279,8 @@ impl Config {
             jwt_refresh_secret,
             jwt_issuer,
             jwt_ttl_seconds,
+            updater_secret,
+            updates_dir,
         };
 
         config.validate()?;

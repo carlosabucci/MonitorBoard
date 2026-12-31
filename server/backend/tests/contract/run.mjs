@@ -11,7 +11,7 @@
  *   RUST_URL=http://127.0.0.1:8080/api/v1 \
  *   JWT_SECRET=<o mesmo do Nest> node tests/contract/run.mjs
  */
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 
 const NEST = process.env.NEST_URL ?? 'http://127.0.0.1:3000/api/v1';
 const RUST = process.env.RUST_URL ?? 'http://127.0.0.1:8080/api/v1';
@@ -203,6 +203,59 @@ async function main() {
     'GET /health/ready (estado do banco)',
     [prontoNest.json?.data?.status, prontoNest.json?.data?.checks?.database?.status],
     [prontoRust.json?.data?.status, prontoRust.json?.data?.checks?.database?.status],
+  );
+
+  console.log('\nAtualizador');
+
+  // O manifesto sai fora do envelope nas duas APIs (`@Res()` no Nest). O teste de contrato
+  // aponta `UPDATES_DIR` do Rust para a pasta do Nest, então os dois leem o mesmo arquivo.
+  // `canonico`: o manifesto é o arquivo lido, e a ordem das chaves é a do arquivo no Nest e a
+  // do `serde_json` no Rust. Ordem de chave não é contrato.
+  const manifestoNest = await chamar(NEST, 'GET', '/updates/latest');
+  const manifestoRust = await chamar(RUST, 'GET', '/updates/latest');
+  comparar('GET /updates/latest (status)', manifestoNest.status, manifestoRust.status);
+  comparar(
+    'GET /updates/latest (corpo)',
+    canonico(semTimestamp(manifestoNest.json)),
+    canonico(semTimestamp(manifestoRust.json)),
+  );
+
+  const downloadNest = await chamar(NEST, 'GET', '/updates/download/windows');
+  const downloadRust = await chamar(RUST, 'GET', '/updates/download/windows');
+  comparar('GET /updates/download/windows sem token (status)', downloadNest.status, downloadRust.status);
+  comparar(
+    'GET /updates/download/windows sem token (corpo)',
+    semTimestamp(downloadNest.json),
+    semTimestamp(downloadRust.json),
+  );
+
+  const arquivoNest = await fetch(`${NEST}/updates/download/windows`, {
+    headers: { 'x-update-token': process.env.UPDATER_SECRET ?? '' },
+  });
+  const arquivoRust = await fetch(`${RUST}/updates/download/windows`, {
+    headers: { 'x-update-token': process.env.UPDATER_SECRET ?? '' },
+  });
+  const bytesNest = Buffer.from(await arquivoNest.arrayBuffer());
+  const bytesRust = Buffer.from(await arquivoRust.arrayBuffer());
+  comparar('GET /updates/download/windows com token (status)', arquivoNest.status, arquivoRust.status);
+  comparar(
+    'GET /updates/download/windows com token (cabeçalhos)',
+    [arquivoNest.headers.get('content-type'), arquivoNest.headers.get('content-disposition')],
+    [arquivoRust.headers.get('content-type'), arquivoRust.headers.get('content-disposition')],
+  );
+  comparar(
+    'GET /updates/download/windows com token (bytes)',
+    [bytesNest.length, createHash('sha256').update(bytesNest).digest('hex')],
+    [bytesRust.length, createHash('sha256').update(bytesRust).digest('hex')],
+  );
+
+  const semBundleNest = await chamar(NEST, 'GET', '/updates/download/darwin');
+  const semBundleRust = await chamar(RUST, 'GET', '/updates/download/darwin');
+  comparar('GET /updates/download/darwin sem bundle (status)', semBundleNest.status, semBundleRust.status);
+  comparar(
+    'GET /updates/download/darwin sem bundle (mensagem)',
+    semBundleNest.json?.message,
+    semBundleRust.json?.message,
   );
 
   console.log('\nLeitura');

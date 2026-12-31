@@ -15,6 +15,18 @@ Prefixo `/api/v1`. Envelope de sucesso e corpo de erro iguais aos do NestJS.
 | PATCH | `/api/v1/tasks/:id` | `{success, timestamp, data: Task}`; `403` sem permissão, `404` inexistente, `400` id que não é UUID |
 | DELETE | `/api/v1/tasks/:id` | `{success, timestamp, data: {message: "Tarefa removida"}}` |
 
+## Atualizador
+
+| Método | Rota | Resposta |
+| --- | --- | --- |
+| GET | `/api/v1/updates/latest` | o `update-manifest.json` lido, **fora do envelope** (o Nest responde esta rota com `@Res`, então o interceptor não a embrulha); `404` de corpo vazio quando não há versão configurada |
+| GET | `/api/v1/updates/download/:platform` | o bundle como anexo (`application/octet-stream`, `Content-Disposition: attachment`), `200`; `401 {"message":"Unauthorized"}` sem `X-Update-Token` igual ao `UPDATER_SECRET`; `404 "Arquivo de atualização não encontrado"` quando o arquivo não está no disco |
+
+Os arquivos vêm de `UPDATES_DIR` (padrão `updates/`): `update-manifest.json` na raiz e os bundles
+em `releases/`. `windows` baixa o `MonitorBoard_<versão>.nsis.zip`; as outras plataformas, o
+`.tar.gz`. O Nest procura o arquivo por tentativa dentro da própria árvore; o Rust lê de um
+diretório só, que é a variável (item 27 do doc de divergências).
+
 ## Saúde, prontidão e a raiz
 
 A raiz e as rotas de saúde respondem no envelope `{success, timestamp, data}`, como todas as

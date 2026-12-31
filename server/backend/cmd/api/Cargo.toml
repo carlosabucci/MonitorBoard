@@ -50,6 +50,7 @@ monitorboard-system.workspace = true
 monitorboard-stats.workspace = true
 monitorboard-tasks.workspace = true
 monitorboard-team.workspace = true
+monitorboard-updates.workspace = true
 monitorboard-users.workspace = true
 axum.workspace = true
 time.workspace = true
