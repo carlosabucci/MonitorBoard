@@ -561,6 +561,8 @@ export const TEXTOS_ES: readonly string[] = [
   "Abiertos",
   "Resueltos",
   "Tiempo medio de respuesta",
+  "día",
+  "días",
   "Votos del equipo",
   "no disponible",
   "Por tipo",

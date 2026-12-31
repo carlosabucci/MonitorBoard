@@ -566,6 +566,8 @@ export const TEXTOS_PT = {
   "feedback.aba.abertos": "Abertos",
   "feedback.aba.resolvidos": "Resolvidos",
   "feedback.kpi.resposta": "Tempo médio de resposta",
+  "feedback.dia": "dia",
+  "feedback.dias": "dias",
   "feedback.kpi.votos": "Votos da equipe",
   "feedback.indisponivel": "indisponível",
   "feedback.tipo.titulo": "Por tipo",

@@ -7,6 +7,7 @@ import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { mocksAtivos } from "./mocks";
 import { IconeTresPontosPequeno as IconeTresPontos } from "./components/icones";
+import { formatarNumero } from "./lib/format";
 
 /**
  * Feedback — a tela de bugs e sugestões refeita com os primitivos do kit.
@@ -45,6 +46,13 @@ export type Relato = {
   data?: string;
   /** Votos da equipe. Sem votos, a coluna e o cartão "Mais votados" não aparecem. */
   votos?: number;
+  /**
+   * Quando o relato foi aberto e quando foi resolvido. É da diferença dos dois
+   * que sai o KPI de tempo médio de resposta: sem as datas, ele fica "—" em vez
+   * de um número inventado.
+   */
+  criadoEm?: string;
+  resolvidoEm?: string;
 };
 
 export type AcessoFeedback = {
@@ -143,6 +151,16 @@ export function Feedback({
   const bugs = lista.filter((r) => r.tipo === "bug").length;
   const sugestoes = lista.filter((r) => r.tipo === "sugestao").length;
   const abertos = lista.filter((r) => r.estado !== "resolvido").length;
+  // Tempo médio de resposta: a média dos dias entre abrir e resolver, só dos
+  // que têm as duas datas. Sem nenhum resolvido com data, o KPI fica "—".
+  const tempoMedioDias = useMemo(() => {
+    const dias = lista
+      .filter((r) => r.criadoEm && r.resolvidoEm)
+      .map((r) => (new Date(r.resolvidoEm as string).getTime() - new Date(r.criadoEm as string).getTime()) / 86_400_000)
+      .filter((d) => Number.isFinite(d) && d >= 0);
+    if (!dias.length) return null;
+    return dias.reduce((soma, d) => soma + d, 0) / dias.length;
+  }, [lista]);
 
   const votos = lista.reduce((soma, r) => soma + (r.votos ?? 0), 0);
   const temVotos = lista.some((r) => typeof r.votos === "number");
@@ -306,8 +324,14 @@ export function Feedback({
         <CartaoNumero titulo={texto("feedback.kpi.resolvidos")} valor={String(demonstracao ? 9 : resolvidosNoMes)} forma="feedback-resolvidos" variacao="compacto" />
         <CartaoNumero
           titulo={texto("feedback.kpi.resposta")}
-          valor={demonstracao ? "1,8 dia" : "—"}
-          nota={demonstracao ? undefined : texto("feedback.indisponivel")}
+          valor={
+            tempoMedioDias === null
+              ? "—"
+              : `${formatarNumero(tempoMedioDias, undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ${
+                  tempoMedioDias < 2 ? texto("feedback.dia") : texto("feedback.dias")
+                }`
+          }
+          nota={tempoMedioDias === null ? texto("feedback.indisponivel") : undefined}
           forma="feedback-resposta"
           variacao="compacto"
         />

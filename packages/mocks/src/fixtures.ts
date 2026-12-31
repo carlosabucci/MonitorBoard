@@ -697,6 +697,7 @@ export const relatos = [
     createdAt: "2026-12-27T14:20:00.000Z",
     updatedAt: "2026-12-27T14:20:00.000Z",
     resolvedAt: null,
+    votos: 12,
   },
   {
     id: "fb-002",
@@ -709,6 +710,7 @@ export const relatos = [
     createdAt: "2026-12-26T09:05:00.000Z",
     updatedAt: "2026-12-29T11:40:00.000Z",
     resolvedAt: null,
+    votos: 9,
   },
   {
     id: "fb-003",
@@ -721,6 +723,7 @@ export const relatos = [
     createdAt: "2026-12-21T16:30:00.000Z",
     updatedAt: "2026-12-28T10:12:00.000Z",
     resolvedAt: "2026-12-28T10:12:00.000Z",
+    votos: 7,
   },
   {
     id: "fb-004",
@@ -733,6 +736,7 @@ export const relatos = [
     createdAt: "2026-12-18T08:00:00.000Z",
     updatedAt: "2026-12-24T17:00:00.000Z",
     resolvedAt: null,
+    votos: 5,
   },
 ];
 

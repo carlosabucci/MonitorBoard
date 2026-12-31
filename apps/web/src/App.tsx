@@ -1787,6 +1787,9 @@ export default function App() {
         prioridade: prioridade(r.priority),
         autor: r.author?.name ?? "—",
         quando: quando(r.createdAt),
+        votos: r.votos,
+        criadoEm: r.createdAt,
+        resolvidoEm: r.resolvedAt ?? undefined,
       })) as Relato[],
       acessos: acessosApp.map((u) => ({
         id: u.id,

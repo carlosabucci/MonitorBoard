@@ -561,6 +561,8 @@ export const TEXTOS_EN: readonly string[] = [
   "Open",
   "Resolved",
   "Average response time",
+  "day",
+  "days",
   "Team votes",
   "unavailable",
   "By type",

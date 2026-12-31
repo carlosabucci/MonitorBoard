@@ -1412,6 +1412,11 @@ export interface Feedback {
   createdAt: string;
   updatedAt: string;
   resolvedAt?: string | null;
+  /**
+   * Votos da equipe. Só a demonstração manda; a API ainda não serve, então é
+   * opcional — sem ele a coluna e o cartão "Mais votados" não aparecem.
+   */
+  votos?: number;
 }
 
 export interface FeedbackAccessUser {
