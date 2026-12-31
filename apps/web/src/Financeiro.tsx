@@ -21,10 +21,24 @@ import { ConteudoDaTela } from "./components/conteudo-da-tela";
  * Valores em real vêm prontos por prop; o componente só formata o que calcula.
  */
 
+/**
+ * A data do lançamento como a tela escreve: ISO guardado, texto no formato
+ * escolhido. Meio-dia local para a data do calendário não recuar de dia no fuso.
+ */
+function dataDoLancamento(iso: string): string {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? "—" : formatarDataDePrazo(d, undefined, false);
+}
+
 export type TipoLancamento = "entrada" | "saida";
 
 export type Lancamento = {
   id: string;
+  /**
+   * A data em ISO (`2026-12-28`), como a API manda — não o texto já formatado.
+   * Guardar texto aqui congelava a coluna no formato de quando o dado foi
+   * montado: trocar a preferência só valia depois de recarregar (#73).
+   */
   data: string;
   descricao: string;
   categoria: string;
@@ -89,28 +103,19 @@ const CATEGORIAS_DEMO: CategoriaDespesa[] = [
 ];
 
 /**
- * O conteúdo de demonstração com as datas em ISO, como a API manda.
+ * O conteúdo de demonstração, com as datas em ISO como a API manda.
  *
  * Antes eram strings prontas ("28 dez"): a demo ficava fora da preferência de
- * formato de data (#73) e mostrava uma coisa enquanto a tela real mostrava
- * outra. O texto é montado no render, com o formatador do app.
+ * formato de data (#73). Quem formata é a célula, no render.
  */
-const LANCAMENTOS_DEMO_ISO: Array<Omit<Lancamento, "data"> & { dataIso: string }> = [
-  { id: "l1", dataIso: "2026-12-28", descricao: "Assinatura Render", categoria: "Infra", tipo: "saida", valor: 1240 },
-  { id: "l2", dataIso: "2026-12-27", descricao: "Contrato Inserth · mensal", categoria: "Receita", tipo: "entrada", valor: 42000 },
-  { id: "l3", dataIso: "2026-12-26", descricao: "Figma · 12 assentos", categoria: "Ferramentas", tipo: "saida", valor: 3480 },
-  { id: "l4", dataIso: "2026-12-24", descricao: "Consultoria de arquitetura", categoria: "Serviços", tipo: "saida", valor: 8900 },
-  { id: "l5", dataIso: "2026-12-22", descricao: "Contrato Studio Norte", categoria: "Receita", tipo: "entrada", valor: 18400 },
-  { id: "l6", dataIso: "2026-12-20", descricao: "Folha de dezembro", categoria: "Pessoal", tipo: "saida", valor: 32700 },
+const LANCAMENTOS_DEMO: Lancamento[] = [
+  { id: "l1", data: "2026-12-28", descricao: "Assinatura Render", categoria: "Infra", tipo: "saida", valor: 1240 },
+  { id: "l2", data: "2026-12-27", descricao: "Contrato Inserth · mensal", categoria: "Receita", tipo: "entrada", valor: 42000 },
+  { id: "l3", data: "2026-12-26", descricao: "Figma · 12 assentos", categoria: "Ferramentas", tipo: "saida", valor: 3480 },
+  { id: "l4", data: "2026-12-24", descricao: "Consultoria de arquitetura", categoria: "Serviços", tipo: "saida", valor: 8900 },
+  { id: "l5", data: "2026-12-22", descricao: "Contrato Studio Norte", categoria: "Receita", tipo: "entrada", valor: 18400 },
+  { id: "l6", data: "2026-12-20", descricao: "Folha de dezembro", categoria: "Pessoal", tipo: "saida", valor: 32700 },
 ];
-
-/** A demo com a data já no formato escolhido: chamada no render, não no load. */
-function lancamentosDeDemonstracao(): Lancamento[] {
-  return LANCAMENTOS_DEMO_ISO.map(({ dataIso, ...resto }) => ({
-    ...resto,
-    data: formatarDataDePrazo(new Date(`${dataIso}T12:00:00`), undefined, false),
-  }));
-}
 
 const PESSOAS_DEMO: PessoaCusto[] = [
   { id: "p1", nome: "Marina Prado", cargo: "Design lead", score: 88, salario: 12400, mercado: 13000 },
@@ -194,7 +199,7 @@ export function Financeiro({
   despesa = 51480,
   meses = MESES_DEMO,
   categorias = CATEGORIAS_DEMO,
-  lancamentos: lancamentosRecebidos,
+  lancamentos = LANCAMENTOS_DEMO,
   pessoas = PESSOAS_DEMO,
   metaMargem = 30,
   aoNovoLancamento,
@@ -202,9 +207,6 @@ export function Financeiro({
   aoTentarDeNovo,
 }: FinanceiroProps) {
   const exportar = useExportarCsv();
-  // A demo formata a data no render, com o formato escolhido (#73): string
-  // pronta no módulo ficaria congelada no formato de quando o app abriu.
-  const lancamentos = lancamentosRecebidos ?? lancamentosDeDemonstracao();
   const [secao, setSecao] = useState<Secao>("visao");
 
   // Simulador: salário médio e custos fixos em campos de texto, para aceitar digitação livre.
@@ -241,7 +243,9 @@ export function Financeiro({
       chave: "data",
       titulo: texto("financeiro.coluna.data"),
       largura: 88,
-      render: (l) => <span style={{ color: "var(--mb-text-2)" }}>{l.data}</span>,
+      // A célula formata, e não o dado: assim a coluna acompanha a troca de
+      // formato na hora, sem recarregar (#73).
+      render: (l) => <span style={{ color: "var(--mb-text-2)" }}>{dataDoLancamento(l.data)}</span>,
     },
     {
       chave: "descricao",
@@ -363,7 +367,7 @@ export function Financeiro({
     void exportar(
       texto("financeiro.titulo"),
       [
-        { titulo: texto("financeiro.coluna.data"), valor: (l: Lancamento) => l.data },
+        { titulo: texto("financeiro.coluna.data"), valor: (l: Lancamento) => dataDoLancamento(l.data) },
         { titulo: texto("financeiro.coluna.descricao"), valor: (l: Lancamento) => l.descricao },
         { titulo: texto("financeiro.coluna.categoria"), valor: (l: Lancamento) => l.categoria },
         { titulo: texto("financeiro.coluna.tipo"), valor: (l: Lancamento) => texto(CHAVE_TIPO_LANCAMENTO[l.tipo]) },
@@ -386,7 +390,7 @@ export function Financeiro({
     const periodo = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}`;
     const linhas: { data: string; descricao: string; categoria: string; tipo: string; valor: number; status: string }[] = [
       ...lancamentos.map((l) => ({
-        data: l.data,
+        data: dataDoLancamento(l.data),
         descricao: l.descricao,
         categoria: l.categoria,
         tipo: texto(CHAVE_TIPO_LANCAMENTO[l.tipo]),
@@ -407,7 +411,7 @@ export function Financeiro({
     void exportar(
       texto("financeiro.titulo"),
       [
-        { titulo: texto("financeiro.coluna.data"), valor: (l) => l.data },
+        { titulo: texto("financeiro.coluna.data"), valor: (l) => dataDoLancamento(l.data) },
         { titulo: texto("financeiro.coluna.descricao"), valor: (l) => l.descricao },
         { titulo: texto("financeiro.coluna.categoria"), valor: (l) => l.categoria },
         { titulo: texto("financeiro.coluna.tipo"), valor: (l) => l.tipo },
