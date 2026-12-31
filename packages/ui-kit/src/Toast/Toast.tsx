@@ -10,6 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import "./toast.css";
+import { podarFila } from "./fila";
 
 export type ToastTom = "info" | "success" | "danger";
 
@@ -32,6 +33,8 @@ const Contexto = createContext<ContextoToast | null>(null);
 
 /** Quantos ficam visíveis ao mesmo tempo; o resto espera na fila. */
 const LIMITE = 3;
+/** Teto da fila. Passa disso, o mais antigo que não é `danger` sai de vez. */
+const TETO_DA_FILA = LIMITE * 3;
 const DURACAO_PADRAO = 5000;
 
 /**
@@ -59,7 +62,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback((t: ToastEntrada) => {
     const id = proximoId.current++;
-    setFila((atual) => [...atual, { ...t, id }]);
+    // A fila não cresce sem fim: o excedente ficava no array para sempre,
+    // invisível, e voltava a aparecer conforme os da frente saíam.
+    setFila((atual) => podarFila([...atual, { ...t, id }], TETO_DA_FILA));
   }, []);
 
   const valor = useMemo(() => ({ show, fechar }), [show, fechar]);
