@@ -13,9 +13,11 @@ use serde_json::Value;
 use std::collections::HashMap;
 use time::OffsetDateTime;
 
+use crate::absence::{AbsenceError, AbsencesService, Viewer as QuemVe};
 use crate::documents::{DocumentsError, DocumentsService, Viewer};
 use crate::dto::{
-    ComparedCycleResponse, ComparisonResponse, DocumentAckResponse, DocumentDetailResponse,
+    AbsenceResponse, AbsenceRuleResponse, AwayResponse, BalanceResponse, ComparedCycleResponse,
+    ComparisonResponse, CreatedAbsenceResponse, DocumentAckResponse, DocumentDetailResponse,
     DocumentDownloadResponse, DocumentResponse, HiringRoleResponse, HrNoteResponse,
     HrNoteViewResponse, KudosResponse, PublicLinkResponse, PublicRoleResponse, PulseCycleResponse,
     PulseResponse, SurveyResponse,
@@ -31,6 +33,7 @@ pub struct HrState {
     documentos: DocumentsService,
     ciclos: PulseCyclesService,
     publico: PublicLinkService,
+    ausencias: AbsencesService,
     authenticator: Authenticator,
 }
 
@@ -42,6 +45,7 @@ impl HrState {
         documentos: DocumentsService,
         ciclos: PulseCyclesService,
         publico: PublicLinkService,
+        ausencias: AbsencesService,
         authenticator: Authenticator,
     ) -> Self {
         Self {
@@ -49,6 +53,7 @@ impl HrState {
             documentos,
             ciclos,
             publico,
+            ausencias,
             authenticator,
         }
     }
@@ -77,6 +82,11 @@ impl FromRef<HrState> for PublicLinkService {
         state.publico.clone()
     }
 }
+impl FromRef<HrState> for AbsencesService {
+    fn from_ref(state: &HrState) -> Self {
+        state.ausencias.clone()
+    }
+}
 
 impl FromRef<HrState> for DocumentsService {
     fn from_ref(state: &HrState) -> Self {
@@ -100,6 +110,18 @@ pub fn router(state: HrState) -> Router {
         .route(
             "/public/vagas/{token}/candidaturas",
             axum::routing::post(public_apply),
+        )
+        .route("/hr/absences", get(absences).post(create_absence))
+        .route("/hr/absences/balance", get(absence_balance))
+        .route("/hr/absences/away", get(away_today))
+        .route("/hr/absences/{id}", axum::routing::delete(cancel_absence))
+        .route(
+            "/hr/absences/{id}/decision",
+            axum::routing::patch(decide_absence),
+        )
+        .route(
+            "/hr/absence-rules",
+            get(absence_rules).put(save_absence_rules),
         )
         .route("/hr/pulse", get(pulse))
         .route("/hr/pulse/cycles", get(cycles).post(create_cycle))
@@ -764,5 +786,243 @@ fn public_link_error(error: &PublicLinkError) -> ApiError {
             ApiError::new(axum::http::StatusCode::TOO_MANY_REQUESTS, error.to_string())
         }
         PublicLinkError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
+    }
+}
+/// Quem chamou, no ponto de vista das ausências.
+fn quem_ve(user: &monitorboard_domain::User) -> QuemVe {
+    QuemVe::new(&user.id, e_gestor(user))
+}
+
+/// O filtro da listagem, como a query string o traz.
+fn filtro_ausencias(
+    parametros: &HashMap<String, String>,
+) -> Result<monitorboard_domain::AbsenceFilter, ApiError> {
+    let texto = |nome: &str| {
+        parametros
+            .get(nome)
+            .filter(|valor| !valor.is_empty())
+            .map(String::as_str)
+    };
+
+    let status = texto("status")
+        .map(|valor| {
+            monitorboard_domain::AbsenceStatus::from_db(valor).ok_or_else(|| {
+                ApiError::new(axum::http::StatusCode::BAD_REQUEST, "Estado invalido")
+            })
+        })
+        .transpose()?;
+
+    let data = |valor: Option<&str>| -> Result<Option<time::Date>, ApiError> {
+        valor
+            .map(|texto| {
+                time::Date::parse(
+                    texto,
+                    time::macros::format_description!("[year]-[month]-[day]"),
+                )
+                .map_err(|_erro| {
+                    ApiError::new(axum::http::StatusCode::BAD_REQUEST, "Data invalida")
+                })
+            })
+            .transpose()
+    };
+
+    Ok(monitorboard_domain::AbsenceFilter {
+        status,
+        from: data(texto("from"))?,
+        to: data(texto("to"))?,
+        user_id: texto("userId").map(str::to_owned),
+    })
+}
+
+async fn absences(
+    State(ausencias): State<AbsencesService>,
+    CurrentUser(user): CurrentUser,
+    Query(parametros): Query<HashMap<String, String>>,
+) -> Result<ApiResponse<Vec<AbsenceResponse>>, ApiError> {
+    require(&user, &Requirement::none())?;
+
+    let quem = quem_ve(&user);
+    let filtro = filtro_ausencias(&parametros)?;
+
+    let lista = ausencias
+        .list(&filtro, &quem)
+        .await
+        .map_err(|erro| absence_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        lista
+            .iter()
+            .map(|ausencia| AbsenceResponse::com_visibilidade(ausencia, &quem))
+            .collect(),
+    ))
+}
+
+async fn create_absence(
+    State(ausencias): State<AbsencesService>,
+    CurrentUser(user): CurrentUser,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<Created<CreatedAbsenceResponse>, ApiError> {
+    require(&user, &Requirement::none())?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    let quem = quem_ve(&user);
+
+    let criada = ausencias
+        .create(&corpo, &quem, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| absence_error(&erro))?;
+
+    Ok(Created::new(CreatedAbsenceResponse {
+        absence: AbsenceResponse::com_visibilidade(&criada.absence, &quem),
+        overlaps: criada
+            .overlaps
+            .iter()
+            .map(|ausencia| AbsenceResponse::com_visibilidade(ausencia, &quem))
+            .collect(),
+    }))
+}
+
+async fn decide_absence(
+    State(ausencias): State<AbsencesService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<ApiResponse<AbsenceResponse>, ApiError> {
+    require(&user, &Requirement::none())?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    let quem = quem_ve(&user);
+
+    let ausencia = ausencias
+        .decide(&id, &corpo, &quem, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| absence_error(&erro))?;
+
+    Ok(ApiResponse::new(AbsenceResponse::com_visibilidade(
+        &ausencia, &quem,
+    )))
+}
+
+async fn cancel_absence(
+    State(ausencias): State<AbsencesService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+) -> Result<ApiResponse<Value>, ApiError> {
+    require(&user, &Requirement::none())?;
+
+    ausencias
+        .cancel(&id, &quem_ve(&user), OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| absence_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        serde_json::json!({ "message": "Pedido cancelado" }),
+    ))
+}
+
+async fn absence_balance(
+    State(ausencias): State<AbsencesService>,
+    CurrentUser(user): CurrentUser,
+    Query(parametros): Query<HashMap<String, String>>,
+) -> Result<ApiResponse<BalanceResponse>, ApiError> {
+    require(&user, &Requirement::none())?;
+
+    let de = parametros
+        .get("userId")
+        .filter(|valor| !valor.is_empty())
+        .map_or_else(|| user.id.clone(), Clone::clone);
+
+    let saldo = ausencias
+        .balance(&de, &quem_ve(&user))
+        .await
+        .map_err(|erro| absence_error(&erro))?;
+
+    Ok(ApiResponse::new(BalanceResponse {
+        accrued_days: saldo.accrued_days,
+        taken_days: saldo.taken_days,
+        pending_days: saldo.pending_days,
+        available_days: saldo.available_days,
+    }))
+}
+
+async fn away_today(
+    State(ausencias): State<AbsencesService>,
+    CurrentUser(user): CurrentUser,
+    Query(parametros): Query<HashMap<String, String>>,
+) -> Result<ApiResponse<Vec<AwayResponse>>, ApiError> {
+    require(&user, &Requirement::none())?;
+
+    let dia = match parametros.get("date").filter(|valor| !valor.is_empty()) {
+        Some(texto) => time::Date::parse(
+            texto,
+            time::macros::format_description!("[year]-[month]-[day]"),
+        )
+        .map_err(|_erro| ApiError::new(axum::http::StatusCode::BAD_REQUEST, "Data invalida"))?,
+        None => OffsetDateTime::now_utc().date(),
+    };
+
+    let fora = ausencias
+        .away(dia, &quem_ve(&user))
+        .await
+        .map_err(|erro| absence_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        fora.iter()
+            .map(|pessoa| AwayResponse {
+                user_id: pessoa.user_id.clone(),
+                name: pessoa.name.clone(),
+                back_on: pessoa.back_on.to_string(),
+                kind: pessoa.kind.map(monitorboard_domain::AbsenceKind::as_str),
+            })
+            .collect(),
+    ))
+}
+
+async fn absence_rules(
+    State(ausencias): State<AbsencesService>,
+    CurrentUser(user): CurrentUser,
+) -> Result<ApiResponse<Vec<AbsenceRuleResponse>>, ApiError> {
+    require(&user, &Requirement::none())?;
+
+    let regras = ausencias
+        .rules()
+        .await
+        .map_err(|erro| absence_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        regras.iter().map(AbsenceRuleResponse::from).collect(),
+    ))
+}
+
+async fn save_absence_rules(
+    State(ausencias): State<AbsencesService>,
+    CurrentUser(user): CurrentUser,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<ApiResponse<Vec<AbsenceRuleResponse>>, ApiError> {
+    // Editar a regra da empresa é ato de RH: quem pede férias não decide quantos dias tem.
+    exigir_gestao(&user)?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    let regras = ausencias
+        .save_rule(&corpo, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| absence_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        regras.iter().map(AbsenceRuleResponse::from).collect(),
+    ))
+}
+
+/// Falha das ausências virando resposta.
+fn absence_error(error: &AbsenceError) -> ApiError {
+    match error {
+        AbsenceError::Invalid(_) => {
+            ApiError::new(axum::http::StatusCode::BAD_REQUEST, error.to_string())
+        }
+        AbsenceError::Forbidden(_) => ApiError::forbidden(error.to_string()),
+        AbsenceError::NotFound(_) => {
+            ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
+        }
+        AbsenceError::Unavailable(_) => ApiError::unavailable(error.to_string()),
     }
 }
