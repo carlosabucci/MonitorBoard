@@ -90,6 +90,17 @@ describe("esquemas das outras rotas (#836)", () => {
     expect(esquemaNotificacoes.safeParse([{ ...notificacao, isNew: "sim" }]).success).toBe(false);
   });
 
+  it("mantém o dia e o assunto que a demonstração manda (#notificações)", () => {
+    // Sem `group` e `kind` no schema, o zod descartava os dois e a tela
+    // agrupava tudo em "Hoje" — inclusive os itens que dizem "ontem".
+    const [item] = esquemaNotificacoes.parse([{ ...notificacao, group: "ontem", kind: "mencao" }]);
+    expect(item.group).toBe("ontem");
+    expect(item.kind).toBe("mencao");
+    // A API de produção não manda nenhum dos dois: continua valendo.
+    const [semNada] = esquemaNotificacoes.parse([notificacao]);
+    expect(semNada.group).toBeUndefined();
+  });
+
   it("equipe: status fora do enum é recusado", () => {
     expect(esquemaEquipe.safeParse([membro]).success).toBe(true);
     expect(esquemaEquipe.safeParse([{ ...membro, status: "ocupado" }]).success).toBe(false);
