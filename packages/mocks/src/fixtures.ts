@@ -670,3 +670,139 @@ export const pulse = {
   distribuicao: [0, 0, 1, 0, 2, 1, 1, 0, 1, 0],
   comentarios: [{ id: "pu-001", nota: 9, texto: "Semana pesada, mas o time ajudou muito.", anonimo: true }],
 };
+
+/** A pessoa do time como autora do relato, com o que o cartão precisa. */
+const autorDoRelato = (id: string) => {
+  const m = membros.find((x) => x.id === id) ?? membros[0];
+  return { id: m.id, name: m.name, initials: m.initials, avatarGradient: m.avatarGradient };
+};
+
+/**
+ * Relatos do Feedback no demo: o que `GET /feedback` devolve.
+ *
+ * O status muda no mock, então `handlers.ts` guarda uma cópia desta lista em
+ * vez de mexer no fixture.
+ */
+export const relatos = [
+  {
+    id: "fb-001",
+    title: "Exportar a lista de tarefas em CSV",
+    description: "Consigo filtrar por responsável, mas não consigo levar a lista para a planilha do time.",
+    type: "suggestion" as const,
+    status: "open" as const,
+    priority: "medium" as const,
+    author: autorDoRelato("u-002"),
+    createdAt: "2026-12-27T14:20:00.000Z",
+    updatedAt: "2026-12-27T14:20:00.000Z",
+    resolvedAt: null,
+  },
+  {
+    id: "fb-002",
+    title: "Anexo grande falha sem dizer o motivo",
+    description: "Um PDF de 18 MB não sobe e a tela só diz que deu erro. O limite não aparece em lugar nenhum.",
+    type: "bug_report" as const,
+    status: "in_progress" as const,
+    priority: "high" as const,
+    author: autorDoRelato("u-006"),
+    createdAt: "2026-12-26T09:05:00.000Z",
+    updatedAt: "2026-12-29T11:40:00.000Z",
+    resolvedAt: null,
+  },
+  {
+    id: "fb-003",
+    title: "Busca da paleta acha projeto arquivado",
+    description: "Projeto encerrado continua aparecendo na paleta de comandos. Arquivado deveria sair do resultado.",
+    type: "bug_report" as const,
+    status: "resolved" as const,
+    priority: "low" as const,
+    author: autorDoRelato("u-004"),
+    createdAt: "2026-12-21T16:30:00.000Z",
+    updatedAt: "2026-12-28T10:12:00.000Z",
+    resolvedAt: "2026-12-28T10:12:00.000Z",
+  },
+  {
+    id: "fb-004",
+    title: "Resumo semanal no e-mail",
+    description: "Um e-mail de sexta com o que andou no funil de contratação ajudaria quem acompanha de longe.",
+    type: "suggestion" as const,
+    status: "closed" as const,
+    priority: "low" as const,
+    author: autorDoRelato("u-003"),
+    createdAt: "2026-12-18T08:00:00.000Z",
+    updatedAt: "2026-12-24T17:00:00.000Z",
+    resolvedAt: null,
+  },
+];
+
+/**
+ * Preferências da conta no demo. Nasce vazio, como na API: quem nunca escolheu
+ * não tem tema gravado, e o app aplica o próprio padrão.
+ */
+export const preferenciasDemo: Record<string, unknown> = {};
+
+/** Quem tem acesso ao Feedback no demo: a dona da conta e o financeiro. */
+export const acessosFeedbackDemo = ["u-001", "u-003"];
+
+const salarioPorDepto: Record<string, number> = {
+  Engenharia: 11800,
+  Design: 9600,
+  Produto: 12400,
+  Financeiro: 10200,
+  Operações: 7200,
+};
+
+/**
+ * Folha do time no demo: o que `GET /finances/payroll` devolve, derivado do
+ * próprio time — salário por área, bônus de 10% e benefício fixo, sem inventar
+ * pessoa que não está em `membros`.
+ */
+export const folha = (() => {
+  const members = membros.map((m, i) => {
+    const salary = (salarioPorDepto[m.dept] ?? 9000) + i * 350;
+    const bonus = Math.round(salary * 0.1);
+    const benefits = 1450;
+    return {
+      id: m.id,
+      name: m.name,
+      initials: m.initials,
+      avatarGradient: m.avatarGradient,
+      dept: m.dept,
+      role: m.role,
+      salary,
+      bonus,
+      commission: 0,
+      benefits,
+      status: "ativo",
+      performance: Number((4 + (i % 3) * 0.2).toFixed(1)),
+      hireDate: "2024-03-11",
+      costCenter: m.dept,
+      totalCost: salary + bonus + benefits,
+    };
+  });
+  const total = members.reduce((soma, m) => soma + m.totalCost, 0);
+  return {
+    members,
+    summary: {
+      totalPayroll: total,
+      avgSalary: Math.round(members.reduce((soma, m) => soma + m.salary, 0) / members.length),
+      avgPerformance: Number((members.reduce((soma, m) => soma + m.performance, 0) / members.length).toFixed(1)),
+      payrollPctRevenue: Math.round((total / financeiro.kpis.mrr) * 100),
+      headcount: members.length,
+    },
+  };
+})();
+
+/**
+ * Saúde financeira do mês no demo: os mesmos números do overview, para as duas
+ * telas nunca contarem história diferente.
+ */
+export const saudeFinanceira = {
+  revenue: financeiro.kpis.mrr,
+  expenses: financeiro.kpis.expenses,
+  profit: financeiro.kpis.profit,
+  margin: financeiro.kpis.profitMargin,
+  costPerEmployee: Math.round(financeiro.kpis.expenses / membros.length),
+  headcount: membros.length,
+  healthScore: Math.round(financeiro.kpis.profitMargin),
+  runway: 18,
+};
