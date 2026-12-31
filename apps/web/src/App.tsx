@@ -40,7 +40,7 @@ import {
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { EstadoDaTela } from "./components/estado-da-tela";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
-import { Button, Field, Shimmer, logoPreto, logoBranco, useToast, grade } from "@monitorboard/ui-kit";
+import { Button, Field, logoPreto, logoBranco, useToast, grade } from "@monitorboard/ui-kit";
 
 
 
@@ -2689,75 +2689,22 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             </Pagina>
             <Pagina nome={texto("nav.financeiro")} ativa={page === "finances"} visitada={visitadas.has("finances")}>
               {(
-                financeiro ? (
-                  <Financeiro {...financeiro} />
-                ) : (
-                  <div
-                    role="status"
-                    style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}
-                  >
-                    {financeiroEstado === "sem_acesso" ? (
-                      "Seu cargo não tem acesso aos relatórios financeiros."
-                    ) : financeiroEstado === "indisponivel" ? (
-                      <EstadoIndisponivel
-                        mensagem={texto("financeiro.semApi")}
-                        aoTentarDeNovo={() => {
-                          setFinanceiroEstado("carregando");
-                          setTentativaFinanceiro((n) => n + 1);
-                        }}
-                      />
-                    ) : (
-                      /*
-                       * O esqueleto mora no mesmo lugar que o conteúdo: o
-                       * container do Financeiro novo (`padding: 0 22px 12px
-                       * 21px`, gap 16), a linha de filtros, a grade de cartões
-                       * (`repeat(auto-fit, minmax(215px, 1fr))`, gap 16) e a
-                       * linha de gráficos. As medidas saíram do próprio
-                       * componente, e o print do carregamento passa a bater com
-                       * o da tela carregada (#169).
-                       */
-                      <div
-                        role="status"
-                        aria-busy="true"
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: 16,
-                          padding: "0 22px 12px 21px",
-                        }}
-                      >
-                        {/* Uma área de status por tela: os blocos abaixo são
-                            decorativos, senão cada um vira uma região que o
-                            leitor de tela anuncia (#791). */}
-                        <span className="mb-oculto">{texto("comum.carregando")}</span>
-                        {/* Faixa de título: onde a tela carregada escreve
-                            "Financeiro · Dezembro 2026" e o menu ⋯. */}
-                        <div style={{ display: "flex", alignItems: "center", gap: 10, height: 27 }}>
-                          <Shimmer width={150} height={16} rounded="sm" decorativo />
-                          <Shimmer width={260} height={14} rounded="sm" decorativo />
-                          <span style={{ flex: 1 }} />
-                          <Shimmer width={32} height={32} rounded="full" decorativo />
-                        </div>
-                        <div style={{ display: "flex", gap: 8, alignItems: "center", height: 34 }}>
-                          <Shimmer width={168} height={34} rounded="md" decorativo />
-                          <Shimmer width={148} height={34} rounded="md" decorativo />
-                          <span style={{ flex: 1 }} />
-                          <Shimmer width={132} height={34} rounded="md" decorativo />
-                        </div>
-                        <div style={grade("k4")}>
-                          {[0, 1, 2, 3].map((i) => (
-                            <Shimmer key={i} height={102} rounded="lg" decorativo />
-                          ))}
-                        </div>
-                        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
-                          <Shimmer height={300} rounded="lg" decorativo />
-                          <Shimmer height={300} rounded="lg" decorativo />
-                        </div>
-                        <Shimmer height={280} rounded="lg" decorativo />
-                      </div>
-                    )}
-                  </div>
-                )
+                <Financeiro
+                  {...financeiro}
+                  estado={
+                    financeiro
+                      ? "pronto"
+                      : financeiroEstado === "sem_acesso"
+                        ? "sem_acesso"
+                        : financeiroEstado === "indisponivel"
+                          ? "falha"
+                          : "carregando"
+                  }
+                  aoTentarDeNovo={() => {
+                    setFinanceiroEstado("carregando");
+                    setTentativaFinanceiro((n) => n + 1);
+                  }}
+                />
               )}
             </Pagina>
             <Pagina nome={texto("nav.contratacao")} ativa={page === "hiring"} visitada={visitadas.has("hiring")}>
@@ -2851,13 +2798,14 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 )}
             </Pagina>
             <Pagina nome={texto("nav.feedback")} ativa={page === "feedback"} visitada={visitadas.has("feedback")}>
-              <EstadoDaTela
-                falha={Boolean(falhasDeFundo.painel)}
-                vazio={dadosReaisDoFeedback.relatos.length === 0}
-                aoTentarDeNovo={() => void recarregarPainel()}
-              >
-                {<TelaFeedback relatos={dadosReaisDoFeedback.relatos} acessos={dadosReaisDoFeedback.acessos} />}
-              </EstadoDaTela>
+              {(
+                <TelaFeedback
+                  relatos={dadosReaisDoFeedback.relatos}
+                  acessos={dadosReaisDoFeedback.acessos}
+                  falha={Boolean(falhasDeFundo.painel)}
+                  aoTentarDeNovo={() => void recarregarPainel()}
+                />
+              )}
             </Pagina>
             <Pagina nome={texto("nav.configuracoes")} ativa={page === "settings"} visitada={visitadas.has("settings")}>
               <SettingsPage

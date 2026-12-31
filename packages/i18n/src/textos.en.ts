@@ -1064,7 +1064,7 @@ export const TEXTOS_EN: readonly string[] = [
   "Could not load the tasks.",
   "Could not load this screen right now.",
   "Could not load everything right now.",
-  "Could not load the financials right now. The numbers show up when the API answers.",
+  "Your role doesn't have access to the financial reports.",
   "Could not load the openings right now. The board shows up when the API answers.",
   "What's new",
   "What's new in version {versao}",
