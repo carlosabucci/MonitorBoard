@@ -1186,6 +1186,125 @@ export const hiringApi = {
   },
 };
 
+// ─── CANDIDATOS E ENTREVISTAS (#963) ─────────────────────────────────────────
+
+/**
+ * Candidato de uma vaga, como `GET /hr/hiring/:id/candidates` devolve.
+ *
+ * A etapa é a mesma da vaga (`HiringStage`): triagem, técnica, entrevista,
+ * proposta, contratado ou recusado. `stageChangedAt` é o que permite dizer há
+ * quanto tempo o candidato não se move.
+ */
+export interface CandidatoDaVaga {
+  id: string;
+  hiringRoleId: string;
+  name: string;
+  /** Sempre em minúsculas: a unicidade por vaga depende disso. */
+  email: string;
+  phone?: string | null;
+  source: string;
+  linkedinUrl?: string | null;
+  stage: EtapaVaga;
+  stageChangedAt: string;
+  rejectedReason?: string | null;
+  consentAt?: string | null;
+  retentionUntil?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Quem entrevista, já resolvido em pessoa pela API. */
+export interface EntrevistadorDaVaga {
+  id: string;
+  name: string;
+  initials: string;
+}
+
+/** Entrevista marcada para um candidato. */
+export interface EntrevistaDaVaga {
+  id: string;
+  candidateId: string;
+  scheduledAt: string;
+  durationMin: number;
+  kind: string;
+  meetingUrl?: string | null;
+  notes?: string | null;
+  interviewers: EntrevistadorDaVaga[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** O que o formulário de candidato manda. */
+export interface NovoCandidato {
+  name: string;
+  email: string;
+  phone?: string;
+  source?: string;
+  linkedinUrl?: string;
+  consent?: boolean;
+}
+
+const dadosDoCandidato = (dados: NovoCandidato) => ({
+  name: dados.name,
+  email: dados.email,
+  phone: dados.phone || undefined,
+  source: dados.source || undefined,
+  linkedinUrl: dados.linkedinUrl || undefined,
+  consent: dados.consent ?? false,
+});
+
+/**
+ * Candidatos e entrevistas da vaga (#963).
+ *
+ * As rotas vivem em `/hr`: `GET/POST /hr/hiring/:id/candidates`,
+ * `PATCH /hr/candidates/:id/stage` e `GET/POST /hr/candidates/:id/interviews`.
+ * Quem escreve no funil precisa da permissão própria da #963 — sem ela a API
+ * responde 403, e a tela não desenha a ação.
+ */
+export const candidatosApi = {
+  listar: async (vagaId: string) => {
+    const res = await request<CandidatoDaVaga[] | { data?: CandidatoDaVaga[] }>(
+      "GET",
+      `/hr/hiring/${vagaId}/candidates`,
+    );
+    return Array.isArray(res) ? res : (res.data ?? []);
+  },
+  criar: async (vagaId: string, dados: NovoCandidato) => {
+    const res = await request<CandidatoDaVaga | { data?: CandidatoDaVaga }>(
+      "POST",
+      `/hr/hiring/${vagaId}/candidates`,
+      dadosDoCandidato(dados),
+    );
+    return (res as { data?: CandidatoDaVaga }).data ?? (res as CandidatoDaVaga);
+  },
+  mover: async (candidatoId: string, stage: EtapaVaga, extras: { note?: string; rejectedReason?: string } = {}) => {
+    const res = await request<CandidatoDaVaga | { data?: CandidatoDaVaga }>(
+      "PATCH",
+      `/hr/candidates/${candidatoId}/stage`,
+      { stage, ...extras },
+    );
+    return (res as { data?: CandidatoDaVaga }).data ?? (res as CandidatoDaVaga);
+  },
+  entrevistas: async (candidatoId: string) => {
+    const res = await request<EntrevistaDaVaga[] | { data?: EntrevistaDaVaga[] }>(
+      "GET",
+      `/hr/candidates/${candidatoId}/interviews`,
+    );
+    return Array.isArray(res) ? res : (res.data ?? []);
+  },
+  marcarEntrevista: async (
+    candidatoId: string,
+    dados: { scheduledAt: string; interviewerIds: string[]; durationMin?: number; kind?: string; meetingUrl?: string; notes?: string },
+  ) => {
+    const res = await request<EntrevistaDaVaga | { data?: EntrevistaDaVaga }>(
+      "POST",
+      `/hr/candidates/${candidatoId}/interviews`,
+      dados,
+    );
+    return (res as { data?: EntrevistaDaVaga }).data ?? (res as EntrevistaDaVaga);
+  },
+};
+
 // ─── COMENTÁRIOS DA PESSOA ───────────────────────────────────────────────────
 
 /** Um comentário da página da pessoa (#918). */

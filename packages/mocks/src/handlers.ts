@@ -11,11 +11,13 @@
  */
 import { HttpResponse, http } from "msw";
 import { falha, ok, type Resposta } from "./envelope";
-import type { TarefaFixture, VagaFixture } from "./fixtures";
+import type { EntrevistaFixture, TarefaFixture, VagaFixture } from "./fixtures";
 import {
   atividade,
+  candidatos,
   comentarios,
   convites,
+  entrevistas,
   eventos,
   financeiro,
   membros,
@@ -52,6 +54,8 @@ let listaOkrs = clonar(okrs);
 let listaEventos = clonar(eventos);
 let listaVagas = clonar(vagas);
 let listaComentarios = clonar(comentarios);
+let listaCandidatos = clonar(candidatos);
+let listaEntrevistas = clonar(entrevistas);
 
 const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -229,6 +233,96 @@ export const handlers = [
       periodoRemuneracao: corpo.periodoRemuneracao ?? null,
     };
     listaVagas.unshift(criada);
+    return responder(ok(criada, 201));
+  }),
+  /**
+   * Candidatos e entrevistas da vaga (#963). A página da vaga abre pelo cartão
+   * do quadro, e no modo de demonstração ela precisa de gente em mais de uma
+   * etapa — é o que vai para print. O autor das escritas é a sessão, como na
+   * API; etapa fora do funil é 400 e candidato inexistente é 404.
+   */
+  http.get(`${API}/hr/hiring/:id/candidates`, ({ params }) => {
+    if (!listaVagas.some((v) => v.id === params.id)) return responder(falha("Vaga não encontrada", 404));
+    return responder(ok(listaCandidatos.filter((c) => c.hiringRoleId === params.id)));
+  }),
+  http.post(`${API}/hr/hiring/:id/candidates`, async ({ params, request }) => {
+    if (!listaVagas.some((v) => v.id === params.id)) return responder(falha("Vaga não encontrada", 404));
+    const corpo = (await request.json()) as { name?: string; email?: string; source?: string };
+    const nome = (corpo.name ?? "").trim();
+    const email = (corpo.email ?? "").trim().toLowerCase();
+    if (!nome || !email) return responder(falha("Nome e e-mail são obrigatórios", 400));
+    const agora = new Date().toISOString();
+    const criado = {
+      id: `cd-${String(listaCandidatos.length + 1).padStart(3, "0")}`,
+      hiringRoleId: String(params.id),
+      name: nome,
+      email,
+      source: corpo.source ?? "site",
+      stage: "screening" as const,
+      stageChangedAt: agora,
+      createdAt: agora,
+      updatedAt: agora,
+    };
+    listaCandidatos.unshift(criado);
+    return responder(ok(criado, 201));
+  }),
+  http.patch(`${API}/hr/candidates/:id/stage`, async ({ params, request }) => {
+    const alvo = listaCandidatos.find((c) => c.id === params.id);
+    if (!alvo) return responder(falha("Candidato não encontrado", 404));
+    const corpo = (await request.json()) as { stage?: string };
+    const etapas = ["screening", "technical", "interview", "offer", "hired", "rejected"];
+    if (!corpo?.stage || !etapas.includes(corpo.stage)) return responder(falha("Etapa inválida", 400));
+    alvo.stage = corpo.stage as typeof alvo.stage;
+    alvo.stageChangedAt = new Date().toISOString();
+    alvo.updatedAt = alvo.stageChangedAt;
+    return responder(ok(alvo));
+  }),
+  http.get(`${API}/hr/candidates/:id/interviews`, ({ params }) => {
+    if (!listaCandidatos.some((c) => c.id === params.id)) return responder(falha("Candidato não encontrado", 404));
+    const doCandidato = listaEntrevistas
+      .filter((e) => e.candidateId === params.id)
+      .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+    return responder(ok(doCandidato));
+  }),
+  /**
+   * Marcar entrevista no modo de demonstração (#963). Sem esta rota o botão
+   * "Marcar entrevista" da página da vaga caía em "Rota não mapeada" — a tela
+   * que vai para print precisa do fluxo inteiro, não só da leitura. As regras
+   * são as da API (`EntrevistaSchema`): data, de 15 a 480 minutos (60 por
+   * padrão) e de 1 a 8 entrevistadores do time.
+   */
+  http.post(`${API}/hr/candidates/:id/interviews`, async ({ params, request }) => {
+    const alvo = listaCandidatos.find((c) => c.id === params.id);
+    if (!alvo) return responder(falha("Candidato não encontrado", 404));
+    const corpo = (await request.json()) as {
+      scheduledAt?: string;
+      durationMin?: number;
+      kind?: string;
+      interviewerIds?: string[];
+    };
+    const quando = Date.parse(corpo?.scheduledAt ?? "");
+    if (Number.isNaN(quando)) return responder(falha("informe a data da entrevista", 400));
+    const duracao = corpo.durationMin ?? 60;
+    if (!Number.isInteger(duracao) || duracao < 15 || duracao > 480) {
+      return responder(falha("entrevista de menos de 15 minutos não dá tempo", 400));
+    }
+    const ids = corpo.interviewerIds ?? [];
+    if (ids.length < 1 || ids.length > 8) return responder(falha("informe quem entrevista", 400));
+    const pessoas = ids.map((id) => membros.find((m) => m.id === id));
+    if (pessoas.some((p) => !p)) return responder(falha("entrevistador inválido", 400));
+    const escolhidos = pessoas.flatMap((p) => (p ? [p] : []));
+    const agora = new Date().toISOString();
+    const criada: EntrevistaFixture = {
+      id: `en-${String(listaEntrevistas.length + 1).padStart(3, "0")}`,
+      candidateId: alvo.id,
+      scheduledAt: new Date(quando).toISOString(),
+      durationMin: duracao,
+      kind: corpo.kind?.trim() || "entrevista",
+      interviewers: escolhidos.map((p) => ({ id: p.id, name: p.name, initials: p.initials })),
+      createdAt: agora,
+      updatedAt: agora,
+    };
+    listaEntrevistas.push(criada);
     return responder(ok(criada, 201));
   }),
   http.patch(`${API}/hr/hiring/:id`, async ({ params, request }) => {
@@ -488,5 +582,7 @@ export function resetarMocks() {
   listaOkrs = clonar(okrs);
   listaEventos = clonar(eventos);
   listaComentarios = clonar(comentarios);
+  listaCandidatos = clonar(candidatos);
+  listaEntrevistas = clonar(entrevistas);
   notificacoes.splice(0, notificacoes.length, ...clonar(notificacoesOriginais));
 }
