@@ -60,7 +60,12 @@ test("quando a gravação falha, o cartão volta e a pessoa é avisada", async (
   const cartao = page.locator(".mb-kanban-cartao").filter({ hasText: "Backend júnior (Rust)" }).first();
   await expect(cartao).toBeVisible({ timeout: 20_000 });
 
-  const triagem = page.locator("section", { has: page.getByRole("heading", { name: /triagem/i }) }).first();
+  // A coluna de origem é lida da tela, não fixada no teste: o mock guarda o
+  // estado entre os casos, e o caso anterior pode ter movido esta vaga. O que
+  // este teste prova é o invariante — o cartão volta para onde estava.
+  const colunaDoCartao = page.locator("section").filter({ hasText: "Backend júnior (Rust)" }).first();
+  const origem = await colunaDoCartao.getByRole("heading").first().innerText();
+  const colunaDaOrigem = page.locator("section").filter({ has: page.getByRole("heading", { name: origem }) }).first();
 
   // O servidor recusa a gravação.
   await page.route("**/api/v1/hr/hiring/*", (rota) =>
@@ -71,9 +76,7 @@ test("quando a gravação falha, o cartão volta e a pessoa é avisada", async (
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowRight");
 
-  // O cartão volta para a coluna de origem e o aviso aparece. A vaga existe
-  // duas vezes nos dados de demonstração, então o que prova o retorno é a
-  // contagem na coluna de origem, não o texto sumir da tela.
+  // O aviso aparece e o cartão volta para a coluna de onde saiu.
   await expect(page.getByText(/não foi possível mudar a etapa/i)).toBeVisible({ timeout: 20_000 });
-  await expect(triagem.getByText("Backend júnior (Rust)")).toHaveCount(1, { timeout: 20_000 });
+  await expect(colunaDaOrigem.getByText("Backend júnior (Rust)")).toHaveCount(1, { timeout: 20_000 });
 });
