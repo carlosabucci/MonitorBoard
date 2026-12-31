@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DICIONARIO, IDIOMAS, type ChaveTexto } from "@monitorboard/i18n";
+import { dicionarioCompleto, IDIOMAS, type ChaveTexto } from "@monitorboard/i18n";
 
 /**
  * Os três idiomas conferidos de uma vez.
@@ -10,6 +10,8 @@ import { DICIONARIO, IDIOMAS, type ChaveTexto } from "@monitorboard/i18n";
  * trocado por um número escrito à mão. Nenhum dos dois quebra o build, os dois
  * aparecem na tela.
  */
+/** Os três idiomas vêm por `import()` agora; o teste carrega todos antes de conferir. */
+const DICIONARIO = await dicionarioCompleto();
 const CHAVES = Object.keys(DICIONARIO) as ChaveTexto[];
 
 /**
