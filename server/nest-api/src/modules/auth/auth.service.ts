@@ -48,6 +48,9 @@ interface PendingRegistrationPayload {
   exp?:        number;
 }
 
+/** Hash real de uma senha que ninguém usa: o custo é o mesmo de um compare real. */
+const HASH_FALSO = hashPassword('dummy_plaintext_para_tempo_constante');
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -889,8 +892,20 @@ export class AuthService {
 
   // ─── Timing-safe dummy ───────────────────────────────────────────────────────
 
+  /**
+   * Um `compare` de verdade para gastar o mesmo tempo do login real.
+   *
+   * A constante que ficava aqui não era hash válido: o bcrypt saía na validação
+   * de formato em 0,003 ms contra 261 ms de um compare real, então a resposta de
+   * e-mail inexistente voltava ~260 ms mais rápida — a enumeração de usuário por
+   * tempo que este método existe para evitar (auditoria S2).
+   *
+   * O hash é gerado a partir de uma senha que ninguém usa. Começa a ser gerado
+   * no boot (a promessa nasce com o módulo, e o bcrypt nativo não bloqueia o
+   * event loop), então o primeiro login já encontra o hash pronto.
+   */
   private async dummyHash(): Promise<boolean> {
-    await comparePassword('dummy_plaintext', '$2b$12$dummyhashfortimingprotection000000000000000000');
+    await comparePassword('senha_que_nao_importa', await HASH_FALSO);
     return false;
   }
 }
