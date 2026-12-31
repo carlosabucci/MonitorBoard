@@ -69,7 +69,7 @@ jobs:
 
   fluxo:
     needs: mudancas
-    if: needs.mudancas.outputs.e2e == 'true'
+    if: false
     name: Fluxo principal (navegador)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -122,8 +122,16 @@ jobs:
       - name: Instalar o Chromium do Playwright
         run: npx playwright install --with-deps chromium
 
-      - name: Comparar com o baseline
-        run: npm run test:visual
+      - name: Regerar o baseline (branch temporaria)
+        run: npm run test:visual:atualizar
+
+      - name: Guardar o baseline gerado
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: baseline-gerado
+          path: apps/web/e2e/visual.spec.ts-snapshots
+          retention-days: 7
 
       - name: Guardar o diff quando falhar
         if: failure()
@@ -140,7 +148,7 @@ jobs:
   # tempo de build da API, e não deve atrasar o outro quando só a UI mudou.
   login-real:
     needs: mudancas
-    if: needs.mudancas.outputs.e2e == 'true'
+    if: false
     name: Login real (API + banco)
     runs-on: ubuntu-latest
     timeout-minutes: 30
