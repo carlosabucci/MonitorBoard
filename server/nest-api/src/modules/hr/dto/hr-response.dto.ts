@@ -428,6 +428,36 @@ export class EntrevistadorDto {
   initials: string;
 }
 
+/** Feedback de uma entrevista, na visão de quem entrevistou (#963). */
+export class FeedbackDeEntrevistaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  interviewId: string;
+
+  @ApiProperty({ type: AutorDaEtapaDto, description: 'Quem avaliou.' })
+  author: AutorDaEtapaDto;
+
+  @ApiProperty({ example: 4, description: 'Nota de 1 a 5.' })
+  score: number;
+
+  @ApiProperty({ description: 'O que foi bem.' })
+  strengths: string;
+
+  @ApiProperty({ description: 'O que preocupa.' })
+  risks: string;
+
+  @ApiProperty({ enum: ['seguir', 'nao_seguir', 'talvez'], description: 'Recomendação de quem entrevistou.' })
+  recommendation: string;
+
+  @ApiProperty()
+  createdAt: Date;
+
+  @ApiProperty()
+  updatedAt: Date;
+}
+
 /** Entrevista marcada para um candidato (#963). */
 export class EntrevistaRespostaDto {
   @ApiProperty()
@@ -453,6 +483,13 @@ export class EntrevistaRespostaDto {
 
   @ApiProperty({ type: [EntrevistadorDto], description: 'Quem entrevista, já resolvido em pessoa.' })
   interviewers: EntrevistadorDto[];
+
+  @ApiProperty({
+    type: [FeedbackDeEntrevistaDto],
+    required: false,
+    description: 'O que saiu da entrevista, um por entrevistador (#963).',
+  })
+  feedback?: FeedbackDeEntrevistaDto[];
 
   @ApiProperty()
   createdAt: Date;

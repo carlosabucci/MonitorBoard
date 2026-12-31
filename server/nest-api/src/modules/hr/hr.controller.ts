@@ -104,6 +104,24 @@ export class HrController {
     return this.hrService.createEntrevista(id, body);
   }
 
+  @Get('interviews/:id/feedback')
+  @ApiOperation({ summary: '🔒 O que saiu da entrevista', description: 'Um registro por entrevistador.' })
+  @ApiOkResponse({ type: [FeedbackDeEntrevistaDto] })
+  getFeedbackDaEntrevista(@Param('id') id: string) {
+    return this.hrService.getFeedbackDaEntrevista(id);
+  }
+
+  @Post('interviews/:id/feedback')
+  @Permissions('manage:hiring')
+  @ApiOperation({
+    summary: '🔒 Avaliar a entrevista',
+    description: 'Só quem entrevistou avalia. Reavaliar edita a linha de quem escreve, em vez de criar a segunda.',
+  })
+  @ApiOkResponse({ type: FeedbackDeEntrevistaDto })
+  criarFeedback(@Param('id') id: string, @Body() body: unknown, @CurrentUser('id') uid: string) {
+    return this.hrService.criarFeedback(id, body, uid);
+  }
+
   @Get('pulse')
   @ApiOperation({ summary: '🔒 Dados do Pulse da empresa + kudos' })
   @ApiOkResponse({ type: PulseRespostaDto })

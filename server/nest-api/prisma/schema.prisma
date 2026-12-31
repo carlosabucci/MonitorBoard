@@ -207,6 +207,7 @@ model User {
   candidateStageEvents   CandidateStageEvent[] @relation("CandidateStageEventBy")
   interviewAssignments   InterviewInterviewer[]
   personCommentsWritten  PersonComment[] @relation("PersonCommentAuthor")
+  interviewFeedback      InterviewFeedback[] @relation("InterviewFeedbackAuthor")
 
   inviteCodesCreated InviteCode[] @relation("InviteCreatedBy")
   inviteCodesUsed    InviteCode[] @relation("InviteUsedBy")
@@ -620,6 +621,7 @@ model Interview {
 
   candidate    Candidate             @relation(fields: [candidateId], references: [id], onDelete: Cascade)
   interviewers InterviewInterviewer[]
+  feedback     InterviewFeedback[]
 
   @@index([candidateId, scheduledAt])
 }
@@ -627,6 +629,36 @@ model Interview {
 // Quem entrevista (#963). Tabela de ligação, e não lista de ids na entrevista:
 // lista não tem integridade — usuário apagado deixaria id solto — e a tela vai
 // perguntar "minhas entrevistas", que é varredura por `userId`.
+// O que saiu de uma entrevista, na visão de quem entrevistou (#963).
+//
+// Um registro por entrevistador e por entrevista (`@@unique`): duas pessoas
+// podem avaliar a mesma conversa, e a segunda não sobrescreve a primeira.
+// `recommendation` é enum e não texto livre: é ele que a ficha usa para
+// decidir a cor e o resumo, e texto livre divergiria na primeira escrita.
+enum InterviewRecommendation {
+  seguir
+  nao_seguir
+  talvez
+}
+
+model InterviewFeedback {
+  id             String                  @id @default(uuid())
+  interviewId    String
+  authorId       String
+  score          Int
+  strengths      String
+  risks          String
+  recommendation InterviewRecommendation
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  author    User      @relation("InterviewFeedbackAuthor", fields: [authorId], references: [id])
+
+  @@unique([interviewId, authorId])
+  @@index([interviewId])
+}
+
 model InterviewInterviewer {
   interviewId String
   userId      String
