@@ -113,9 +113,9 @@ export default defineConfig(async () => {
       // e as quatro métricas passaram dele.
       //
       // Medido no CI da main (`App (React + Tauri)`, passo "Testes e cobertura",
-      // run da #1130): 87,09% de instruções, 84,73% de ramos, 80,39% de funções
-      // e 89,00% de linhas. O piso sobe atrás: o que a suíte já garante não pode
-      // regredir sem alguém ver.
+      // run 52985492778): 88,90% de instruções, 86,57% de ramos, 82,43% de
+      // funções e 90,74% de linhas. O piso sobe atrás: o que a suíte já garante
+      // não pode regredir sem alguém ver.
       //
       // A contagem de ramo mudou no vitest 5. O provider v8 conta ramo de outra
       // forma e o mesmo teste que dava 81,91% passa a dar ~71%, então o piso de
@@ -126,10 +126,10 @@ export default defineConfig(async () => {
       // portão.
       coverage: {
         thresholds: {
-          lines: 88,
-          statements: 86,
-          functions: 79,
-          branches: 83,
+          lines: 89,
+          statements: 87,
+          functions: 81,
+          branches: 85,
         },
       },
     },
