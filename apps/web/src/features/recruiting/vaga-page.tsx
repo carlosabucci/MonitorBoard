@@ -4,7 +4,7 @@ import { NovoCandidatoModal } from "./novo-candidato-modal";
 import { MarcarEntrevistaModal, type DadosDaEntrevista } from "./marcar-entrevista-modal";
 import { texto } from "@monitorboard/i18n";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
-import { formatarData } from "../../lib/format";
+import { formatarData, formatarDataHora } from "../../lib/format";
 import { formatarRemuneracao, rotuloDoContrato, rotuloDoModelo, rotuloDaSenioridade } from "../../contratacao-dados";
 import {
   candidatosApi,
@@ -311,7 +311,7 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
                 ) : (
                   entrevistas.map((e) => (
                     <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13, padding: "6px 0" }}>
-                      <span>{new Date(e.scheduledAt).toLocaleString()}</span>
+                      <span>{formatarDataHora(e.scheduledAt)}</span>
                       <span style={{ color: "var(--mb-text-3)" }}>
                         {e.interviewers.map((p) => p.name).join(", ") || "—"}
                       </span>

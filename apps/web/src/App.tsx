@@ -66,7 +66,6 @@ import type { ProjetoItem } from "./features/projects/projects-page";
 
 import { montarFinanceiro, type DadosFinanceiro } from "./financeiro-dados";
 import { montarContratacao, etapaDaVaga, ETAPA_PARA_STAGE, type DadosContratacao } from "./contratacao-dados";
-import { VagaPage } from "./features/recruiting/vaga-page";
 import type { VagaContratacao } from "./api";
 import type { Etapa } from "./Recrutamento";
 import { montarRelatorios } from "./relatorios-dados";
@@ -212,6 +211,11 @@ const SettingsPage = lazy(() => carregarPreferencias().then((m) => ({ default: m
 const Gestao = lazy(() => carregarGestao().then((m) => ({ default: m.Gestao })));
 const TelaFeedback = lazy(() => carregarFeedback().then((m) => ({ default: m.Feedback })));
 const Recrutamento = lazy(() => carregarContratacao().then((m) => ({ default: m.Recrutamento })));
+/**
+ * A página da vaga (#963) só abre quando alguém clica numa vaga: carregar junto
+ * com o app empurrava o chunk principal acima da meta de tamanho.
+ */
+const VagaPage = lazy(() => import("./features/recruiting/vaga-page").then((m) => ({ default: m.VagaPage })));
 
 /** Prefetch por intenção: passar o mouse ou focar o item já busca o chunk. */
 const PREFETCH: Partial<Record<Page, () => Promise<unknown>>> = {
