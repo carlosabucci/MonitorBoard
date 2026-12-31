@@ -1,15 +1,14 @@
 import { Global, Module } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
 import { EventsBusService } from './events.service';
 import { EventsController } from './events.controller';
 
 /**
- * @Global() — EventsBusService is injectable everywhere without
- * needing to explicitly import EventsModule in each feature module.
+ * @Global() — EventsBusService é injetável em qualquer serviço sem importar
+ * este módulo em cada feature: é o caminho de escrita que publica a mudança
+ * (ADR 0016).
  */
 @Global()
 @Module({
-  imports:     [JwtModule],
   controllers: [EventsController],
   providers:   [EventsBusService],
   exports:     [EventsBusService],
