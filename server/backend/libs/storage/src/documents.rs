@@ -38,8 +38,8 @@ const LISTA: &str = r#"SELECT d."id" AS id, d."title" AS title, d."kind"::text A
         d."createdById" AS created_by_id, d."createdAt" AS created_at,
         d."updatedAt" AS updated_at
     FROM "Document" d
-    WHERE ($1::text IS NULL OR d."scope"::text = $1)
-      AND ($2::text IS NULL OR d."kind"::text = $2)
+    WHERE ($1::text IS NULL OR d."scope" = $1::text::"DocumentScope")
+      AND ($2::text IS NULL OR d."kind" = $2::text::"DocumentKind")
       AND ($3::timestamp IS NULL OR d."expiresAt" <= $3)
       AND ($4::text IS NULL OR d."subjectId" = $4)
     ORDER BY d."expiresAt" ASC NULLS LAST, d."createdAt" DESC"#;

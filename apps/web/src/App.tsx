@@ -86,6 +86,7 @@ import type { VagaContratacao } from "./api";
 import type { Etapa } from "./Recrutamento";
 import { montarRelatorios } from "./relatorios-dados";
 import type { EventoCalendario } from "./Calendario";
+import { AvisoDaCasca } from "./components/aviso-da-casca";
 import type { MensagemInbox } from "./features/inbox/inbox-page";
 import type { Notificacao, TipoNotificacao } from "./features/notifications/notifications-page";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
@@ -131,6 +132,7 @@ function Pagina({
   nome: string;
   children: ReactNode;
 }) {
+
   return (
     <div className={`page${ativa ? " active" : ""}`}>
       {visitada ? (
@@ -189,6 +191,9 @@ const carregarNotificacoes = () => import("./features/notifications/notification
 const carregarEquipe = () => import("./features/team/team-page");
 const carregarOkrs = () => import("./Okrs");
 const carregarPulse = () => import("./PulseEnps");
+/** Chave da foto de perfil no navegador, para a casca abrir já com ela. */
+const CHAVE_FOTO = "inserth:avatarPhoto";
+
 const carregarComunicados = () => import("./features/announcements/announcements-page");
 const carregarPreferencias = () => import("./features/settings/settings-page");
 const carregarGestao = () => import("./Gestao");
@@ -888,24 +893,70 @@ export default function App() {
   const [respondendo, setRespondendo] = useState<MensagemInbox | null>(null);
   const [encaminhando, setEncaminhando] = useState<MensagemInbox | null>(null);
   const [roleChangeToast, setRoleChangeToast] = useState<string | null>(null);
-  const [avatarPhoto, setAvatarPhoto] = useState<string | null>(
-    () => localStorage.getItem("inserth:avatarPhoto")
-  );
+  const [avatarPhoto, setAvatarPhoto] = useState<string | null>(() => {
+    // Navegador com armazenamento bloqueado: o app abre sem foto, não quebra.
+    try {
+      return localStorage.getItem(CHAVE_FOTO);
+    } catch {
+      return null;
+    }
+  });
   // ref para aceder ao user.id dentro de callbacks sem stale closure
   const userRef = useRef<User | null>(null);
   const handleAvatarPhoto = useCallback((url: string | null) => {
     setAvatarPhoto(url);
-    if (url) localStorage.setItem("inserth:avatarPhoto", url);
-    else localStorage.removeItem("inserth:avatarPhoto");
+    try {
+      if (url) localStorage.setItem(CHAVE_FOTO, url);
+      else localStorage.removeItem(CHAVE_FOTO);
+    } catch {
+      // Sem armazenamento local a foto vale nesta sessão e some ao recarregar;
+      // a API abaixo ainda pode guardá-la, então não é caso de erro na tela.
+    }
     // Sincroniza com o backend → todos os outros usuários veem a foto atualizada
     const uid = userRef.current?.id;
     if (uid) {
-      usersApi.updateProfile(uid, { avatarUrl: url ?? null }).catch(() => {});
+      usersApi.updateProfile(uid, { avatarUrl: url ?? null }).catch(() => {
+        // Antes a falha era engolida: a foto ficava só neste navegador e a
+        // pessoa achava que todo mundo estava vendo.
+        show({ title: texto("preferencias.conta.fotoNaoEnviada"), tone: "danger" });
+      });
     }
-  }, []);
+  }, [show]);
 
   // Mantém userRef sempre sincronizado com o state, sem causar re-renders extras
   useEffect(() => { userRef.current = user; }, [user]);
+
+  // Tarefas em ref: o pedido do mês do calendário lê a lista atual sem que a
+  // função mude de identidade a cada poll (senão a busca do mês se repetiria).
+  const tarefasRef = useRef(tasks);
+  tarefasRef.current = tasks;
+
+  /**
+   * Os eventos de um mês para a tela do calendário.
+   *
+   * A API passou a filtrar por data (auditoria P5), então a tela pede a janela
+   * do mês que está mostrando em vez de receber o histórico inteiro uma vez.
+   * Os hooks ficam aqui em cima, junto dos outros: mais abaixo o componente tem
+   * retorno antecipado (`!authed || !user || !stats`) e hook depois dele quebra
+   * a ordem das chamadas.
+   */
+  /** Uma linha da API vira o evento que a tela desenha. */
+  const paraEvento = (e: CalendarEvent): EventoCalendario => ({
+    id: e.id,
+    titulo: e.title,
+    data: e.date,
+    hora: e.time ?? undefined,
+    tipo: e.type === "meeting" ? "reuniao" : "evento",
+  });
+
+  const pedirMesDoCalendario = useCallback(
+    async (mes: string): Promise<EventoCalendario[]> => {
+      const { from, to } = janelaDoMes(mes);
+      const daApi = await fetchCalendarEvents({ from, to });
+      return [...daApi.map(paraEvento), ...prazosNaJanela(from, to)];
+    },
+    [],
+  );
 
   useEffect(() => {
     document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
@@ -1070,7 +1121,11 @@ export default function App() {
     // Se o backend já tem uma foto de perfil salva, carregá-la tem prioridade sobre o cache local
     if (u.avatarUrl) {
       setAvatarPhoto(u.avatarUrl);
-      localStorage.setItem("inserth:avatarPhoto", u.avatarUrl);
+      try {
+        localStorage.setItem(CHAVE_FOTO, u.avatarUrl);
+      } catch {
+        // idem: sem armazenamento local a foto vem da API a cada login.
+      }
     }
     setStats(data.stats);
 
@@ -1639,6 +1694,34 @@ function quandoDoComunicado(iso: string | null | undefined): string {
   return temHora ? `${dia} · ${formatarComFormato(data, { hour: "2-digit", minute: "2-digit" })}` : dia;
 }
 
+  /**
+   * A janela de datas de um mês (AAAA-MM), com uma semana de folga de cada lado:
+   * a grade do mês desenha dias do mês vizinho na primeira e na última semana.
+   */
+  const janelaDoMes = (mes: string) => {
+    const [ano, numero] = mes.split("-").map(Number);
+    const dia = (d: Date) => d.toISOString().slice(0, 10);
+    return {
+      from: dia(new Date(Date.UTC(ano, numero - 1, 1) - 7 * 86_400_000)),
+      to: dia(new Date(Date.UTC(ano, numero, 7))),
+    };
+  };
+
+  /** As tarefas com prazo dentro da janela: no calendário elas são o tipo `prazo`. */
+  const prazosNaJanela = (from: string, to: string): EventoCalendario[] =>
+    tarefasRef.current
+      .filter((t) => {
+        const dia = (t.dueDate ?? "").slice(0, 10);
+        return !!dia && dia >= from && dia <= to && !t.done && t.status !== "done" && t.status !== "cancelled";
+      })
+      .map((t) => ({
+        id: `prazo-${t.id}`,
+        titulo: t.title,
+        data: (t.dueDate as string).slice(0, 10),
+        tipo: "prazo" as const,
+        pessoas: t.assigneeName ? [t.assigneeName] : undefined,
+      }));
+
   const dadosReaisDeAgenda = (() => {
     const hoje = new Date();
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
@@ -1662,25 +1745,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       mesAtual,
       hojeIso,
       eventos: [
-        ...calendarEvents.map((e) => ({
-          id: e.id,
-          titulo: e.title,
-          data: e.date,
-          hora: e.time ?? undefined,
-          tipo: e.type === "meeting" ? "reuniao" : "evento",
-        })),
+        ...calendarEvents.map(paraEvento),
         // "Prazos do mês" não é tipo de evento na API: é a tarefa com prazo. Antes
         // o painel esperava um tipo `prazo` que ninguém produzia e ficava sempre
         // vazio (#818).
-        ...tasks
-          .filter((t) => !!t.dueDate && !t.done && t.status !== "done" && t.status !== "cancelled")
-          .map((t) => ({
-            id: `prazo-${t.id}`,
-            titulo: t.title,
-            data: (t.dueDate as string).slice(0, 10),
-            tipo: "prazo" as const,
-            pessoas: t.assigneeName ? [t.assigneeName] : undefined,
-          })),
+        ...prazosNaJanela("0000-01-01", "9999-12-31"),
       ] as EventoCalendario[],
       comunicados: announcements.map((a) => {
         const extra = a as unknown as { body?: string; status?: string; reads?: number; comments?: number };
@@ -2076,6 +2145,20 @@ function quandoDoComunicado(iso: string | null | undefined): string {
     },
   ];
 
+  /**
+   * A casca está mostrando o aviso de falha de fundo.
+   *
+   * O painel, a caixa e o calendário buscam em segundo plano, e a casca avisa
+   * quando uma dessas buscas falha — com o "Tentar de novo" que recarrega as
+   * três de uma vez. A tela da Visão geral recebia a mesma falha como se fosse
+   * dela e desenhava a faixa logo abaixo do aviso: dois `role="status"` com a
+   * mesma frase na mesma página. Quem fala é o aviso de fundo; a tela só repete
+   * o recado quando ele não está de pé.
+   */
+  const avisoDeFundoVisivel = Boolean(
+    falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.painel,
+  );
+
   return (
     <>
       <style>{`
@@ -2400,9 +2483,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           </div>
         </aside>
 
+        <AvisoDaCasca.Provider value={avisoDeFundoVisivel}>
         <main id="conteudo" className="main" tabIndex={-1}>
           <div className="content content--faixa-cheia">
-            {falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.painel ? (
+            {avisoDeFundoVisivel ? (
               <div style={{ padding: "12px 22px 0" }}>
                 <EstadoIndisponivel
                   arranjo="linha"
@@ -2498,6 +2582,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 eventos={dadosReaisDeAgenda.eventos}
                 falha={Boolean(falhasDeFundo.calendario)}
                 aoTentarDeNovo={() => carregarDadosDeFundo()}
+                aoPedirMes={pedirMesDoCalendario}
               />
             </Pagina>
             <Pagina nome={texto("nav.equipe")} ativa={page === "team"} visitada={visitadas.has("team")}>
@@ -2752,6 +2837,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             </Pagina>
           </div>
         </main>
+        </AvisoDaCasca.Provider>
       </div>
     </>
   );

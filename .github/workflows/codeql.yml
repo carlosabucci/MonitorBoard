@@ -19,25 +19,22 @@ permissions:
 
 jobs:
   analyze:
-    name: Análise (${{ matrix.language }})
+    name: Análise (javascript-typescript)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - language: javascript-typescript
-            working-directory: apps/web
-          - language: javascript-typescript
-            working-directory: server/nest-api
     steps:
       - uses: actions/checkout@v4
+      # Uma análise só, do repositório inteiro. A matriz anterior tinha duas
+      # entradas de `javascript-typescript` que só diferiam em
+      # `working-directory` — valor que nenhum passo usava —, então o CodeQL
+      # analisava o repositório todo duas vezes: o mesmo trabalho, dois checks
+      # com o mesmo nome na PR e o dobro dos minutos.
       - name: Iniciar CodeQL
         uses: github/codeql-action/init@v3
         with:
-          languages: ${{ matrix.language }}
+          languages: javascript-typescript
           queries: security-and-quality
       - name: Analisar
         uses: github/codeql-action/analyze@v3
         with:
-          category: /language:${{ matrix.language }}/${{ matrix.working-directory }}
+          category: /language:javascript-typescript

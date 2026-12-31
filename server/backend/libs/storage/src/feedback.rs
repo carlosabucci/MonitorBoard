@@ -49,7 +49,7 @@ const ELEGIVEIS: &str = r#"SELECT u."id" AS id, u."name" AS name, u."email" AS e
         (fa."id" IS NOT NULL) AS has_access
     FROM "User" u
     LEFT JOIN "FeedbackAccess" fa ON fa."userId" = u."id"
-    WHERE u."accountStatus"::text = 'active'
+    WHERE u."accountStatus" = 'active'::"AccountStatus"
     ORDER BY u."name" ASC"#;
 
 /// Linha crua do feedback com o autor achatado.
