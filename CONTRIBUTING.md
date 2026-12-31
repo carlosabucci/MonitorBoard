@@ -331,6 +331,7 @@ novo.
 
 - Teste ao lado do código (`Button.test.tsx` em `packages/ui-kit/src`), comportamento por papel ARIA, sem snapshot de árvore.
 - Teste de tela e de fluxo usa os dados de `packages/mocks`, não a API de verdade: `import { server } from "@monitorboard/mocks/server"`.
+- **Mudou fixture em `packages/mocks/src/fixtures.ts`? Rode `npm --prefix apps/web run test:visual`.** As 16 telas da regressão visual são fotografadas com esses dados: um convite a mais muda o cartão da Gestão, e o diff que aparece parece regressão de UI sem ser. Se o diff for só o dado novo, atualize a baseline na **mesma PR** (`--update-snapshots` restrito às telas afetadas) e diga no corpo da PR que foi dado, não desenho.
 - Bug corrigido entra com teste que falha antes da correção — sem isso não dá para saber se a correção corrige.
 - Cobertura é medida no CI (`npm run test:cov`). O limiar mínimo é assunto da #168 e só entra junto com teste de tela.
 
