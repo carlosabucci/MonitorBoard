@@ -302,6 +302,8 @@ export function Financeiro({
         );
       },
     },
+    // `texto()` lê o idioma por dentro, então o linter não vê a dependência.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sem ela o título congela.
   ], [idioma]);
 
   // As colunas dependem só do texto traduzido: recriar o array a cada
@@ -363,6 +365,8 @@ export function Financeiro({
         );
       },
     },
+    // `texto()` lê o idioma por dentro, então o linter não vê a dependência.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sem ela o título congela.
   ], [idioma]);
 
 

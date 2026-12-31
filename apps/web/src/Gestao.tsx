@@ -273,7 +273,7 @@ export function Gestao({
         />
       ),
     },
-  ], [idioma]);
+  ], [idioma, aoAbrirPessoa, aoMudarAcesso, aoRemoverPessoa]);
 
   const acoes: MenuItem[] = [
     { rotulo: texto("gestao.exportar"), onSelect: exportarPessoas },
