@@ -73,8 +73,18 @@ const MARCA_DO_PORTUGUES =
 const PALAVRA_SO_DO_PORTUGUES =
   /\b(comentários|comentário|resumo|leituras|menções|fuso|início|endereço|senha|equipe|usuário|relatório|tarefas|projetos|configurações|preferências|painel)\b/i;
 
+/**
+ * Nome de variável não é prosa: `{atalho}` termina em "lho" e caía na regra de
+ * palavra portuguesa, acusando uma tradução inglesa que estava certa. O texto
+ * conferido é o da frase, com os `{...}` fora.
+ */
+function semVariaveis(texto: string): string {
+  return texto.replace(/\{\w+\}/g, "");
+}
+
 function sobrouPortugues(texto: string): boolean {
-  return MARCA_DO_PORTUGUES.test(texto) || PALAVRA_SO_DO_PORTUGUES.test(texto);
+  const prosa = semVariaveis(texto);
+  return MARCA_DO_PORTUGUES.test(prosa) || PALAVRA_SO_DO_PORTUGUES.test(prosa);
 }
 
 function variaveis(t: string): string {

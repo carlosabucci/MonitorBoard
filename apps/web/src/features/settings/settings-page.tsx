@@ -3,6 +3,7 @@ import type { ChangeEvent, ReactNode } from "react";
 import { Button, CabecalhoPagina, Field, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import "./configuracoes.css";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { AtalhosSecao } from "./atalhos-secao";
 import { EditProfileModal } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
 import { TwoFactorModal } from "./two-factor-modal";
@@ -21,7 +22,14 @@ type CanalIntegracao = {
   metricas?: { rotulo: string; valor: string; faisca: string }[];
 };
 
-type ChaveDaSecao = "conta" | "seguranca" | "notificacoes" | "aparencia" | "integracoes" | "cobranca";
+type ChaveDaSecao =
+  | "conta"
+  | "seguranca"
+  | "notificacoes"
+  | "aparencia"
+  | "atalhos"
+  | "integracoes"
+  | "cobranca";
 
 /**
  * Preferências — a tela de configurações refeita com os primitivos do kit.
@@ -369,6 +377,14 @@ function IconeSecao({ chave }: { chave: ChaveDaSecao }) {
       </svg>
     );
   }
+  if (chave === "atalhos") {
+    return (
+      <svg {...comum} strokeWidth={1.6}>
+        <rect x="2.8" y="6.4" width="18.4" height="11.2" rx="2.6" />
+        <path d="M6.4 10h.01M9.6 10h.01M12.8 10h.01M16 10h.01M8 14h8" />
+      </svg>
+    );
+  }
   if (chave === "integracoes") {
     return (
       <svg {...comum} strokeWidth={1.6}>
@@ -477,6 +493,7 @@ export function SettingsPage({
     { chave: "seguranca", rotulo: texto("preferencias.secao.seguranca") },
     { chave: "notificacoes", rotulo: texto("preferencias.secao.notificacoes") },
     { chave: "aparencia", rotulo: texto("preferencias.secao.aparencia") },
+    { chave: "atalhos", rotulo: texto("preferencias.secao.atalhos") },
     { chave: "integracoes", rotulo: texto("preferencias.secao.integracoes") },
     { chave: "cobranca", rotulo: texto("preferencias.cobranca.titulo") },
   ];
@@ -1014,6 +1031,8 @@ export function SettingsPage({
           </Bloco>
         )}
 
+
+        {secao === "atalhos" && <AtalhosSecao />}
 
         {secao === "integracoes" && (
           <Bloco
