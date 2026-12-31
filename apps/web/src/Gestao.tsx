@@ -13,7 +13,7 @@ import {
   Table, grade } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
-import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { idiomaEmUso, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
 import { mocksAtivos } from "./mocks";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
@@ -162,6 +162,8 @@ export function Gestao({
   const [salvando, setSalvando] = useState(false);
   const [time, setTime] = useState<string>("__todos");
 
+  const idioma = idiomaEmUso();
+
   const times = useMemo(() => ["__todos", ...Array.from(new Set(membros.map((m) => m.departamento).filter(Boolean)))], [membros]);
 
   const pessoas = useMemo(
@@ -178,7 +180,9 @@ export function Gestao({
   const demoConvites = mocksAtivos() && pendentes.length === 0;
   const ultimoAcesso = membros.find((m) => m.ultimoAcesso && m.ultimoAcesso !== "—")?.ultimoAcesso ?? "—";
 
-  const colunas: Coluna<MembroEquipe>[] = [
+  // As colunas dependem só do texto traduzido: recriar o array a cada
+  // render faz a Table comparar tudo de novo sem necessidade.
+  const colunas: Coluna<MembroEquipe>[] = useMemo(() => [
     {
       chave: "nome",
       titulo: texto("gestao.coluna.pessoa"),
@@ -269,7 +273,7 @@ export function Gestao({
         />
       ),
     },
-  ];
+  ], [idioma]);
 
   const acoes: MenuItem[] = [
     { rotulo: texto("gestao.exportar"), onSelect: exportarPessoas },
