@@ -22,7 +22,7 @@ use monitorboard_config::{Config, Environment};
 use monitorboard_domain::{BuildInfo, DatabaseProbe, NoDatabase};
 use monitorboard_feedback::{FeedbackService, FeedbackState};
 use monitorboard_finance::{FinanceService, FinanceState};
-use monitorboard_hr::{DocumentsService, HrService, HrState};
+use monitorboard_hr::{DocumentsService, HrService, HrState, PulseCyclesService};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::{https, request_id, security};
 use monitorboard_invites::InvitesService;
@@ -37,8 +37,8 @@ use monitorboard_stats::{StatsService, StatsState};
 use monitorboard_storage::{
     ActivityStore, AnnouncementStore, ApprovalStore, AttachmentStore, AuditStore, CalendarStore,
     Database, DocumentStore, FeedbackStore, FinanceStore, HrStore, InviteStore, MessageStore,
-    NotificationStore, OkrStore, PeopleStore, ProjectStore, ReportStore, StatsStore, TaskStore,
-    TeamStore, UserStore,
+    NotificationStore, OkrStore, PeopleStore, ProjectStore, PulseCycleStore, ReportStore,
+    StatsStore, TaskStore, TeamStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -260,6 +260,7 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
                 Arc::new(AttachmentStore::new(database.pool().clone())),
                 balde.clone(),
             ),
+            PulseCyclesService::new(Arc::new(PulseCycleStore::new(database.pool().clone()))),
             servico.authenticator.clone(),
         )
     });

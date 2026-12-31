@@ -24,6 +24,7 @@ pub mod password_reset;
 pub mod people;
 pub mod ports;
 pub mod project;
+pub mod pulse;
 pub mod report;
 pub mod role;
 pub mod session;
@@ -91,6 +92,10 @@ pub use ports::{MailError, MailTransport, TaskRepository, TaskStoreError};
 pub use project::{
     NewProject, Project, ProjectChange, ProjectMember, ProjectRepository, ProjectStatus,
     ProjectStoreError, ProjectUser,
+};
+pub use pulse::{
+    NewPulseCycle, NewPulseQuestion, PulseCycle, PulseCycleCounts, PulseCycleQuestion,
+    PulseCycleRepository, PulseCycleScore, PulseCycleStatus, PulseCycleStoreError,
 };
 pub use report::{
     ReportMessage, ReportRepository, ReportStoreError, ReportSurvey, ReportTask, ReportTransaction,

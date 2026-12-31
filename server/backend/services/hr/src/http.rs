@@ -15,9 +15,11 @@ use time::OffsetDateTime;
 
 use crate::documents::{DocumentsError, DocumentsService, Viewer};
 use crate::dto::{
-    DocumentAckResponse, DocumentDetailResponse, DocumentDownloadResponse, DocumentResponse,
-    HiringRoleResponse, HrNoteResponse, HrNoteViewResponse, KudosResponse, PulseResponse,
+    ComparedCycleResponse, ComparisonResponse, DocumentAckResponse, DocumentDetailResponse,
+    DocumentDownloadResponse, DocumentResponse, HiringRoleResponse, HrNoteResponse,
+    HrNoteViewResponse, KudosResponse, PulseCycleResponse, PulseResponse, SurveyResponse,
 };
+use crate::pulse::{PulseCyclesService, PulseError};
 use crate::service::{HrError, HrService};
 
 /// O estado das rotas: as regras e quem lê o token.
@@ -25,6 +27,7 @@ use crate::service::{HrError, HrService};
 pub struct HrState {
     service: HrService,
     documentos: DocumentsService,
+    ciclos: PulseCyclesService,
     authenticator: Authenticator,
 }
 
@@ -34,11 +37,13 @@ impl HrState {
     pub fn new(
         service: HrService,
         documentos: DocumentsService,
+        ciclos: PulseCyclesService,
         authenticator: Authenticator,
     ) -> Self {
         Self {
             service,
             documentos,
+            ciclos,
             authenticator,
         }
     }
@@ -56,6 +61,12 @@ impl FromRef<HrState> for HrService {
     }
 }
 
+impl FromRef<HrState> for PulseCyclesService {
+    fn from_ref(state: &HrState) -> Self {
+        state.ciclos.clone()
+    }
+}
+
 impl FromRef<HrState> for DocumentsService {
     fn from_ref(state: &HrState) -> Self {
         state.documentos.clone()
@@ -70,6 +81,12 @@ pub fn router(state: HrState) -> Router {
         .route("/hr/hiring", get(hiring).post(create_hiring))
         .route("/hr/hiring/{id}", axum::routing::patch(update_hiring))
         .route("/hr/pulse", get(pulse))
+        .route("/hr/pulse/cycles", get(cycles).post(create_cycle))
+        .route("/hr/pulse/cycles/{id}/comparar", get(compare_cycles))
+        .route(
+            "/hr/pulse/cycles/{id}/answers",
+            axum::routing::post(answer_cycle),
+        )
         .route("/hr/kudos", axum::routing::post(kudos))
         .route("/documents", get(list_documents).post(create_document))
         .route("/documents/expiring", get(expiring_documents))
@@ -190,13 +207,27 @@ async fn update_hiring(
 
 async fn pulse(
     State(service): State<HrService>,
+    State(ciclos): State<PulseCyclesService>,
     CurrentUser(user): CurrentUser,
+    Query(parametros): Query<HashMap<String, String>>,
 ) -> Result<ApiResponse<PulseResponse>, ApiError> {
     require(&user, &notas())?;
 
-    Ok(ApiResponse::new(
-        service.pulse().await.map_err(|erro| hr_error(&erro))?,
-    ))
+    let mut resposta = service.pulse().await.map_err(|erro| hr_error(&erro))?;
+
+    // Sem `cycle`, a tela mostra a pesquisa semanal de sempre. Com ele, os números são os
+    // daquele ciclo — e não os do atual, que é o ponto da rota.
+    if let Some(id) = parametros.get("cycle").filter(|valor| !valor.is_empty()) {
+        let resumo = ciclos.show(id).await.map_err(|erro| pulse_error(&erro))?;
+        let lado = ciclos
+            .questions_with_scores(id)
+            .await
+            .map_err(|erro| pulse_error(&erro))?;
+
+        resposta.survey = Some(SurveyResponse::do_ciclo(&resumo, &lado));
+    }
+
+    Ok(ApiResponse::new(resposta))
 }
 
 async fn kudos(
@@ -487,5 +518,104 @@ fn documents_error(error: &DocumentsError) -> ApiError {
         DocumentsError::NoBucket(_) | DocumentsError::Unavailable(_) => {
             ApiError::unavailable(error.to_string())
         }
+    }
+}
+
+async fn cycles(
+    State(ciclos): State<PulseCyclesService>,
+    CurrentUser(user): CurrentUser,
+) -> Result<ApiResponse<Vec<PulseCycleResponse>>, ApiError> {
+    require(&user, &notas())?;
+
+    let resumos = ciclos.list().await.map_err(|erro| pulse_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        resumos.iter().map(PulseCycleResponse::from).collect(),
+    ))
+}
+
+async fn create_cycle(
+    State(ciclos): State<PulseCyclesService>,
+    CurrentUser(user): CurrentUser,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<Created<PulseCycleResponse>, ApiError> {
+    require(&user, &notas())?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    let ciclo = ciclos
+        .create(&corpo, &user.id, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| pulse_error(&erro))?;
+
+    let resumo = ciclos
+        .show(&ciclo.id)
+        .await
+        .map_err(|erro| pulse_error(&erro))?;
+
+    Ok(Created::new(PulseCycleResponse::from(&resumo)))
+}
+
+async fn compare_cycles(
+    State(ciclos): State<PulseCyclesService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+    Query(parametros): Query<HashMap<String, String>>,
+) -> Result<ApiResponse<ComparisonResponse>, ApiError> {
+    require(&user, &notas())?;
+
+    let com = parametros
+        .get("com")
+        .filter(|valor| !valor.is_empty())
+        .ok_or_else(|| {
+            ApiError::new(
+                axum::http::StatusCode::BAD_REQUEST,
+                "Ciclo de comparacao obrigatorio",
+            )
+        })?;
+
+    let comparacao = ciclos
+        .compare(&id, com)
+        .await
+        .map_err(|erro| pulse_error(&erro))?;
+
+    Ok(ApiResponse::new(ComparisonResponse {
+        cycle: ComparedCycleResponse::from(&comparacao.cycle),
+        against: ComparedCycleResponse::from(&comparacao.against),
+    }))
+}
+
+async fn answer_cycle(
+    State(ciclos): State<PulseCyclesService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<ApiResponse<Value>, ApiError> {
+    // A sessão basta: quem responde é quem foi convidado, não quem tem permissão de RH.
+    require(&user, &Requirement::none())?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    ciclos
+        .answer(&id, &corpo, &user.id, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| pulse_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        serde_json::json!({ "message": "Resposta registrada" }),
+    ))
+}
+
+/// Falha dos ciclos virando resposta.
+fn pulse_error(error: &PulseError) -> ApiError {
+    match error {
+        PulseError::Invalid(_) => {
+            ApiError::new(axum::http::StatusCode::BAD_REQUEST, error.to_string())
+        }
+        PulseError::Forbidden(_) => ApiError::forbidden(error.to_string()),
+        PulseError::NotFound(_) => {
+            ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
+        }
+        // Ciclo fechado não é erro de quem chamou: é conflito com o estado atual.
+        PulseError::Closed(_) => ApiError::new(axum::http::StatusCode::CONFLICT, error.to_string()),
+        PulseError::Unavailable(_) => ApiError::unavailable(error.to_string()),
     }
 }

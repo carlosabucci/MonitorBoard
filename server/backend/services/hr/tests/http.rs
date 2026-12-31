@@ -16,10 +16,12 @@ use monitorboard_domain::{
     CategoriaDeKudo, CurrentSession, Document, DocumentAck, DocumentFilter, DocumentRepository,
     DocumentStoreError, HiringRole, HiringRoleChange, HrAudit, HrNote, HrNoteView, HrPerson,
     HrRepository, HrStoreError, Invite, KudoDoMes, Kudos, KudosView, LoginHistoryEntry,
-    NewAttachment, NewDocument, NewHiringRole, NewHrNote, NewUser, PulseSurvey, Purpose, RoleName,
-    User, UserProfile, UserRepository, UserStoreError,
+    NewAttachment, NewDocument, NewHiringRole, NewHrNote, NewPulseCycle, NewUser, PulseCycle,
+    PulseCycleCounts, PulseCycleQuestion, PulseCycleRepository, PulseCycleScore, PulseCycleStatus,
+    PulseCycleStoreError, PulseSurvey, Purpose, RoleName, User, UserProfile, UserRepository,
+    UserStoreError,
 };
-use monitorboard_hr::{DocumentsService, HrService, HrState, router};
+use monitorboard_hr::{DocumentsService, HrService, HrState, PulseCyclesService, router};
 use serde_json::Value;
 use time::OffsetDateTime;
 use tower::ServiceExt;
@@ -28,6 +30,7 @@ type Resposta<T> = Pin<Box<dyn Future<Output = Result<T, HrStoreError>> + Send>>
 type Conta<T> = Pin<Box<dyn Future<Output = Result<T, UserStoreError>> + Send>>;
 type RespostaDoc<T> = Pin<Box<dyn Future<Output = Result<T, DocumentStoreError>> + Send>>;
 type RespostaAnexo<T> = Pin<Box<dyn Future<Output = Result<T, AttachmentStoreError>> + Send>>;
+type RespostaCiclo<T> = Pin<Box<dyn Future<Output = Result<T, PulseCycleStoreError>> + Send>>;
 
 const SEGREDO: &str = "segredo-de-teste-com-mais-de-32-caracteres";
 const DONO: &str = "11111111-1111-4111-8111-111111111111";
@@ -797,6 +800,7 @@ fn app(rh: Arc<Rh>) -> (Router, Arc<AccessTokens>) {
     let estado = HrState::new(
         HrService::new(rh),
         DocumentsService::new(Docs::novo(), Anexos::novo(), None),
+        PulseCyclesService::new(Ciclos::novo()),
         Authenticator::new(Arc::clone(&tokens), contas),
     );
 
@@ -1634,4 +1638,449 @@ async fn the_download_says_so_when_the_bucket_is_missing() {
     .await;
 
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+/// Os ciclos em memória.
+#[derive(Default)]
+struct Ciclos {
+    linhas: Mutex<Vec<PulseCycle>>,
+    perguntas: Mutex<Vec<PulseCycleQuestion>>,
+    convidados: Mutex<Vec<(String, String)>>,
+    respostas: Mutex<Vec<(String, String, String, i32)>>,
+    proximo: Mutex<i32>,
+}
+
+impl Ciclos {
+    fn novo() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+}
+
+impl PulseCycleRepository for Ciclos {
+    fn create(&self, novo: &NewPulseCycle) -> RespostaCiclo<PulseCycle> {
+        let mut ciclos = self.linhas.lock().unwrap();
+
+        for ciclo in ciclos.iter_mut() {
+            if ciclo.status == PulseCycleStatus::Aberto {
+                ciclo.status = PulseCycleStatus::Fechado;
+                ciclo.closed_at = Some(novo.now);
+            }
+        }
+
+        let mut proximo = self.proximo.lock().unwrap();
+        *proximo += 1;
+        let id = format!("cccccccc-cccc-4ccc-8ccc-{:012}", *proximo);
+        drop(proximo);
+
+        let ciclo = PulseCycle {
+            id: id.clone(),
+            name: novo.name.clone(),
+            starts_at: novo.starts_at,
+            ends_at: novo.ends_at,
+            status: PulseCycleStatus::Aberto,
+            created_by_id: novo.created_by_id.clone(),
+            created_at: novo.now,
+            closed_at: None,
+        };
+
+        ciclos.push(ciclo.clone());
+        drop(ciclos);
+
+        let mut perguntas = self.perguntas.lock().unwrap();
+
+        for pergunta in &novo.questions {
+            perguntas.push(PulseCycleQuestion {
+                id: format!("{}-p{}", id, pergunta.position),
+                cycle_id: id.clone(),
+                position: pergunta.position,
+                text: pergunta.text.clone(),
+                max_score: pergunta.max_score,
+            });
+        }
+
+        drop(perguntas);
+
+        let mut convidados = self.convidados.lock().unwrap();
+
+        for convidado in &novo.guests {
+            convidados.push((id.clone(), convidado.clone()));
+        }
+
+        Box::pin(async move { Ok(ciclo) })
+    }
+
+    fn find(&self, id: &str) -> RespostaCiclo<Option<PulseCycle>> {
+        let achado = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|ciclo| ciclo.id == id)
+            .cloned();
+
+        Box::pin(async move { Ok(achado) })
+    }
+
+    fn open(&self) -> RespostaCiclo<Option<PulseCycle>> {
+        let achado = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|ciclo| ciclo.status == PulseCycleStatus::Aberto)
+            .cloned();
+
+        Box::pin(async move { Ok(achado) })
+    }
+
+    fn list(&self) -> RespostaCiclo<Vec<PulseCycle>> {
+        let mut ciclos = self.linhas.lock().unwrap().clone();
+        ciclos.sort_by_key(|ciclo| std::cmp::Reverse(ciclo.starts_at));
+
+        Box::pin(async move { Ok(ciclos) })
+    }
+
+    fn questions(&self, cycle_id: &str) -> RespostaCiclo<Vec<PulseCycleQuestion>> {
+        let perguntas: Vec<PulseCycleQuestion> = self
+            .perguntas
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|pergunta| pergunta.cycle_id == cycle_id)
+            .cloned()
+            .collect();
+
+        Box::pin(async move { Ok(perguntas) })
+    }
+
+    fn counts(&self, cycle_id: &str) -> RespostaCiclo<PulseCycleCounts> {
+        let guests = self
+            .convidados
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(ciclo, _pessoa)| ciclo == cycle_id)
+            .count();
+
+        let mut respondentes: Vec<String> = self
+            .respostas
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(ciclo, _pergunta, _pessoa, _nota)| ciclo == cycle_id)
+            .map(|(_ciclo, _pergunta, pessoa, _nota)| pessoa.clone())
+            .collect();
+        respondentes.sort();
+        respondentes.dedup();
+
+        let counts = PulseCycleCounts {
+            guests: i64::try_from(guests).unwrap_or(0),
+            respondents: i64::try_from(respondentes.len()).unwrap_or(0),
+        };
+
+        Box::pin(async move { Ok(counts) })
+    }
+
+    fn scores(&self, cycle_id: &str) -> RespostaCiclo<Vec<PulseCycleScore>> {
+        let perguntas = self.perguntas.lock().unwrap().clone();
+        let mut notas = Vec::new();
+
+        for (ciclo, pergunta, _pessoa, nota) in self.respostas.lock().unwrap().iter() {
+            if ciclo != cycle_id {
+                continue;
+            }
+
+            if let Some(pergunta) = perguntas.iter().find(|achada| achada.id == *pergunta) {
+                notas.push(PulseCycleScore {
+                    position: pergunta.position,
+                    score: *nota,
+                    max_score: pergunta.max_score,
+                });
+            }
+        }
+
+        Box::pin(async move { Ok(notas) })
+    }
+
+    fn is_guest(&self, cycle_id: &str, user_id: &str) -> RespostaCiclo<bool> {
+        let existe = self
+            .convidados
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|(ciclo, pessoa)| ciclo == cycle_id && pessoa == user_id);
+
+        Box::pin(async move { Ok(existe) })
+    }
+
+    fn answer(
+        &self,
+        cycle_id: &str,
+        question_id: &str,
+        user_id: &str,
+        score: i32,
+        _now: OffsetDateTime,
+    ) -> RespostaCiclo<()> {
+        let mut respostas = self.respostas.lock().unwrap();
+
+        if let Some(linha) = respostas
+            .iter_mut()
+            .find(|(ciclo, pergunta, pessoa, _nota)| {
+                ciclo == cycle_id && pergunta == question_id && pessoa == user_id
+            })
+        {
+            linha.3 = score;
+        } else {
+            respostas.push((
+                cycle_id.to_owned(),
+                question_id.to_owned(),
+                user_id.to_owned(),
+                score,
+            ));
+        }
+
+        Box::pin(async move { Ok(()) })
+    }
+}
+
+/// Cria um ciclo com duas perguntas e devolve o id.
+async fn criar_ciclo(app: &Router, autorizacao: &str, nome: &str, convidados: &[&str]) -> String {
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/pulse/cycles",
+        Some(serde_json::json!({
+            "name": nome,
+            "startsAt": "2027-01-05",
+            "questions": [
+                { "text": "Recomendaria a empresa como lugar para trabalhar", "maxScore": 10 },
+                { "text": "Como você avalia sua carga de trabalho", "maxScore": 10 }
+            ],
+            "guests": convidados,
+        })),
+        Some(autorizacao),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED, "ciclo {nome} nao foi criado");
+
+    body["data"]["id"].as_str().unwrap().to_owned()
+}
+
+/// Responde as duas perguntas de um ciclo em nome de quem chama.
+async fn responder(app: &Router, autorizacao: &str, ciclo: &str, notas: [i64; 2]) {
+    for (indice, nota) in notas.into_iter().enumerate() {
+        let posicao = i64::try_from(indice).unwrap() + 1;
+        let pergunta = format!("{ciclo}-p{posicao}");
+
+        let (status, _) = chamar(
+            app.clone(),
+            "POST",
+            &format!("/hr/pulse/cycles/{ciclo}/answers"),
+            Some(serde_json::json!({ "questionId": pergunta, "score": nota })),
+            Some(autorizacao),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::OK, "resposta {posicao} recusada");
+    }
+}
+
+#[tokio::test]
+async fn opening_a_cycle_closes_the_previous_and_the_list_shows_both() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+
+    let primeiro = criar_ciclo(&app, &dono, "2027-Q1", &[FUNCIONARIA, ADMIN]).await;
+    let segundo = criar_ciclo(&app, &dono, "2027-Q2", &[FUNCIONARIA]).await;
+
+    let (status, body) = chamar(app, "GET", "/hr/pulse/cycles", None, Some(&dono)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let ciclos = body["data"].as_array().unwrap();
+
+    assert_eq!(ciclos.len(), 2);
+
+    let do_segundo = ciclos
+        .iter()
+        .find(|ciclo| ciclo["id"] == serde_json::json!(segundo))
+        .unwrap();
+    let do_primeiro = ciclos
+        .iter()
+        .find(|ciclo| ciclo["id"] == serde_json::json!(primeiro))
+        .unwrap();
+
+    assert_eq!(do_segundo["status"], serde_json::json!("aberto"));
+    assert_eq!(do_primeiro["status"], serde_json::json!("fechado"));
+    assert_eq!(do_primeiro["guests"], serde_json::json!(2));
+    assert_eq!(do_primeiro["respondents"], serde_json::json!(0));
+    // Abrir outro não apaga o anterior: ele continua na lista, com o que tinha.
+    assert!(!do_primeiro["closedAt"].is_null());
+}
+
+#[tokio::test]
+async fn the_cycle_numbers_come_from_the_cycle_and_not_from_the_weekly_survey() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+    let funcionaria = token(&tokens, FUNCIONARIA);
+    let admin = token(&tokens, ADMIN);
+
+    let ciclo = criar_ciclo(&app, &dono, "2027-Q1", &[DONO, FUNCIONARIA, ADMIN]).await;
+
+    responder(&app, &dono, &ciclo, [10, 8]).await;
+    responder(&app, &funcionaria, &ciclo, [10, 6]).await;
+    responder(&app, &admin, &ciclo, [5, 4]).await;
+
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        &format!("/hr/pulse?cycle={ciclo}"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    let pesquisa = &body["data"]["survey"];
+
+    assert_eq!(pesquisa["id"], serde_json::json!(ciclo));
+    assert_eq!(pesquisa["responseCount"], serde_json::json!(3));
+    assert_eq!(pesquisa["totalExpected"], serde_json::json!(3));
+    // Média geral das seis notas, cada uma normalizada para 0..100: (100+80+100+60+50+40)/6.
+    assert_eq!(pesquisa["satisfaction"], serde_json::json!(71));
+
+    let (status, body) = chamar(app.clone(), "GET", "/hr/pulse", None, Some(&dono)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    // Sem `cycle`, a tela mostra a pesquisa semanal de sempre, não o ciclo.
+    assert_ne!(body["data"]["survey"]["id"], serde_json::json!(ciclo));
+
+    // eNPS do ciclo: dois promotores e um detrator na primeira pergunta.
+    let (status, body) = chamar(app, "GET", "/hr/pulse/cycles", None, Some(&dono)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let do_ciclo = &body["data"][0];
+
+    assert_eq!(do_ciclo["enps"], serde_json::json!(33));
+    assert_eq!(do_ciclo["respondents"], serde_json::json!(3));
+}
+
+#[tokio::test]
+async fn a_closed_cycle_refuses_answers_and_a_stranger_cannot_answer() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+    let funcionaria = token(&tokens, FUNCIONARIA);
+
+    let primeiro = criar_ciclo(&app, &dono, "2027-Q1", &[FUNCIONARIA]).await;
+    criar_ciclo(&app, &dono, "2027-Q2", &[FUNCIONARIA]).await;
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/hr/pulse/cycles/{primeiro}/answers"),
+        Some(serde_json::json!({ "questionId": format!("{primeiro}-p1"), "score": 9 })),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    // Quem não foi convidado não responde, nem no ciclo aberto.
+    let segundo = criar_ciclo(&app, &dono, "2027-Q3", &[FUNCIONARIA]).await;
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/hr/pulse/cycles/{segundo}/answers"),
+        Some(serde_json::json!({ "questionId": format!("{segundo}-p1"), "score": 9 })),
+        Some(&token(&tokens, ADMIN)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // Nota fora da escala é 400, e pergunta de outro ciclo também.
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/hr/pulse/cycles/{segundo}/answers"),
+        Some(serde_json::json!({ "questionId": format!("{segundo}-p1"), "score": 11 })),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    let (status, _) = chamar(
+        app,
+        "POST",
+        &format!("/hr/pulse/cycles/{segundo}/answers"),
+        Some(serde_json::json!({ "questionId": format!("{primeiro}-p1"), "score": 9 })),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn the_comparison_brings_the_scores_of_both_cycles() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+    let funcionaria = token(&tokens, FUNCIONARIA);
+    let admin = token(&tokens, ADMIN);
+
+    let primeiro = criar_ciclo(&app, &dono, "2027-Q1", &[DONO, FUNCIONARIA, ADMIN]).await;
+    responder(&app, &dono, &primeiro, [10, 8]).await;
+    responder(&app, &funcionaria, &primeiro, [10, 6]).await;
+    responder(&app, &admin, &primeiro, [5, 4]).await;
+
+    let segundo = criar_ciclo(&app, &dono, "2027-Q2", &[DONO, FUNCIONARIA, ADMIN]).await;
+    responder(&app, &dono, &segundo, [10, 10]).await;
+    responder(&app, &funcionaria, &segundo, [10, 10]).await;
+    responder(&app, &admin, &segundo, [10, 10]).await;
+
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        &format!("/hr/pulse/cycles/{segundo}/comparar?com={primeiro}"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    let comparacao = &body["data"];
+
+    assert_eq!(comparacao["cycle"]["id"], serde_json::json!(segundo));
+    assert_eq!(comparacao["against"]["id"], serde_json::json!(primeiro));
+
+    let atual = comparacao["cycle"]["questions"].as_array().unwrap();
+    let anterior = comparacao["against"]["questions"].as_array().unwrap();
+
+    assert_eq!(atual.len(), 2);
+    assert_eq!(anterior.len(), 2);
+    // O ciclo novo vai a 100 nas duas perguntas; o anterior fica abaixo disso.
+    assert_eq!(atual[0]["score"], serde_json::json!(100));
+    assert!(anterior[0]["score"].as_i64().unwrap() < 100);
+    assert_eq!(
+        anterior[0]["text"],
+        serde_json::json!("Recomendaria a empresa como lugar para trabalhar")
+    );
+
+    // Comparar com um ciclo que não existe é 404.
+    let (status, _) = chamar(
+        app,
+        "GET",
+        &format!("/hr/pulse/cycles/{segundo}/comparar?com=nao-existe"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }

@@ -514,3 +514,171 @@ pub struct PulseResponse {
     /// Os agregados da tela.
     pub agregados: AgregadosResponse,
 }
+
+impl SurveyResponse {
+    /// A pesquisa que a tela do pulse mostra quando se pede um ciclo.
+    ///
+    /// Os números do ciclo entram nos mesmos campos que a pesquisa semanal preenche: a
+    /// média geral vira satisfação, e as perguntas 2 a 4 viram carga, reconhecimento e
+    /// alinhamento — a ordem em que a tela já as desenha. Pergunta que o ciclo não tem
+    /// sai nula, e abaixo do mínimo de respondentes nada sai, como na pesquisa.
+    #[must_use]
+    pub fn do_ciclo(
+        resumo: &crate::pulse::PulseCycleSummary,
+        lado: &crate::pulse::ComparedCycle,
+    ) -> Self {
+        let data = resumo.cycle.starts_at.date();
+        let semana = data.iso_week();
+        let ano = data.year();
+        let nota = |position: i32| {
+            lado.questions
+                .iter()
+                .find(|pergunta| pergunta.position == position)
+                .and_then(|pergunta| pergunta.score)
+        };
+
+        Self {
+            id: resumo.cycle.id.clone(),
+            week: i32::from(semana),
+            year: ano,
+            satisfaction: resumo.average,
+            workload: nota(2),
+            recognition: nota(3),
+            alignment: nota(4),
+            response_count: i32::try_from(resumo.counts.respondents).unwrap_or(0),
+            total_expected: i32::try_from(resumo.counts.guests).unwrap_or(0),
+            created_at: iso8601(resumo.cycle.created_at),
+        }
+    }
+}
+
+/// Um ciclo de pulse na resposta.
+#[derive(Debug, Clone, Serialize)]
+pub struct PulseCycleResponse {
+    /// Id.
+    pub id: String,
+    /// Nome.
+    pub name: String,
+    /// Quando começou.
+    #[serde(rename = "startsAt")]
+    pub starts_at: String,
+    /// Quando termina.
+    #[serde(rename = "endsAt")]
+    pub ends_at: Option<String>,
+    /// Aberto ou fechado.
+    pub status: &'static str,
+    /// Quem abriu.
+    #[serde(rename = "createdById")]
+    pub created_by_id: Option<String>,
+    /// Criação.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// Quando fechou.
+    #[serde(rename = "closedAt")]
+    pub closed_at: Option<String>,
+    /// Quantos foram convidados.
+    pub guests: i64,
+    /// Quantos responderam.
+    pub respondents: i64,
+    /// eNPS; `null` com respondentes de menos.
+    pub enps: Option<i32>,
+    /// Média geral, de 0 a 100; `null` com respondentes de menos.
+    pub average: Option<i32>,
+}
+
+impl From<&crate::pulse::PulseCycleSummary> for PulseCycleResponse {
+    fn from(resumo: &crate::pulse::PulseCycleSummary) -> Self {
+        Self {
+            id: resumo.cycle.id.clone(),
+            name: resumo.cycle.name.clone(),
+            starts_at: iso8601(resumo.cycle.starts_at),
+            ends_at: resumo.cycle.ends_at.map(iso8601),
+            status: resumo.cycle.status.as_str(),
+            created_by_id: resumo.cycle.created_by_id.clone(),
+            created_at: iso8601(resumo.cycle.created_at),
+            closed_at: resumo.cycle.closed_at.map(iso8601),
+            guests: resumo.counts.guests,
+            respondents: resumo.counts.respondents,
+            enps: resumo.enps,
+            average: resumo.average,
+        }
+    }
+}
+
+/// Uma pergunta de ciclo na resposta.
+#[derive(Debug, Clone, Serialize)]
+pub struct PulseQuestionResponse {
+    /// Id.
+    pub id: String,
+    /// Ordem.
+    pub position: i32,
+    /// O texto congelado no ciclo.
+    pub text: String,
+    /// A maior nota possível.
+    #[serde(rename = "maxScore")]
+    pub max_score: i32,
+}
+
+impl From<&monitorboard_domain::PulseCycleQuestion> for PulseQuestionResponse {
+    fn from(pergunta: &monitorboard_domain::PulseCycleQuestion) -> Self {
+        Self {
+            id: pergunta.id.clone(),
+            position: pergunta.position,
+            text: pergunta.text.clone(),
+            max_score: pergunta.max_score,
+        }
+    }
+}
+
+/// A nota de uma pergunta num ciclo.
+#[derive(Debug, Clone, Serialize)]
+pub struct QuestionScoreResponse {
+    /// Ordem.
+    pub position: i32,
+    /// O texto.
+    pub text: String,
+    /// Média de 0 a 100; `null` com respondentes de menos.
+    pub score: Option<i32>,
+}
+
+/// Um lado da comparação.
+#[derive(Debug, Clone, Serialize)]
+pub struct ComparedCycleResponse {
+    /// Id do ciclo.
+    pub id: String,
+    /// Nome.
+    pub name: String,
+    /// Quando começou.
+    #[serde(rename = "startsAt")]
+    pub starts_at: String,
+    /// As perguntas com as notas.
+    pub questions: Vec<QuestionScoreResponse>,
+}
+
+/// Os dois ciclos lado a lado.
+#[derive(Debug, Clone, Serialize)]
+pub struct ComparisonResponse {
+    /// O ciclo pedido.
+    pub cycle: ComparedCycleResponse,
+    /// O ciclo com que se compara.
+    pub against: ComparedCycleResponse,
+}
+
+impl From<&crate::pulse::ComparedCycle> for ComparedCycleResponse {
+    fn from(lado: &crate::pulse::ComparedCycle) -> Self {
+        Self {
+            id: lado.cycle.id.clone(),
+            name: lado.cycle.name.clone(),
+            starts_at: iso8601(lado.cycle.starts_at),
+            questions: lado
+                .questions
+                .iter()
+                .map(|pergunta| QuestionScoreResponse {
+                    position: pergunta.position,
+                    text: pergunta.text.clone(),
+                    score: pergunta.score,
+                })
+                .collect(),
+        }
+    }
+}
