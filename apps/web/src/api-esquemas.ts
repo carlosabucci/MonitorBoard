@@ -90,6 +90,13 @@ export const esquemaNotificacao = z.object({
   // notificação nativa abre a tela certa.
   type: z.string().nullish(),
   link: z.string().nullish(),
+  // A demonstração manda o dia a que o item pertence (`group`: "hoje",
+  // "ontem") e o assunto (`kind`: menção, atribuída). Sem eles no schema, o
+  // zod descartava os dois e a tela agrupava tudo em "Hoje" — o tempo
+  // relativo ("12 min", "ontem") não é data, então o fallback não tinha como
+  // acertar. Opcionais: a API de produção não serve nenhum dos dois.
+  group: z.string().nullish(),
+  kind: z.string().nullish(),
 });
 
 export type Notification = z.infer<typeof esquemaNotificacao>;
