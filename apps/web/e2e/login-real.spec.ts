@@ -29,9 +29,13 @@ test("entra pelo formulário, cria tarefa e sai", async ({ page }) => {
   // `exact` de propósito: o botão de mostrar a senha tem `aria-label`
   // "Mostrar senha", e um `/senha/i` solto casaria com os dois.
   const campoEmail = page.getByLabel("Email", { exact: true });
+  const navConta = page.getByRole("navigation", { name: "Conta" });
+  // A tela de entrada é um chunk à parte (#1197): o app abre no splash e só
+  // depois resolve para o formulário ou para o casco. Esperar o primeiro dos
+  // dois aparecer é o que separa "ainda carregando" de "já entrou".
+  await expect(campoEmail.or(navConta)).toBeVisible({ timeout: 30_000 });
   if (!(await campoEmail.isVisible().catch(() => false))) {
-    await page
-      .getByRole("navigation", { name: "Conta" })
+    await navConta
       .getByRole("button", { name: /configura/i })
       .click();
     await page.getByRole("button", { name: /sair/i }).first().click();

@@ -1413,5 +1413,9 @@ export const TEXTOS_PT = {
   "comunicados.novo.fixar": "Fixar no topo da lista",
   "comunicados.novo.erro.obrigatorios": "Título e texto são obrigatórios.",
   "comunicados.novo.erro.salvar": "Não foi possível publicar agora.",
+  "tarefas.modal.tituloPlaceholder": "Ex: Revisar PRs do sprint #15",
+  "tarefas.modal.descricaoPlaceholder": "Detalhes ou contexto...",
+  "tarefas.modal.resumo": "Resumo",
+  "tarefas.modal.adicionar": "Adicionar tarefa",
   "preferencias.conta.fotoNaoEnviada": "A foto ficou salva neste navegador, mas não foi possível enviar para o servidor.",
 } as const;

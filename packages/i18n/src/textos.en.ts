@@ -1408,5 +1408,9 @@ export const TEXTOS_EN: readonly string[] = [
   "Pin to the top of the list",
   "Title and text are required.",
   "Could not publish now.",
+  "Ex: Review the sprint's PRs #15",
+  "Details or context...",
+  "Summary",
+  "Add task",
   "The photo was saved in this browser, but it could not be sent to the server.",
 ];

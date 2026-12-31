@@ -18,11 +18,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const LICENCA = join(RAIZ, "LICENSE");
 const ESPERADO_PKG = "SEE LICENSE IN LICENSE";
 const IGNORAR = new Set(["node_modules", "target", "dist", "build"]);
-const violacoes = [];
-const violar = (caminho, mensagem) => violacoes.push(`${relative(RAIZ, caminho)}: ${mensagem}`);
 
 const ler = (caminho) => readFileSync(caminho, "utf8");
 const semAspas = (valor) => valor.replace(/^["']/, "").replace(/["']$/, "");
@@ -47,6 +44,19 @@ const secoes = (texto) => {
   return mapa;
 };
 
+/**
+ * Confere a licença de todos os manifestos abaixo de `raiz`.
+ *
+ * Devolve os dados em vez de imprimir: é o que deixa o teste montar uma árvore
+ * de mentira e conferir as violações sem depender do repositório de verdade.
+ * `raiz` é parâmetro para o mesmo motivo — e porque um script que só sabe
+ * olhar a própria pasta não tem como ser testado.
+ */
+export function verificarLicenca(raiz = RAIZ) {
+  const LICENCA = join(raiz, "LICENSE");
+  const violacoes = [];
+  const violar = (caminho, mensagem) => violacoes.push(`${relative(raiz, caminho)}: ${mensagem}`);
+
 const manifestos = [];
 const varrer = (dir) => {
   for (const entrada of readdirSync(dir, { withFileTypes: true })) {
@@ -56,7 +66,7 @@ const varrer = (dir) => {
     else if (entrada.name === "Cargo.toml" || entrada.name === "package.json") manifestos.push(caminho);
   }
 };
-varrer(RAIZ);
+varrer(raiz);
 
 // O LICENSE em si: existe e não é MIT.
 const textoLicenca = existsSync(LICENCA) ? ler(LICENCA) : "";
@@ -121,9 +131,9 @@ for (const manifesto of manifestos.filter((m) => m.endsWith("Cargo.toml"))) {
   }
 
   if (!existsSync(alvo)) {
-    violar(manifesto, `license-file aponta para ${relative(RAIZ, alvo)}, que não existe`);
+    violar(manifesto, `license-file aponta para ${relative(raiz, alvo)}, que não existe`);
   } else if (ler(alvo) !== textoLicenca) {
-    violar(manifesto, `license-file aponta para ${relative(RAIZ, alvo)}, que não é o LICENSE da raiz`);
+    violar(manifesto, `license-file aponta para ${relative(raiz, alvo)}, que não é o LICENSE da raiz`);
   }
 }
 
@@ -141,9 +151,27 @@ for (const manifesto of manifestos.filter((m) => m.endsWith("package.json"))) {
   }
 }
 
-if (violacoes.length > 0) {
-  console.error(`check-license: ${violacoes.length} violacao(oes)`);
-  for (const violacao of violacoes) console.error(`  ${violacao}`);
-  process.exit(1);
+// Varredura que não acha manifesto nenhum não é repositório limpo: é varredura
+// quebrada. Antes, uma pasta renomeada ou um `IGNORAR` a mais deixava o gate
+// verde com zero arquivos conferidos — o pior tipo de verde.
+if (crates === 0 && pacotes === 0) {
+  violar(raiz, "nenhum manifesto encontrado: a varredura não achou Cargo.toml nem package.json");
 }
-console.log(`check-license: ok (${crates} Cargo.toml, ${pacotes} package.json)`);
+
+return { violacoes, crates, pacotes };
+}
+
+/** O relatório e o código de saída: o mesmo texto de antes, agora sobre os dados. */
+export function relatar({ violacoes, crates, pacotes }) {
+  if (violacoes.length > 0) {
+    console.error(`check-license: ${violacoes.length} violacao(oes)`);
+    for (const violacao of violacoes) console.error(`  ${violacao}`);
+    return 1;
+  }
+  console.log(`check-license: ok (${crates} Cargo.toml, ${pacotes} package.json)`);
+  return 0;
+}
+
+if (process.argv[1]?.endsWith("check-license.mjs")) {
+  process.exit(relatar(verificarLicenca()));
+}
