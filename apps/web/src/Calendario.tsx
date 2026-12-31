@@ -5,6 +5,7 @@ import { idiomaEmUso, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import { textoPlural } from "./lib/i18n-plural";
 import { formatarComFormato } from "./lib/format";
+import { IconeTresPontos } from "./components/icones";
 
 /**
  * Texto que só o leitor de tela lê.
@@ -121,14 +122,6 @@ const DIAS_LONGOS = [
   "calendario.diaLongo.sex",
   "calendario.diaLongo.sab",
 ] as const;
-
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
-  </svg>
-);
 
 const IconeAnterior = () => (
   <svg viewBox="0 0 16 16" aria-hidden="true">

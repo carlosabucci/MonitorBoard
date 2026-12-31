@@ -17,6 +17,7 @@ import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { useExportarCsv } from "../../use-exportar";
 import { EstadoIndisponivel } from "../../components/estado-indisponivel";
+import { IconeTresPontos } from "../../components/icones";
 
 /**
  * Tarefas — refeita fiel a `docs/design/mockups/tasks.html`.
@@ -96,14 +97,6 @@ const TOM_STATUS: Record<StatusTarefa, "neutral" | "success" | "warn" | "danger"
   emAnalise: "warn",
   concluida: "success",
 };
-
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
-  </svg>
-);
 
 const IconeMais = () => (
   <svg viewBox="0 0 12 12" aria-hidden="true">

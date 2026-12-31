@@ -8,6 +8,7 @@ import type { Task } from "../../api";
 import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
 import { PersonPage } from "./person-page";
 import type { AtividadeDaPessoa, ProjetoDaPessoa } from "./person-page";
+import { IconeTresPontos } from "../../components/icones";
 
 /**
  * Equipe — a tela de equipe refeita com os primitivos do kit.
@@ -181,14 +182,6 @@ const CHAVE_FILTRO: Record<Filtro, ChaveSemVariaveis> = {
 };
 
 const FILTROS: Filtro[] = ["todos", "admins", "suspensos", "pendentes"];
-
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
-  </svg>
-);
 
 const IconeConvite = () => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">

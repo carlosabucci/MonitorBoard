@@ -4,6 +4,7 @@ import { Avatar, Button, CabecalhoFaixa, CartaoPainel, Field, IconButton, Menu, 
 import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { mocksAtivos } from "../../mocks";
+import { IconeTresPontos } from "../../components/icones";
 
 /**
  * Inbox — a caixa de entrada refeita com os primitivos do kit.
@@ -81,14 +82,6 @@ const CHAVE_PASTA: Record<PastaInbox, ChaveSemVariaveis> = {
 };
 
 const PASTAS: PastaInbox[] = ["entrada", "favoritas", "enviadas", "arquivadas", "lixeira"];
-
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
-  </svg>
-);
 
 /** "+" do Nova mensagem, como no mockup (traço, não lápis). */
 const IconeEscrever = () => (
