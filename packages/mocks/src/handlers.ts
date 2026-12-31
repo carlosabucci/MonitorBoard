@@ -22,6 +22,7 @@ import {
   comentarios,
   convites,
   entrevistas,
+  feedbackDeEntrevista,
   eventos,
   financeiro,
   foraHoje,
@@ -71,6 +72,7 @@ let listaAusencias = clonar(ausencias);
 let listaRegras = clonar(regrasDeAusencia);
 let listaEntrevistas = clonar(entrevistas);
 let listaEventosDeEtapa = clonar(eventosDeEtapa);
+let listaFeedbackDeEntrevista = clonar(feedbackDeEntrevista);
 
 const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -473,11 +475,58 @@ export const handlers = [
       .sort((a, b) => b.at.localeCompare(a.at));
     return responder(ok(doCandidato));
   }),
+  /**
+   * Feedback de entrevista (#963). Um registro por entrevistador: quem já
+   * avaliou reavalia a própria linha, como a API faz com `upsert`.
+   */
+  http.get(`${API}/hr/interviews/:id/feedback`, ({ params }) => {
+    if (!listaEntrevistas.some((e) => e.id === params.id)) return responder(falha("Entrevista não encontrada", 404));
+    const daEntrevista = listaFeedbackDeEntrevista
+      .filter((f) => f.interviewId === params.id)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return responder(ok(daEntrevista));
+  }),
+  http.post(`${API}/hr/interviews/:id/feedback`, async ({ params, request }) => {
+    const entrevista = listaEntrevistas.find((e) => e.id === params.id);
+    if (!entrevista) return responder(falha("Entrevista não encontrada", 404));
+    const corpo = (await request.json()) as {
+      score?: number;
+      strengths?: string;
+      risks?: string;
+      recommendation?: string;
+    };
+    const nota = Number(corpo?.score);
+    if (!Number.isInteger(nota) || nota < 1 || nota > 5) return responder(falha("Nota de 1 a 5", 400));
+    const fortes = (corpo?.strengths ?? "").trim();
+    const riscos = (corpo?.risks ?? "").trim();
+    if (!fortes || !riscos) return responder(falha("Pontos fortes e riscos são obrigatórios", 400));
+    const recomendacoes = ["seguir", "nao_seguir", "talvez"];
+    if (!corpo?.recommendation || !recomendacoes.includes(corpo.recommendation)) {
+      return responder(falha("Recomendação inválida", 400));
+    }
+    const agora = instanteAgora().toISOString();
+    const existente = listaFeedbackDeEntrevista.find((f) => f.interviewId === entrevista.id);
+    const gravado = {
+      id: existente?.id ?? `fb-${String(listaFeedbackDeEntrevista.length + 1).padStart(3, "0")}`,
+      interviewId: entrevista.id,
+      author: { id: "u-001", name: "Ana Ribeiro", initials: "AR" },
+      score: nota,
+      strengths: fortes,
+      risks: riscos,
+      recommendation: corpo.recommendation as "seguir" | "nao_seguir" | "talvez",
+      createdAt: existente?.createdAt ?? agora,
+      updatedAt: agora,
+    };
+    if (existente) Object.assign(existente, gravado);
+    else listaFeedbackDeEntrevista.push(gravado);
+    return responder(ok(gravado, existente ? 200 : 201));
+  }),
   http.get(`${API}/hr/candidates/:id/interviews`, ({ params }) => {
     if (!listaCandidatos.some((c) => c.id === params.id)) return responder(falha("Candidato não encontrado", 404));
     const doCandidato = listaEntrevistas
       .filter((e) => e.candidateId === params.id)
-      .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+      .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
+      .map((e) => ({ ...e, feedback: listaFeedbackDeEntrevista.filter((f) => f.interviewId === e.id) }));
     return responder(ok(doCandidato));
   }),
   /**
@@ -952,6 +1001,7 @@ export function resetarMocks() {
   listaEventosDeEtapa = clonar(eventosDeEtapa);
   listaAusencias = clonar(ausencias);
   listaRegras = clonar(regrasDeAusencia);
+  listaFeedbackDeEntrevista = clonar(feedbackDeEntrevista);
   notificacoes.splice(0, notificacoes.length, ...clonar(notificacoesOriginais));
   listaTransacoes = financeiro.transactions.map(lancamentoDe);
   preferencias = { ...preferenciasDemo };
