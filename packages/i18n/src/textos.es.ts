@@ -777,6 +777,8 @@ export const TEXTOS_ES: readonly string[] = [
   "Sin leer",
   "Responder a {nome}…",
   "Enviar",
+  "Grabar audio",
+  "La grabación de audio aún no existe en MonitorBoard",
   "Entrada",
   "Favoritas",
   "Enviadas",

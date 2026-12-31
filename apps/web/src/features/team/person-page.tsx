@@ -77,6 +77,14 @@ function rotuloDoDia(iso: string | undefined, hoje: Date): string | null {
   return formatarComFormato(data, { day: "2-digit", month: "short" });
 }
 
+/** O ícone de copiar da referência (`detalhe.html`, ao lado do e-mail). */
+const IconeCopiar = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="8.6" y="8.6" width="11.6" height="11.6" rx="3.2" />
+    <path d="M15.4 5.4a2.8 2.8 0 0 0-2.8-1.8H6.6a2.8 2.8 0 0 0-2.8 2.8v6a2.8 2.8 0 0 0 1.8 2.8" />
+  </svg>
+);
+
 /** O ⋯ do bloco de contato, como no `detalhe.html`. */
 function IconeTresPontos() {
   return (
@@ -661,10 +669,29 @@ export function PersonPage({ membro, tarefas, projetos = [], atividades = [], ao
           {bloco(
             texto("pessoa.contato.titulo"),
             <div style={{ display: "flex", flexDirection: "column" }}>
-              {linhaContato(
-                texto("pessoa.contato.email"),
-                membro.email ? membro.email : texto("pessoa.indisponivel"),
-              )}
+              {/* A referência mostra o e-mail como link, com o ícone de copiar
+                  ao lado (`detalhe.html`). O resto do bloco é o do app, que tem
+                  mais linhas do que o mockup. */}
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, padding: "7px 0" }}>
+                <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("pessoa.contato.email")}</span>
+                {membro.email ? (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, wordBreak: "break-word" }}>
+                    <a href={`mailto:${membro.email}`} style={{ color: "var(--mb-accent)" }}>
+                      {membro.email}
+                    </a>
+                    <IconButton
+                      rotulo={texto("pessoa.copiarEmail")}
+                      title={texto("pessoa.copiarEmail")}
+                      tamanho="sm"
+                      tamanhoIcone={16}
+                      icone={<IconeCopiar />}
+                      onClick={() => void copiarEmail()}
+                    />
+                  </span>
+                ) : (
+                  <span style={{ fontSize: 13, textAlign: "right" }}>{texto("pessoa.indisponivel")}</span>
+                )}
+              </div>
               {linhaContato(texto("pessoa.contato.papel"), texto(CHAVE_PAPEL[membro.papel]))}
               {linhaContato(texto("pessoa.contato.situacao"), texto(CHAVE_SITUACAO[membro.situacao]))}
               {linhaContato(texto("pessoa.contato.ultimoAcesso"), membro.ultimoAcesso)}
