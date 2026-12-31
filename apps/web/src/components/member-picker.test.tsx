@@ -7,7 +7,7 @@
  * desenho é inline e não muda aqui.
  */
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MemberPicker } from "./MemberPicker";
@@ -109,5 +109,111 @@ describe("MemberPicker", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Nenhum resultado");
     expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * O caminho do ponteiro e as teclas de salto. O teste de teclado acima já cobre
+ * seta + Enter; aqui ficam o clique, a opção "sem responsável", Home/End, o
+ * limite da seta para cima, o X da busca e a busca por departamento.
+ */
+describe("MemberPicker › ponteiro e saltos", () => {
+  it("clicar numa opção escolhe e fecha a lista", async () => {
+    const onChange = vi.fn();
+    render(<MemberPicker team={equipe} value="" onChange={onChange} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Responsável/ }));
+    await userEvent.click(screen.getByRole("option", { name: /Carla Nunes/ }));
+
+    expect(onChange).toHaveBeenCalledWith("m3");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("a opção sem responsável limpa a escolha", async () => {
+    const onChange = vi.fn();
+    render(<MemberPicker team={equipe} value="m1" onChange={onChange} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Responsável/ }));
+    await userEvent.click(screen.getByRole("option", { name: /Sem responsável/ }));
+
+    expect(onChange).toHaveBeenCalledWith("");
+  });
+
+  it("seta no gatilho abre a lista", async () => {
+    render(<MemberPicker team={equipe} value="" onChange={() => undefined} />);
+
+    const gatilho = screen.getByRole("button", { name: /Responsável/ });
+    gatilho.focus();
+    await userEvent.keyboard("{ArrowDown}");
+
+    expect(gatilho).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("listbox", { name: "Responsável" })).toBeInTheDocument();
+  });
+
+  it("End vai para a última opção e Home volta para a primeira", async () => {
+    const onChange = vi.fn();
+    render(<MemberPicker team={equipe} value="" onChange={onChange} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Responsável/ }));
+    await userEvent.keyboard("{End}{Enter}");
+    expect(onChange).toHaveBeenCalledWith("m3");
+
+    // Abre de novo: o campo de busca recebe o foco outra vez.
+    onChange.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: /Responsável/ }));
+    await userEvent.keyboard("{Home}{Enter}");
+    // Home volta para "Sem responsável", a primeira da lista.
+    expect(onChange).toHaveBeenCalledWith("");
+  });
+
+  it("seta para cima no topo não sai da lista", async () => {
+    const onChange = vi.fn();
+    render(<MemberPicker team={equipe} value="" onChange={onChange} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Responsável/ }));
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}{Enter}");
+
+    // Continua na primeira opção: "Sem responsável".
+    expect(onChange).toHaveBeenCalledWith("");
+  });
+
+  it("o X limpa a busca e a lista volta inteira", async () => {
+    render(<MemberPicker team={equipe} value="" onChange={() => undefined} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Responsável/ }));
+    const busca = screen.getByRole("textbox", { name: "Buscar por nome ou cargo" });
+    await userEvent.type(busca, "carla");
+    expect(screen.queryByRole("option", { name: /Ana Ribeiro/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Limpar busca" }));
+
+    expect(busca).toHaveValue("");
+    expect(screen.getByRole("option", { name: /Ana Ribeiro/ })).toBeInTheDocument();
+  });
+
+  it("a busca também acha pelo departamento", async () => {
+    render(<MemberPicker team={equipe} value="" onChange={() => undefined} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Responsável/ }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Buscar por nome ou cargo" }), "engenharia");
+
+    expect(screen.getByRole("option", { name: /Bruno Salles/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Carla Nunes/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Ana Ribeiro/ })).not.toBeInTheDocument();
+  });
+
+  it("passar o mouse realça a opção sem marcar como escolhida", async () => {
+    render(<MemberPicker team={equipe} value="m1" onChange={() => undefined} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Responsável/ }));
+    const opcao = screen.getByRole("option", { name: /Bruno Salles/ });
+
+    fireEvent.mouseEnter(opcao);
+    expect(opcao.style.background).toBe("var(--hover-tint)");
+    fireEvent.mouseLeave(opcao);
+    // O jsdom normaliza `transparent` para `none`: o que importa é sair do realce.
+    expect(opcao.style.background).not.toBe("var(--hover-tint)");
+    // Realçar não é escolher.
+    expect(opcao).toHaveAttribute("aria-selected", "false");
   });
 });
