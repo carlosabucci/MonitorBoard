@@ -76,6 +76,31 @@ describe("Financeiro — exportar planilha", () => {
     const [, , linhas] = exportarArquivo.mock.calls[0];
     expect(linhas[2].valor).toBe(0.3);
   });
+
+  it("a coluna Data da planilha sai com a data de cada lançamento, não com traço", async () => {
+    // A API manda ISO e a linha do arquivo já nasce com a data escrita. Formatar
+    // de novo na coluna lia "28 dez" como se fosse ISO, dava data inválida e a
+    // planilha do mês saía com "—" em todas as linhas.
+    const emIso = [
+      { id: "i1", data: "2026-12-28", descricao: "Assinatura Render", categoria: "Infra", tipo: "saida" as const, valor: 1240 },
+    ];
+    render(
+      <ToastProvider>
+        <Financeiro lancamentos={emIso} />
+      </ToastProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: texto("financeiro.acoes") }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: texto("financeiro.exportarXlsx") }));
+    await waitFor(() => expect(exportarArquivo).toHaveBeenCalledTimes(1));
+
+    const [, colunas, linhas] = exportarArquivo.mock.calls[0];
+    const colunaData = (colunas as { titulo: string; valor: (l: { data: string }) => string }[]).find(
+      (c) => c.titulo === texto("financeiro.coluna.data"),
+    );
+    // O lançamento sai com a data no formato escolhido; a linha de total não tem data.
+    expect((linhas as { data: string }[]).map((l) => colunaData?.valor(l))).toEqual(["28 dez", ""]);
+  });
 });
 
 /**
