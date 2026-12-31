@@ -24,25 +24,31 @@ export const UpdateTaskSchema = CreateTaskSchema.partial().extend({
   done:   z.boolean().optional(),
 }).strict();
 
+/** O que toda leitura de tarefa traz: os campos da tela e as três relações que ela mostra. */
+const SELECAO_DA_TAREFA = {
+  id: true, title: true, description: true, tag: true, tagClass: true,
+  status: true, priority: true, dueDate: true, completedAt: true,
+  createdAt: true, updatedAt: true,
+  assignee: { select: { id: true, name: true, initials: true, avatarGradient: true } },
+  creator:  { select: { id: true, name: true, initials: true } },
+  project:  { select: { id: true, name: true } },
+} as const;
+
+/** A linha que `mapTask` recebe: exatamente o que a seleção acima devolve. */
+type TarefaSelecionada = Prisma.TaskGetPayload<{ select: typeof SELECAO_DA_TAREFA }>;
+
 @Injectable()
 export class TasksService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private taskSelect = {
-    id: true, title: true, description: true, tag: true, tagClass: true,
-    status: true, priority: true, dueDate: true, completedAt: true,
-    createdAt: true, updatedAt: true,
-    assignee: { select: { id: true, name: true, initials: true, avatarGradient: true } },
-    creator:  { select: { id: true, name: true, initials: true } },
-    project:  { select: { id: true, name: true } },
-  };
+  private taskSelect = SELECAO_DA_TAREFA;
 
   async findAll(userId: string, roleName: string, page = 1, limit = 20, filter?: string) {
     const { skip } = getPaginationOptions({ page, limit });
     const isAdmin  = ['owner','admin','manager'].includes(roleName);
     const safeLimit = Math.min(limit, 100);
 
-    const where: any = { deletedAt: null };
+    const where: Prisma.TaskWhereInput = { deletedAt: null };
     if (!isAdmin) where.OR = [{ assigneeId: userId }, { creatorId: userId }];
     if (filter === 'pending') where.status = { in: ['todo','in_progress','review'] };
     if (filter === 'done')    where.status = 'done';
@@ -55,7 +61,7 @@ export class TasksService {
       this.prisma.task.count({ where }),
     ]);
 
-    return buildPaginatedResult(data.map((t: any) => this.mapTask(t)), total, page, safeLimit);
+    return buildPaginatedResult(data.map((t) => this.mapTask(t)), total, page, safeLimit);
   }
 
   async create(dto: any, creatorId: string) {
@@ -105,7 +111,9 @@ export class TasksService {
     if (data.done === true)  data.status = 'done';
     if (data.done === false && data.status === 'done') data.status = 'todo';
 
+    // `done` já virou `status` acima e não existe no modelo: sai do payload aqui.
     const { done, dueDate, ...rest } = data;
+    void done;
 
     const updated = await this.prisma.task.update({
       where: { id },
@@ -154,7 +162,7 @@ export class TasksService {
 
   async getStats(userId: string, roleName: string) {
     const isAdmin = ['owner','admin','manager'].includes(roleName);
-    const where: any = isAdmin
+    const where: Prisma.TaskWhereInput = isAdmin
       ? { deletedAt: null }
       : { deletedAt: null, OR: [{ assigneeId: userId }, { creatorId: userId }] };
 
@@ -167,7 +175,7 @@ export class TasksService {
     return { total, pending, done, urgent };
   }
 
-  private mapTask(t: any) {
+  private mapTask(t: TarefaSelecionada) {
     return {
       id:               t.id,
       title:            t.title,
