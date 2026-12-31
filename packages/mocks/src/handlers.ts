@@ -14,6 +14,7 @@ import { agora as instanteAgora } from "./agora";
 import { falha, ok, type Resposta } from "./envelope";
 import type { EntrevistaFixture, TarefaFixture, VagaFixture } from "./fixtures";
 import {
+  eventosDeEtapa,
   acessosFeedbackDemo,
   atividade,
   candidatos,
@@ -62,6 +63,7 @@ let listaVagas = clonar(vagas);
 let listaComentarios = clonar(comentarios);
 let listaCandidatos = clonar(candidatos);
 let listaEntrevistas = clonar(entrevistas);
+let listaEventosDeEtapa = clonar(eventosDeEtapa);
 
 const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -302,7 +304,17 @@ export const handlers = [
    */
   http.get(`${API}/hr/hiring/:id/candidates`, ({ params }) => {
     if (!listaVagas.some((v) => v.id === params.id)) return responder(falha("Vaga não encontrada", 404));
-    return responder(ok(listaCandidatos.filter((c) => c.hiringRoleId === params.id)));
+    // O histórico vem junto com a lista, como na API (#963): a ficha mostra a
+    // linha do tempo sem uma chamada por candidato.
+    const daVaga = listaCandidatos
+      .filter((c) => c.hiringRoleId === params.id)
+      .map((c) => ({
+        ...c,
+        stageEvents: listaEventosDeEtapa
+          .filter((e) => e.candidateId === c.id)
+          .sort((a, b) => b.at.localeCompare(a.at)),
+      }));
+    return responder(ok(daVaga));
   }),
   http.post(`${API}/hr/hiring/:id/candidates`, async ({ params, request }) => {
     if (!listaVagas.some((v) => v.id === params.id)) return responder(falha("Vaga não encontrada", 404));
@@ -331,10 +343,28 @@ export const handlers = [
     const corpo = (await request.json()) as { stage?: string };
     const etapas = ["screening", "technical", "interview", "offer", "hired", "rejected"];
     if (!corpo?.stage || !etapas.includes(corpo.stage)) return responder(falha("Etapa inválida", 400));
+    const de = alvo.stage;
     alvo.stage = corpo.stage as typeof alvo.stage;
     alvo.stageChangedAt = instanteAgora().toISOString();
     alvo.updatedAt = alvo.stageChangedAt;
+    // Como a API: a mudança grava o histórico na mesma operação.
+    listaEventosDeEtapa.unshift({
+      id: `ev-${String(listaEventosDeEtapa.length + 1).padStart(3, "0")}`,
+      candidateId: alvo.id,
+      from: de,
+      to: alvo.stage,
+      by: { id: "u-001", name: "Ana Ribeiro", initials: "AR" },
+      at: alvo.stageChangedAt,
+      note: null,
+    });
     return responder(ok(alvo));
+  }),
+  http.get(`${API}/hr/candidates/:id/stage-events`, ({ params }) => {
+    if (!listaCandidatos.some((c) => c.id === params.id)) return responder(falha("Candidato não encontrado", 404));
+    const doCandidato = listaEventosDeEtapa
+      .filter((e) => e.candidateId === params.id)
+      .sort((a, b) => b.at.localeCompare(a.at));
+    return responder(ok(doCandidato));
   }),
   http.get(`${API}/hr/candidates/:id/interviews`, ({ params }) => {
     if (!listaCandidatos.some((c) => c.id === params.id)) return responder(falha("Candidato não encontrado", 404));
@@ -812,6 +842,7 @@ export function resetarMocks() {
   listaComentarios = clonar(comentarios);
   listaCandidatos = clonar(candidatos);
   listaEntrevistas = clonar(entrevistas);
+  listaEventosDeEtapa = clonar(eventosDeEtapa);
   notificacoes.splice(0, notificacoes.length, ...clonar(notificacoesOriginais));
   listaTransacoes = financeiro.transactions.map(lancamentoDe);
   preferencias = { ...preferenciasDemo };

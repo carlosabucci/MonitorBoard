@@ -11,6 +11,7 @@ import {
   type CandidatoDaVaga,
   type EntrevistaDaVaga,
   type EtapaVaga,
+  type EventoDeEtapa,
   type VagaContratacao,
 } from "../../api";
 
@@ -61,6 +62,7 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
   const [erro, setErro] = useState<string | null>(null);
   const [novoAberto, setNovoAberto] = useState(false);
   const [entrevistaAberta, setEntrevistaAberta] = useState(false);
+  const [eventos, setEventos] = useState<EventoDeEtapa[]>([]);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -85,6 +87,30 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
     () => candidatos.find((c) => c.id === escolhido) ?? null,
     [candidatos, escolhido],
   );
+
+  // Histórico de etapa do candidato escolhido (#963). Vem junto com a lista e é
+  // relido depois de cada mudança, porque a resposta do PATCH é o candidato
+  // atualizado e não a linha do tempo inteira.
+  useEffect(() => {
+    if (!candidato) {
+      setEventos([]);
+      return;
+    }
+    setEventos(candidato.stageEvents ?? []);
+    let atual = true;
+    candidatosApi
+      .eventosDeEtapa(candidato.id)
+      .then((lista) => {
+        if (atual) setEventos(lista);
+      })
+      .catch(() => {
+        // Falha aqui não apaga o que já veio na lista: a linha do tempo é
+        // secundária e a ficha continua útil sem ela.
+      });
+    return () => {
+      atual = false;
+    };
+  }, [candidato]);
 
   useEffect(() => {
     if (!candidato) {
@@ -300,6 +326,36 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
               {erro ? (
                 <p role="alert" style={{ margin: "10px 0 0", fontSize: 12.5, color: "var(--mb-danger)" }}>{erro}</p>
               ) : null}
+
+              {/* Linha do tempo da etapa (#963): o histórico já era gravado a cada
+                  mudança; aqui ele aparece, do mais recente para o mais antigo. */}
+              <div style={{ marginTop: 16 }}>
+                <span style={{ fontSize: 13.5, fontWeight: 600 }}>{texto("vaga.historico.titulo")}</span>
+                {eventos.length === 0 ? (
+                  <div style={{ ...FRACA, marginTop: 6 }}>{texto("vaga.historico.vazio")}</div>
+                ) : (
+                  <ol style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 6 }}>
+                    {eventos.map((evento) => (
+                      <li key={evento.id} style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 13 }}>
+                        <span style={{ color: "var(--mb-text-3)", fontVariantNumeric: "tabular-nums", minWidth: 84 }}>
+                          {formatarData(evento.at)}
+                        </span>
+                        <span>
+                          {evento.from
+                            ? texto("vaga.historico.moveu", undefined, {
+                                de: rotuloDaEtapa(evento.from),
+                                para: rotuloDaEtapa(evento.to),
+                              })
+                            : texto("vaga.historico.entrou", undefined, { etapa: rotuloDaEtapa(evento.to) })}
+                        </span>
+                        <span style={{ color: "var(--mb-text-3)" }}>
+                          {texto("vaga.historico.por", undefined, { quem: evento.by.name })}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
 
               <div style={{ marginTop: 16 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 8 }}>

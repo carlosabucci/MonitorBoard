@@ -43,6 +43,9 @@ const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "feedback.kpi.bugs",
   "feedback.tipo.bug",
   "okrs.titulo",
+  // A seta do histórico de etapa é a mesma nos três idiomas: só os dois
+  // nomes de etapa mudam, e eles são variáveis.
+  "vaga.historico.moveu",
   // Marca: LinkedIn se escreve assim nas três línguas.
   "candidato.origem.linkedin",
   "equipe.papel.owner",

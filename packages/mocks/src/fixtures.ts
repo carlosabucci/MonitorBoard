@@ -166,6 +166,34 @@ export const candidatos: CandidatoFixture[] = [
 ];
 
 /**
+ * Histórico de etapa da demonstração (#963).
+ *
+ * A API grava um evento a cada mudança de etapa; aqui eles nascem prontos, para
+ * a ficha do candidato mostrar a linha do tempo sem ninguém precisar mover
+ * ninguém. Quem move na tela também acrescenta um, como a API faz.
+ */
+export type EventoDeEtapaFixture = {
+  id: string;
+  candidateId: string;
+  from: CandidatoFixture["stage"] | null;
+  to: CandidatoFixture["stage"];
+  by: { id: string; name: string; initials: string };
+  at: string;
+  note?: string | null;
+};
+
+const autoraDaEtapa = { id: "u-001", name: "Ana Ribeiro", initials: "AR" };
+
+export const eventosDeEtapa: EventoDeEtapaFixture[] = [
+  { id: "ev-001", candidateId: "cd-001", from: null, to: "screening", by: autoraDaEtapa, at: "2026-12-27T10:00:00.000Z" },
+  { id: "ev-002", candidateId: "cd-002", from: null, to: "screening", by: autoraDaEtapa, at: "2026-12-26T09:00:00.000Z" },
+  { id: "ev-003", candidateId: "cd-002", from: "screening", to: "technical", by: autoraDaEtapa, at: "2026-12-29T16:30:00.000Z", note: "Prova técnica agendada." },
+  { id: "ev-004", candidateId: "cd-003", from: null, to: "screening", by: autoraDaEtapa, at: "2026-12-20T09:00:00.000Z" },
+  { id: "ev-005", candidateId: "cd-003", from: "screening", to: "technical", by: autoraDaEtapa, at: "2026-12-24T15:00:00.000Z" },
+  { id: "ev-006", candidateId: "cd-003", from: "technical", to: "interview", by: autoraDaEtapa, at: "2026-12-30T11:00:00.000Z", note: "Portfólio aprovado." },
+];
+
+/**
  * Entrevistas da demonstração (#963). Começam vazias: a página da vaga mostra
  * "Nenhuma entrevista marcada" e a primeira é marcada na própria tela — é esse
  * o fluxo que vai para print.

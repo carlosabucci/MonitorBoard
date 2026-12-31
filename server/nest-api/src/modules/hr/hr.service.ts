@@ -192,7 +192,29 @@ export class HrService {
     return this.prisma.candidate.findMany({
       where: { hiringRoleId: vagaId },
       orderBy: [{ stageChangedAt: 'desc' }],
-      include: { _count: { select: { interviews: true } } },
+      include: {
+        _count: { select: { interviews: true } },
+        // O histórico é gravado desde que a mudança de etapa existe; a ficha do
+        // candidato passou a mostrá-lo (#963), então ele vem junto com a lista
+        // em vez de custar uma chamada por candidato.
+        stageEvents: { orderBy: { at: 'desc' }, include: { by: { select: { id: true, name: true, initials: true } } } },
+      },
+    });
+  }
+
+  /**
+   * Histórico de etapa de um candidato, do mais recente para o mais antigo.
+   *
+   * Só leitura: quem escreve é `moverCandidato`, dentro da transação que muda a
+   * etapa. Existe como rota própria para a ficha poder atualizar a linha do
+   * tempo sem recarregar a vaga inteira.
+   */
+  async getEventosDeEtapa(candidatoId: string) {
+    await this.exigirCandidato(candidatoId);
+    return this.prisma.candidateStageEvent.findMany({
+      where: { candidateId: candidatoId },
+      orderBy: { at: 'desc' },
+      include: { by: { select: { id: true, name: true, initials: true } } },
     });
   }
 
