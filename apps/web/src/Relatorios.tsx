@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, Rosca, GraficoLinhas, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
 
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { idiomaEmUso, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { formatarDataDePrazo, formatarNumero } from "./lib/format";
 import type { DadosRelatorios, ProjetoRelatorio, StatusProjetoRelatorio } from "./relatorios-dados";
 import { mocksAtivos } from "./mocks";
@@ -165,7 +165,11 @@ export function Relatorios({ onAbrirQuadro, falha = false, aoTentarDeNovo, ...pr
   const totalArea = porArea.reduce((soma, a) => soma + a.valor, 0);
   const totalSituacao = situacao.concluidas + situacao.emAndamento + situacao.aFazer + situacao.atrasadas;
 
-  const colunasAreas: Coluna<{ area: string; valor: number }>[] = [
+  // As colunas dependem só do texto traduzido: recriar o array a cada
+  // render faz a Table comparar tudo de novo sem necessidade.
+  const idioma = idiomaEmUso();
+
+  const colunasAreas: Coluna<{ area: string; valor: number }>[] = useMemo(() => [
     {
       chave: "area",
       titulo: texto("relatorios.coluna.area"),
@@ -180,9 +184,13 @@ export function Relatorios({ onAbrirQuadro, falha = false, aoTentarDeNovo, ...pr
       comparar: (a, b) => a.valor - b.valor,
       render: (l) => <span style={{ fontVariantNumeric: "tabular-nums" }}>{l.valor}</span>,
     },
-  ];
+    // `texto()` lê o idioma por dentro, então o linter não vê a dependência.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sem ela o título congela.
+  ], [idioma]);
 
-  const colunasProjetos: Coluna<ProjetoRelatorio>[] = [
+  // As colunas dependem só do texto traduzido: recriar o array a cada
+  // render faz a Table comparar tudo de novo sem necessidade.
+  const colunasProjetos: Coluna<ProjetoRelatorio>[] = useMemo(() => [
     {
       chave: "nome",
       titulo: texto("relatorios.coluna.projeto"),
@@ -256,7 +264,9 @@ export function Relatorios({ onAbrirQuadro, falha = false, aoTentarDeNovo, ...pr
         </Badge>
       ),
     },
-  ];
+    // `texto()` lê o idioma por dentro, então o linter não vê a dependência.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sem ela o título congela.
+  ], [idioma]);
 
   // O arquivo leva a tabela de projetos do relatório, com o status traduzido.
   function exportarProjetos() {

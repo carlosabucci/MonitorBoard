@@ -3,7 +3,7 @@ import { useExportarCsv } from "./use-exportar";
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Shimmer, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { idiomaEmUso, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { formatarDataDePrazo, formatarMoeda, simboloMoeda } from "./lib/format";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import { IconeTresPontos } from "./components/icones";
@@ -214,7 +214,11 @@ export function Financeiro({
     return { porHora, porDia: porHora * 8, mes: porHora * horas };
   }, [custoHora, horasMes, metaMargem]);
 
-  const colunasLancamentos: Coluna<Lancamento>[] = [
+  // As colunas dependem só do texto traduzido: recriar o array a cada
+  // render faz a Table comparar tudo de novo sem necessidade.
+  const idioma = idiomaEmUso();
+
+  const colunasLancamentos: Coluna<Lancamento>[] = useMemo(() => [
     {
       chave: "data",
       titulo: texto("financeiro.coluna.data"),
@@ -276,9 +280,13 @@ export function Financeiro({
         );
       },
     },
-  ];
+    // `texto()` lê o idioma por dentro, então o linter não vê a dependência.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sem ela o título congela.
+  ], [idioma]);
 
-  const colunasPessoas: Coluna<PessoaCusto>[] = [
+  // As colunas dependem só do texto traduzido: recriar o array a cada
+  // render faz a Table comparar tudo de novo sem necessidade.
+  const colunasPessoas: Coluna<PessoaCusto>[] = useMemo(() => [
     {
       chave: "nome",
       titulo: texto("financeiro.coluna.pessoa"),
@@ -335,7 +343,9 @@ export function Financeiro({
         );
       },
     },
-  ];
+    // `texto()` lê o idioma por dentro, então o linter não vê a dependência.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sem ela o título congela.
+  ], [idioma]);
 
 
   // O arquivo leva os lançamentos como estão na tela, com tipo e status.
