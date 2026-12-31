@@ -2580,6 +2580,9 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 aoResponder={(m) => setRespondendo(m)}
                 aoEncaminhar={(m) => setEncaminhando(m)}
                 aoMarcarTodasLidas={handleMarcarTodasMensagens}
+                // "Configurar notificações" leva para Configurações, onde as
+                // preferências são salvas em `/users/me/preferences` (#877).
+                aoConfigurar={() => setPage("settings")}
                 nomeDoUsuario={user?.name}
                 falha={Boolean(falhasDeFundo.caixa)}
                 aoTentarDeNovo={() => carregarDadosDeFundo()}
