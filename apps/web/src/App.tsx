@@ -2811,24 +2811,22 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   aoConvidarRecrutador={podeConvidar ? () => setConviteAberto(true) : undefined}
                 />
               ) : (
-                <div
-                  role="status"
-                  style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}
-                >
-                  {contratacaoEstado === "sem_acesso" ? (
-                    texto("contratacao.semAcesso")
-                  ) : contratacaoEstado === "indisponivel" ? (
-                    <EstadoIndisponivel
-                      mensagem={texto("contratacao.semApi")}
-                      aoTentarDeNovo={() => {
-                        setContratacaoEstado("carregando");
-                        setTentativaContratacao((n) => n + 1);
-                      }}
-                    />
-                  ) : (
-                    texto("comum.carregando")
-                  )}
-                </div>
+                // A busca do quadro falhou ou ainda não voltou: o aviso entra no
+                // lugar do quadro e o cabeçalho fica, em vez de a tela inteira
+                // virar uma frase solta (#169).
+                <Recrutamento
+                  estado={
+                    contratacaoEstado === "sem_acesso"
+                      ? "sem_acesso"
+                      : contratacaoEstado === "indisponivel"
+                        ? "falha"
+                        : "carregando"
+                  }
+                  aoTentarDeNovo={() => {
+                    setContratacaoEstado("carregando");
+                    setTentativaContratacao((n) => n + 1);
+                  }}
+                />
               )}
             </Pagina>
             <Pagina nome={texto("nav.pulse")} ativa={page === "pulse"} visitada={visitadas.has("pulse")}>
