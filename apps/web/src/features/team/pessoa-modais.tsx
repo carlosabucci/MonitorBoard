@@ -12,6 +12,13 @@ import { texto } from "@monitorboard/i18n";
  * não faz nada é o defeito que a #800 fechou.
  */
 
+/**
+ * O rodapé do `Modal` fica fora do `<form>`: o botão primário se liga ao
+ * formulário por `form` + `id`, que é o que faz o Enter enviar (#1187).
+ */
+const ID_FORM_NOTA = "mb-nota";
+const ID_FORM_FUNCAO = "mb-funcao";
+
 export type NotaDaPessoa = { titulo: string; texto: string };
 
 export type NotaModalProps = {
@@ -43,6 +50,9 @@ export function NotaModal({ aberto, aoFechar, aoSalvar }: NotaModalProps) {
   };
 
   const salvar = async () => {
+    // Enter agora envia o formulário: sem a guarda, um segundo Enter com a
+    // gravação no ar salvaria duas vezes.
+    if (salvando) return;
     const tituloLimpo = titulo.trim();
     const textoLimpo = textoDaNota.trim();
     setErroTitulo(tituloLimpo ? "" : texto("pessoa.nota.semTitulo"));
@@ -68,19 +78,20 @@ export function NotaModal({ aberto, aoFechar, aoSalvar }: NotaModalProps) {
       onFechar={fechar}
       titulo={texto("pessoa.nota.titulo")}
       tamanho="md"
-      rotuloFechar={texto("pessoa.cancelar")}
+      rotuloFechar={texto("comum.fechar")}
       acoes={
         <>
-          <Button variante="fantasma" onClick={fechar}>
+          <Button type="button" variante="fantasma" onClick={fechar}>
             {texto("pessoa.cancelar")}
           </Button>
-          <Button variante="primaria" onClick={() => void salvar()} carregando={salvando}>
+          <Button type="submit" form={ID_FORM_NOTA} variante="primaria" carregando={salvando}>
             {texto("pessoa.nota.salvar")}
           </Button>
         </>
       }
     >
       <form
+        id={ID_FORM_NOTA}
         style={{ display: "flex", flexDirection: "column", gap: 12 }}
         onSubmit={(e) => {
           e.preventDefault();
@@ -136,6 +147,7 @@ export function FuncaoModal({ aberto, aoFechar, departamentoAtual, aoSalvar }: F
   };
 
   const salvar = async () => {
+    if (salvando) return;
     setSalvando(true);
     setErro("");
     try {
@@ -154,19 +166,20 @@ export function FuncaoModal({ aberto, aoFechar, departamentoAtual, aoSalvar }: F
       onFechar={fechar}
       titulo={texto("pessoa.funcao.editar")}
       tamanho="sm"
-      rotuloFechar={texto("pessoa.cancelar")}
+      rotuloFechar={texto("comum.fechar")}
       acoes={
         <>
-          <Button variante="fantasma" onClick={fechar}>
+          <Button type="button" variante="fantasma" onClick={fechar}>
             {texto("pessoa.cancelar")}
           </Button>
-          <Button variante="primaria" onClick={() => void salvar()} carregando={salvando}>
+          <Button type="submit" form={ID_FORM_FUNCAO} variante="primaria" carregando={salvando}>
             {texto("pessoa.funcao.salvar")}
           </Button>
         </>
       }
     >
       <form
+        id={ID_FORM_FUNCAO}
         style={{ display: "flex", flexDirection: "column", gap: 12 }}
         onSubmit={(e) => {
           e.preventDefault();
