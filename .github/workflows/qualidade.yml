@@ -34,18 +34,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/instalar
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Instalar o Biome
-        run: npm ci --no-audit --no-fund
-        env:
-          npm_config_fetch_retries: "5"
-          npm_config_fetch_retry_maxtimeout: "60000"
-
+          diretorio: "."
       - name: Testar o resumo
         run: node --test scripts/qualidade.test.mjs
 

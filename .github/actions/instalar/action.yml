@@ -1,0 +1,37 @@
+# Instalação das dependências Node do monorepo (#1030).
+#
+# Existia a mesma sequência copiada em treze lugares — `setup-node` com cache,
+# depois `npm ci` — e cada cópia era uma chance de divergir: uma com cache, outra
+# sem; uma com prazo, outra sem. Aqui a instalação tem um lugar só, com as duas
+# coisas que evitam travamento de rede: prazo por tentativa e retry.
+#
+# A auditoria automática sai do `npm ci` (`--no-audit`): ela é uma segunda ida ao
+# registry no mesmo passo, e auditoria de dependência tem workflow próprio
+# (`auditoria.yml`).
+name: Instalar dependências
+description: setup-node com cache e npm ci com prazo e retry
+
+inputs:
+  diretorio:
+    description: Pasta do package.json e do package-lock.json (raiz do pacote)
+    required: true
+  node:
+    description: Versão do Node
+    required: false
+    default: "22"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.diretorio }}/package-lock.json
+    - name: npm ci
+      shell: bash
+      working-directory: ${{ inputs.diretorio }}
+      run: npm ci --no-audit --no-fund
+      env:
+        npm_config_fetch_retries: "5"
+        npm_config_fetch_retry_maxtimeout: "60000"
