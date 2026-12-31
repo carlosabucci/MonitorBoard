@@ -1,13 +1,14 @@
 import {
-  Controller, Get, Post, Patch, Delete, Body, Param, HttpCode, HttpStatus,
+  Controller, Get, Post, Patch, Delete, Body, Param, Query, HttpCode, HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiOkResponse, ApiQuery } from '@nestjs/swagger';
 import {
   MensagemDaCaixaRespostaDto, MensagemEnviadaRespostaDto, MensagemRespostaDto,
   ContagemDeNaoLidasRespostaDto,
 } from './dto/message-response.dto';
 import { MessagesService } from './messages.service';
 import { Auth, CurrentUser, Permissions } from '../../shared/decorators';
+import { inteiro } from '../../shared/utils/query';
 
 @ApiTags('Messages')
 @Controller({ path: 'messages', version: '1' })
@@ -17,10 +18,23 @@ export class MessagesController {
 
   // ── Inbox: messages received by the current user (including broadcasts) ──────
   @Get('inbox')
-  @ApiOperation({ summary: 'Mensagens recebidas pelo usuário autenticado' })
+  @ApiOperation({
+    summary: 'Mensagens recebidas pelo usuário autenticado',
+    description: 'Paginada por `page`/`limit` (padrão 100, teto 100).',
+  })
+  @ApiQuery({ name: 'page',  required: false })
+  @ApiQuery({ name: 'limit', required: false })
   @ApiOkResponse({ type: [MensagemDaCaixaRespostaDto] })
-  getInbox(@CurrentUser('id') uid: string) {
-    return this.messagesService.getInbox(uid);
+  getInbox(
+    @CurrentUser('id') uid: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.messagesService.getInbox(
+      uid,
+      inteiro(page, 'page', 1, 1),
+      inteiro(limit, 'limit', 100, 1),
+    );
   }
 
   // ── Sent: messages sent by the current user ───────────────────────────────────
