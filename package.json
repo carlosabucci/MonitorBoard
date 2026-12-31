@@ -39,7 +39,9 @@
     "bench:check": "node scripts/bench.mjs --check",
     "bench:api": "node scripts/bench-api.mjs",
     "ambiente": "node scripts/dev.mjs",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "perf:relatorios": "k6 run server/perf/k6/relatorios.js",
+    "perf:relatorio": "node server/perf/relatorio.mjs"
   },
   "engines": {
     "node": ">=22"

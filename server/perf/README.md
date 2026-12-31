@@ -47,10 +47,30 @@ O cenário confere isso no `setup()`: cinco requisições seguidas em
 | Fumaça   | `npm run perf:fumaca`   | A API responde e o formato é o esperado. Rode primeiro.         |
 | Carga    | `npm run perf:carga`    | Rampa até 100 usuários, 3 min no topo. É o número do relatório. |
 | Estresse | `npm run perf:estresse` | Sobe até quebrar, para achar o teto.                            |
+| Relatório | `npm run perf:relatorios` | 100 VUs em `GET /reports` por 5 min, com `/tasks` em paralelo (#167). |
 
 O login acontece **uma vez**, no `setup()`, e o token é reaproveitado por todas
 as VUs — `POST /auth/login` tem limite de 10 tentativas por 15 minutos e não faz
 sentido como rota de carga.
+
+## O relatório de `/reports` (#167)
+
+O cenário `relatorios.js` é o único que tem relatório versionado, porque é o
+único cujo número a issue pede guardado:
+
+```bash
+k6 run --summary-export /tmp/k6.json --out csv=/tmp/k6.csv server/perf/k6/relatorios.js
+npm run perf:relatorio -- /tmp/k6.json --csv /tmp/k6.csv
+```
+
+Isso escreve `docs/bench/reports-<data>.md` com p95/p99/erro por rota, o p95 de
+`/reports` minuto a minuto e o comando para reproduzir. Sem os arquivos de
+entrada, o mesmo script escreve o relatório com os números marcados como
+**pendente** — é o estado de hoje, e é de propósito: número estimado em
+relatório de carga engana quem lê depois.
+
+O cenário recusa host que não seja local; `PERF_PERMITIR_REMOTO=1` existe só para
+ambiente descartável e autorizado. **Produção não é alvo, em nenhuma hipótese.**
 
 ## Dataset
 
