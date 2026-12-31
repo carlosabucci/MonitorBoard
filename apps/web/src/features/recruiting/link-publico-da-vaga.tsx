@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
 import { linkPublicoApi, type LinkPublicoDaVaga } from "../../api";
+import { formatarData } from "../../lib/format";
 
 /**
  * O link público de candidatura, dentro da vaga (#966).
@@ -13,13 +14,6 @@ import { linkPublicoApi, type LinkPublicoDaVaga } from "../../api";
 export type LinkPublicoDaVagaProps = {
   vagaId: string;
 };
-
-/** "2027-02-01T12:00:00Z" vira "01/02/2027". */
-function comoData(iso: string) {
-  const data = new Date(iso);
-  if (Number.isNaN(data.getTime())) return iso;
-  return data.toLocaleDateString("pt-BR");
-}
 
 export function LinkPublicoDaVaga({ vagaId }: LinkPublicoDaVagaProps) {
   const [link, setLink] = useState<LinkPublicoDaVaga | null>(null);
@@ -96,7 +90,7 @@ export function LinkPublicoDaVaga({ vagaId }: LinkPublicoDaVagaProps) {
           </div>
           {link.expiresAt ? (
             <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>
-              {texto("vaga.link.expira", undefined, { data: comoData(link.expiresAt) })}
+              {texto("vaga.link.expira", undefined, { data: formatarData(link.expiresAt) })}
             </span>
           ) : null}
         </>
