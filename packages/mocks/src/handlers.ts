@@ -30,6 +30,7 @@ import {
   linkPublicoDaVaga,
   membros,
   mensagens,
+  modelosDeComunicado,
   notificacoes,
   okrs,
   preferenciasDemo,
@@ -66,6 +67,7 @@ let listaProjetos = clonar(projetos);
 let listaOkrs = clonar(okrs);
 let listaEventos = clonar(eventos);
 let listaVagas = clonar(vagas);
+let listaModelos = clonar(modelosDeComunicado);
 let listaComentarios = clonar(comentarios);
 let listaCandidatos = clonar(candidatos);
 let listaAusencias = clonar(ausencias);
@@ -370,6 +372,37 @@ export const handlers = [
     alvo.status = "cancelado";
     alvo.updatedAt = instanteAgora().toISOString();
     return responder(ok({ message: "Pedido cancelado" }));
+   * Modelos de comunicado (#1083): criar aparece na lista, apagar some, e o
+   * comunicado publicado não é tocado — modelo não é comunicado.
+   */
+  http.get(`${API}/announcements/templates`, () => responder(ok(listaModelos))),
+  http.post(`${API}/announcements/templates`, async ({ request }) => {
+    const corpo = (await request.json()) as { title?: string; body?: string; tag?: string; channel?: string; audience?: string };
+    const titulo = (corpo.title ?? "").trim();
+    const textoDoModelo = (corpo.body ?? "").trim();
+    if (!titulo || !textoDoModelo) return responder(falha("Título e texto são obrigatórios", 400));
+    const agora = instanteAgora().toISOString();
+    const criado = {
+      id: `tmpl-${String(listaModelos.length + 1).padStart(3, "0")}`,
+      title: titulo,
+      body: textoDoModelo,
+      tag: corpo.tag ?? "Geral",
+      tagBg: "#f2f4f7",
+      tagColor: "#475467",
+      channel: corpo.channel ?? null,
+      audience: corpo.audience ?? null,
+      createdById: usuario.id,
+      createdAt: agora,
+      updatedAt: agora,
+    };
+    listaModelos.unshift(criado);
+    return responder(ok(criado, 201));
+  }),
+  http.delete(`${API}/announcements/templates/:id`, ({ params }) => {
+    const antes = listaModelos.length;
+    listaModelos = listaModelos.filter((m) => m.id !== params.id);
+    if (listaModelos.length === antes) return responder(falha("Modelo não encontrado", 404));
+    return responder(ok({ message: "Modelo apagado" }));
   }),
   http.get(`${API}/hr/hiring`, () => responder(ok(listaVagas))),
   /**
@@ -972,6 +1005,39 @@ export const handlers = [
     );
   }),
 
+  /**
+   * Modelos de comunicado (#1083): criar aparece na lista, apagar some, e o
+   * comunicado publicado não é tocado — modelo não é comunicado.
+   */
+  http.get(`${API}/announcements/templates`, () => responder(ok(listaModelos))),
+  http.post(`${API}/announcements/templates`, async ({ request }) => {
+    const corpo = (await request.json()) as { title?: string; body?: string; tag?: string; channel?: string; audience?: string };
+    const titulo = (corpo.title ?? "").trim();
+    const textoDoModelo = (corpo.body ?? "").trim();
+    if (!titulo || !textoDoModelo) return responder(falha("Título e texto são obrigatórios", 400));
+    const agora = instanteAgora().toISOString();
+    const criado = {
+      id: `tmpl-${String(listaModelos.length + 1).padStart(3, "0")}`,
+      title: titulo,
+      body: textoDoModelo,
+      tag: corpo.tag ?? "Geral",
+      tagBg: "#f2f4f7",
+      tagColor: "#475467",
+      channel: corpo.channel ?? null,
+      audience: corpo.audience ?? null,
+      createdById: usuario.id,
+      createdAt: agora,
+      updatedAt: agora,
+    };
+    listaModelos.unshift(criado);
+    return responder(ok(criado, 201));
+  }),
+  http.delete(`${API}/announcements/templates/:id`, ({ params }) => {
+    const antes = listaModelos.length;
+    listaModelos = listaModelos.filter((m) => m.id !== params.id);
+    if (listaModelos.length === antes) return responder(falha("Modelo não encontrado", 404));
+    return responder(ok({ message: "Modelo apagado" }));
+  }),
   // ─── Rota não mapeada ────────────────────────────────────────────────────────
   http.all(`${API}/*`, ({ request }) => {
     const url = new URL(request.url);
@@ -1001,7 +1067,11 @@ export function resetarMocks() {
   listaEventosDeEtapa = clonar(eventosDeEtapa);
   listaAusencias = clonar(ausencias);
   listaRegras = clonar(regrasDeAusencia);
+<<<<<<< HEAD
   listaFeedbackDeEntrevista = clonar(feedbackDeEntrevista);
+=======
+  listaModelos = clonar(modelosDeComunicado);
+>>>>>>> 31dbd831 (✨ feat(comunicados): modelos de comunicado, e o item do menu deixa de ser enfeite (#1083))
   notificacoes.splice(0, notificacoes.length, ...clonar(notificacoesOriginais));
   listaTransacoes = financeiro.transactions.map(lancamentoDe);
   preferencias = { ...preferenciasDemo };
