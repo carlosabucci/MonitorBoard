@@ -161,8 +161,11 @@ describe("Comunicados — filtro de estado", () => {
   it("o cabeçalho conta publicados e agendados", () => {
     montar();
 
+    // 3 publicados · 1 agendado: o número 1 vai no singular, o resto no plural.
     expect(
-      screen.getByText(texto("comunicados.resumoPublicados", undefined, { p: 3, a: 1 })),
+      screen.getByText(
+        `3 ${texto("comunicados.contagem.publicados")} · 1 ${texto("comunicados.contagem.agendado")}`,
+      ),
     ).toBeInTheDocument();
   });
 });

@@ -194,7 +194,11 @@ export function AnnouncementsPage({
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <CabecalhoPagina
         titulo={texto("comunicados.titulo")}
-        subtitulo={texto("comunicados.resumoPublicados", undefined, { p: publicados, a: agendados })}
+        subtitulo={`${publicados} ${texto(
+          publicados === 1 ? "comunicados.contagem.publicado" : "comunicados.contagem.publicados",
+        )} · ${agendados} ${texto(
+          agendados === 1 ? "comunicados.contagem.agendado" : "comunicados.contagem.agendados",
+        )}`}
         acoes={
           <>
             <Menu
