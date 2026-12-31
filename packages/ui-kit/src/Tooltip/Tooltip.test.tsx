@@ -133,4 +133,30 @@ describe("Tooltip", () => {
     );
     expect(serias, serias.map((v) => v.id).join(", ")).toHaveLength(0);
   });
+
+  /**
+   * O tooltip clonava o alvo e passava os próprios handlers e o próprio ref,
+   * apagando os de quem usa o componente: um `onMouseEnter` ou um `ref` no
+   * filho simplesmente não rodava.
+   */
+  it("não engole o handler nem o ref do filho", async () => {
+    const aoEntrar = vi.fn();
+    const ref = { current: null as HTMLButtonElement | null };
+
+    render(
+      <Tooltip label="Exportar CSV">
+        <button ref={ref} type="button" onMouseEnter={aoEntrar}>
+          Exportar
+        </button>
+      </Tooltip>,
+    );
+
+    const botao = screen.getByRole("button", { name: "Exportar" });
+    expect(ref.current).toBe(botao);
+
+    await userEvent.hover(botao);
+
+    expect(aoEntrar).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Exportar CSV"));
+  });
 });
