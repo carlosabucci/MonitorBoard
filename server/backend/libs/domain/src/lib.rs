@@ -11,6 +11,7 @@ pub mod attachment;
 pub mod audit;
 pub mod build;
 pub mod calendar;
+pub mod document;
 pub mod feedback;
 pub mod finance;
 pub mod health;
@@ -52,6 +53,10 @@ pub use build::BuildInfo;
 pub use calendar::{
     CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarNotification,
     CalendarParticipant, CalendarPerson, CalendarRepository, CalendarStoreError, NewCalendarEvent,
+};
+pub use document::{
+    Document, DocumentAck, DocumentFilter, DocumentKind, DocumentRepository, DocumentScope,
+    DocumentStoreError, NewDocument,
 };
 pub use feedback::{
     AccessEntry, AccessUser, EligibleUser, Feedback, FeedbackAuthor, FeedbackRepository,

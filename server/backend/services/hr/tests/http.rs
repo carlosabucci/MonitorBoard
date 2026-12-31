@@ -12,18 +12,22 @@ use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
 use monitorboard_auth::{AccessTokens, Authenticator, TokenSettings};
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, CategoriaDeKudo, CurrentSession, HiringRole,
-    HiringRoleChange, HrAudit, HrNote, HrNoteView, HrPerson, HrRepository, HrStoreError, Invite,
-    KudoDoMes, Kudos, KudosView, LoginHistoryEntry, NewHiringRole, NewHrNote, NewUser, PulseSurvey,
-    RoleName, User, UserProfile, UserRepository, UserStoreError,
+    Account, AccountStatus, Attachment, AttachmentRepository, AttachmentStoreError, AuditEntry,
+    CategoriaDeKudo, CurrentSession, Document, DocumentAck, DocumentFilter, DocumentRepository,
+    DocumentStoreError, HiringRole, HiringRoleChange, HrAudit, HrNote, HrNoteView, HrPerson,
+    HrRepository, HrStoreError, Invite, KudoDoMes, Kudos, KudosView, LoginHistoryEntry,
+    NewAttachment, NewDocument, NewHiringRole, NewHrNote, NewUser, PulseSurvey, Purpose, RoleName,
+    User, UserProfile, UserRepository, UserStoreError,
 };
-use monitorboard_hr::{HrService, HrState, router};
+use monitorboard_hr::{DocumentsService, HrService, HrState, router};
 use serde_json::Value;
 use time::OffsetDateTime;
 use tower::ServiceExt;
 
 type Resposta<T> = Pin<Box<dyn Future<Output = Result<T, HrStoreError>> + Send>>;
 type Conta<T> = Pin<Box<dyn Future<Output = Result<T, UserStoreError>> + Send>>;
+type RespostaDoc<T> = Pin<Box<dyn Future<Output = Result<T, DocumentStoreError>> + Send>>;
+type RespostaAnexo<T> = Pin<Box<dyn Future<Output = Result<T, AttachmentStoreError>> + Send>>;
 
 const SEGREDO: &str = "segredo-de-teste-com-mais-de-32-caracteres";
 const DONO: &str = "11111111-1111-4111-8111-111111111111";
@@ -472,6 +476,309 @@ fn conta(id: &str, role: RoleName) -> Account {
     }
 }
 
+/// Os documentos em memória.
+#[derive(Default)]
+struct Docs {
+    documentos: Mutex<Vec<Document>>,
+    aceites: Mutex<Vec<DocumentAck>>,
+    proximo: Mutex<i32>,
+}
+
+impl Docs {
+    fn novo() -> Arc<Self> {
+        Arc::new(Self::default())
+    }
+
+    fn guardar(&self, documento: Document) {
+        self.documentos.lock().unwrap().push(documento);
+    }
+}
+
+impl DocumentRepository for Docs {
+    fn create(&self, novo: &NewDocument) -> RespostaDoc<Document> {
+        let documento = Document {
+            id: format!("dddddddd-dddd-4ddd-8ddd-{:012}", 1),
+            title: novo.title.clone(),
+            kind: novo.kind,
+            scope: novo.scope,
+            subject_id: novo.subject_id.clone(),
+            attachment_id: novo.attachment_id.clone(),
+            version: 1,
+            valid_from: novo.valid_from,
+            expires_at: novo.expires_at,
+            confidential: novo.confidential,
+            requires_ack: novo.requires_ack,
+            created_by_id: novo.created_by_id.clone(),
+            created_at: novo.now,
+            updated_at: novo.now,
+        };
+
+        let mut proximo = self.proximo.lock().unwrap();
+        *proximo += 1;
+        let documento = Document {
+            id: format!("dddddddd-dddd-4ddd-8ddd-{:012}", *proximo),
+            ..documento
+        };
+        drop(proximo);
+
+        self.guardar(documento.clone());
+
+        Box::pin(async move { Ok(documento) })
+    }
+
+    fn find(&self, id: &str) -> RespostaDoc<Option<Document>> {
+        let achado = self
+            .documentos
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|documento| documento.id == id)
+            .cloned();
+
+        Box::pin(async move { Ok(achado) })
+    }
+
+    fn list(&self, filtro: &DocumentFilter) -> RespostaDoc<Vec<Document>> {
+        let documentos: Vec<Document> = self
+            .documentos
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|documento| {
+                filtro.scope.is_none_or(|scope| documento.scope == scope)
+                    && filtro.kind.is_none_or(|kind| documento.kind == kind)
+                    && filtro
+                        .subject_id
+                        .as_ref()
+                        .is_none_or(|id| documento.subject_id.as_ref() == Some(id))
+                    && filtro
+                        .expires_before
+                        .is_none_or(|limite| documento.expires_at.is_some_and(|ate| ate <= limite))
+            })
+            .cloned()
+            .collect();
+
+        Box::pin(async move { Ok(documentos) })
+    }
+
+    fn save_metadata(&self, documento: &Document) -> RespostaDoc<Document> {
+        let documento = documento.clone();
+        let mut documentos = self.documentos.lock().unwrap();
+
+        if let Some(posicao) = documentos
+            .iter()
+            .position(|guardado| guardado.id == documento.id)
+        {
+            documentos[posicao] = documento.clone();
+        }
+
+        Box::pin(async move { Ok(documento) })
+    }
+
+    fn bump_version(
+        &self,
+        id: &str,
+        attachment_id: &str,
+        now: OffsetDateTime,
+    ) -> RespostaDoc<Document> {
+        let id = id.to_owned();
+        let attachment_id = attachment_id.to_owned();
+        let mut documentos = self.documentos.lock().unwrap();
+
+        let Some(documento) = documentos.iter_mut().find(|guardado| guardado.id == id) else {
+            return Box::pin(async move { Err(DocumentStoreError::NotFound) });
+        };
+
+        documento.version += 1;
+        documento.attachment_id = attachment_id;
+        documento.updated_at = now;
+
+        let documento = documento.clone();
+
+        Box::pin(async move { Ok(documento) })
+    }
+
+    fn request_ack(
+        &self,
+        id: &str,
+        version: i32,
+        user_ids: &[String],
+        now: OffsetDateTime,
+    ) -> RespostaDoc<()> {
+        let mut aceites = self.aceites.lock().unwrap();
+
+        for user_id in user_ids {
+            let existe = aceites.iter().any(|aceite| {
+                aceite.document_id == id && aceite.user_id == *user_id && aceite.version == version
+            });
+
+            if !existe {
+                aceites.push(DocumentAck {
+                    document_id: id.to_owned(),
+                    user_id: user_id.clone(),
+                    version,
+                    requested_at: now,
+                    acked_at: None,
+                });
+            }
+        }
+
+        Box::pin(async move { Ok(()) })
+    }
+
+    fn ack(&self, id: &str, version: i32, user_id: &str, now: OffsetDateTime) -> RespostaDoc<()> {
+        let mut aceites = self.aceites.lock().unwrap();
+
+        if let Some(aceite) = aceites.iter_mut().find(|aceite| {
+            aceite.document_id == id && aceite.user_id == user_id && aceite.version == version
+        }) {
+            if aceite.acked_at.is_none() {
+                aceite.acked_at = Some(now);
+            }
+        } else {
+            aceites.push(DocumentAck {
+                document_id: id.to_owned(),
+                user_id: user_id.to_owned(),
+                version,
+                requested_at: now,
+                acked_at: Some(now),
+            });
+        }
+
+        Box::pin(async move { Ok(()) })
+    }
+
+    fn acks(&self, id: &str) -> RespostaDoc<Vec<DocumentAck>> {
+        let aceites: Vec<DocumentAck> = self
+            .aceites
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|aceite| aceite.document_id == id)
+            .cloned()
+            .collect();
+
+        Box::pin(async move { Ok(aceites) })
+    }
+
+    fn list_for_user(&self, user_id: &str) -> RespostaDoc<Vec<Document>> {
+        let meus: Vec<String> = self
+            .aceites
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|aceite| aceite.user_id == user_id)
+            .map(|aceite| aceite.document_id.clone())
+            .collect();
+
+        let documentos: Vec<Document> = self
+            .documentos
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|documento| meus.contains(&documento.id))
+            .cloned()
+            .collect();
+
+        Box::pin(async move { Ok(documentos) })
+    }
+
+    fn expiring(&self, until: OffsetDateTime, now: OffsetDateTime) -> RespostaDoc<Vec<Document>> {
+        let documentos: Vec<Document> = self
+            .documentos
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|documento| {
+                documento
+                    .expires_at
+                    .is_some_and(|ate| ate >= now && ate <= until)
+            })
+            .cloned()
+            .collect();
+
+        Box::pin(async move { Ok(documentos) })
+    }
+}
+
+/// Os anexos em memória: o documento só precisa saber que o arquivo existe.
+struct Anexos {
+    anexos: Mutex<Vec<Attachment>>,
+}
+
+impl Anexos {
+    fn novo() -> Arc<Self> {
+        Arc::new(Self {
+            anexos: Mutex::new(vec![anexo_amostra(), anexo_v2()]),
+        })
+    }
+}
+
+impl AttachmentRepository for Anexos {
+    fn create(&self, _novo: NewAttachment, _now: OffsetDateTime) -> RespostaAnexo<Attachment> {
+        Box::pin(async move { Err(AttachmentStoreError::NotFound) })
+    }
+
+    fn find(&self, id: &str) -> RespostaAnexo<Attachment> {
+        let achado = self
+            .anexos
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|anexo| anexo.id == id)
+            .cloned();
+
+        Box::pin(async move { achado.ok_or(AttachmentStoreError::NotFound) })
+    }
+
+    fn complete(
+        &self,
+        _id: &str,
+        _sha256: &str,
+        _byte_size: i64,
+        _now: OffsetDateTime,
+    ) -> RespostaAnexo<Attachment> {
+        Box::pin(async move { Err(AttachmentStoreError::NotFound) })
+    }
+
+    fn soft_delete(&self, _id: &str, _now: OffsetDateTime) -> RespostaAnexo<()> {
+        Box::pin(async move { Ok(()) })
+    }
+}
+
+/// O anexo que os documentos usam nos testes.
+const ANEXO: &str = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+
+/// O anexo da versão 2.
+const ANEXO_V2: &str = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+
+/// Outra pessoa da empresa, para o teste de documento de colega.
+const COLEGA: &str = "55555555-5555-4555-8555-555555555555";
+
+fn anexo_amostra() -> Attachment {
+    anexo_base(ANEXO, "contrato.pdf")
+}
+
+fn anexo_v2() -> Attachment {
+    anexo_base(ANEXO_V2, "contrato-v2.pdf")
+}
+
+fn anexo_base(id: &str, nome: &str) -> Attachment {
+    Attachment {
+        id: id.to_owned(),
+        owner_id: DONO.to_owned(),
+        purpose: Purpose::Documento,
+        key: format!("documento/2026/12/{id}"),
+        filename: nome.to_owned(),
+        content_type: "application/pdf".to_owned(),
+        byte_size: 2048,
+        sha256: Some("0".repeat(64)),
+        created_at: OffsetDateTime::from_unix_timestamp(1_780_000_000).unwrap(),
+        completed_at: Some(OffsetDateTime::from_unix_timestamp(1_780_000_100).unwrap()),
+        deleted_at: None,
+    }
+}
+
 fn app(rh: Arc<Rh>) -> (Router, Arc<AccessTokens>) {
     let tokens = Arc::new(
         AccessTokens::new(TokenSettings::new(SEGREDO, Some("Inserth".to_owned()), None).unwrap())
@@ -483,11 +790,13 @@ fn app(rh: Arc<Rh>) -> (Router, Arc<AccessTokens>) {
             conta(DONO, RoleName::Owner),
             conta(ADMIN, RoleName::Admin),
             conta(FUNCIONARIA, RoleName::Employee),
+            conta(COLEGA, RoleName::Employee),
         ],
     });
 
     let estado = HrState::new(
         HrService::new(rh),
+        DocumentsService::new(Docs::novo(), Anexos::novo(), None),
         Authenticator::new(Arc::clone(&tokens), contas),
     );
 
@@ -938,4 +1247,391 @@ async fn everything_needs_the_hr_permission() {
         body["message"],
         serde_json::json!("Sem permissão: view:hr_notes")
     );
+}
+
+#[tokio::test]
+async fn the_hr_publishes_a_document_and_the_titular_reads_it() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+    let funcionaria = token(&tokens, FUNCIONARIA);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/documents",
+        Some(serde_json::json!({
+            "title": "Contrato de trabalho",
+            "kind": "contrato",
+            "scope": "pessoa",
+            "subjectId": FUNCIONARIA,
+            "attachmentId": ANEXO,
+            "expiresAt": "2027-12-31",
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(body["data"]["version"], serde_json::json!(1));
+    assert_eq!(body["data"]["kind"], serde_json::json!("contrato"));
+    assert_eq!(body["data"]["scope"], serde_json::json!("pessoa"));
+    // Sem escolha do cliente, documento de pessoa nasce confidencial.
+    assert_eq!(body["data"]["confidential"], serde_json::json!(true));
+
+    let documento = body["data"]["id"].as_str().unwrap().to_owned();
+
+    let (status, body) = chamar(app.clone(), "GET", "/documents", None, Some(&funcionaria)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"][0]["id"], serde_json::json!(documento));
+
+    let (status, body) = chamar(
+        app,
+        "GET",
+        &format!("/documents/{documento}"),
+        None,
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["data"]["title"],
+        serde_json::json!("Contrato de trabalho")
+    );
+}
+
+#[tokio::test]
+async fn a_document_of_a_colleague_stays_out_of_the_list() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+    let colega = token(&tokens, COLEGA);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/documents",
+        Some(serde_json::json!({
+            "title": "Contrato de trabalho",
+            "kind": "contrato",
+            "scope": "pessoa",
+            "subjectId": FUNCIONARIA,
+            "attachmentId": ANEXO,
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let documento = body["data"]["id"].as_str().unwrap().to_owned();
+
+    let (status, body) = chamar(app.clone(), "GET", "/documents", None, Some(&colega)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"], serde_json::json!([]));
+
+    let (status, _) = chamar(
+        app,
+        "GET",
+        &format!("/documents/{documento}"),
+        None,
+        Some(&colega),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn an_employee_does_not_publish_a_document() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+
+    let (status, _) = chamar(
+        app,
+        "POST",
+        "/documents",
+        Some(serde_json::json!({
+            "title": "Meu contrato",
+            "kind": "contrato",
+            "scope": "pessoa",
+            "subjectId": FUNCIONARIA,
+            "attachmentId": ANEXO,
+        })),
+        Some(&token(&tokens, FUNCIONARIA)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+/// Os ids dos documentos pendentes de aceite para quem chama.
+async fn pendentes(app: &Router, autorizacao: &str) -> Vec<String> {
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        "/documents?pending=true",
+        None,
+        Some(autorizacao),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+
+    body["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|documento| documento["id"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[tokio::test]
+async fn a_new_version_puts_the_ack_back_in_the_pending_list() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+    let funcionaria = token(&tokens, FUNCIONARIA);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/documents",
+        Some(serde_json::json!({
+            "title": "Política de segurança",
+            "kind": "politica",
+            "scope": "pessoa",
+            "subjectId": FUNCIONARIA,
+            "attachmentId": ANEXO,
+            "requiresAck": true,
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let documento = body["data"]["id"].as_str().unwrap().to_owned();
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/documents/{documento}/request-ack"),
+        Some(serde_json::json!({ "userIds": [FUNCIONARIA] })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+
+    assert_eq!(pendentes(&app, &funcionaria).await, vec![documento.clone()]);
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/documents/{documento}/ack"),
+        None,
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(pendentes(&app, &funcionaria).await, Vec::<String>::new());
+
+    // A v2 não herda o aceite da v1: quem leu a política antiga tem de ler a nova.
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/documents/{documento}/versions"),
+        Some(serde_json::json!({ "attachmentId": ANEXO_V2 })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"]["version"], serde_json::json!(2));
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        &format!("/documents/{documento}/request-ack"),
+        Some(serde_json::json!({ "userIds": [FUNCIONARIA] })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+
+    assert_eq!(pendentes(&app, &funcionaria).await, vec![documento.clone()]);
+
+    // E o histórico da v1 continua na lista de aceites do RH.
+    let (status, body) = chamar(
+        app,
+        "GET",
+        &format!("/documents/{documento}"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    let aceites = body["data"]["acks"].as_array().unwrap();
+    assert_eq!(aceites.len(), 2);
+    assert!(aceites.iter().any(|aceite| aceite["version"] == serde_json::json!(1)
+        && !aceite["ackedAt"].is_null()));
+}
+
+#[tokio::test]
+async fn the_expiring_list_answers_the_window_it_was_asked() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+
+    let agora = OffsetDateTime::now_utc();
+    let em_vinte = (agora + time::Duration::days(20))
+        .format(&time::format_description::well_known::Rfc3339)
+        .unwrap();
+    let em_noventa = (agora + time::Duration::days(90))
+        .format(&time::format_description::well_known::Rfc3339)
+        .unwrap();
+
+    for (titulo, validade) in [
+        ("Alvará", em_vinte.clone()),
+        ("Apólice", em_noventa.clone()),
+    ] {
+        let (status, _) = chamar(
+            app.clone(),
+            "POST",
+            "/documents",
+            Some(serde_json::json!({
+                "title": titulo,
+                "kind": "licenca",
+                "scope": "empresa",
+                "attachmentId": ANEXO,
+                "expiresAt": validade,
+            })),
+            Some(&dono),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::CREATED);
+    }
+
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        "/documents/expiring?days=60",
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    let titulos: Vec<&str> = body["data"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|documento| documento["title"].as_str().unwrap())
+        .collect();
+
+    assert_eq!(titulos, vec!["Alvará"]);
+
+    let (status, body) = chamar(app, "GET", "/documents/expiring", None, Some(&dono)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn a_company_document_has_no_person_and_a_personal_one_needs_hers() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        "/documents",
+        Some(serde_json::json!({
+            "title": "Alvará",
+            "kind": "licenca",
+            "scope": "empresa",
+            "subjectId": FUNCIONARIA,
+            "attachmentId": ANEXO,
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        "/documents",
+        Some(serde_json::json!({
+            "title": "Contrato",
+            "kind": "contrato",
+            "scope": "pessoa",
+            "attachmentId": ANEXO,
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        "/documents",
+        Some(serde_json::json!({
+            "title": "Certificado digital",
+            "kind": "certificado",
+            "scope": "empresa",
+            "attachmentId": "00000000-0000-4000-8000-000000000000",
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn the_download_says_so_when_the_bucket_is_missing() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/documents",
+        Some(serde_json::json!({
+            "title": "Contrato",
+            "kind": "contrato",
+            "scope": "pessoa",
+            "subjectId": FUNCIONARIA,
+            "attachmentId": ANEXO,
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let documento = body["data"]["id"].as_str().unwrap().to_owned();
+
+    // Sem `S3_BUCKET` a rota não inventa URL: responde que o armazenamento não existe.
+    let (status, _) = chamar(
+        app,
+        "GET",
+        &format!("/documents/{documento}/download"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
 }

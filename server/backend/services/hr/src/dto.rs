@@ -1,7 +1,7 @@
 //! Resposta das rotas de RH, com os nomes que o app já lê.
 
 use monitorboard_domain::{
-    HiringRole, HrNote, HrNoteView, HrPerson, Kudos, KudosView, PulseSurvey,
+    Document, DocumentAck, HiringRole, HrNote, HrNoteView, HrPerson, Kudos, KudosView, PulseSurvey,
 };
 use monitorboard_http::time::iso8601;
 use serde::Serialize;
@@ -252,6 +252,115 @@ impl From<&Kudos> for KudosResponse {
             created_at: iso8601(kudos.created_at),
         }
     }
+}
+
+/// Um documento na resposta.
+#[derive(Debug, Clone, Serialize)]
+pub struct DocumentResponse {
+    /// Id.
+    pub id: String,
+    /// Título.
+    pub title: String,
+    /// Tipo.
+    pub kind: &'static str,
+    /// De quem é.
+    pub scope: &'static str,
+    /// A pessoa, quando o escopo é `pessoa`.
+    #[serde(rename = "subjectId")]
+    pub subject_id: Option<String>,
+    /// O anexo com os bytes.
+    #[serde(rename = "attachmentId")]
+    pub attachment_id: String,
+    /// Versão corrente.
+    pub version: i32,
+    /// De quando vale.
+    #[serde(rename = "validFrom")]
+    pub valid_from: Option<String>,
+    /// Até quando vale.
+    #[serde(rename = "expiresAt")]
+    pub expires_at: Option<String>,
+    /// Confidencial.
+    pub confidential: bool,
+    /// Exige leitura registrada.
+    #[serde(rename = "requiresAck")]
+    pub requires_ack: bool,
+    /// Quem publicou.
+    #[serde(rename = "createdById")]
+    pub created_by_id: String,
+    /// Quando foi criado.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// Quando mudou.
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+impl From<&Document> for DocumentResponse {
+    fn from(documento: &Document) -> Self {
+        Self {
+            id: documento.id.clone(),
+            title: documento.title.clone(),
+            kind: documento.kind.as_str(),
+            scope: documento.scope.as_str(),
+            subject_id: documento.subject_id.clone(),
+            attachment_id: documento.attachment_id.clone(),
+            version: documento.version,
+            valid_from: documento.valid_from.map(iso8601),
+            expires_at: documento.expires_at.map(iso8601),
+            confidential: documento.confidential,
+            requires_ack: documento.requires_ack,
+            created_by_id: documento.created_by_id.clone(),
+            created_at: iso8601(documento.created_at),
+            updated_at: iso8601(documento.updated_at),
+        }
+    }
+}
+
+/// Um pedido de aceite na resposta.
+#[derive(Debug, Clone, Serialize)]
+pub struct DocumentAckResponse {
+    /// A pessoa.
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// A versão a que se refere.
+    pub version: i32,
+    /// Quando foi pedido.
+    #[serde(rename = "requestedAt")]
+    pub requested_at: String,
+    /// Quando leu; nulo enquanto está pendente.
+    #[serde(rename = "ackedAt")]
+    pub acked_at: Option<String>,
+}
+
+impl From<&DocumentAck> for DocumentAckResponse {
+    fn from(aceite: &DocumentAck) -> Self {
+        Self {
+            user_id: aceite.user_id.clone(),
+            version: aceite.version,
+            requested_at: iso8601(aceite.requested_at),
+            acked_at: aceite.acked_at.map(iso8601),
+        }
+    }
+}
+
+/// O documento com os aceites, que é o que a tela de gestão mostra.
+#[derive(Debug, Clone, Serialize)]
+pub struct DocumentDetailResponse {
+    /// O documento, achatado como no resto das respostas de RH.
+    #[serde(flatten)]
+    pub documento: DocumentResponse,
+    /// Os pedidos e aceites, de todas as versões.
+    pub acks: Vec<DocumentAckResponse>,
+}
+
+/// A URL assinada do arquivo, com validade curta.
+#[derive(Debug, Clone, Serialize)]
+pub struct DocumentDownloadResponse {
+    /// A URL assinada.
+    pub url: String,
+    /// Até quando ela vale.
+    #[serde(rename = "expiresAt")]
+    pub expires_at: String,
 }
 
 /// O kudo com as duas pessoas.

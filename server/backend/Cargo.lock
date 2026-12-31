@@ -1600,6 +1600,7 @@ dependencies = [
  "monitorboard-auth",
  "monitorboard-domain",
  "monitorboard-http",
+ "monitorboard-objects",
  "serde",
  "serde_json",
  "thiserror",

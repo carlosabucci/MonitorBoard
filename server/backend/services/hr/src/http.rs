@@ -13,7 +13,9 @@ use serde_json::Value;
 use std::collections::HashMap;
 use time::OffsetDateTime;
 
+use crate::documents::{DocumentsError, DocumentsService, Viewer};
 use crate::dto::{
+    DocumentAckResponse, DocumentDetailResponse, DocumentDownloadResponse, DocumentResponse,
     HiringRoleResponse, HrNoteResponse, HrNoteViewResponse, KudosResponse, PulseResponse,
 };
 use crate::service::{HrError, HrService};
@@ -22,15 +24,21 @@ use crate::service::{HrError, HrService};
 #[derive(Clone)]
 pub struct HrState {
     service: HrService,
+    documentos: DocumentsService,
     authenticator: Authenticator,
 }
 
 impl HrState {
-    /// Junta as regras e o autenticador.
+    /// Junta as regras, os documentos e o autenticador.
     #[must_use]
-    pub fn new(service: HrService, authenticator: Authenticator) -> Self {
+    pub fn new(
+        service: HrService,
+        documentos: DocumentsService,
+        authenticator: Authenticator,
+    ) -> Self {
         Self {
             service,
+            documentos,
             authenticator,
         }
     }
@@ -48,6 +56,12 @@ impl FromRef<HrState> for HrService {
     }
 }
 
+impl FromRef<HrState> for DocumentsService {
+    fn from_ref(state: &HrState) -> Self {
+        state.documentos.clone()
+    }
+}
+
 /// Routes of the service, ready to be nested under `/api/v1`.
 pub fn router(state: HrState) -> Router {
     Router::new()
@@ -57,6 +71,16 @@ pub fn router(state: HrState) -> Router {
         .route("/hr/hiring/{id}", axum::routing::patch(update_hiring))
         .route("/hr/pulse", get(pulse))
         .route("/hr/kudos", axum::routing::post(kudos))
+        .route("/documents", get(list_documents).post(create_document))
+        .route("/documents/expiring", get(expiring_documents))
+        .route("/documents/{id}", get(show_document).patch(update_document))
+        .route("/documents/{id}/versions", axum::routing::post(new_version))
+        .route(
+            "/documents/{id}/request-ack",
+            axum::routing::post(request_ack),
+        )
+        .route("/documents/{id}/ack", axum::routing::post(ack_document))
+        .route("/documents/{id}/download", get(download_document))
         .with_state(state)
 }
 
@@ -207,4 +231,261 @@ fn hr_error(error: &HrError) -> ApiError {
 /// Corpo que não é JSON.
 fn invalid_body() -> ApiError {
     ApiError::new(axum::http::StatusCode::BAD_REQUEST, "Corpo invalido")
+}
+
+/// Quem publica, versiona e vê os documentos de todo mundo: o RH e o dono.
+///
+/// A permissão de gestão de usuários é a do módulo de Gestão no Nest; notas de RH e
+/// "apagar qualquer coisa" entram porque quem já pode ler o contrato de alguém também
+/// publica o dele. Um cargo sem nenhuma das três vê só os próprios documentos.
+fn e_gestor(user: &monitorboard_domain::User) -> bool {
+    [
+        Permission::ManageUsers,
+        Permission::ViewHrNotes,
+        Permission::DeleteAny,
+    ]
+    .into_iter()
+    .any(|permissao| monitorboard_auth::check(user, &Requirement::permissions([permissao])).is_ok())
+}
+
+/// Recusa quem não publica documento, com a mensagem do guard.
+fn exigir_gestao(user: &monitorboard_domain::User) -> Result<(), ApiError> {
+    if e_gestor(user) {
+        return Ok(());
+    }
+
+    Err(ApiError::forbidden("Cargo sem permissão para este recurso"))
+}
+
+/// O ponto de vista de quem chamou.
+fn viewer(user: &monitorboard_domain::User) -> Viewer {
+    Viewer::new(&user.id, e_gestor(user))
+}
+
+/// O filtro da listagem, como a query string o traz.
+fn filtro_documentos(
+    parametros: &HashMap<String, String>,
+) -> Result<(monitorboard_domain::DocumentFilter, bool), ApiError> {
+    let texto = |nome: &str| {
+        parametros
+            .get(nome)
+            .filter(|valor| !valor.is_empty())
+            .map(String::as_str)
+    };
+
+    let scope = texto("scope")
+        .map(|valor| {
+            monitorboard_domain::DocumentScope::from_db(valor).ok_or_else(|| {
+                ApiError::new(axum::http::StatusCode::BAD_REQUEST, "Escopo invalido")
+            })
+        })
+        .transpose()?;
+
+    let kind = texto("kind")
+        .map(|valor| {
+            monitorboard_domain::DocumentKind::from_db(valor)
+                .ok_or_else(|| ApiError::new(axum::http::StatusCode::BAD_REQUEST, "Tipo invalido"))
+        })
+        .transpose()?;
+
+    let expires_before = texto("expiresBefore")
+        .map(|valor| {
+            crate::documents::data_da_query(valor)
+                .ok_or_else(|| ApiError::new(axum::http::StatusCode::BAD_REQUEST, "Data invalida"))
+        })
+        .transpose()?;
+
+    let pendentes = matches!(texto("pending"), Some("true" | "1"));
+
+    Ok((
+        monitorboard_domain::DocumentFilter {
+            scope,
+            kind,
+            expires_before,
+            subject_id: texto("subjectId").map(str::to_owned),
+        },
+        pendentes,
+    ))
+}
+
+async fn list_documents(
+    State(documentos): State<DocumentsService>,
+    CurrentUser(user): CurrentUser,
+    Query(parametros): Query<HashMap<String, String>>,
+) -> Result<ApiResponse<Vec<DocumentResponse>>, ApiError> {
+    let (filtro, pendentes) = filtro_documentos(&parametros)?;
+
+    let documentos = documentos
+        .list(&filtro, &viewer(&user), pendentes)
+        .await
+        .map_err(|erro| documents_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        documentos.iter().map(DocumentResponse::from).collect(),
+    ))
+}
+
+async fn create_document(
+    State(documentos): State<DocumentsService>,
+    CurrentUser(user): CurrentUser,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<Created<DocumentResponse>, ApiError> {
+    exigir_gestao(&user)?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    let documento = documentos
+        .create(&corpo, &user.id, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| documents_error(&erro))?;
+
+    Ok(Created::new(DocumentResponse::from(&documento)))
+}
+
+async fn show_document(
+    State(documentos): State<DocumentsService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+) -> Result<ApiResponse<DocumentDetailResponse>, ApiError> {
+    let quem = viewer(&user);
+    let documento = documentos
+        .get(&id, &quem)
+        .await
+        .map_err(|erro| documents_error(&erro))?;
+
+    // Quem lê um documento vê o próprio aceite; a lista de todo mundo é do RH.
+    let acks = documentos
+        .acks(&id, &quem)
+        .await
+        .map_err(|erro| documents_error(&erro))?;
+
+    Ok(ApiResponse::new(DocumentDetailResponse {
+        documento: DocumentResponse::from(&documento),
+        acks: acks.iter().map(DocumentAckResponse::from).collect(),
+    }))
+}
+
+async fn update_document(
+    State(documentos): State<DocumentsService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<ApiResponse<DocumentResponse>, ApiError> {
+    exigir_gestao(&user)?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    let documento = documentos
+        .update(&id, &corpo, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| documents_error(&erro))?;
+
+    Ok(ApiResponse::new(DocumentResponse::from(&documento)))
+}
+
+async fn new_version(
+    State(documentos): State<DocumentsService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<ApiResponse<DocumentResponse>, ApiError> {
+    exigir_gestao(&user)?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    let documento = documentos
+        .new_version(&id, &corpo, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| documents_error(&erro))?;
+
+    Ok(ApiResponse::new(DocumentResponse::from(&documento)))
+}
+
+async fn request_ack(
+    State(documentos): State<DocumentsService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<ApiResponse<Value>, ApiError> {
+    exigir_gestao(&user)?;
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    let pessoas = documentos
+        .request_ack(&id, &corpo, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| documents_error(&erro))?;
+
+    Ok(ApiResponse::new(serde_json::json!({ "userIds": pessoas })))
+}
+
+async fn ack_document(
+    State(documentos): State<DocumentsService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+) -> Result<ApiResponse<DocumentResponse>, ApiError> {
+    let documento = documentos
+        .ack(&id, &viewer(&user), OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| documents_error(&erro))?;
+
+    Ok(ApiResponse::new(DocumentResponse::from(&documento)))
+}
+
+async fn expiring_documents(
+    State(documentos): State<DocumentsService>,
+    CurrentUser(user): CurrentUser,
+    Query(parametros): Query<HashMap<String, String>>,
+) -> Result<ApiResponse<Vec<DocumentResponse>>, ApiError> {
+    exigir_gestao(&user)?;
+
+    let dias = parametros
+        .get("days")
+        .filter(|valor| !valor.is_empty())
+        .map(|valor| {
+            valor.parse::<i64>().map_err(|_erro| {
+                ApiError::new(
+                    axum::http::StatusCode::BAD_REQUEST,
+                    "Janela de vencimento invalida",
+                )
+            })
+        })
+        .transpose()?;
+
+    let documentos = documentos
+        .expiring(dias, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| documents_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        documentos.iter().map(DocumentResponse::from).collect(),
+    ))
+}
+
+async fn download_document(
+    State(documentos): State<DocumentsService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+) -> Result<ApiResponse<DocumentDownloadResponse>, ApiError> {
+    let (url, expires_at) = documentos
+        .download(&id, &viewer(&user), OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| documents_error(&erro))?;
+
+    Ok(ApiResponse::new(DocumentDownloadResponse {
+        url,
+        expires_at: monitorboard_http::time::iso8601(expires_at),
+    }))
+}
+
+/// Falha do módulo de documentos virando resposta.
+fn documents_error(error: &DocumentsError) -> ApiError {
+    match error {
+        DocumentsError::Invalid(_) => {
+            ApiError::new(axum::http::StatusCode::BAD_REQUEST, error.to_string())
+        }
+        DocumentsError::Forbidden(_) => ApiError::forbidden(error.to_string()),
+        DocumentsError::NotFound(_) => {
+            ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
+        }
+        DocumentsError::NoBucket(_) | DocumentsError::Unavailable(_) => {
+            ApiError::unavailable(error.to_string())
+        }
+    }
 }
