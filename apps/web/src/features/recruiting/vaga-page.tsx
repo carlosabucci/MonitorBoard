@@ -4,6 +4,7 @@ import { NovoCandidatoModal } from "./novo-candidato-modal";
 import { MarcarEntrevistaModal, type DadosDaEntrevista } from "./marcar-entrevista-modal";
 import { texto } from "@monitorboard/i18n";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
+import { formatarData, formatarMoeda } from "../../lib/format";
 import {
   candidatosApi,
   type CandidatoDaVaga,
@@ -161,6 +162,74 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
       />
 
       <ConteudoDaTela falha={falha} vazio={!carregando && candidatos.length === 0} aoTentarDeNovo={() => void carregar()}>
+        {/* O anúncio da vaga (#952): o que o cartão do quadro só mostra em
+            etiqueta, aqui aparece por extenso. Campo sem valor não é desenhado —
+            vaga antiga não tem país nem contrato, e "—" em seis linhas não ajuda. */}
+        {(() => {
+          const linhas: { rotulo: string; valor: string }[] = [];
+          if (vaga.senioridade) linhas.push({ rotulo: texto("vaga.sobre.senioridade"), valor: vaga.senioridade });
+          if (vaga.modeloTrabalho) {
+            linhas.push({
+              rotulo: texto("vaga.sobre.modelo"),
+              valor: vaga.cidade ? `${vaga.modeloTrabalho} · ${vaga.cidade}` : vaga.modeloTrabalho,
+            });
+          }
+          if (vaga.pais) {
+            linhas.push({
+              rotulo: texto("vaga.sobre.local"),
+              valor: vaga.regiao ? `${vaga.regiao} · ${vaga.pais}` : vaga.pais,
+            });
+          }
+          if (vaga.tipoContrato) linhas.push({ rotulo: texto("vaga.sobre.contrato"), valor: vaga.tipoContrato });
+          if (vaga.remuneracaoMin) {
+            const moeda = vaga.moeda ?? "BRL";
+            const faixa = vaga.remuneracaoMax
+              ? `${formatarMoeda(vaga.remuneracaoMin, undefined, moeda)} – ${formatarMoeda(vaga.remuneracaoMax, undefined, moeda)}`
+              : formatarMoeda(vaga.remuneracaoMin, undefined, moeda);
+            linhas.push({
+              rotulo: texto("vaga.sobre.remuneracao"),
+              valor: vaga.periodoRemuneracao ? `${faixa} / ${vaga.periodoRemuneracao}` : faixa,
+            });
+          }
+          if (vaga.deadline) linhas.push({ rotulo: texto("vaga.sobre.prazo"), valor: formatarData(vaga.deadline) });
+          const requisitos = (vaga.requisitos ?? []).filter(Boolean);
+          if (linhas.length === 0 && requisitos.length === 0 && !vaga.linkVaga) return null;
+          return (
+            <CartaoPainel titulo={texto("vaga.sobre.titulo")}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "6px 18px", marginTop: 8 }}>
+                {linhas.map((l) => (
+                  <div key={l.rotulo} style={{ display: "flex", gap: 8, fontSize: 13 }}>
+                    <span style={{ color: "var(--mb-text-3)" }}>{l.rotulo}</span>
+                    <span>{l.valor}</span>
+                  </div>
+                ))}
+              </div>
+              {requisitos.length > 0 ? (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+                  {requisitos.map((r) => (
+                    <span
+                      key={r}
+                      style={{ fontSize: 12, padding: "2px 8px", borderRadius: 999, border: "1px solid var(--mb-border)", color: "var(--mb-text-2)" }}
+                    >
+                      {r}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              {vaga.linkVaga ? (
+                <a
+                  href={vaga.linkVaga}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  style={{ display: "inline-block", marginTop: 10, fontSize: 12.5, color: "var(--mb-accent)" }}
+                >
+                  {texto("vaga.sobre.anuncio")}
+                </a>
+              ) : null}
+            </CartaoPainel>
+          );
+        })()}
+
         {/* Pipeline: uma coluna por etapa, na ordem do processo. */}
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${ETAPAS.length}, minmax(0, 1fr))`, gap: 12, marginTop: 4 }}>
           {ETAPAS.map((etapa) => {
