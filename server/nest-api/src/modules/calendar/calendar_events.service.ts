@@ -8,22 +8,32 @@ import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 // ─── SCHEMAS ──────────────────────────────────────────────────────────────────
 
-const CreateEventSchema = z.object({
+/** Campos do evento sem padrão: o padrão fica só na criação (auditoria A1). */
+const camposDoEvento = {
   title:       z.string().min(1).max(300),
   description: z.string().max(2000).optional(),
   date:        z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format: YYYY-MM-DD'),
   time:        z.string().regex(/^\d{2}:\d{2}$/).optional(),
   endTime:     z.string().regex(/^\d{2}:\d{2}$/).optional(),
-  color:       z.string().default('var(--blue)'),
-  type:        z.enum(['event', 'meeting']).default('event'),
+  color:       z.string(),
+  type:        z.enum(['event', 'meeting']),
   /**
    * IDs de membros que serão notificados.
    * Se vazio/omitido, notifica todos os usuários ativos.
    */
   attendeeIds: z.array(z.string().uuid()).optional(),
+};
+
+const CreateEventSchema = z.object({
+  ...camposDoEvento,
+  color: camposDoEvento.color.default('var(--blue)'),
+  type:  camposDoEvento.type.default('event'),
 }).strict();
 
-const UpdateEventSchema = CreateEventSchema.partial().strict();
+// Não é `CreateEventSchema.partial()`: no Zod 4 o `.partial()` mantém os
+// `.default()` ligados, e todo PATCH de evento devolvia `color` e `type` ao
+// padrão (auditoria A1).
+export const UpdateEventSchema = z.object(camposDoEvento).partial().strict();
 
 // ─── SERVICE ─────────────────────────────────────────────────────────────────
 

@@ -8,23 +8,39 @@ import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 const sanitizeHtml = (str: string) =>
   str.replace(/[<&>]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[char] || char));
 
-export const CreateTaskSchema = z.object({
+/**
+ * Os campos da tarefa, **sem padrão nenhum**.
+ *
+ * O padrão mora no schema de criação e não no de atualização: no Zod 4 o
+ * `.partial()` mantém os `.default()` ligados, então `parse({done:true})`
+ * devolvia `tag`, `tagClass` e `priority` no padrão e o serviço gravava isso no
+ * banco — concluir uma tarefa apagava a prioridade e a tag dela (auditoria A1).
+ */
+const camposDaTarefa = {
   // `.trim()` antes do `min(1)`: título só com espaço vira vazio e cai no 400
   // (#1151). Sem isso a tarefa nasce com título em branco, que é dado lixo.
   title:       z.string().trim().min(1).max(500).transform(sanitizeHtml),
   description: z.string().max(4000).optional().transform(v => v ? sanitizeHtml(v) : v),
-  tag:         z.string().default('Geral').transform(sanitizeHtml),
-  tagClass:    z.string().default('tag-default').transform(sanitizeHtml),
-  priority:    z.enum(['low','medium','high','urgent']).default('medium'),
+  tag:         z.string().transform(sanitizeHtml),
+  tagClass:    z.string().transform(sanitizeHtml),
+  priority:    z.enum(['low','medium','high','urgent']),
   assigneeId:  z.string().uuid().optional(),
   projectId:   z.string().uuid().optional(),
   dueDate:     z.string().datetime().optional(),
+};
+
+export const CreateTaskSchema = z.object({
+  ...camposDaTarefa,
+  tag:      camposDaTarefa.tag.default('Geral'),
+  tagClass: camposDaTarefa.tagClass.default('tag-default'),
+  priority: camposDaTarefa.priority.default('medium'),
 }).strict();
 
-export const UpdateTaskSchema = CreateTaskSchema.partial().extend({
+export const UpdateTaskSchema = z.object({
+  ...camposDaTarefa,
   status: z.enum(['todo','in_progress','review','done','cancelled']).optional(),
   done:   z.boolean().optional(),
-}).strict();
+}).partial().strict();
 
 /** O que toda leitura de tarefa traz: os campos da tela e as três relações que ela mostra. */
 const SELECAO_DA_TAREFA = {
