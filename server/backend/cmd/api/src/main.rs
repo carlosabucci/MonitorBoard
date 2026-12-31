@@ -42,7 +42,7 @@ use monitorboard_storage::{
     FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore, OkrStore, PeopleStore,
     ProjectStore, PulseCycleStore, ReportStore, StatsStore, TaskStore, TeamStore, UserStore,
 };
-use monitorboard_system::SystemService;
+use monitorboard_system::{Draining, ProcessInfo, SystemService};
 use monitorboard_tasks::TasksService;
 use monitorboard_team::{TeamService, TeamState};
 use monitorboard_users::{PeopleService, PeopleState};
@@ -67,7 +67,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     }
 
     let storage = storage(config.migrate).await;
-    let state = SystemService::new(Arc::clone(&storage.probe), build_info());
+    let draining = Draining::new();
+    let state = SystemService::new(
+        Arc::clone(&storage.probe),
+        build_info(),
+        ProcessInfo::new(config.app_name.clone(), config.environment.as_str()),
+        draining.clone(),
+    );
     let app = build_router(&config, state, storage);
 
     let listener = tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await?;
@@ -80,7 +86,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     );
 
     axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal())
+        .with_graceful_shutdown(shutdown_signal(draining))
         .await?;
 
     tracing::info!("api encerrada");
@@ -713,7 +719,11 @@ fn built_at() -> String {
 }
 
 /// Resolves on `Ctrl+C` or `SIGTERM`, so the process drains before it exits.
-async fn shutdown_signal() {
+///
+/// A bandeira sobe antes de o servidor parar de aceitar: é ela que faz o
+/// `/health/ready` responder `503` a quem chega enquanto as conexões drenam, o mesmo
+/// papel do `ShutdownService` do `NestJS` (#841).
+async fn shutdown_signal(draining: Draining) {
     let interrupt = async {
         if let Err(error) = tokio::signal::ctrl_c().await {
             tracing::error!(%error, "falha ao escutar ctrl+c");
@@ -741,6 +751,7 @@ async fn shutdown_signal() {
         () = terminate => {}
     }
 
+    draining.begin();
     tracing::info!("sinal de encerramento recebido");
 }
 
@@ -814,7 +825,7 @@ mod tests {
     use axum::http::{Request, StatusCode, header};
     use http_body_util::BodyExt;
     use monitorboard_domain::NoDatabase;
-    use monitorboard_system::SystemService;
+    use monitorboard_system::{Draining, ProcessInfo, SystemService};
     use serde_json::Value;
     use std::sync::Arc;
     use tower::ServiceExt;
@@ -869,7 +880,12 @@ mod tests {
     fn app() -> axum::Router {
         build_router(
             &config(),
-            SystemService::new(Arc::new(NoDatabase), build_info()),
+            SystemService::new(
+                Arc::new(NoDatabase),
+                build_info(),
+                ProcessInfo::new("Inserth API", "test"),
+                Draining::new(),
+            ),
             sem_banco(),
         )
     }
@@ -877,7 +893,12 @@ mod tests {
     fn proxy_app() -> axum::Router {
         build_router(
             &proxy_config(),
-            SystemService::new(Arc::new(NoDatabase), build_info()),
+            SystemService::new(
+                Arc::new(NoDatabase),
+                build_info(),
+                ProcessInfo::new("Inserth API", "test"),
+                Draining::new(),
+            ),
             sem_banco(),
         )
     }

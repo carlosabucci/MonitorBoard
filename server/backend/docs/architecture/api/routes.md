@@ -6,11 +6,33 @@ Prefixo `/api/v1`. Envelope de sucesso e corpo de erro iguais aos do NestJS.
 | --- | --- | --- |
 | GET | `/api/v1/health` | `{success, timestamp, data: {status, db, version, commit}}`; `503` com `db: "down"` |
 | GET | `/api/v1/version` | `{success, timestamp, data: {version, commit, builtAt}}` |
+| GET | `/api/v1` | `{status, app, version, timestamp, environment}`, como a raiz do Nest |
+| GET | `/api/v1/health/live` | `{status: "ok", timestamp}`; `200` enquanto o processo responde |
+| GET | `/api/v1/health/ready` | `{status, timestamp, checks: {database: {status, latencyMs}}}`; `503` quando o banco não responde, quando não há banco (`detail: "banco não configurado"`) ou quando o processo está desligando (`detail: "desligando"`) |
 | GET | `/api/v1/tasks?page&limit&filter` | `{success, timestamp, data: {data: Task[], meta: {total, page, limit, totalPages, hasNext, hasPrev}}}` |
 | GET | `/api/v1/tasks/stats` | `{success, timestamp, data: {total, pending, done, urgent}}` |
 | POST | `/api/v1/tasks` | `{success, timestamp, data: Task}`, `200` como o Nest |
 | PATCH | `/api/v1/tasks/:id` | `{success, timestamp, data: Task}`; `403` sem permissão, `404` inexistente, `400` id que não é UUID |
 | DELETE | `/api/v1/tasks/:id` | `{success, timestamp, data: {message: "Tarefa removida"}}` |
+
+## Saúde, prontidão e a raiz
+
+A raiz e as rotas de saúde respondem no envelope `{success, timestamp, data}`, como todas as
+outras: o `TransformInterceptor` do Nest embrulha todo corpo de sucesso, inclusive o destas rotas.
+A sonda do cluster olha o código HTTP; o contrato compara o `data` campo a campo.
+
+- `/api/v1` é a identidade do processo: nome (`APP_NAME`), versão do binário e ambiente
+  (`APP_ENV`), no mesmo formato do `AppService` do Nest.
+- `/health/live` responde `200` enquanto o processo puder responder. É a sonda de liveness: banco
+  fora **não** reinicia o pod.
+- `/health/ready` responde `503` quando o banco não responde, quando não há banco configurado ou
+  quando o processo recebeu o sinal de encerramento — a sonda de readiness tira a instância do
+  rodízio nesses três casos, que são os do `Deployment` em `server/k8s/`. O desligamento não
+  pergunta ao banco: quem está saindo já não está pronto.
+- A bandeira do desligamento (`Draining`) sobe no primeiro `SIGTERM`/`Ctrl+C`, antes de o servidor
+  parar de aceitar conexão. O `NestJS` ainda tem uma janela de drenagem (`SHUTDOWN_TIMEOUT_MS`,
+  10 s) entre a bandeira e o fechamento; o Rust fecha o listener na hora e deixa o `axum` terminar
+  as requisições em voo. Igualar a janela é decisão própria, com issue.
 
 Erro: `{ "message": ... }` e nada mais — é o que o `main.ts` do NestJS responde (o último dos dois
 filtros `@Catch()` registrados ganha, e ele manda só a mensagem; ver ADR 0006). Rota inexistente

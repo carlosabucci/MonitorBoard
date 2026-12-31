@@ -175,6 +175,36 @@ async function main() {
   await esperar(NEST, 'NestJS', '');
   await esperar(RUST, 'Rust');
 
+  console.log('\nSaúde');
+
+  // O envelope do `TransformInterceptor` embrulha até a raiz e a saúde, então o corpo
+  // comparado é o `data`. O `timestamp` de dentro é o instante de cada processo, e o
+  // `version` da raiz fica de fora porque o Nest anuncia a do `package.json` e o Rust a
+  // do crate (item 24).
+  const raizNest = await chamar(NEST, 'GET', '');
+  const raizRust = await chamar(RUST, 'GET', '');
+  comparar('GET / (status)', raizNest.status, raizRust.status);
+  comparar(
+    'GET / (corpo, sem a versão)',
+    (({ status, app, environment }) => ({ status, app, environment }))(raizNest.json?.data ?? {}),
+    (({ status, app, environment }) => ({ status, app, environment }))(raizRust.json?.data ?? {}),
+  );
+
+  const vivoNest = await chamar(NEST, 'GET', '/health/live');
+  const vivoRust = await chamar(RUST, 'GET', '/health/live');
+  comparar('GET /health/live (status)', vivoNest.status, vivoRust.status);
+  comparar('GET /health/live (corpo)', vivoNest.json?.data?.status, vivoRust.json?.data?.status);
+
+  // `latencyMs` é o cronômetro de cada processo: compara o estado, não o tempo.
+  const prontoNest = await chamar(NEST, 'GET', '/health/ready');
+  const prontoRust = await chamar(RUST, 'GET', '/health/ready');
+  comparar('GET /health/ready (status)', prontoNest.status, prontoRust.status);
+  comparar(
+    'GET /health/ready (estado do banco)',
+    [prontoNest.json?.data?.status, prontoNest.json?.data?.checks?.database?.status],
+    [prontoRust.json?.data?.status, prontoRust.json?.data?.checks?.database?.status],
+  );
+
   console.log('\nLeitura');
   compararResposta(
     'GET /tasks como owner',
