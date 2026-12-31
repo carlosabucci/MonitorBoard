@@ -28,6 +28,7 @@ import {
 import { abrirDevtools, acaoJanela } from "./platform/tauri";
 import { sessaoDoBoot } from "./platform/sessao-do-boot";
 import { useAutoSync } from "./useAutoSync";
+import { useNotificacaoNativa } from "./hooks/useNotificacaoNativa";
 import { useUpdater } from "./hooks/useUpdater";
 import { NovidadesModal } from "./features/atualizacao/novidades-modal";
 import {
@@ -1022,6 +1023,12 @@ export default function App() {
   const [_inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
   const [tasks, setTasks]             = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  /**
+   * Aviso nativo para a notificação que chega (#867). A central só existe com a
+   * janela aberta; o sistema avisa de qualquer jeito, e o clique abre a tela do
+   * assunto.
+   */
+  useNotificacaoNativa(notifications, (destino) => setPage(destino as Page));
   const [financeiro, setFinanceiro] = useState<DadosFinanceiro | null>(null);
   /**
    * Estado da tela de financeiro. Antes, sem acesso ou com as três rotas fora
