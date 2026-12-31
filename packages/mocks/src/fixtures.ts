@@ -211,6 +211,25 @@ export type EntrevistaFixture = {
 
 export const entrevistas: EntrevistaFixture[] = [];
 
+/**
+ * Feedback de entrevista na demonstração (#963). Nasce vazio: a ficha mostra
+ * "Avaliar entrevista" e o primeiro feedback é escrito na própria tela — é esse
+ * o fluxo que vai para print.
+ */
+export type FeedbackDeEntrevistaFixture = {
+  id: string;
+  interviewId: string;
+  author: { id: string; name: string; initials: string };
+  score: number;
+  strengths: string;
+  risks: string;
+  recommendation: "seguir" | "nao_seguir" | "talvez";
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const feedbackDeEntrevista: FeedbackDeEntrevistaFixture[] = [];
+
 export const stats = {
   inbox: 12, inboxUnread: 4, todo: 18, todoPending: 7,
   notifications: 5, onlineNow: 5, onlineTotal: 8, meetings: 3,

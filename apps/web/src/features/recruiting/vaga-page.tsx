@@ -3,6 +3,7 @@ import { Button, CartaoPainel, ConteudoDaPagina, Menu } from "@monitorboard/ui-k
 import { LinkPublicoDaVaga } from "./link-publico-da-vaga";
 import { NovoCandidatoModal } from "./novo-candidato-modal";
 import { MarcarEntrevistaModal, type DadosDaEntrevista } from "./marcar-entrevista-modal";
+import { AvaliarEntrevistaModal, type DadosDoFeedback } from "./avaliar-entrevista-modal";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import { formatarData, formatarDataHora } from "../../lib/format";
@@ -45,6 +46,16 @@ const FRACA = { fontSize: 12.5, color: "var(--mb-text-3)" } as const;
 
 const rotuloDaEtapa = (etapa: EtapaVaga): string => texto(CHAVE_DA_ETAPA[etapa] ?? "vaga.etapa.tecnica");
 
+/** A recomendação do feedback em texto, como a API guarda. */
+const CHAVE_DA_RECOMENDACAO: Record<
+  "seguir" | "nao_seguir" | "talvez",
+  "entrevista.recomendacao.seguir" | "entrevista.recomendacao.nao_seguir" | "entrevista.recomendacao.talvez"
+> = {
+  seguir: "entrevista.recomendacao.seguir",
+  nao_seguir: "entrevista.recomendacao.nao_seguir",
+  talvez: "entrevista.recomendacao.talvez",
+};
+
 export type VagaPageProps = {
   /** A vaga escolhida no quadro. */
   vaga: VagaContratacao;
@@ -64,6 +75,8 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
   const [novoAberto, setNovoAberto] = useState(false);
   const [entrevistaAberta, setEntrevistaAberta] = useState(false);
   const [eventos, setEventos] = useState<EventoDeEtapa[]>([]);
+  /** Entrevista que está sendo avaliada; `null` com o formulário fechado. */
+  const [avaliando, setAvaliando] = useState<EntrevistaDaVaga | null>(null);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -375,11 +388,29 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
                   <div style={FRACA}>{texto("vaga.entrevistas.vazio")}</div>
                 ) : (
                   entrevistas.map((e) => (
-                    <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13, padding: "6px 0" }}>
-                      <span>{formatarDataHora(e.scheduledAt)}</span>
-                      <span style={{ color: "var(--mb-text-3)" }}>
-                        {e.interviewers.map((p) => p.name).join(", ") || "—"}
-                      </span>
+                    <div key={e.id} style={{ padding: "6px 0", borderBottom: "1px solid var(--mb-border)" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13 }}>
+                        <span>{formatarDataHora(e.scheduledAt)}</span>
+                        <span style={{ color: "var(--mb-text-3)" }}>
+                          {e.interviewers.map((p) => p.name).join(", ") || "—"}
+                        </span>
+                        <Button variante="fantasma" tamanho="sm" onClick={() => setAvaliando(e)}>
+                          {texto("entrevista.avaliar")}
+                        </Button>
+                      </div>
+                      {/* O que saiu da entrevista (#963): um registro por
+                          entrevistador, com nota e recomendação. */}
+                      {(e.feedback ?? []).map((f) => (
+                        <div key={f.id} style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 12.5, color: "var(--mb-text-2)", padding: "2px 0 0 0" }}>
+                          <span style={{ fontVariantNumeric: "tabular-nums" }}>
+                            {texto("entrevista.feedback.nota", undefined, { nota: f.score })}
+                          </span>
+                          <span>{texto(CHAVE_DA_RECOMENDACAO[f.recommendation])}</span>
+                          <span style={{ color: "var(--mb-text-3)" }}>
+                            {texto("entrevista.feedback.por", undefined, { quem: f.author.name })}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   ))
                 )}
@@ -397,6 +428,26 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
           if (!candidato) return;
           const marcada = await candidatosApi.marcarEntrevista(candidato.id, dados);
           setEntrevistas((lista) => [...lista, marcada].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)));
+        }}
+      />
+
+      <AvaliarEntrevistaModal
+        aberto={avaliando !== null}
+        onFechar={() => setAvaliando(null)}
+        quando={avaliando ? formatarDataHora(avaliando.scheduledAt) : ""}
+        aoSalvar={async (dados: DadosDoFeedback) => {
+          if (!avaliando) return;
+          const salvo = await candidatosApi.avaliarEntrevista(avaliando.id, dados);
+          setEntrevistas((lista) =>
+            lista.map((e) =>
+              e.id !== avaliando.id
+                ? e
+                : {
+                    ...e,
+                    feedback: [...(e.feedback ?? []).filter((f) => f.id !== salvo.id), salvo],
+                  },
+            ),
+          );
         }}
       />
 
