@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, CartaoPainel, Menu, CabecalhoPagina } from "@monitorboard/ui-kit";
+import { Button, CartaoPainel, IconButton, Menu, CabecalhoPagina } from "@monitorboard/ui-kit";
 import { NovoCandidatoModal } from "./novo-candidato-modal";
 import { MarcarEntrevistaModal, type DadosDaEntrevista } from "./marcar-entrevista-modal";
-import { texto } from "@monitorboard/i18n";
+import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import { formatarData, formatarDataHora } from "../../lib/format";
 import { formatarRemuneracao, rotuloDoContrato, rotuloDoModelo, rotuloDaSenioridade } from "../../contratacao-dados";
@@ -27,20 +27,21 @@ import {
  * marcadas. Cada escrita chama a API e usa a resposta, sem inventar estado.
  */
 
-/** As etapas do funil, na ordem em que o processo anda. */
-const ETAPAS: { valor: EtapaVaga; chave: "triagem" | "tecnica" | "entrevista" | "proposta" | "contratado" | "recusado" }[] = [
-  { valor: "screening", chave: "triagem" },
-  { valor: "technical", chave: "tecnica" },
-  { valor: "interview", chave: "entrevista" },
-  { valor: "offer", chave: "proposta" },
-  { valor: "hired", chave: "contratado" },
-  { valor: "rejected", chave: "recusado" },
-];
+/** As etapas do funil, na ordem em que o processo anda, com o rótulo que a tela já usa. */
+const ETAPAS: EtapaVaga[] = ["screening", "technical", "interview", "offer", "hired", "rejected"];
 
-const rotuloDaEtapa = (etapa: EtapaVaga): string => {
-  const achada = ETAPAS.find((e) => e.valor === etapa);
-  return achada ? texto(`vaga.etapa.${achada.chave}`) : etapa;
+const CHAVE_DA_ETAPA: Record<EtapaVaga, ChaveSemVariaveis> = {
+  screening: "contratacao.etapa.triagem",
+  technical: "vaga.etapa.tecnica",
+  interview: "contratacao.etapa.entrevista",
+  offer: "contratacao.etapa.proposta",
+  hired: "contratacao.etapa.contratado",
+  rejected: "vaga.etapa.recusado",
 };
+
+const FRACA = { fontSize: 12.5, color: "var(--mb-text-3)" } as const;
+
+const rotuloDaEtapa = (etapa: EtapaVaga): string => texto(CHAVE_DA_ETAPA[etapa] ?? "vaga.etapa.tecnica");
 
 export type VagaPageProps = {
   /** A vaga escolhida no quadro. */
@@ -124,34 +125,22 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
   return (
     <div style={{ padding: "0 22px 12px 21px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-        <button
-          type="button"
+        <IconButton
+          rotulo={texto("vaga.voltar")}
           onClick={aoVoltar}
-          aria-label={texto("vaga.voltar")}
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: "50%",
-            border: "1px solid var(--mb-border)",
-            background: "var(--mb-surface)",
-            color: "var(--mb-text)",
-            display: "grid",
-            placeItems: "center",
-            cursor: "pointer",
-            padding: 0,
-          }}
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
+          icone={
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          }
+        />
         <span style={{ fontSize: 14, color: "var(--mb-text-2)" }}>{texto("nav.contratacao")}</span>
       </div>
 
       <CabecalhoPagina
         acoes={
           <Button variante="primaria" onClick={() => setNovoAberto(true)}>
-            {texto("candidato.novo.botao")}
+            {texto("candidato.novo.titulo")}
           </Button>
         }
         titulo={vaga.title}
@@ -234,15 +223,15 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
         {/* Pipeline: uma coluna por etapa, na ordem do processo. */}
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${ETAPAS.length}, minmax(0, 1fr))`, gap: 12, marginTop: 4 }}>
           {ETAPAS.map((etapa) => {
-            const lista = porEtapa(etapa.valor);
+            const lista = porEtapa(etapa);
             return (
-              <div key={etapa.valor} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div key={etapa} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", fontSize: 12.5, color: "var(--mb-text-3)" }}>
-                  <span style={{ fontWeight: 600, color: "var(--mb-text-2)" }}>{rotuloDaEtapa(etapa.valor)}</span>
+                  <span style={{ fontWeight: 600, color: "var(--mb-text-2)" }}>{rotuloDaEtapa(etapa)}</span>
                   <span>{lista.length}</span>
                 </div>
                 {lista.length === 0 ? (
-                  <div style={{ fontSize: 12.5, color: "var(--mb-text-3)", padding: "10px 0" }}>{texto("vaga.coluna.vazia")}</div>
+                  <div style={{ fontSize: 12.5, color: "var(--mb-text-3)", padding: "10px 0" }}>{texto("contratacao.colunaVazia")}</div>
                 ) : (
                   lista.map((c) => (
                     <button
@@ -277,13 +266,13 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
           <div style={{ marginTop: 18 }}>
             <CartaoPainel titulo={candidato.name} subtitulo={candidato.email}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
-                <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("vaga.candidato.etapa")}</span>
+                <span style={FRACA}>{texto("vaga.candidato.etapa")}</span>
                 <Menu
                   rotulo={texto("vaga.candidato.mover")}
                   itens={ETAPAS.map((e) => ({
-                    rotulo: rotuloDaEtapa(e.valor),
-                    selecionado: e.valor === candidato.stage,
-                    onSelect: () => void mover(e.valor),
+                    rotulo: rotuloDaEtapa(e),
+                    selecionado: e === candidato.stage,
+                    onSelect: () => void mover(e),
                   }))}
                   gatilho={(props) => (
                     <Button {...props} variante="secundaria" tamanho="sm">
@@ -292,7 +281,7 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
                   )}
                 />
                 {candidato.source ? (
-                  <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("vaga.candidato.origem", undefined, { origem: candidato.source })}</span>
+                  <span style={FRACA}>{texto("vaga.candidato.origem", undefined, { origem: candidato.source })}</span>
                 ) : null}
               </div>
               {erro ? (
@@ -303,11 +292,11 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 8 }}>
                   <span style={{ fontSize: 13.5, fontWeight: 600 }}>{texto("vaga.entrevistas.titulo")}</span>
                   <Button variante="secundaria" tamanho="sm" onClick={() => setEntrevistaAberta(true)}>
-                    {texto("entrevista.nova.botao")}
+                    {texto("entrevista.nova.titulo")}
                   </Button>
                 </div>
                 {entrevistas.length === 0 ? (
-                  <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("vaga.entrevistas.vazio")}</div>
+                  <div style={FRACA}>{texto("vaga.entrevistas.vazio")}</div>
                 ) : (
                   entrevistas.map((e) => (
                     <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13, padding: "6px 0" }}>

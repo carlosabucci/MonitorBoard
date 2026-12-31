@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Field, Modal, Select } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { texto } from "@monitorboard/i18n";
 import type { NovoCandidato } from "../../api";
 
 /**
@@ -13,13 +13,7 @@ import type { NovoCandidato } from "../../api";
  */
 
 /** As origens que a API aceita (`ORIGENS_DO_CANDIDATO`), como o formulário mostra. */
-const ORIGENS: { valor: string; chave: ChaveSemVariaveis }[] = [
-  { valor: "site", chave: "candidato.origem.site" },
-  { valor: "linkedin", chave: "candidato.origem.linkedin" },
-  { valor: "indicacao", chave: "candidato.origem.indicacao" },
-  { valor: "banco", chave: "candidato.origem.banco" },
-  { valor: "outro", chave: "candidato.origem.outro" },
-];
+const ORIGENS = ["site", "linkedin", "indicacao", "banco", "outro"] as const;
 
 export type NovoCandidatoModalProps = {
   aberto: boolean;
@@ -92,7 +86,7 @@ export function NovoCandidatoModal({ aberto, onFechar, aoSalvar }: NovoCandidato
           rotulo={texto("candidato.campo.origem")}
           value={origem}
           onChange={(e) => setOrigem(e.target.value)}
-          opcoes={ORIGENS.map((o) => ({ valor: o.valor, rotulo: texto(o.chave) }))}
+          opcoes={ORIGENS.map((o) => ({ valor: o, rotulo: texto(`candidato.origem.${o}`) }))}
         />
         <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
           <input type="checkbox" checked={consentimento} onChange={(e) => setConsentimento(e.target.checked)} />
