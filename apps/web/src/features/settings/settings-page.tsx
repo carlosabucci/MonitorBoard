@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
 import { Button, CabecalhoPagina, Field, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import "./configuracoes.css";
-import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { carregarIdioma, idiomaCarregado, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { AtalhosSecao } from "./atalhos-secao";
 import { EditProfileModal } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
@@ -291,6 +291,19 @@ function Campo({
   );
 }
 
+/** Aviso da troca de idioma: carregando ou falhou (#1035). */
+function AvisoDeIdioma({ carregando, falhou }: { carregando: boolean; falhou: boolean }) {
+  if (!carregando && !falhou) return null;
+  return (
+    <p
+      role={falhou ? "alert" : "status"}
+      style={{ margin: "8px 0 0", fontSize: 12, lineHeight: 1.45, color: falhou ? "var(--mb-danger, #b42318)" : "var(--mb-text-3)" }}
+    >
+      {falhou ? texto("preferencias.idioma.falhou") : texto("preferencias.idioma.carregando")}
+    </p>
+  );
+}
+
 function Linha({
   titulo,
   descricao,
@@ -479,6 +492,35 @@ export function SettingsPage({
   const [tema, setTema] = useState<Tema>(temaInicial);
   const [densidade, setDensidade] = useState<Densidade>(densidadeInicial);
   const [idioma, setIdioma] = useState<Idioma>(idiomaInicial);
+  /**
+   * Idioma que está sendo baixado (#1035): inglês e espanhol são arquivos
+   * separados, e a linha mostra que está carregando em vez de trocar a seleção
+   * e deixar a tela no idioma antigo sem explicação.
+   */
+  const [idiomaCarregando, setIdiomaCarregando] = useState<Idioma | null>(null);
+  const [idiomaFalhou, setIdiomaFalhou] = useState(false);
+
+  /**
+   * Escolher idioma pede o dicionário dele antes: se o download falhar, a
+   * seleção anterior fica de pé e a linha avisa, em vez de a tela trocar de
+   * idioma e mostrar texto em português com o rótulo em inglês.
+   */
+  const escolherIdioma = async (novo: Idioma) => {
+    if (novo === idioma || idiomaCarregando) return;
+    setIdiomaFalhou(false);
+    if (idiomaCarregado(novo)) {
+      setIdioma(novo);
+      return;
+    }
+    setIdiomaCarregando(novo);
+    const chegou = await carregarIdioma(novo);
+    setIdiomaCarregando(null);
+    if (!chegou) {
+      setIdiomaFalhou(true);
+      return;
+    }
+    setIdioma(novo);
+  };
   const arquivoRef = useRef<HTMLInputElement>(null);
   // Formulário da conta: edita em memória e salva no botão da barra, como o mockup.
   const [formConta, setFormConta] = useState({ nome, email, cargo });
@@ -796,7 +838,7 @@ export function SettingsPage({
                 <Segmentado
                   rotulo={texto("preferencias.conta.idioma")}
                   valor={idioma}
-                  aoMudar={(v) => setIdioma(v as Idioma)}
+                  aoMudar={(v) => void escolherIdioma(v as Idioma)}
                   opcoes={[
                     { valor: "pt", rotulo: "PT" },
                     { valor: "en", rotulo: "EN" },
@@ -805,6 +847,7 @@ export function SettingsPage({
                 />
               }
             />
+            <AvisoDeIdioma carregando={idiomaCarregando !== null} falhou={idiomaFalhou} />
             <Linha
               colunaFixa
               titulo={texto("preferencias.conta.fuso")}
@@ -1020,13 +1063,14 @@ export function SettingsPage({
               direita={
                 <span style={{ display: "inline-flex", gap: 6 }}>
                   {(["pt", "en", "es"] as Idioma[]).map((i) => (
-                    <Button key={i} tamanho="sm" variante={idioma === i ? "primaria" : "secundaria"} onClick={() => setIdioma(i)}>
+                    <Button key={i} tamanho="sm" variante={idioma === i ? "primaria" : "secundaria"} onClick={() => void escolherIdioma(i)}>
                       {texto(CHAVE_IDIOMA[i])}
                     </Button>
                   ))}
                 </span>
               }
             />
+            <AvisoDeIdioma carregando={idiomaCarregando !== null} falhou={idiomaFalhou} />
             <Linha
               titulo={texto("preferencias.aparencia.papel")}
               descricao={texto("preferencias.aparencia.papelNota")}

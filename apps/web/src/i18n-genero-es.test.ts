@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DICIONARIO, type ChaveTexto } from "@monitorboard/i18n";
+import { dicionarioCompleto, type ChaveTexto } from "@monitorboard/i18n";
 
 /**
  * Concordância de gênero no espanhol (#179).
@@ -17,6 +17,8 @@ import { DICIONARIO, type ChaveTexto } from "@monitorboard/i18n";
  * conferir o pedaço que carrega a concordância, não a frase inteira: reescrever
  * o resto do texto não deve reprovar aqui.
  */
+const DICIONARIO = await dicionarioCompleto();
+
 const CONCORDANCIA: { chave: ChaveTexto; esperado: RegExp; motivo: string }[] = [
   { chave: "tarefas.nova", esperado: /^Nueva tarea$/, motivo: "tarea é feminino" },
   { chave: "tarefas.vazio", esperado: /^Ninguna tarea\b/, motivo: "tarea é feminino" },

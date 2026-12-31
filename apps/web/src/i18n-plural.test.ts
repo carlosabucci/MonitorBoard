@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { textoPlural } from "./lib/i18n-plural";
 import { CHAVE_POR_ERRO, mensagemDeErro } from "./i18n-errors";
-import { IDIOMAS } from "@monitorboard/i18n";
+import { IDIOMAS, carregarIdioma } from "@monitorboard/i18n";
+
+// Inglês e espanhol são carregados sob demanda (#1035): o teste pede antes.
+await carregarIdioma("en");
+await carregarIdioma("es");
 
 describe("textoPlural", () => {
   it("escolhe a forma por número nos três idiomas", () => {

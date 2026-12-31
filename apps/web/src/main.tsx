@@ -2,6 +2,8 @@ import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { ToastProvider, logoPreto } from "@monitorboard/ui-kit";
 import App from "./App";
+import { carregarIdioma } from "@monitorboard/i18n";
+import { idiomaSalvo } from "./platform/preferencias-locais";
 
 // O catálogo do ui-kit vive em `#/ui`, fora do fluxo do produto: serve para
 // revisar primitivo e estado sem precisar entrar em cada tela.
@@ -25,6 +27,14 @@ async function iniciar() {
    * abre no app publicado e que empurravam o bundle para cima da meta (#831).
    */
   const superficies = import.meta.env.DEV ? await import("./casca/superficies") : undefined;
+
+  /**
+   * O dicionário do idioma salvo entra antes do primeiro render (#1035): só o
+   * português vem embutido, inglês e espanhol são arquivos separados. Se o
+   * download falhar, o app abre em português — texto de verdade, nunca a chave
+   * crua — e a troca pode ser tentada de novo em Configurações.
+   */
+  await carregarIdioma(idiomaSalvo());
 
   const revisao = superficies
     ? variacoes2

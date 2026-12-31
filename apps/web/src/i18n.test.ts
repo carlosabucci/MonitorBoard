@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { IDIOMAS, definirIdiomaAtivo, idiomaEmUso, texto } from "@monitorboard/i18n";
+import { IDIOMAS, carregarIdioma, definirIdiomaAtivo, idiomaEmUso, texto } from "@monitorboard/i18n";
+
+/**
+ * Inglês e espanhol entram por `import()` (#1035), então o teste pede antes de
+ * conferir. Sem isso, o que estaria sendo testado é o fallback em português.
+ */
+await carregarIdioma("en");
+await carregarIdioma("es");
 
 describe("texto", () => {
   it("devolve o texto do idioma pedido", () => {

@@ -87,6 +87,7 @@ import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
 import { definirIdiomaAtivo, formatarComFormato, formatarRelativo, mesAno } from "./lib/format";
+import { carregarIdioma, idiomaCarregado } from "@monitorboard/i18n";
 import { prazoDoProjeto } from "./lib/prazo";
 import { mocksAtivos } from "./mocks";
 import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
@@ -981,7 +982,11 @@ export default function App() {
   // Antes de renderizar: o dicionário lê este valor nas 551 chamadas de texto()
   // que não passam idioma. Num efeito seria tarde — o efeito roda depois do
   // render, e sem um segundo render a tela ficaria no idioma anterior.
-  definirIdiomaAtivo(idioma);
+  //
+  // Inglês e espanhol chegam por `import()` (#1035): enquanto o arquivo do
+  // idioma não está na memória, o texto sai em português. Meio idioma na tela
+  // seria pior do que o padrão.
+  definirIdiomaAtivo(idiomaCarregado(idioma) ? idioma : "pt");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   /**
    * Telas já abertas pelo menos uma vez (#39). A tela carrega na primeira
@@ -1598,7 +1603,9 @@ export default function App() {
   /** Salvar da tela de configurações: manda o que a tela tem para a API. */
   const handleSalvarPreferencias = async (prefs: PreferenciasSalvas) => {
     // Aplica antes de salvar: a tela responde na hora, e a API confirma depois.
-    setIdioma(prefs.idioma);
+    // O idioma só entra se o dicionário dele estiver na memória: a tela já pede
+    // ao escolher, mas quem responde pode ser outro idioma guardado na conta.
+    setIdioma((await carregarIdioma(prefs.idioma)) ? prefs.idioma : idioma);
     // O tema também. Antes só o idioma era aplicado: quem escolhia "Claro" em
     // Configurações continuava no escuro até recarregar o app, porque o estado
     // `dark` só era lido das preferências na abertura. "Automático" segue o
