@@ -97,9 +97,17 @@ Com isso `prisma generate`, `tsc` e `jest` do `server/nest-api` rodam na máquin
 local — e o ciclo de correção deixa de depender do CI. O mesmo vale para
 `apps/web` e `packages/*`, cada um com o seu diretório em `/tmp`.
 
-Um cuidado: `npm ci` apaga o `node_modules` antes de instalar, então ele
-**recomeça do zero** a cada tentativa. Se a primeira tentativa for interrompida
-por tempo, use `npm install --ignore-scripts`, que continua de onde parou.
+Dois cuidados:
+
+- `npm ci` apaga o `node_modules` antes de instalar, então ele **recomeça do
+  zero** a cada tentativa. Se a primeira for interrompida por tempo, use
+  `npm install`, que aproveita o que já está lá e instala só o que falta.
+- `--ignore-scripts` pula o `postinstall`, e no `server/nest-api` é o
+  `postinstall` que gera o client do Prisma. Terminar com ele deixa o
+  `node_modules` sem o client, e aí `tsc` e `jest` quebram por tipo faltando.
+  Se precisar rodar assim para ganhar tempo, feche com `npx prisma generate`
+  (ou `npm rebuild`, que roda o `postinstall` do que já está instalado) antes
+  de rodar qualquer coisa.
 
 ## Gates
 
