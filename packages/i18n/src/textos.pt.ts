@@ -782,6 +782,8 @@ export const TEXTOS_PT = {
   "inbox.aba.naoLidas": "Não lidas",
   "inbox.responderPara": "Responder para {nome}…",
   "inbox.enviar": "Enviar",
+  "inbox.microfone": "Gravar áudio",
+  "inbox.microfoneIndisponivel": "Gravação de áudio ainda não existe no MonitorBoard",
   "inbox.pasta.entrada": "Entrada",
   "inbox.pasta.favoritas": "Favoritas",
   "inbox.pasta.enviadas": "Enviadas",

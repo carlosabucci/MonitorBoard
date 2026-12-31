@@ -441,6 +441,22 @@ export function InboxPage({
                       onChange={(e) => setResposta(e.target.value)}
                     />
                   </div>
+                  {/*
+                    O microfone é da referência (`inbox.html`, no compositor) e
+                    fica como controle visual: não existe gravação de voz na
+                    API de mensagens, e um botão que finge gravar seria pior do
+                    que um botão que diz o que falta. O `title` explica.
+                  */}
+                  <IconButton
+                    rotulo={texto("inbox.microfone")}
+                    title={texto("inbox.microfoneIndisponivel")}
+                    icone={
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3.4" />
+                        <path d="M15.4 8.6v4.2a2.4 2.4 0 0 0 4.8 0V12a8.2 8.2 0 1 0-3.2 6.6" />
+                      </svg>
+                    }
+                  />
                   <Button
                     variante="primaria"
                     disabled={!aoResponder || !selecionada.remetenteId}

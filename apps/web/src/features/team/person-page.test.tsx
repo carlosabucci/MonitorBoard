@@ -284,3 +284,25 @@ describe("PersonPage · comentários (#918)", () => {
     expect(campo).toHaveValue("Vamos revisar");
   });
 });
+
+/**
+ * O e-mail como link, com o ícone de copiar ao lado (#41, página da pessoa).
+ *
+ * A referência (`detalhe.html`) mostra o endereço em link e um botão de copiar
+ * colado nele; o app tinha só o texto dentro de uma linha de contato, e copiar
+ * morava escondido no menu do bloco.
+ */
+describe("PersonPage — e-mail de contato", () => {
+  it("o endereço é link de mailto e tem botão de copiar ao lado", async () => {
+    const escrever = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: escrever }, configurable: true });
+    renderTela(<PersonPage {...props} />);
+
+    const link = await screen.findByRole("link", { name: "ana@inserth.com" });
+    expect(link).toHaveAttribute("href", "mailto:ana@inserth.com");
+
+    await userEvent.click(screen.getByRole("button", { name: "Copiar e-mail" }));
+
+    await waitFor(() => expect(escrever).toHaveBeenCalledWith("ana@inserth.com"));
+  });
+});
