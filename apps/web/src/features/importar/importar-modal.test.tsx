@@ -133,3 +133,125 @@ describe("importação de CSV", () => {
     expect(screen.getByText("Linha 2: Prazo no formato AAAA-MM-DD.")).toBeTruthy();
   });
 });
+
+/**
+ * O que dá errado e o que a pessoa faz depois. O teste acima cobre os quatro
+ * arquivos do critério; aqui ficam o arquivo grande demais, o envio que falha,
+ * trocar o arquivo, fechar pelo relatório e a tarefa sem convite.
+ */
+describe("importação de CSV › erros e saídas", () => {
+  function arquivoGrande(): File {
+    const grande = new File(["Nome,E-mail\nAna,ana@exemplo.com"], "grande.csv", { type: "text/csv" });
+    Object.defineProperty(grande, "size", { value: 3 * 1024 * 1024 });
+    Object.defineProperty(grande, "text", { value: async () => "Nome,E-mail\nAna,ana@exemplo.com" });
+    return grande;
+  }
+
+  it("arquivo acima do limite nem é lido", async () => {
+    const usuario = userEvent.setup();
+    montar("team");
+
+    await usuario.upload(screen.getByLabelText("Escolher arquivo"), arquivoGrande());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("O arquivo passa de 2 MB.");
+    // Continua no passo do arquivo: nada de prévia de um arquivo que não entrou.
+    expect(screen.queryByRole("button", { name: "Importar" })).toBeNull();
+  });
+
+  it("envio que falha mostra o motivo e não vira relatório", async () => {
+    const usuario = userEvent.setup();
+    const enviar = vi.fn(async (_alvo: AlvoDaImportacao, _corpo: Record<string, unknown>) => {
+      throw new Error("A API recusou o lote.");
+    });
+    render(<ImportarModal aberto alvo="team" aoFechar={() => {}} enviar={enviar} />);
+
+    await usuario.upload(screen.getByLabelText("Escolher arquivo"), arquivoCsv("Nome,E-mail\nAna,ana@exemplo.com"));
+    await usuario.click(await screen.findByRole("button", { name: "Importar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("A API recusou o lote.");
+    expect(screen.queryByText(/criados, .* atualizados/)).toBeNull();
+    // O botão volta a ficar disponível: dá para tentar de novo.
+    expect(screen.getByRole("button", { name: "Importar" })).toBeEnabled();
+  });
+
+  it("falha que não é Error cai na mensagem genérica", async () => {
+    const usuario = userEvent.setup();
+    const enviar = vi.fn(async (_alvo: AlvoDaImportacao, _corpo: Record<string, unknown>) => {
+      throw "sem conexão";
+    });
+    render(<ImportarModal aberto alvo="team" aoFechar={() => {}} enviar={enviar} />);
+
+    await usuario.upload(screen.getByLabelText("Escolher arquivo"), arquivoCsv("Nome,E-mail\nAna,ana@exemplo.com"));
+    await usuario.click(await screen.findByRole("button", { name: "Importar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("A importação não respondeu. Tente de novo.");
+  });
+
+  it("trocar arquivo volta para o passo do arquivo", async () => {
+    const usuario = userEvent.setup();
+    montar("team");
+
+    await usuario.upload(screen.getByLabelText("Escolher arquivo"), arquivoCsv("Nome,E-mail\nAna,ana@exemplo.com"));
+    await usuario.click(await screen.findByRole("button", { name: "Trocar arquivo" }));
+
+    expect(screen.getByLabelText("Escolher arquivo")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Importar" })).toBeNull();
+  });
+
+  it("fechar pelo relatório avisa a tela e zera o estado", async () => {
+    const usuario = userEvent.setup();
+    const aoFechar = vi.fn();
+    const enviar = vi.fn(async (_alvo: AlvoDaImportacao, _corpo: Record<string, unknown>) => ({ ...VAZIO, criados: 1 }));
+    render(<ImportarModal aberto alvo="team" aoFechar={aoFechar} enviar={enviar} />);
+
+    await usuario.upload(screen.getByLabelText("Escolher arquivo"), arquivoCsv("Nome,E-mail\nAna,ana@exemplo.com"));
+    await usuario.click(await screen.findByRole("button", { name: "Importar" }));
+    await screen.findByText("1 criados, 0 atualizados, 0 pulados.");
+
+    // A lixeira do modal também se chama "Fechar": o botão do relatório é o último.
+    const botoes = screen.getAllByRole("button", { name: "Fechar" });
+    await usuario.click(botoes[botoes.length - 1]);
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem linha boa, importar fica desabilitado", async () => {
+    const usuario = userEvent.setup();
+    montar("team");
+
+    await usuario.upload(screen.getByLabelText("Escolher arquivo"), arquivoCsv("Nome,E-mail\nAna,ana-arroba"));
+
+    expect(await screen.findByText(/0 de 1 linhas prontas, 1 com problema/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Importar" })).toBeDisabled();
+  });
+
+  it("tarefas: o corpo não leva convite, e a tela é avisada do resultado", async () => {
+    const usuario = userEvent.setup();
+    const aoConcluir = vi.fn();
+    const resposta = { ...VAZIO, criados: 1 };
+    const enviar = vi.fn(async (_alvo: AlvoDaImportacao, _corpo: Record<string, unknown>) => resposta);
+    render(<ImportarModal aberto alvo="tasks" aoFechar={() => {}} aoConcluir={aoConcluir} enviar={enviar} />);
+
+    await usuario.upload(
+      screen.getByLabelText("Escolher arquivo"),
+      arquivoCsv("Título,Projeto\nRevisar contrato,API", "tarefas.csv"),
+    );
+    await usuario.click(await screen.findByRole("button", { name: "Importar" }));
+
+    await waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+    expect(enviar.mock.calls[0]![1]).not.toHaveProperty("convidar");
+    expect(aoConcluir).toHaveBeenCalledWith(resposta);
+  });
+
+  it("remapear uma coluna obrigatória destrava a prévia", async () => {
+    const usuario = userEvent.setup();
+    montar("team");
+
+    // Cabeçalho fora do nome esperado: a tela pede o mapeamento.
+    await usuario.upload(screen.getByLabelText("Escolher arquivo"), arquivoCsv("Nome,Contato\nAna,ana@exemplo.com"));
+    expect(await screen.findByText(/Falta escolher a coluna de: E-mail/)).toBeTruthy();
+
+    await usuario.selectOptions(screen.getByLabelText(/E-mail/), "Contato");
+
+    expect(await screen.findByText("1 de 1 linhas prontas, 0 com problema.")).toBeTruthy();
+  });
+});
