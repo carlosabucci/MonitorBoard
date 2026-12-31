@@ -1,6 +1,6 @@
 import { Button, CabecalhoFaixa, CartaoNumero, IconButton, cartaoPainel, grade } from "@monitorboard/ui-kit";
 import { useState } from "react";
-import { CalendarDots, UsersThree, Funnel } from "@phosphor-icons/react";
+import { CalendarDays, Users, Filter } from "lucide-react";
 import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
 import { IconeMais, IconeAtualizar } from "./ui/icones";
 import { texto } from "@monitorboard/i18n";
@@ -10,11 +10,12 @@ import { mocksAtivos } from "./mocks";
 
 // glifos miúdos do cabeçalho
 function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" }) {
-  const props = { size: 13, weight: "regular" as const, color: "var(--p-suave, #6e6e73)" };
-  if (nome === "calendario") return <CalendarDots {...props} />;
-  if (nome === "pessoas") return <UsersThree {...props} />;
-  if (nome === "filtro") return <Funnel {...props} />;
-  return <Funnel {...props} />;
+  // Os mesmos três ícones, agora do lucide — que já é a fonte do resto do app.
+  // O phosphor vinha só por causa deles (e custava 10 kB no chunk principal).
+  const props = { size: 13, color: "var(--p-suave, #6e6e73)", "aria-hidden": true };
+  if (nome === "calendario") return <CalendarDays {...props} />;
+  if (nome === "pessoas") return <Users {...props} />;
+  return <Filter {...props} />;
 }
 
 /**
