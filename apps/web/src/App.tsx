@@ -2531,6 +2531,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   projetos={dadosReaisDoPainel.projetos}
                   tarefas={dadosReaisDoPainel.tarefasPainel}
                   atividade={dadosReaisDoPainel.atividade}
+                  // Falha sem dado: o aviso entra no lugar do conteúdo e o
+                  // cabeçalho continua na tela (#169).
+                  falha={Boolean(falhasDeFundo.painel)}
+                  aoTentarDeNovo={() => void recarregarPainel()}
                 />
               )}
             </Pagina>
