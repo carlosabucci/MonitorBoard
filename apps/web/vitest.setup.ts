@@ -11,5 +11,12 @@ globais.ReadableStream ??= ReadableStream;
 globais.WritableStream ??= WritableStream;
 globais.TransformStream ??= TransformStream;
 
+// O jsdom não implementa canvas: cada gráfico da tela chamava `getContext` e o
+// jsdom imprimia "Not implemented: HTMLCanvasElement's getContext()" — ~12
+// linhas por run, no meio de erros de verdade. O retorno continua `null` (é o
+// que o jsdom devolve depois de reclamar), então nada muda para quem desenha:
+// some só o aviso.
+HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
+
 // Sem isso o DOM de um teste vaza para o seguinte e o `getByRole` acha dois nós.
 afterEach(() => cleanup());
