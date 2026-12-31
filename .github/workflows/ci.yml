@@ -37,6 +37,13 @@ jobs:
         run: npm run build
       - name: Testes e cobertura
         run: npm run test:cov
+        env:
+          # Fuso fixo (#168): o runner roda em UTC, e um teste que só passa em
+          # UTC fica verde aqui e vermelho na máquina de quem trabalha no
+          # Brasil. Aconteceu com o helper de data de `api-normalize.test.ts`,
+          # que falhava toda noite entre 21h e meia-noite em São Paulo. Com o
+          # fuso preso no fuso do produto, os dois lados medem a mesma coisa.
+          TZ: America/Sao_Paulo
 
   api:
     name: API (NestJS + Prisma)
