@@ -315,9 +315,11 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
                 flex: 1,
                 position: "relative",
                 top: -2,
-                // O canto da faísca é dela: com a janela estreita o rótulo
-                // deslizava por baixo do traço ("Convites pendentes" em 1280px).
-                paddingRight: forma || serie || nota ? RECUO_CARTAO.x + 62 + 6 : 0,
+                // O rótulo passa **por baixo** da faísca, como na referência
+                // (`.kpi .label` é `nowrap` e não reserva o canto). Reservar o
+                // espaço dela era o que cortava "Concluídas no mês" em
+                // reticências a 1280; a faísca é desenhada depois, por cima.
+                paddingRight: 0,
               }
             : { minWidth: 0, flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", height: "100%" }
         }
@@ -332,16 +334,15 @@ export function CartaoNumero({ titulo, valor, nota, serie, corFaisca, forma, var
               // sublinhado pontilhado continua sendo 2px aceso e 3,5px apagado,
               // como no mockup.
               //
-              // O rótulo é traduzido, e em espanhol e inglês fica mais longo:
-              // `nowrap` sem corte estourava o cartão em vez de encolher. Com
-              // `ellipsis` o rótulo comprido vira reticências em vez de vazar.
+              // Rótulo em uma linha, sem corte: `nowrap` e o que não couber
+              // passa por baixo da faísca, como no mockup. O `ellipsis` daqui
+              // comia justamente o fim do nome do KPI a 1280.
               fontSize: 14,
               fontWeight: 600,
               lineHeight: 1.25,
               color: T.texto,
               whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
+              overflow: "visible",
               paddingBottom: 1,
               backgroundImage: `repeating-linear-gradient(to right, ${T.pontilhado} 0 2px, transparent 2px 5.5px)`,
               backgroundRepeat: "repeat-x",
