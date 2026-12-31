@@ -1064,7 +1064,7 @@ export const TEXTOS_ES: readonly string[] = [
   "No se pudieron cargar las tareas.",
   "No fue posible cargar esta pantalla ahora.",
   "No fue posible cargar todo ahora.",
-  "No fue posible cargar lo financiero ahora. Los números aparecen cuando la API responda.",
+  "Tu cargo no tiene acceso a los informes financieros.",
   "No fue posible cargar las vacantes ahora. El tablero aparece cuando la API responda.",
   "Qué cambió",
   "Qué cambió en la versión {versao}",

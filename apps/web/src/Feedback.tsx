@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Badge, Button, CabecalhoPagina, CartaoNumero, CartaoPainel, IconButton, ListaComBarra, Menu, PilulaFiltro, Segmentado, Table, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
+import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import "./feedback.css";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -54,6 +55,9 @@ export type AcessoFeedback = {
 export type FeedbackProps = {
   relatos?: Relato[];
   acessos?: AcessoFeedback[];
+  /** A busca da tela falhou: o aviso entra no lugar do conteúdo, com o cabeçalho de pé (#169). */
+  falha?: boolean;
+  aoTentarDeNovo?: () => void;
   resolvidosNoMes?: number;
   aoNovoRelato?: () => void;
   aoGerenciarAcesso?: () => void;
@@ -120,6 +124,8 @@ export function Feedback({
   resolvidosNoMes = 0,
   aoNovoRelato,
   aoGerenciarAcesso,
+  falha = false,
+  aoTentarDeNovo,
 }: FeedbackProps) {
   // Demonstração só no modo de demonstração do dev server: sem relato nenhum
   // (prop ausente ou lista vazia) e sem `VITE_MOCKS`, a tela nasce vazia.
@@ -300,6 +306,8 @@ export function Feedback({
         }
       />
 
+      <ConteudoDaTela falha={falha} vazio aoTentarDeNovo={aoTentarDeNovo}>
+
       <div style={grade("k4")}>
         <CartaoNumero titulo={texto("feedback.kpi.abertos")} valor={String(abertos)} forma="feedback-abertos" variacao="compacto" />
         <CartaoNumero titulo={texto("feedback.kpi.resolvidos")} valor={String(demonstracao ? 9 : resolvidosNoMes)} forma="feedback-resolvidos" variacao="compacto" />
@@ -436,6 +444,7 @@ export function Feedback({
           </CartaoPainel>
         </aside>
       </div>
+      </ConteudoDaTela>
     </div>
   );
 }

@@ -1,10 +1,11 @@
 import { Badge, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { useMemo, useState } from "react";
-import { Button, Card, Field, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
+import { Button, Card, Field, IconButton, Menu, Shimmer, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { formatarMoeda, simboloMoeda } from "./lib/format";
+import { ConteudoDaTela } from "./components/conteudo-da-tela";
 
 /**
  * Financeiro — a tela financeira refeita com os primitivos do kit.
@@ -60,6 +61,14 @@ export type FinanceiroProps = {
   pessoas?: PessoaCusto[];
   metaMargem?: number;
   aoNovoLancamento?: () => void;
+  /**
+   * Onde a busca da tela está. O cabeçalho fica de pé em todos os estados (#169):
+   * antes, falha e carregamento substituíam a tela inteira, e o usuário perdia
+   * o título, os filtros e a ação primária justamente quando mais precisava
+   * saber onde estava.
+   */
+  estado?: "carregando" | "pronto" | "falha" | "sem_acesso";
+  aoTentarDeNovo?: () => void;
 };
 
 const MESES_DEMO: MesFinanceiro[] = [
@@ -174,6 +183,8 @@ export function Financeiro({
   pessoas = PESSOAS_DEMO,
   metaMargem = 30,
   aoNovoLancamento,
+  estado = "pronto",
+  aoTentarDeNovo,
 }: FinanceiroProps) {
   const exportar = useExportarCsv();
   const [secao, setSecao] = useState<Secao>("visao");
@@ -345,6 +356,82 @@ export function Financeiro({
     );
   }
 
+  const cabecalho = (
+    <CabecalhoPagina
+      titulo={texto("financeiro.titulo")}
+      subtitulo={`${texto("financeiro.periodo")} · ${texto("financeiro.demo")}`}
+      acoes={
+        <>
+          <Menu
+            rotulo={texto("financeiro.acoes")}
+            itens={[
+              { rotulo: texto("financeiro.exportarCsv"), onSelect: exportarLancamentos },
+              { rotulo: texto("financeiro.exportarXlsx"), onSelect: () => undefined },
+              { rotulo: texto("financeiro.fecharMes"), onSelect: () => undefined },
+              { rotulo: texto(CHAVE_SECAO.pessoas), onSelect: () => setSecao("pessoas") },
+              { rotulo: texto(CHAVE_SECAO.simulador), onSelect: () => setSecao("simulador") },
+              { rotulo: texto(CHAVE_SECAO.precos), onSelect: () => setSecao("precos") },
+            ]}
+            gatilho={(props) => <IconButton {...props} rotulo={texto("financeiro.acoes")} icone={<IconeTresPontos />} />}
+          />
+          <Button
+            tamanho="sm"
+            variante="primaria"
+            icone={<IconeMais />}
+            onClick={aoNovoLancamento}
+            disabled={!aoNovoLancamento}
+            title={aoNovoLancamento ? undefined : "O formulário de lançamento ainda não existe nesta tela."}
+          >
+            {texto("financeiro.novoLancamento")}
+          </Button>
+        </>
+      }
+      filtros={
+        <>
+          <PilulaFiltro icone={<IconeCalendario />}>{texto("financeiro.periodo")}</PilulaFiltro>
+          <PilulaFiltro icone={<IconeEmpresa />}>{texto("financeiro.filtro.empresa")}</PilulaFiltro>
+        </>
+      }
+    />
+  );
+
+  if (estado !== "pronto") {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
+        {cabecalho}
+        {estado === "sem_acesso" ? (
+          <p role="status" style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
+            {texto("financeiro.semAcesso")}
+          </p>
+        ) : estado === "falha" ? (
+          <ConteudoDaTela falha vazio aoTentarDeNovo={aoTentarDeNovo}>
+            <span />
+          </ConteudoDaTela>
+        ) : (
+          <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <span className="mb-oculto">{texto("comum.carregando")}</span>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", height: 34 }}>
+              <Shimmer width={168} height={34} rounded="md" decorativo />
+              <Shimmer width={148} height={34} rounded="md" decorativo />
+              <span style={{ flex: 1 }} />
+              <Shimmer width={132} height={34} rounded="md" decorativo />
+            </div>
+            <div style={grade("k4")}>
+              {[0, 1, 2, 3].map((i) => (
+                <Shimmer key={i} height={102} rounded="lg" decorativo />
+              ))}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.35fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+              <Shimmer height={300} rounded="lg" decorativo />
+              <Shimmer height={300} rounded="lg" decorativo />
+            </div>
+            <Shimmer height={280} rounded="lg" decorativo />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
       <style>{`
@@ -352,42 +439,7 @@ export function Financeiro({
         [data-mb-tema="escuro"] .mb-fin-alerta { color: #e8913a; }
       `}</style>
 
-      <CabecalhoPagina
-        titulo={texto("financeiro.titulo")}
-        subtitulo={`${texto("financeiro.periodo")} · ${texto("financeiro.demo")}`}
-        acoes={
-          <>
-            <Menu
-              rotulo={texto("financeiro.acoes")}
-              itens={[
-                { rotulo: texto("financeiro.exportarCsv"), onSelect: exportarLancamentos },
-                { rotulo: texto("financeiro.exportarXlsx"), onSelect: () => undefined },
-                { rotulo: texto("financeiro.fecharMes"), onSelect: () => undefined },
-                { rotulo: texto(CHAVE_SECAO.pessoas), onSelect: () => setSecao("pessoas") },
-                { rotulo: texto(CHAVE_SECAO.simulador), onSelect: () => setSecao("simulador") },
-                { rotulo: texto(CHAVE_SECAO.precos), onSelect: () => setSecao("precos") },
-              ]}
-              gatilho={(props) => <IconButton {...props} rotulo={texto("financeiro.acoes")} icone={<IconeTresPontos />} />}
-            />
-            <Button
-              tamanho="sm"
-              variante="primaria"
-              icone={<IconeMais />}
-              onClick={aoNovoLancamento}
-              disabled={!aoNovoLancamento}
-              title={aoNovoLancamento ? undefined : "O formulário de lançamento ainda não existe nesta tela."}
-            >
-              {texto("financeiro.novoLancamento")}
-            </Button>
-          </>
-        }
-        filtros={
-          <>
-            <PilulaFiltro icone={<IconeCalendario />}>{texto("financeiro.periodo")}</PilulaFiltro>
-            <PilulaFiltro icone={<IconeEmpresa />}>{texto("financeiro.filtro.empresa")}</PilulaFiltro>
-          </>
-        }
-      />
+      {cabecalho}
 
       {secao === "visao" ? null : (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

@@ -1069,7 +1069,7 @@ export const TEXTOS_PT = {
   "tarefas.naoCarregou": "Não foi possível carregar as tarefas.",
   "comum.telaIndisponivel": "Não foi possível carregar esta tela agora.",
   "comum.apiIndisponivel": "Não foi possível carregar tudo agora.",
-  "financeiro.semApi": "Não foi possível carregar o financeiro agora. Os números aparecem quando a API responder.",
+  "financeiro.semAcesso": "Seu cargo não tem acesso aos relatórios financeiros.",
   "contratacao.semApi": "Não foi possível carregar as vagas agora. O quadro aparece quando a API responder.",
   "atualizacao.oQueMudou": "O que mudou",
   "atualizacao.oQueMudou.titulo": "O que mudou na versão {versao}",
