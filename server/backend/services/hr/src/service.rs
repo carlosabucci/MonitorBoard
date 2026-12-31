@@ -235,11 +235,15 @@ impl HrService {
     ///
     /// Returns [`HrError::Store`] when the database does not answer.
     pub async fn pulse(&self) -> Result<PulseResponse, HrError> {
-        let survey = self.hr.latest_survey().await?;
-        let kudos = self.hr.latest_kudos(RECENT_KUDOS).await?;
+        // As quatro consultas são independentes: vão juntas, como o `Promise.all` do Nest.
+        // O ranking depende do resultado das quatro, então ele fica depois.
         let inicio_mes = inicio_do_mes(OffsetDateTime::now_utc());
-        let do_mes = self.hr.kudos_since(inicio_mes).await?;
-        let pessoas_total = self.hr.active_user_count().await?;
+        let (survey, kudos, do_mes, pessoas_total) = tokio::try_join!(
+            self.hr.latest_survey(),
+            self.hr.latest_kudos(RECENT_KUDOS),
+            self.hr.kudos_since(inicio_mes),
+            self.hr.active_user_count(),
+        )?;
 
         Ok(PulseResponse {
             survey: survey.as_ref().map(SurveyResponse::from),
