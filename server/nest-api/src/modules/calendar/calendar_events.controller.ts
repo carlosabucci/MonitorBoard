@@ -48,8 +48,9 @@ export class CalendarEventsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: Record<string, any>,
     @CurrentUser('id') userId: string,
+    @CurrentUser('roleName') roleName: string,
   ) {
-    return this.service.update(id, body, userId);
+    return this.service.update(id, body, userId, roleName);
   }
 
   @Delete(':id')
@@ -59,7 +60,8 @@ export class CalendarEventsController {
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('id') userId: string,
+    @CurrentUser('roleName') roleName: string,
   ) {
-    return this.service.remove(id, userId);
+    return this.service.remove(id, userId, roleName);
   }
 }
