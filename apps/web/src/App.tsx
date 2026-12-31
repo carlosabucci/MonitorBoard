@@ -122,6 +122,7 @@ function Pagina({
   nome: string;
   children: ReactNode;
 }) {
+
   return (
     <div className={`page${ativa ? " active" : ""}`}>
       {visitada ? (
@@ -2329,6 +2330,20 @@ function quandoDoComunicado(iso: string | null | undefined): string {
     },
   ];
 
+  /**
+   * A casca está mostrando o aviso de falha de fundo.
+   *
+   * O painel, a caixa e o calendário buscam em segundo plano, e a casca avisa
+   * quando uma dessas buscas falha — com o "Tentar de novo" que recarrega as
+   * três de uma vez. A tela da Visão geral recebia a mesma falha como se fosse
+   * dela e desenhava a faixa logo abaixo do aviso: dois `role="status"` com a
+   * mesma frase na mesma página. Quem fala é o aviso de fundo; a tela só repete
+   * o recado quando ele não está de pé.
+   */
+  const avisoDeFundoVisivel = Boolean(
+    falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.painel,
+  );
+
   return (
     <>
       <style>{`
@@ -2655,7 +2670,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
 
         <main id="conteudo" className="main" tabIndex={-1}>
           <div className="content content--faixa-cheia">
-            {falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.painel ? (
+            {avisoDeFundoVisivel ? (
               <div style={{ padding: "12px 22px 0" }}>
                 <EstadoIndisponivel
                   arranjo="linha"
@@ -2695,7 +2710,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   atividade={dadosReaisDoPainel.atividade}
                   // Falha sem dado: o aviso entra no lugar do conteúdo e o
                   // cabeçalho continua na tela (#169).
-                  falha={Boolean(falhasDeFundo.painel)}
+                  falha={Boolean(falhasDeFundo.painel) && !avisoDeFundoVisivel}
                   aoTentarDeNovo={() => void recarregarPainel()}
                 />
               )}
