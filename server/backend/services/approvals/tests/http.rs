@@ -10,12 +10,12 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
-use monitorboard_approvals::{ApprovalService, ApprovalsState, router};
+use monitorboard_approvals::{ApprovalError, ApprovalService, ApprovalsState, router};
 use monitorboard_auth::{AccessTokens, Authenticator, TokenSettings};
 use monitorboard_domain::{
     Account, AccountStatus, Approval, ApprovalKind, ApprovalQuery, ApprovalRepository,
-    ApprovalStoreError, AuditEntry, CurrentSession, Decision, Invite, LoginHistoryEntry, NewUser,
-    Requester, RoleName, User, UserProfile, UserRepository, UserStoreError,
+    ApprovalStoreError, AuditEntry, CurrentSession, Decision, Invite, LoginHistoryEntry,
+    NewApproval, NewUser, Requester, RoleName, User, UserProfile, UserRepository, UserStoreError,
 };
 use serde_json::Value;
 use time::OffsetDateTime;
@@ -46,10 +46,45 @@ impl Fila {
 }
 
 impl ApprovalRepository for Fila {
-    fn list(&self, _query: &ApprovalQuery) -> Resposta<Vec<Approval>> {
-        let pedidos = self.pedidos.lock().unwrap().clone();
+    fn list(&self, query: &ApprovalQuery) -> Resposta<Vec<Approval>> {
+        let pedidos: Vec<Approval> = self
+            .pedidos
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|pedido| {
+                query.kind.is_none_or(|kind| pedido.kind == kind)
+                    && query
+                        .decision
+                        .is_none_or(|estado| pedido.decision == estado)
+                    && query
+                        .requested_by
+                        .as_ref()
+                        .is_none_or(|quem| &pedido.requested_by_id == quem)
+            })
+            .cloned()
+            .collect();
 
         Box::pin(async move { Ok(pedidos) })
+    }
+
+    fn create(&self, novo: NewApproval, now: OffsetDateTime) -> Resposta<Approval> {
+        let pedido = Approval {
+            id: format!("pedido-{}", now.unix_timestamp_nanos()),
+            kind: novo.kind,
+            subject_id: novo.subject_id,
+            requested_by_id: novo.requested_by_id,
+            decided_by_id: None,
+            decision: Decision::Pendente,
+            reason: None,
+            decided_at: None,
+            created_at: now,
+            requester: None,
+        };
+
+        self.pedidos.lock().unwrap().push(pedido.clone());
+
+        Box::pin(async move { Ok(pedido) })
     }
 
     fn find(&self, id: &str) -> Resposta<Approval> {
@@ -336,6 +371,77 @@ async fn chamar(
         serde_json::from_slice(&bytes).unwrap_or(Value::Null),
     )
 }
+#[tokio::test]
+async fn a_feature_opens_a_request_and_it_shows_in_the_queue() {
+    // O caminho ponta a ponta: a feature abre o pedido, a fila o lista pendente.
+    let fila = Fila::nova();
+    let servico = ApprovalService::new(Arc::clone(&fila) as Arc<dyn ApprovalRepository>);
+
+    let pedido = servico
+        .open(
+            ApprovalKind::Despesa,
+            "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            FUNCIONARIA,
+            OffsetDateTime::now_utc(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(pedido.kind, ApprovalKind::Despesa);
+    assert_eq!(pedido.decision, Decision::Pendente);
+    assert_eq!(pedido.requested_by_id, FUNCIONARIA);
+
+    let (app, tokens) = app(Arc::clone(&fila));
+    let (status, corpo) = chamar(app, "GET", "/approvals", None, Some(&token(&tokens, DONO))).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let itens = corpo["data"]["items"].as_array().unwrap();
+    assert!(
+        itens
+            .iter()
+            .any(|item| item["id"] == serde_json::json!(pedido.id))
+    );
+}
+
+#[tokio::test]
+async fn a_request_without_an_origin_is_refused() {
+    let servico = ApprovalService::new(Fila::nova());
+
+    let erro = servico
+        .open(
+            ApprovalKind::Ferias,
+            "  ",
+            FUNCIONARIA,
+            OffsetDateTime::now_utc(),
+        )
+        .await
+        .unwrap_err();
+
+    assert_eq!(
+        erro,
+        ApprovalError::Invalid("pedido sem registro de origem")
+    );
+}
+
+#[tokio::test]
+async fn anyone_sees_their_own_requests_with_mine() {
+    let (app, tokens) = app(Fila::nova());
+
+    // A funcionária não decide nada, mas vê os pedidos dela.
+    let (status, corpo) = chamar(
+        app,
+        "GET",
+        "/approvals?mine=true",
+        None,
+        Some(&token_como(&tokens, FUNCIONARIA, "employee")),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    // O pedido do seed é do ADMIN, então a lista dela sai vazia.
+    assert_eq!(corpo["data"]["items"].as_array().unwrap().len(), 0);
+}
+
 #[tokio::test]
 async fn the_queue_lists_the_pending_requests() {
     let (app, tokens) = app(Fila::nova());

@@ -62,7 +62,8 @@ vira caminho — a chave é `<purpose>/<aaaa>/<mm>/<uuid>`. Dono lê e apaga o p
 | GET | `/api/v1/approvals?kind=&status=&mine=true` | `{success, timestamp, data: {items: Pedido[]}}`, do mais recente para o mais antigo, teto de 100 |
 | PATCH | `/api/v1/approvals/:id/decision` | `{success, timestamp, data: Pedido}`; `400` na recusa sem motivo, `403` no próprio pedido, `404` no pedido que não existe, `409` na decisão diferente de uma já tomada |
 
-`Pedido` é `{id, kind, subjectId, decision, reason, decidedAt, createdAt, requester}`. A decisão exige
+`Pedido` é `{id, kind, subjectId, decision, reason, decidedAt, createdAt, requester}`. `mine=true` é a lista
+dos próprios pedidos e vale para qualquer sessão; a fila inteira (pedido de outras pessoas) exige
 `manage:users` até a matriz por módulo da #314 entrar, e a mesma decisão repetida devolve `200` sem
 duplicar efeito. Cada decisão grava `AuditLog` com a ação `approval_decision`, na mesma transação.
 

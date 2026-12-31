@@ -5,7 +5,7 @@ use std::pin::Pin;
 
 use monitorboard_domain::{
     Approval, ApprovalKind, ApprovalQuery, ApprovalRepository, ApprovalStoreError, Decision,
-    Requester,
+    NewApproval, Requester,
 };
 use sqlx::FromRow;
 use sqlx::postgres::PgPool;
@@ -107,6 +107,7 @@ impl ApprovalStore {
         Self { pool }
     }
 
+    /// Um pedido pelo id, com quem pediu.
     async fn carregar(&self, id: &str) -> Result<Approval, ApprovalStoreError> {
         let linha: Option<ApprovalRow> = sqlx::query_as(PEDIDO)
             .bind(id)
@@ -122,6 +123,60 @@ impl ApprovalStore {
 }
 
 impl ApprovalRepository for ApprovalStore {
+    fn create(
+        &self,
+        novo: NewApproval,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Approval, ApprovalStoreError>> + Send + '_>> {
+        Box::pin(async move {
+            // Um `INSERT` por tipo, e não um montado: `sqlx` recusa SQL dinâmico, e a
+            // coluna do registro é a única coisa que muda entre os três.
+            let (id,): (String,) = match novo.kind {
+                ApprovalKind::Ferias => {
+                    sqlx::query_as(
+                        r#"INSERT INTO "Approval" ("id", "kind", "absenceId", "requestedById", "createdAt")
+                           VALUES (gen_random_uuid()::text, 'ferias', $1, $2, $3)
+                           RETURNING "id""#,
+                    )
+                    .bind(&novo.subject_id)
+                    .bind(&novo.requested_by_id)
+                    .bind(now)
+                    .fetch_one(&self.pool)
+                    .await
+                    .map_err(|erro| unavailable(&erro))?
+                }
+                ApprovalKind::Despesa => {
+                    sqlx::query_as(
+                        r#"INSERT INTO "Approval" ("id", "kind", "expenseId", "requestedById", "createdAt")
+                           VALUES (gen_random_uuid()::text, 'despesa', $1, $2, $3)
+                           RETURNING "id""#,
+                    )
+                    .bind(&novo.subject_id)
+                    .bind(&novo.requested_by_id)
+                    .bind(now)
+                    .fetch_one(&self.pool)
+                    .await
+                    .map_err(|erro| unavailable(&erro))?
+                }
+                ApprovalKind::Compra => {
+                    sqlx::query_as(
+                        r#"INSERT INTO "Approval" ("id", "kind", "purchaseId", "requestedById", "createdAt")
+                           VALUES (gen_random_uuid()::text, 'compra', $1, $2, $3)
+                           RETURNING "id""#,
+                    )
+                    .bind(&novo.subject_id)
+                    .bind(&novo.requested_by_id)
+                    .bind(now)
+                    .fetch_one(&self.pool)
+                    .await
+                    .map_err(|erro| unavailable(&erro))?
+                }
+            };
+
+            self.carregar(&id).await
+        })
+    }
+
     fn list(
         &self,
         query: &ApprovalQuery,

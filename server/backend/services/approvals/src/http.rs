@@ -71,7 +71,15 @@ async fn list(
     CurrentUser(user): CurrentUser,
     Query(filtro): Query<HashMap<String, String>>,
 ) -> Result<ApiResponse<ApprovalListResponse>, ApiError> {
-    require(&user, &decide_permite())?;
+    // `mine=true` é a lista dos próprios pedidos: qualquer sessão vê a sua. A fila
+    // inteira — pedido de outras pessoas — é de quem decide.
+    let meus = filtro.get("mine").is_some_and(|valor| valor == "true");
+
+    if meus {
+        require(&user, &Requirement::none())?;
+    } else {
+        require(&user, &decide_permite())?;
+    }
 
     let filtro: Vec<(String, String)> = filtro.into_iter().collect();
     let pedidos = service

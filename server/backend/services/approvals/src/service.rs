@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use monitorboard_domain::{
     Approval, ApprovalKind, ApprovalQuery, ApprovalRepository, ApprovalStoreError, Decision,
+    NewApproval,
 };
 use serde_json::Value;
 use time::OffsetDateTime;
@@ -97,6 +98,44 @@ impl ApprovalService {
         }
 
         Ok(self.approvals.list(&query).await?)
+    }
+
+    /// Abre um pedido pendente para a feature dona.
+    ///
+    /// Não há rota para isto: quem abre é a feature (férias, despesa, compra) no
+    /// mesmo instante em que grava o próprio registro. A fila não conhece a regra de
+    /// negócio de cada uma — ela guarda o pedido, a decisão e quem decidiu.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ApprovalError::Invalid`] quando falta o registro de origem ou quem
+    /// pede, e [`ApprovalError::Store`] quando o banco não responde.
+    pub async fn open(
+        &self,
+        kind: ApprovalKind,
+        subject_id: &str,
+        requested_by_id: &str,
+        now: OffsetDateTime,
+    ) -> Result<Approval, ApprovalError> {
+        if subject_id.trim().is_empty() {
+            return Err(ApprovalError::Invalid("pedido sem registro de origem"));
+        }
+
+        if requested_by_id.trim().is_empty() {
+            return Err(ApprovalError::Invalid("pedido sem quem pede"));
+        }
+
+        Ok(self
+            .approvals
+            .create(
+                NewApproval {
+                    kind,
+                    subject_id: subject_id.to_owned(),
+                    requested_by_id: requested_by_id.to_owned(),
+                },
+                now,
+            )
+            .await?)
     }
 
     /// Decide um pedido.
