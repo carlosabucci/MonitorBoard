@@ -10,6 +10,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToastProvider } from "@monitorboard/ui-kit";
+import { LANCAMENTOS_DEMO } from "./financeiro-demo";
 import { texto } from "@monitorboard/i18n";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -128,13 +129,13 @@ describe("Financeiro · formato de data sem recarregar (#73)", () => {
         >
           trocar formato
         </button>
-        <Financeiro />
+        <Financeiro lancamentos={LANCAMENTOS_DEMO} />
       </>
     );
   }
 
   it("no padrão, a coluna escreve a data como o print", () => {
-    render(<ToastProvider><Financeiro /></ToastProvider>);
+    render(<ToastProvider><Financeiro lancamentos={LANCAMENTOS_DEMO} /></ToastProvider>);
     expect(screen.getAllByText("28 dez").length).toBeGreaterThan(0);
   });
 
