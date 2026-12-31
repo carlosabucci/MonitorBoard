@@ -9,10 +9,12 @@
  * `handlers.ts`.
  */
 
+import { agora as instanteAgora } from "./agora";
+
 const hoje = "2026-12-28";
 
 /** Instantes relativos ao dia em que a demonstração roda. */
-const agora = new Date();
+const agora = instanteAgora();
 const minutosAtras = (m: number) => new Date(agora.getTime() - m * 60_000).toISOString();
 const ontemAs = (h: number) => {
   const d = new Date(agora);

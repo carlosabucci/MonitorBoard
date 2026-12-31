@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { INSTANTE_DO_SNAPSHOT } from "./instante-do-snapshot";
 
 /**
  * Regressão visual das 16 telas (#165).
@@ -74,8 +75,9 @@ test.describe("regressão visual", () => {
 
         // Relógio fixo: o Calendário destaca o dia de hoje e o Painel fala em
         // "hoje", então a foto mudava à meia-noite — e o CI roda em UTC, então
-        // ela mudava antes de mudar aqui. A data é a mesma dos baselines.
-        await page.clock.setFixedTime(new Date("2026-12-30T23:50:00-03:00"));
+        // ela mudava antes de mudar aqui. O mesmo instante está no servidor de
+        // demonstração (`MB_MOCKS_AGORA`), que é quem monta o dado.
+        await page.clock.setFixedTime(new Date(INSTANTE_DO_SNAPSHOT));
 
         await page.goto("/");
         await expect(page.locator(".page.active h1")).toBeVisible({ timeout: 20_000 });

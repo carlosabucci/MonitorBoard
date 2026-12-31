@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { INSTANTE_DO_SNAPSHOT } from "./e2e/instante-do-snapshot";
 
 /**
  * Regressão visual (#165): config própria, separada do e2e de fluxo.
@@ -27,7 +28,9 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "VITE_MOCKS=1 npx vite --port 4173 --strictPort",
+    // `MB_MOCKS_AGORA` prega o "agora" dos dados de demonstração no mesmo
+    // instante do relógio do navegador: o dado nasce no servidor, não na tela.
+    command: `VITE_MOCKS=1 MB_MOCKS_AGORA=${INSTANTE_DO_SNAPSHOT} npx vite --port 4173 --strictPort`,
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
