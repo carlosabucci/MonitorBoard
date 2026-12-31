@@ -67,11 +67,6 @@ impl CalendarService {
         Self { events }
     }
 
-    /// Os eventos do usuário: os que ele criou e os que ele participa.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`CalendarError::Store`] when the database does not answer.
     /// Cria (ou rotaciona) o token do feed e devolve a URL completa.
     ///
     /// A URL é devolvida **uma vez**, na criação: o banco guarda só o token, então quem
@@ -125,7 +120,7 @@ impl CalendarService {
         Ok(crate::ical::calendario(&eventos, now))
     }
 
-    /// Os eventos de quem chamou, na ordem em que o feed os escreve.
+    /// Os eventos do usuário: os que ele criou e os que ele participa.
     ///
     /// # Errors
     ///
