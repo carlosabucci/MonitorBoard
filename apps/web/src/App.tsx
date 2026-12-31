@@ -2734,7 +2734,15 @@ function quandoDoComunicado(iso: string | null | undefined): string {
 
             </Pagina>
             <Pagina nome={texto("nav.relatorios")} ativa={page === "reports"} visitada={visitadas.has("reports")}>
-              {<Relatorios {...dadosRelatorios} onAbrirQuadro={() => setPage("projects")} />}
+              <Relatorios
+                {...dadosRelatorios}
+                onAbrirQuadro={() => setPage("projects")}
+                // A busca da Visão geral é a mesma que alimenta os números de
+                // Relatórios: se ela falhou, esta tela diz isso em vez de
+                // mostrar relatório vazio (#169).
+                falha={Boolean(falhasDeFundo.painel)}
+                aoTentarDeNovo={() => void recarregarPainel()}
+              />
             </Pagina>
             <Pagina nome={texto("nav.comunicados")} ativa={page === "announcements"} visitada={visitadas.has("announcements")}>
               <AnnouncementsPage
