@@ -47,6 +47,11 @@ export type RecrutamentoProps = {
    * zona de destino: arrastar mostraria um estado que o produto não tem.
    */
   aoMover?: (id: string, etapa: Etapa) => void;
+  /**
+   * Muda quando a última gravação falhou. Remonta o quadro a partir do estado,
+   * porque o arrastar mexe no DOM fora do React (#890).
+   */
+  chaveDoQuadro?: number;
   /** Vagas com a etapa em gravação: o cartão aparece apagado até o servidor responder (#890). */
   vagasSalvando?: string[];
   /**
@@ -180,6 +185,7 @@ export function Recrutamento({
   vagasAbertas,
   tempoFechamentoDias,
   aoMover,
+  chaveDoQuadro = 0,
   aoAbrirVaga,
   vagasSalvando = [],
   aoCriarVaga,
@@ -285,7 +291,7 @@ export function Recrutamento({
         />
       </div>
 
-      <div style={grade("k4", "start")}>
+      <div key={chaveDoQuadro} style={grade("k4", "start")}>
         {ETAPAS.map((etapa) => {
           const daEtapa = lista.filter((c) => c.etapa === etapa.chave);
           return (

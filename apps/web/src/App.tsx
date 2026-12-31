@@ -1514,6 +1514,14 @@ export default function App() {
   // até o servidor responder. Sem isso o movimento parece feito e não está.
   const [vagasSalvando, setVagasSalvando] = useState<string[]>([]);
 
+  /**
+   * Conta as remontagens do quadro. O arrastar move o cartão no DOM fora do
+   * React; quando a gravação falha e o estado volta a ser exatamente o de
+   * antes, o React não vê diferença e o cartão fica na coluna errada. A chave
+   * nova remonta o quadro a partir do estado, que é a verdade (#890).
+   */
+  const [geracaoDoQuadro, setGeracaoDoQuadro] = useState(0);
+
   const handleMoverVaga = (id: string, etapa: Etapa) => {
     // Guarda a etapa de origem: se o servidor recusar, o cartão volta para ela
     // na hora, sem depender de uma nova leitura para desfazer o movimento.
@@ -1550,7 +1558,7 @@ export default function App() {
             ? { ...atual, candidatos: atual.candidatos.map((c) => (c.id === id ? { ...c, etapa: etapaAnterior! } : c)) }
             : atual,
         );
-        setTentativaContratacao((n) => n + 1);
+        setGeracaoDoQuadro((n) => n + 1);
       });
   };
 
@@ -2775,6 +2783,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   vagasAbertas={contratacao?.vagasAbertas}
                   tempoFechamentoDias={null}
                   aoMover={handleMoverVaga}
+                  chaveDoQuadro={geracaoDoQuadro}
                   vagasSalvando={vagasSalvando}
                   aoCriarVaga={handleCriarVaga}
                   aoAbrirVaga={setVagaAberta}
@@ -2787,6 +2796,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   // Sem fonte para o tempo médio de fechamento: "—", não número inventado.
                   tempoFechamentoDias={null}
                   aoMover={handleMoverVaga}
+                  chaveDoQuadro={geracaoDoQuadro}
                   vagasSalvando={vagasSalvando}
                   aoCriarVaga={handleCriarVaga}
                   aoAbrirVaga={setVagaAberta}
