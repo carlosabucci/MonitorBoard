@@ -888,6 +888,27 @@ export type AusenciaFixture = {
   updatedAt: string;
 };
 
+/**
+ * Modelo de comunicado da demonstração (#1083).
+ *
+ * `channel` e `audience` são sugestão e podem vir vazios, como na API: o tipo
+ * diz isso, senão o array infere `string` e a criação (que aceita nulo) não
+ * encaixa.
+ */
+export type ModeloDeComunicadoFixture = {
+  id: string;
+  title: string;
+  body: string;
+  tag: string;
+  tagBg: string;
+  tagColor: string;
+  channel: string | null;
+  audience: string | null;
+  createdById: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export const ausencias: AusenciaFixture[] = [
   {
     id: "ab-001",
@@ -967,4 +988,33 @@ export const regrasDeAusencia = [
 export const foraHoje = [
   { userId: "u-002", name: "Rafael Nunes", backOn: "2027-01-03", kind: null },
   { userId: "u-003", name: "Bia Ferraz", backOn: "2027-01-01", kind: null },
+];
+/** Modelos de comunicado da demonstração (#1083). */
+export const modelosDeComunicado: ModeloDeComunicadoFixture[] = [
+  {
+    id: "tmpl-001",
+    title: "Manutenção programada",
+    body: "Na sexta, das 22h às 23h, o MonitorBoard fica fora do ar para manutenção. Nada se perde: o que estiver aberto volta no sábado.",
+    tag: "Sistema",
+    tagBg: "#e6f4ff",
+    tagColor: "#0b62d6",
+    channel: "plataforma",
+    audience: "empresa",
+    createdById: "u-001",
+    createdAt: "2026-11-12T10:00:00.000Z",
+    updatedAt: "2026-11-12T10:00:00.000Z",
+  },
+  {
+    id: "tmpl-002",
+    title: "Fechamento do trimestre",
+    body: "O trimestre fecha na sexta. Até quinta, cada área atualiza os OKRs e o que ficou para o próximo ciclo.",
+    tag: "Gestão",
+    tagBg: "#efe9ff",
+    tagColor: "#5b3df5",
+    channel: "email",
+    audience: "empresa",
+    createdById: "u-001",
+    createdAt: "2026-12-01T09:30:00.000Z",
+    updatedAt: "2026-12-01T09:30:00.000Z",
+  },
 ];

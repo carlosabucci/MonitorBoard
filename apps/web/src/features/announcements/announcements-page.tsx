@@ -7,6 +7,7 @@ import { atrasoDaCascata } from "../../lib/movimento";
 import "./comunicados.css";
 import { mocksAtivos } from "../../mocks";
 import { IconeTresPontosPequeno as IconeTresPontos } from "../../components/icones";
+import { ModelosDeComunicado } from "./modelos-de-comunicado";
 
 /**
  * Comunicados — a tela que antes era um cartão "em breve".
@@ -135,6 +136,8 @@ export function AnnouncementsPage({
 }: ComunicadosProps) {
   // O mockup abre na lista de publicados: os outros estados ficam no menu da pílula.
   const [estado, setEstado] = useState<EstadoComunicado | "todos">("publicado");
+  /** O item "Modelos" do ⋯ abre a lista de modelos (#1083). */
+  const [modelosAberto, setModelosAberto] = useState(false);
 
   const visiveis = useMemo(
     () => (estado === "todos" ? comunicados : comunicados.filter((c) => c.estado === estado)),
@@ -198,7 +201,7 @@ export function AnnouncementsPage({
               rotulo={texto("comunicados.acoes")}
               itens={[
                 { rotulo: texto("comunicados.exportar"), onSelect: exportarComunicados },
-                { rotulo: texto("comunicados.modelos"), onSelect: () => undefined },
+                { rotulo: texto("comunicados.modelos"), onSelect: () => setModelosAberto(true) },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("comunicados.acoes")} icone={<IconeTresPontos />} />}
             />
@@ -326,6 +329,7 @@ export function AnnouncementsPage({
         </aside>
       </div>
       </ConteudoDaTela>
+      <ModelosDeComunicado aberto={modelosAberto} onFechar={() => setModelosAberto(false)} />
     </div>
   );
 }
