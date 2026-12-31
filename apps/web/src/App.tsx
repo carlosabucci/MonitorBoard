@@ -38,7 +38,6 @@ import {
   novidadesNaoVistas,
 } from "./features/atualizacao/novidades";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
-import { EstadoDaTela } from "./components/estado-da-tela";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
 import { Button, Field, logoPreto, logoBranco, useToast, grade } from "@monitorboard/ui-kit";
 
