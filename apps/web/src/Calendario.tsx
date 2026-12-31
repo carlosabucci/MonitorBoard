@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { idiomaEmUso, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import { textoPlural } from "./lib/i18n-plural";
 import { formatarComFormato } from "./lib/format";
 
@@ -57,6 +58,9 @@ export type CalendarioProps = {
   eventos?: EventoCalendario[];
   hoje?: string;
   aoCriar?: () => void;
+  /** A busca da tela falhou: o aviso entra no lugar do conteúdo (#169). */
+  falha?: boolean;
+  aoTentarDeNovo?: () => void;
 };
 
 
@@ -181,6 +185,8 @@ export function Calendario({
   eventos = [],
   hoje = "2026-12-28",
   aoCriar,
+  falha = false,
+  aoTentarDeNovo,
 }: CalendarioProps) {
   const exportar = useExportarCsv();
   const [visao, setVisao] = useState<Visao>("mes");
@@ -433,6 +439,8 @@ export function Calendario({
           </>
         }
       />
+
+      <ConteudoDaTela falha={falha} vazio={eventos.length === 0} aoTentarDeNovo={aoTentarDeNovo}>
 
       {visao === "mes" ? (
         <>
@@ -887,6 +895,7 @@ export function Calendario({
           )}
         </Card>
       ) : null}
+      </ConteudoDaTela>
     </div>
   );
 }

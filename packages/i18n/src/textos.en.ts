@@ -859,6 +859,7 @@ export const TEXTOS_EN: readonly string[] = [
   "Balance",
   "To receive",
   "New entry",
+  "The entry form doesn't exist on this screen yet.",
   "Finance actions",
   "Export CSV",
   "Export spreadsheet",

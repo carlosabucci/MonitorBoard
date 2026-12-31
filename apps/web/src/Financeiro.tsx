@@ -380,7 +380,7 @@ export function Financeiro({
             icone={<IconeMais />}
             onClick={aoNovoLancamento}
             disabled={!aoNovoLancamento}
-            title={aoNovoLancamento ? undefined : "O formulário de lançamento ainda não existe nesta tela."}
+            title={aoNovoLancamento ? undefined : texto("financeiro.novoLancamentoIndisponivel")}
           >
             {texto("financeiro.novoLancamento")}
           </Button>

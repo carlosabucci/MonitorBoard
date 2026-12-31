@@ -9,6 +9,7 @@ import { ToastProvider } from "@monitorboard/ui-kit";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { texto } from "@monitorboard/i18n";
 import { Calendario, type EventoCalendario } from "./Calendario";
 
 /** A tela usa `useToast`: monta com o provider, como o shell. */
@@ -231,5 +232,23 @@ describe("Calendario — agenda como lista (#170)", () => {
     expect(itens.length).toBeGreaterThan(0);
     // Os eventos continuam dentro dos itens, agora como itens de lista.
     expect(within(lista).getByText("Revisão do plano")).toBeInTheDocument();
+  });
+});
+
+/**
+ * Estado de erro da tela (#169).
+ *
+ * A regra é a mesma de Tarefas e Projetos: o cabeçalho fica e o aviso entra no
+ * lugar do conteúdo. Antes o `EstadoDaTela` trocava a tela inteira e sumiam
+ * título, filtros e ações.
+ */
+describe("Calendario — falha sem dado", () => {
+  it("mantém o cabeçalho e põe o aviso no lugar do conteúdo", () => {
+    renderTela(<Calendario eventos={[]} falha aoTentarDeNovo={() => undefined} />);
+
+    expect(screen.getByRole("heading", { name: texto("calendario.titulo") })).toBeInTheDocument();
+    expect(screen.getByText(texto("comum.telaIndisponivel"))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: texto("comum.tentarDeNovo") })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: texto("calendario.acoes") })).toBeInTheDocument();
   });
 });
