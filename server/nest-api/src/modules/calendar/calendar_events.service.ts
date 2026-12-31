@@ -1,5 +1,5 @@
 import {
-  Injectable, NotFoundException, ForbiddenException,
+  Injectable, NotFoundException, ForbiddenException, BadRequestException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
@@ -35,6 +35,30 @@ const CreateEventSchema = z.object({
 // padrão (auditoria A1).
 export const UpdateEventSchema = z.object(camposDoEvento).partial().strict();
 
+// ─── JANELA DE LEITURA ───────────────────────────────────────────────────────
+
+/**
+ * Teto de segurança da leitura.
+ *
+ * A janela já limita o que vem; o `take` é a segunda trava, para um `from`/`to`
+ * absurdo (1970 até 2100) não voltar a trazer o histórico inteiro.
+ */
+const LIMITE_DA_JANELA = 500;
+
+/** Data de calendário, como a coluna guarda: `YYYY-MM-DD`, sem hora e sem fuso. */
+const DataDeCalendario = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato: YYYY-MM-DD');
+
+const JanelaSchema = z.object({
+  from: DataDeCalendario.optional(),
+  to:   DataDeCalendario.optional(),
+}).strict();
+
+const comoData = (d: Date) => d.toISOString().slice(0, 10);
+/** Primeiro dia do mês (o mês aceita fora de 0–11: `-1` é dezembro do ano anterior). */
+const inicioDoMes = (ano: number, mes: number) => comoData(new Date(Date.UTC(ano, mes, 1)));
+/** Último dia do mês: o dia 0 do mês seguinte. */
+const fimDoMes = (ano: number, mes: number) => comoData(new Date(Date.UTC(ano, mes + 1, 0)));
+
 // ─── SERVICE ─────────────────────────────────────────────────────────────────
 
 /** O que toda leitura de evento traz: os campos da tela, o criador e os participantes. */
@@ -60,10 +84,23 @@ export class CalendarEventsService {
 
   // ── READ ────────────────────────────────────────────────────────────────────
 
-  async findAll(userId: string) {
+  /**
+   * Os eventos da pessoa dentro de uma janela de datas.
+   *
+   * A rota devolvia **todo** evento desde sempre, sem filtro e sem teto
+   * (auditoria P5): nove anos de histórico davam 7.054 eventos, 7,5 MB de JSON
+   * e 237 ms por abertura de tela, para o app desenhar um mês. Agora a janela
+   * vem por `?from=&to=` e, quando o cliente não manda nada, o padrão é o mês
+   * atual com um mês de folga para cada lado — assim a rota não depende do app
+   * mudar no mesmo PR, e nenhum recorte fica sem teto.
+   */
+  async findAll(userId: string, janela?: { from?: string; to?: string }) {
+    const { from, to } = this.resolverJanela(janela);
+
     const events = await this.prisma.calendarEvent.findMany({
       where: {
         deletedAt: null,
+        date: { gte: from, lte: to },
         OR: [
           { creatorId: userId },
           { attendees: { some: { userId } } },
@@ -71,8 +108,20 @@ export class CalendarEventsService {
       },
       select: this.eventSelect,
       orderBy: [{ date: 'asc' }, { time: 'asc' }],
+      take: LIMITE_DA_JANELA,
     });
     return events.map((evento) => this.mapEvent(evento));
+  }
+
+  /** A janela pedida ou o padrão (mês atual ±1), sempre como data de calendário. */
+  private resolverJanela(janela?: { from?: string; to?: string }) {
+    const pedido = parseInput(JanelaSchema, janela ?? {});
+    const hoje   = new Date();
+    const from   = pedido.from ?? inicioDoMes(hoje.getFullYear(), hoje.getMonth() - 1);
+    const to     = pedido.to   ?? fimDoMes(hoje.getFullYear(), hoje.getMonth() + 1);
+
+    if (from > to) throw new BadRequestException('from precisa ser anterior ou igual a to');
+    return { from, to };
   }
 
   // ── CREATE ──────────────────────────────────────────────────────────────────
