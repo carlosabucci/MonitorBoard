@@ -66,6 +66,8 @@ import type { ProjetoItem } from "./features/projects/projects-page";
 
 import { montarFinanceiro, type DadosFinanceiro } from "./financeiro-dados";
 import { montarContratacao, etapaDaVaga, ETAPA_PARA_STAGE, type DadosContratacao } from "./contratacao-dados";
+import { VagaPage } from "./features/recruiting/vaga-page";
+import type { VagaContratacao } from "./api";
 import type { Etapa } from "./Recrutamento";
 import { montarRelatorios } from "./relatorios-dados";
 import type { EventoCalendario } from "./Calendario";
@@ -1046,6 +1048,12 @@ export default function App() {
   /** Contratação: as vagas do servidor viram os cartões do quadro (#472). */
   const { show } = useToast();
   const [contratacao, setContratacao] = useState<DadosContratacao | null>(null);
+  /** As vagas como a API devolveu: a página da vaga precisa do registro inteiro (#963). */
+  const [vagasDaApi, setVagasDaApi] = useState<VagaContratacao[]>([]);
+  /** Vaga aberta a partir do cartão; `null` mostra o quadro. */
+  const [vagaAberta, setVagaAberta] = useState<string | null>(null);
+  /** A vaga escolhida, do registro que a API devolveu (#963). */
+  const vagaSelecionada = vagaAberta ? vagasDaApi.find((v) => v.id === vagaAberta) ?? null : null;
   const [contratacaoEstado, setContratacaoEstado] = useState<"carregando" | "pronto" | "indisponivel" | "sem_acesso">("carregando");
   const [tentativaContratacao, setTentativaContratacao] = useState(0);
   /** Pulse com o que a API devolve: kudos e agregados reais, `null` onde não há fonte. */
@@ -1477,6 +1485,7 @@ export default function App() {
       .then((vagas) => {
         if (!vivo) return;
         setContratacao(montarContratacao(vagas));
+        setVagasDaApi(vagas);
         setContratacaoEstado("pronto");
       })
       .catch(() => {
@@ -2741,7 +2750,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               )}
             </Pagina>
             <Pagina nome={texto("nav.contratacao")} ativa={page === "hiring"} visitada={visitadas.has("hiring")}>
-              {mocksAtivos() ? (
+              {vagaSelecionada ? (
+                // A vaga aberta toma o lugar do quadro, como a pessoa toma o da
+                // Equipe: voltar devolve o quadro como estava (#963).
+                <VagaPage vaga={vagaSelecionada} aoVoltar={() => setVagaAberta(null)} />
+              ) : mocksAtivos() ? (
                 // Modo de demonstração do dev server: a tela mostra a referência
                 // cheia, com o rótulo na faixa — mas recebe as mesmas props do
                 // caminho real. Sem elas o quadro ficava sem `aoMover` e o
@@ -2754,6 +2767,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   aoMover={handleMoverVaga}
                   vagasSalvando={vagasSalvando}
                   aoCriarVaga={handleCriarVaga}
+                  aoAbrirVaga={setVagaAberta}
                   aoConvidarRecrutador={podeConvidar ? () => setConviteAberto(true) : undefined}
                 />
               ) : contratacaoEstado === "pronto" && contratacao ? (
@@ -2765,6 +2779,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   aoMover={handleMoverVaga}
                   vagasSalvando={vagasSalvando}
                   aoCriarVaga={handleCriarVaga}
+                  aoAbrirVaga={setVagaAberta}
                   aoConvidarRecrutador={podeConvidar ? () => setConviteAberto(true) : undefined}
                 />
               ) : (

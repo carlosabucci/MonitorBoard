@@ -124,9 +124,15 @@ export type CartaoKanbanProps = {
    * inteiro, e o cartão em si não abre nada.
    */
   link?: { href: string; rotulo: string };
+  /**
+   * Abre o item do cartão (a vaga, no recrutamento — #963). Sem ele o título é
+   * texto e o cartão continua só arrastável: abrir é ação de quem tem para onde
+   * abrir, e o cartão em si não abre nada por omissão.
+   */
+  aoAbrir?: () => void;
 };
 
-export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover, salvando = false, link }: CartaoKanbanProps) {
+export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover, salvando = false, link, aoAbrir }: CartaoKanbanProps) {
   const [arrastando, setArrastando] = useState(false);
   const [pego, setPego] = useState(false);
   const podeArrastar = Boolean(id);
@@ -183,7 +189,33 @@ export function CartaoKanban({ titulo, meta, tags = [], dono, selo, id, aoMover,
         título ou o subtítulo quebram, o cartão nao cresce e todos os cartoes do
         quadro ficam com a mesma altura naquela largura. Nada e cortado.
       */}
-      <div style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.45, color: "var(--p-texto, var(--mb-text))" }}>{titulo}</div>
+      {aoAbrir ? (
+        <button
+          type="button"
+          onClick={(evento) => {
+            // O cartão arrasta: sem parar aqui, o clique também levantaria o cartão.
+            evento.stopPropagation();
+            aoAbrir();
+          }}
+          style={{
+            alignSelf: "flex-start",
+            padding: 0,
+            border: 0,
+            background: "transparent",
+            font: "inherit",
+            fontSize: 13.5,
+            fontWeight: 500,
+            lineHeight: 1.45,
+            textAlign: "left",
+            color: "var(--p-texto, var(--mb-text))",
+            cursor: "pointer",
+          }}
+        >
+          {titulo}
+        </button>
+      ) : (
+        <div style={{ fontSize: 13.5, fontWeight: 500, lineHeight: 1.45, color: "var(--p-texto, var(--mb-text))" }}>{titulo}</div>
+      )}
       {meta ? <div style={{ fontSize: 12, lineHeight: 1.45, color: "var(--p-suave, var(--mb-text-3))" }}>{meta}</div> : null}
       {link ? (
         <a

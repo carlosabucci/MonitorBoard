@@ -1301,6 +1301,35 @@ const TEXTOS = {
     en: "Could not load the financials right now. The numbers show up when the API answers.",
     es: "No fue posible cargar lo financiero ahora. Los números aparecen cuando la API responda.",
   },
+  // A vaga aberta a partir do cartão (#963). Não há referência desenhada para
+  // esta tela; os textos seguem o vocabulário do funil que a API usa.
+  "vaga.voltar": { pt: "Voltar para contratação", en: "Back to hiring", es: "Volver a contratación" },
+  "vaga.candidatos": {
+    pt: "{n} candidatos",
+    en: "{n} candidates",
+    es: "{n} candidatos",
+  },
+  "vaga.coluna.vazia": { pt: "Ninguém nesta etapa", en: "Nobody at this stage", es: "Nadie en esta etapa" },
+  "vaga.candidato.etapa": { pt: "Etapa:", en: "Stage:", es: "Etapa:" },
+  "vaga.candidato.mover": { pt: "Mover de etapa", en: "Move stage", es: "Mover de etapa" },
+  "vaga.candidato.origem": { pt: "Origem: {origem}", en: "Source: {origem}", es: "Origen: {origem}" },
+  "vaga.entrevistas.titulo": { pt: "Entrevistas", en: "Interviews", es: "Entrevistas" },
+  "vaga.entrevistas.vazio": {
+    pt: "Nenhuma entrevista marcada.",
+    en: "No interviews scheduled.",
+    es: "Ninguna entrevista agendada.",
+  },
+  "vaga.erro.mover": {
+    pt: "Não foi possível mudar a etapa agora.",
+    en: "Could not change the stage right now.",
+    es: "No fue posible cambiar la etapa ahora.",
+  },
+  "vaga.etapa.triagem": { pt: "Triagem", en: "Screening", es: "Triaje" },
+  "vaga.etapa.tecnica": { pt: "Técnica", en: "Technical", es: "Técnica" },
+  "vaga.etapa.entrevista": { pt: "Entrevista", en: "Interview", es: "Entrevista" },
+  "vaga.etapa.proposta": { pt: "Proposta", en: "Offer", es: "Oferta" },
+  "vaga.etapa.contratado": { pt: "Contratado", en: "Hired", es: "Contratado" },
+  "vaga.etapa.recusado": { pt: "Recusado", en: "Rejected", es: "Rechazado" },
   "contratacao.semApi": {
     pt: "Não foi possível carregar as vagas agora. O quadro aparece quando a API responder.",
     en: "Could not load the openings right now. The board shows up when the API answers.",

@@ -1,0 +1,244 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button, CartaoPainel, Menu, CabecalhoPagina } from "@monitorboard/ui-kit";
+import { texto } from "@monitorboard/i18n";
+import { ConteudoDaTela } from "../../components/conteudo-da-tela";
+import {
+  candidatosApi,
+  type CandidatoDaVaga,
+  type EntrevistaDaVaga,
+  type EtapaVaga,
+  type VagaContratacao,
+} from "../../api";
+
+/**
+ * A vaga de recrutamento, aberta a partir do cartão (#963).
+ *
+ * Não existe referência desenhada para esta tela: o `contratacao.html` mostra a
+ * vaga como cartão e o candidato só como contagem. Por isso a linguagem é a da
+ * página da pessoa (Equipe) — botão redondo de voltar, migalha, cartões com
+ * título e o mesmo espaçamento —, que é o detalhe já aprovado do produto.
+ *
+ * O que a tela mostra: o pipeline por etapa (quem está em cada uma), o
+ * candidato escolhido com os dados dele, a mudança de etapa e as entrevistas
+ * marcadas. Cada escrita chama a API e usa a resposta, sem inventar estado.
+ */
+
+/** As etapas do funil, na ordem em que o processo anda. */
+const ETAPAS: { valor: EtapaVaga; chave: "triagem" | "tecnica" | "entrevista" | "proposta" | "contratado" | "recusado" }[] = [
+  { valor: "screening", chave: "triagem" },
+  { valor: "technical", chave: "tecnica" },
+  { valor: "interview", chave: "entrevista" },
+  { valor: "offer", chave: "proposta" },
+  { valor: "hired", chave: "contratado" },
+  { valor: "rejected", chave: "recusado" },
+];
+
+const rotuloDaEtapa = (etapa: EtapaVaga): string => {
+  const achada = ETAPAS.find((e) => e.valor === etapa);
+  return achada ? texto(`vaga.etapa.${achada.chave}`) : etapa;
+};
+
+export type VagaPageProps = {
+  /** A vaga escolhida no quadro. */
+  vaga: VagaContratacao;
+  /** Volta para o quadro de contratação. */
+  aoVoltar: () => void;
+};
+
+export function VagaPage({ vaga, aoVoltar }: VagaPageProps) {
+  const [candidatos, setCandidatos] = useState<CandidatoDaVaga[]>([]);
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const [entrevistas, setEntrevistas] = useState<EntrevistaDaVaga[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [falha, setFalha] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const carregar = useCallback(async () => {
+    setCarregando(true);
+    setFalha(false);
+    try {
+      const lista = await candidatosApi.listar(vaga.id);
+      setCandidatos(lista);
+      setEscolhido((atual) => atual ?? lista[0]?.id ?? null);
+    } catch {
+      setFalha(true);
+      setCandidatos([]);
+    } finally {
+      setCarregando(false);
+    }
+  }, [vaga.id]);
+
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  const candidato = useMemo(
+    () => candidatos.find((c) => c.id === escolhido) ?? null,
+    [candidatos, escolhido],
+  );
+
+  useEffect(() => {
+    if (!candidato) {
+      setEntrevistas([]);
+      return;
+    }
+    let atual = true;
+    candidatosApi
+      .entrevistas(candidato.id)
+      .then((lista) => {
+        if (atual) setEntrevistas(lista);
+      })
+      .catch(() => {
+        if (atual) setEntrevistas([]);
+      });
+    return () => {
+      atual = false;
+    };
+  }, [candidato]);
+
+  /**
+   * Move o candidato de etapa. A resposta da API é o estado novo: a lista é
+   * atualizada com ela, sem reordenar por conta própria nem inventar posição.
+   */
+  const mover = async (destino: EtapaVaga) => {
+    if (!candidato) return;
+    setErro(null);
+    try {
+      const atualizado = await candidatosApi.mover(candidato.id, destino);
+      setCandidatos((lista) => lista.map((c) => (c.id === atualizado.id ? atualizado : c)));
+    } catch {
+      setErro(texto("vaga.erro.mover"));
+    }
+  };
+
+  const porEtapa = (etapa: EtapaVaga) => candidatos.filter((c) => c.stage === etapa);
+
+  return (
+    <div style={{ padding: "0 22px 12px 21px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+        <button
+          type="button"
+          onClick={aoVoltar}
+          aria-label={texto("vaga.voltar")}
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: "50%",
+            border: "1px solid var(--mb-border)",
+            background: "var(--mb-surface)",
+            color: "var(--mb-text)",
+            display: "grid",
+            placeItems: "center",
+            cursor: "pointer",
+            padding: 0,
+          }}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <span style={{ fontSize: 14, color: "var(--mb-text-2)" }}>{texto("nav.contratacao")}</span>
+      </div>
+
+      <CabecalhoPagina
+        titulo={vaga.title}
+        subtitulo={`${vaga.dept} · ${rotuloDaEtapa(vaga.stage)} · ${texto(
+          "vaga.candidatos",
+          undefined,
+          { n: candidatos.length },
+        )}`}
+      />
+
+      <ConteudoDaTela falha={falha} vazio={!carregando && candidatos.length === 0} aoTentarDeNovo={() => void carregar()}>
+        {/* Pipeline: uma coluna por etapa, na ordem do processo. */}
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${ETAPAS.length}, minmax(0, 1fr))`, gap: 12, marginTop: 4 }}>
+          {ETAPAS.map((etapa) => {
+            const lista = porEtapa(etapa.valor);
+            return (
+              <div key={etapa.valor} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", fontSize: 12.5, color: "var(--mb-text-3)" }}>
+                  <span style={{ fontWeight: 600, color: "var(--mb-text-2)" }}>{rotuloDaEtapa(etapa.valor)}</span>
+                  <span>{lista.length}</span>
+                </div>
+                {lista.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: "var(--mb-text-3)", padding: "10px 0" }}>{texto("vaga.coluna.vazia")}</div>
+                ) : (
+                  lista.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setEscolhido(c.id)}
+                      aria-pressed={c.id === escolhido}
+                      style={{
+                        textAlign: "left",
+                        padding: "9px 10px",
+                        borderRadius: 10,
+                        border: `1px solid ${c.id === escolhido ? "var(--mb-accent)" : "var(--mb-border)"}`,
+                        background: "var(--mb-surface)",
+                        color: "var(--mb-text)",
+                        cursor: "pointer",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 3,
+                      }}
+                    >
+                      <span style={{ fontSize: 13.5, fontWeight: 500 }}>{c.name}</span>
+                      <span style={{ fontSize: 12, color: "var(--mb-text-3)" }}>{c.email}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {candidato ? (
+          <div style={{ marginTop: 18 }}>
+            <CartaoPainel titulo={candidato.name} subtitulo={candidato.email}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
+                <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("vaga.candidato.etapa")}</span>
+                <Menu
+                  rotulo={texto("vaga.candidato.mover")}
+                  itens={ETAPAS.map((e) => ({
+                    rotulo: rotuloDaEtapa(e.valor),
+                    selecionado: e.valor === candidato.stage,
+                    onSelect: () => void mover(e.valor),
+                  }))}
+                  gatilho={(props) => (
+                    <Button {...props} variante="secundaria" tamanho="sm">
+                      {rotuloDaEtapa(candidato.stage)}
+                    </Button>
+                  )}
+                />
+                {candidato.source ? (
+                  <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("vaga.candidato.origem", undefined, { origem: candidato.source })}</span>
+                ) : null}
+              </div>
+              {erro ? (
+                <p role="alert" style={{ margin: "10px 0 0", fontSize: 12.5, color: "var(--mb-danger)" }}>{erro}</p>
+              ) : null}
+
+              <div style={{ marginTop: 16 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 8 }}>{texto("vaga.entrevistas.titulo")}</div>
+                {entrevistas.length === 0 ? (
+                  <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("vaga.entrevistas.vazio")}</div>
+                ) : (
+                  entrevistas.map((e) => (
+                    <div key={e.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13, padding: "6px 0" }}>
+                      <span>{new Date(e.scheduledAt).toLocaleString()}</span>
+                      <span style={{ color: "var(--mb-text-3)" }}>
+                        {e.interviewers.map((p) => p.name).join(", ") || "—"}
+                      </span>
+                    </div>
+                  ))
+                )}
+                {/* TODO(#963): formulário de marcar entrevista (data, duração e
+                    entrevistadores). A rota já existe; falta o desenho. */}
+              </div>
+            </CartaoPainel>
+          </div>
+        ) : null}
+      </ConteudoDaTela>
+    </div>
+  );
+}
