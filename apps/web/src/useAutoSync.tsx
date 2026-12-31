@@ -37,7 +37,7 @@ import {
 } from "./api";
 
 // ─── Configuração ─────────────────────────────────────────────────────────────
-const POLL_MS = 8_000; // polling de fundo: 8s (sincronização rápida)
+const POLL_MS = 60_000; // polling de fundo: 60s; o tempo real vem do SSE quando ele estiver ligado
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 type RoleName =
@@ -103,11 +103,17 @@ export interface UseAutoSyncOptions {
 }
 
 // ─── Utilitário: hash rápido para comparação ─────────────────────────────────
-function quickHash(v: unknown): string {
+/**
+ * Hash do valor inteiro.
+ *
+ * Antes parava nos primeiros 4000 caracteres: duas listas que só diferissem
+ * depois disso davam o mesmo hash, o `setIfChanged` não via mudança nenhuma e a
+ * tela ficava velha para sempre — o polling rodava, comparava e desistia.
+ */
+export function quickHash(v: unknown): string {
   const s = JSON.stringify(v) ?? "";
   let h = 0;
-  const max = Math.min(s.length, 4000);
-  for (let i = 0; i < max; i++) {
+  for (let i = 0; i < s.length; i++) {
     h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
   }
   return String(h);
