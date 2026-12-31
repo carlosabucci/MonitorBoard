@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, CartaoPainel, Field, IconButton, Menu, Table, Tabs } from "@monitorboard/ui-kit";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import { useExportarCsv } from "../../use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
@@ -7,6 +7,7 @@ import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import type { Task } from "../../api";
 import { CHAVE_PAPEL, CHAVE_SITUACAO } from "./papeis";
 import { PersonPage } from "./person-page";
+import { AusenciasTab } from "./ausencias-tab";
 import type { AtividadeDaPessoa, ProjetoDaPessoa } from "./person-page";
 import { IconeTresPontos } from "../../components/icones";
 
@@ -68,6 +69,13 @@ export type EquipeProps = {
    * Quando o id muda, a pessoa aberta muda junto.
    */
   pessoaInicialId?: string;
+  /**
+   * Quem gerencia a equipe decide pedidos de ausência e enxerga o tipo sensível
+   * (#957). A API confere de novo: sem permissão ela responde 403.
+   */
+  podeGerirAusencias?: boolean;
+  /** Quem está logado, para a aba de ausências saber qual pedido é o próprio. */
+  euId?: string;
 };
 
 const MEMBROS_DEMO: MembroEquipe[] = [
@@ -197,7 +205,9 @@ const IconeBusca = () => (
   </svg>
 );
 
-export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoImportar, aoVerProjeto, podeEditarFuncao, pessoaInicialId, falha = false, aoTentarDeNovo }: EquipeProps) {
+export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], atividades = [], aoConvidar, aoImportar, aoVerProjeto, podeEditarFuncao, pessoaInicialId, podeGerirAusencias = false, euId, falha = false, aoTentarDeNovo }: EquipeProps) {
+  /** Aba da tela: a lista de pessoas ou as ausências (#957). */
+  const [aba, setAba] = useState<"pessoas" | "ausencias">("pessoas");
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [busca, setBusca] = useState("");
   /** Pessoa aberta na página de perfil; `null` mostra a lista. */
@@ -379,6 +389,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
           </>
         }
         filtros={
+          aba !== "pessoas" ? undefined : (
           <>
             {FILTROS.map((f) => (
               <Button key={f} tamanho="sm" variante={filtro === f ? "primaria" : "secundaria"} onClick={() => setFiltro(f)}>
@@ -397,9 +408,28 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
               />
             </div>
           </>
+          )
         }
       />
 
+      <Tabs
+        value={aba}
+        onValueChange={(v) => setAba(v === "ausencias" ? "ausencias" : "pessoas")}
+        rotulo={texto("equipe.abas")}
+        tabs={[
+          { value: "pessoas", label: texto("equipe.aba.pessoas"), count: membros.length },
+          { value: "ausencias", label: texto("equipe.aba.ausencias") },
+        ]}
+      />
+
+      {aba === "ausencias" ? (
+        <AusenciasTab
+          membros={membros.map((m) => ({ id: m.id, nome: m.nome }))}
+          podeGerir={podeGerirAusencias}
+          euId={euId}
+        />
+      ) : (
+      <>
       {/* Falha sem dado: o aviso entra no lugar da lista e o cabeçalho fica (#169). */}
       <ConteudoDaTela falha={falha} vazio={membros.length === 0} aoTentarDeNovo={aoTentarDeNovo}>
       <CartaoPainel titulo={texto("equipe.lista.titulo")} subtitulo={texto("equipe.lista.nota", undefined, { n: visiveis.length })}>
@@ -422,6 +452,8 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
         )}
       </CartaoPainel>
       </ConteudoDaTela>
+      </>
+      )}
     </div>
   );
 }
