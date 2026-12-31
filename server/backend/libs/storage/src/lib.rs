@@ -3,6 +3,7 @@
 //! The domain states the ports; this crate provides the adapter, the pool and the
 //! migration runner the process calls once on boot.
 
+pub mod absence;
 pub mod activity;
 pub mod announcements;
 pub mod approvals;
@@ -27,6 +28,7 @@ pub mod tasks;
 pub mod team;
 pub mod users;
 
+pub use absence::AbsenceStore;
 pub use activity::ActivityStore;
 pub use announcements::{AnnouncementStore, AnnouncementTemplateStore};
 pub use approvals::ApprovalStore;

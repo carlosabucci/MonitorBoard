@@ -746,3 +746,144 @@ impl From<&monitorboard_domain::PublicOpening> for PublicRoleResponse {
         }
     }
 }
+/// Uma ausência na resposta.
+///
+/// `kind` é nulo para ausência médica de outra pessoa quando quem lê não é do RH: o dado
+/// sensível não sai, e a tela mostra "Indisponível".
+#[derive(Debug, Clone, Serialize)]
+pub struct AbsenceResponse {
+    /// Id.
+    pub id: String,
+    /// De quem é.
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// Tipo, quando quem lê pode ver.
+    pub kind: Option<&'static str>,
+    /// Primeiro dia.
+    #[serde(rename = "startDate")]
+    pub start_date: String,
+    /// Último dia.
+    #[serde(rename = "endDate")]
+    pub end_date: String,
+    /// Dias úteis.
+    pub days: i32,
+    /// Estado.
+    pub status: &'static str,
+    /// Observação de quem pediu.
+    pub note: Option<String>,
+    /// Quem decidiu.
+    #[serde(rename = "approvedById")]
+    pub approved_by_id: Option<String>,
+    /// Quando decidiu.
+    #[serde(rename = "approvedAt")]
+    pub approved_at: Option<String>,
+    /// Criação.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// Última alteração.
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+impl AbsenceResponse {
+    /// A ausência, com o tipo escondido quando quem lê não pode vê-lo.
+    #[must_use]
+    pub fn com_visibilidade(
+        ausencia: &monitorboard_domain::Absence,
+        quem: &crate::absence::Viewer,
+    ) -> Self {
+        let esconder = ausencia.kind.sensivel() && !quem.rh && ausencia.user_id != quem.id;
+
+        Self {
+            id: ausencia.id.clone(),
+            user_id: ausencia.user_id.clone(),
+            kind: (!esconder).then(|| ausencia.kind.as_str()),
+            start_date: ausencia.start_date.to_string(),
+            end_date: ausencia.end_date.to_string(),
+            days: ausencia.days,
+            status: ausencia.status.as_str(),
+            note: ausencia.note.clone(),
+            approved_by_id: ausencia.approved_by_id.clone(),
+            approved_at: ausencia.approved_at.map(iso8601),
+            created_at: iso8601(ausencia.created_at),
+            updated_at: iso8601(ausencia.updated_at),
+        }
+    }
+}
+
+/// O pedido criado, com o aviso de sobreposição.
+#[derive(Debug, Clone, Serialize)]
+pub struct CreatedAbsenceResponse {
+    /// A ausência.
+    #[serde(flatten)]
+    pub absence: AbsenceResponse,
+    /// Outras ausências da mesma pessoa que cruzam o período.
+    pub overlaps: Vec<AbsenceResponse>,
+}
+
+/// O saldo de férias.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct BalanceResponse {
+    /// Dias de direito.
+    #[serde(rename = "accruedDays")]
+    pub accrued_days: i32,
+    /// Dias gozados.
+    #[serde(rename = "takenDays")]
+    pub taken_days: i32,
+    /// Dias pendentes de decisão.
+    #[serde(rename = "pendingDays")]
+    pub pending_days: i32,
+    /// Dias disponíveis.
+    #[serde(rename = "availableDays")]
+    pub available_days: i32,
+}
+
+/// Quem está fora num dia.
+#[derive(Debug, Clone, Serialize)]
+pub struct AwayResponse {
+    /// A pessoa.
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// Nome.
+    pub name: String,
+    /// Quando volta.
+    #[serde(rename = "backOn")]
+    pub back_on: String,
+    /// O tipo, quando quem lê pode ver.
+    pub kind: Option<&'static str>,
+}
+
+/// A regra de um tipo de ausência.
+#[derive(Debug, Clone, Serialize)]
+pub struct AbsenceRuleResponse {
+    /// Tipo.
+    pub kind: &'static str,
+    /// Dias de direito.
+    #[serde(rename = "entitlementDays")]
+    pub entitlement_days: i32,
+    /// Meses do período aquisitivo.
+    #[serde(rename = "accrualMonths")]
+    pub accrual_months: i32,
+    /// Antecedência mínima.
+    #[serde(rename = "minNoticeDays")]
+    pub min_notice_days: i32,
+    /// Dias que podem ficar pendentes.
+    #[serde(rename = "maxPendingDays")]
+    pub max_pending_days: i32,
+    /// Última alteração.
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+impl From<&monitorboard_domain::AbsenceRule> for AbsenceRuleResponse {
+    fn from(regra: &monitorboard_domain::AbsenceRule) -> Self {
+        Self {
+            kind: regra.kind.as_str(),
+            entitlement_days: regra.entitlement_days,
+            accrual_months: regra.accrual_months,
+            min_notice_days: regra.min_notice_days,
+            max_pending_days: regra.max_pending_days,
+            updated_at: iso8601(regra.updated_at),
+        }
+    }
+}

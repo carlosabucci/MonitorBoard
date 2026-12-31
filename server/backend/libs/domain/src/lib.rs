@@ -3,6 +3,7 @@
 //! Nothing here does I/O and nothing here knows axum, sqlx or SMTP: the domain
 //! states the rules and the ports, the edge provides the adapters.
 
+pub mod absence;
 pub mod activity;
 pub mod actor;
 pub mod announcement;
@@ -34,6 +35,10 @@ pub mod task_input;
 pub mod team;
 pub mod user;
 
+pub use absence::{
+    Absence, AbsenceFilter, AbsenceKind, AbsenceRepository, AbsenceRule, AbsenceStatus,
+    AbsenceStoreError, AwayToday, NewAbsence,
+};
 pub use activity::{Activity, ActivityRepository, ActivityStoreError, ActivityUser};
 pub use actor::{Actor, TaskScope};
 pub use announcement::{

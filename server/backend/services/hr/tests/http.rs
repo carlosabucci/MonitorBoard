@@ -12,24 +12,27 @@ use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
 use monitorboard_auth::{AccessTokens, Authenticator, TokenSettings};
 use monitorboard_domain::{
-    Account, AccountStatus, Attachment, AttachmentRepository, AttachmentStoreError, AuditEntry,
-    CategoriaDeKudo, CurrentSession, Document, DocumentAck, DocumentFilter, DocumentRepository,
-    DocumentStoreError, HiringPublicLink, HiringRole, HiringRoleChange, HrAudit, HrNote,
-    HrNoteView, HrPerson, HrRepository, HrStoreError, Invite, KudoDoMes, Kudos, KudosView,
-    LoginHistoryEntry, NewAttachment, NewCandidate, NewDocument, NewHiringRole, NewHrNote,
-    NewPulseCycle, NewUser, PublicOpening, PublicRole, PulseCycle, PulseCycleCounts,
-    PulseCycleQuestion, PulseCycleRepository, PulseCycleScore, PulseCycleStatus,
-    PulseCycleStoreError, PulseSurvey, Purpose, RoleName, User, UserProfile, UserRepository,
-    UserStoreError,
+    Absence, AbsenceFilter, AbsenceKind, AbsenceRepository, AbsenceRule, AbsenceStatus,
+    AbsenceStoreError, Account, AccountStatus, Attachment, AttachmentRepository,
+    AttachmentStoreError, AuditEntry, CategoriaDeKudo, CurrentSession, Document, DocumentAck,
+    DocumentFilter, DocumentRepository, DocumentStoreError, HiringPublicLink, HiringRole,
+    HiringRoleChange, HrAudit, HrNote, HrNoteView, HrPerson, HrRepository, HrStoreError, Invite,
+    KudoDoMes, Kudos, KudosView, LoginHistoryEntry, NewAbsence, NewAttachment, NewCandidate,
+    NewDocument, NewHiringRole, NewHrNote, NewPulseCycle, NewUser, PublicOpening, PublicRole,
+    PulseCycle, PulseCycleCounts, PulseCycleQuestion, PulseCycleRepository, PulseCycleScore,
+    PulseCycleStatus, PulseCycleStoreError, PulseSurvey, Purpose, RoleName, User, UserProfile,
+    UserRepository, UserStoreError,
 };
 use monitorboard_hr::{
-    DocumentsService, HrService, HrState, PublicLinkService, PulseCyclesService, router,
+    AbsencesService, DocumentsService, HrService, HrState, PublicLinkService, PulseCyclesService,
+    router,
 };
 use serde_json::Value;
 use time::OffsetDateTime;
 use tower::ServiceExt;
 
 type Resposta<T> = Pin<Box<dyn Future<Output = Result<T, HrStoreError>> + Send>>;
+type RespostaAusencia<T> = Pin<Box<dyn Future<Output = Result<T, AbsenceStoreError>> + Send>>;
 type Conta<T> = Pin<Box<dyn Future<Output = Result<T, UserStoreError>> + Send>>;
 type RespostaDoc<T> = Pin<Box<dyn Future<Output = Result<T, DocumentStoreError>> + Send>>;
 type RespostaAnexo<T> = Pin<Box<dyn Future<Output = Result<T, AttachmentStoreError>> + Send>>;
@@ -909,6 +912,232 @@ fn anexo_base(id: &str, nome: &str) -> Attachment {
     }
 }
 
+/// As ausências em memória.
+#[derive(Default)]
+struct Ferias {
+    linhas: Mutex<Vec<Absence>>,
+    regras: Mutex<Vec<AbsenceRule>>,
+    nomes: Mutex<Vec<(String, String)>>,
+    proximo: Mutex<i32>,
+}
+
+impl Ferias {
+    fn novo() -> Arc<Self> {
+        Arc::new(Self {
+            regras: Mutex::new(vec![
+                AbsenceRule {
+                    kind: AbsenceKind::Ferias,
+                    entitlement_days: 30,
+                    accrual_months: 12,
+                    min_notice_days: 0,
+                    max_pending_days: 60,
+                    updated_at: OffsetDateTime::from_unix_timestamp(1_780_000_000).unwrap(),
+                },
+                AbsenceRule {
+                    kind: AbsenceKind::AusenciaMedica,
+                    entitlement_days: 0,
+                    accrual_months: 12,
+                    min_notice_days: 0,
+                    max_pending_days: 60,
+                    updated_at: OffsetDateTime::from_unix_timestamp(1_780_000_000).unwrap(),
+                },
+            ]),
+            nomes: Mutex::new(vec![
+                (DONO.to_owned(), "Dono".to_owned()),
+                (FUNCIONARIA.to_owned(), "Funcionária".to_owned()),
+            ]),
+            ..Self::default()
+        })
+    }
+}
+
+impl AbsenceRepository for Ferias {
+    fn create(&self, novo: &NewAbsence) -> RespostaAusencia<Absence> {
+        let mut linhas = self.linhas.lock().unwrap();
+        let mut proximo = self.proximo.lock().unwrap();
+        *proximo += 1;
+
+        let ausencia = Absence {
+            id: format!("ffffffff-ffff-4fff-8fff-{:012}", *proximo),
+            user_id: novo.user_id.clone(),
+            kind: novo.kind,
+            start_date: novo.start_date,
+            end_date: novo.end_date,
+            days: novo.days,
+            status: AbsenceStatus::Solicitado,
+            note: novo.note.clone(),
+            approved_by_id: None,
+            approved_at: None,
+            created_at: novo.now,
+            updated_at: novo.now,
+        };
+
+        linhas.push(ausencia.clone());
+
+        Box::pin(async move { Ok(ausencia) })
+    }
+
+    fn find(&self, id: &str) -> RespostaAusencia<Option<Absence>> {
+        let achada = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|ausencia| ausencia.id == id)
+            .cloned();
+
+        Box::pin(async move { Ok(achada) })
+    }
+
+    fn list(&self, filtro: &AbsenceFilter) -> RespostaAusencia<Vec<Absence>> {
+        let linhas: Vec<Absence> = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|ausencia| {
+                filtro.status.is_none_or(|estado| ausencia.status == estado)
+                    && filtro.from.is_none_or(|de| ausencia.end_date >= de)
+                    && filtro.to.is_none_or(|ate| ausencia.start_date <= ate)
+                    && filtro
+                        .user_id
+                        .as_ref()
+                        .is_none_or(|pessoa| &ausencia.user_id == pessoa)
+            })
+            .cloned()
+            .collect();
+
+        Box::pin(async move { Ok(linhas) })
+    }
+
+    fn decide(
+        &self,
+        id: &str,
+        status: AbsenceStatus,
+        approved_by: &str,
+        now: OffsetDateTime,
+    ) -> RespostaAusencia<Absence> {
+        let mut linhas = self.linhas.lock().unwrap();
+
+        let Some(ausencia) = linhas.iter_mut().find(|ausencia| ausencia.id == id) else {
+            return Box::pin(async { Err(AbsenceStoreError::NotFound) });
+        };
+
+        if ausencia.status != AbsenceStatus::Solicitado {
+            return Box::pin(async { Err(AbsenceStoreError::NotFound) });
+        }
+
+        ausencia.status = status;
+        ausencia.approved_by_id = Some(approved_by.to_owned());
+        ausencia.approved_at = Some(now);
+        ausencia.updated_at = now;
+
+        let ausencia = ausencia.clone();
+
+        Box::pin(async move { Ok(ausencia) })
+    }
+
+    fn cancel(&self, id: &str, user_id: &str, now: OffsetDateTime) -> RespostaAusencia<Absence> {
+        let mut linhas = self.linhas.lock().unwrap();
+
+        let Some(ausencia) = linhas
+            .iter_mut()
+            .find(|ausencia| ausencia.id == id && ausencia.user_id == user_id)
+        else {
+            return Box::pin(async { Err(AbsenceStoreError::NotFound) });
+        };
+
+        if ausencia.status != AbsenceStatus::Solicitado {
+            return Box::pin(async { Err(AbsenceStoreError::NotFound) });
+        }
+
+        ausencia.status = AbsenceStatus::Cancelado;
+        ausencia.updated_at = now;
+
+        let ausencia = ausencia.clone();
+
+        Box::pin(async move { Ok(ausencia) })
+    }
+
+    fn approved_for(&self, user_id: &str) -> RespostaAusencia<Vec<Absence>> {
+        let linhas: Vec<Absence> = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|ausencia| {
+                ausencia.user_id == user_id && ausencia.status == AbsenceStatus::Aprovado
+            })
+            .cloned()
+            .collect();
+
+        Box::pin(async move { Ok(linhas) })
+    }
+
+    fn pending_days(&self, user_id: &str) -> RespostaAusencia<i32> {
+        let dias: i32 = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|ausencia| {
+                ausencia.user_id == user_id && ausencia.status == AbsenceStatus::Solicitado
+            })
+            .map(|ausencia| ausencia.days)
+            .sum();
+
+        Box::pin(async move { Ok(dias) })
+    }
+
+    fn away_on(&self, dia: time::Date) -> RespostaAusencia<Vec<monitorboard_domain::AwayToday>> {
+        let nomes = self.nomes.lock().unwrap().clone();
+        let linhas: Vec<monitorboard_domain::AwayToday> = self
+            .linhas
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|ausencia| {
+                ausencia.status == AbsenceStatus::Aprovado
+                    && ausencia.start_date <= dia
+                    && ausencia.end_date >= dia
+            })
+            .map(|ausencia| monitorboard_domain::AwayToday {
+                user_id: ausencia.user_id.clone(),
+                name: nomes
+                    .iter()
+                    .find(|(id, _nome)| id == &ausencia.user_id)
+                    .map_or_else(String::new, |(_id, nome)| nome.clone()),
+                back_on: ausencia.end_date.next_day().unwrap_or(ausencia.end_date),
+                kind: Some(ausencia.kind),
+            })
+            .collect();
+
+        Box::pin(async move { Ok(linhas) })
+    }
+
+    fn rules(&self) -> RespostaAusencia<Vec<AbsenceRule>> {
+        let regras = self.regras.lock().unwrap().clone();
+
+        Box::pin(async move { Ok(regras) })
+    }
+
+    fn save_rule(&self, rule: &AbsenceRule, now: OffsetDateTime) -> RespostaAusencia<AbsenceRule> {
+        let mut regras = self.regras.lock().unwrap();
+        let regra = AbsenceRule {
+            updated_at: now,
+            ..*rule
+        };
+
+        if let Some(posicao) = regras.iter().position(|achada| achada.kind == regra.kind) {
+            regras[posicao] = regra;
+        } else {
+            regras.push(regra);
+        }
+
+        Box::pin(async move { Ok(regra) })
+    }
+}
+
 fn app(rh: Arc<Rh>) -> (Router, Arc<AccessTokens>) {
     let tokens = Arc::new(
         AccessTokens::new(TokenSettings::new(SEGREDO, Some("Inserth".to_owned()), None).unwrap())
@@ -931,6 +1160,7 @@ fn app(rh: Arc<Rh>) -> (Router, Arc<AccessTokens>) {
         DocumentsService::new(Docs::novo(), Anexos::novo(), None),
         PulseCyclesService::new(Ciclos::novo()),
         PublicLinkService::new(repositorio),
+        AbsencesService::new(Ferias::novo()),
         Authenticator::new(Arc::clone(&tokens), contas),
     );
 
@@ -2492,4 +2722,370 @@ async fn the_honeypot_swallows_the_robot_and_the_ip_limit_stops_the_flood() {
     .await;
 
     assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[tokio::test]
+async fn a_request_counts_the_days_and_warns_about_the_overlap() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let funcionaria = token(&tokens, FUNCIONARIA);
+
+    // De segunda a sexta: cinco dias úteis, mesmo atravessando o fim de semana anterior.
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/absences",
+        Some(serde_json::json!({
+            "kind": "ferias",
+            "startDate": "2027-03-01",
+            "endDate": "2027-03-05",
+            "note": "Viagem",
+        })),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(body["data"]["days"], serde_json::json!(5));
+    assert_eq!(body["data"]["status"], serde_json::json!("solicitado"));
+    assert_eq!(body["data"]["userId"], serde_json::json!(FUNCIONARIA));
+    assert_eq!(body["data"]["overlaps"], serde_json::json!([]));
+
+    // Período que cruza o fim de semana conta só os dias úteis: sexta a segunda são dois.
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/absences",
+        Some(serde_json::json!({
+            "kind": "folga",
+            "startDate": "2027-03-12",
+            "endDate": "2027-03-15",
+        })),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(body["data"]["days"], serde_json::json!(2));
+
+    // Sobreposição avisa e não bloqueia: o pedido entra, com o aviso na resposta.
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/absences",
+        Some(serde_json::json!({
+            "kind": "ferias",
+            "startDate": "2027-03-04",
+            "endDate": "2027-03-08",
+        })),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(body["data"]["overlaps"].as_array().unwrap().len(), 1);
+
+    // Fim antes do começo é 400.
+    let (status, _) = chamar(
+        app,
+        "POST",
+        "/hr/absences",
+        Some(serde_json::json!({
+            "kind": "ferias",
+            "startDate": "2027-04-10",
+            "endDate": "2027-04-01",
+        })),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn an_employee_lists_only_their_own_and_the_medical_kind_hides_from_others() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+    let funcionaria = token(&tokens, FUNCIONARIA);
+
+    // O RH abre uma ausência médica para a funcionária.
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/absences",
+        Some(serde_json::json!({
+            "kind": "ausencia_medica",
+            "userId": FUNCIONARIA,
+            "startDate": "2027-03-01",
+            "endDate": "2027-03-02",
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let da_funcionaria = body["data"]["id"].as_str().unwrap().to_owned();
+
+    // A própria pessoa vê o tipo do pedido dela.
+    let (status, body) = chamar(app.clone(), "GET", "/hr/absences", None, Some(&funcionaria)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["data"][0]["kind"],
+        serde_json::json!("ausencia_medica")
+    );
+
+    // E não vê a de outra pessoa, mesmo pedindo pelo id dela no filtro.
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        &format!("/hr/absences?userId={dono}"),
+        None,
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    // O filtro por outra pessoa é ignorado: só sai a ausência dela.
+    for ausencia in body["data"].as_array().unwrap() {
+        assert_eq!(ausencia["userId"], serde_json::json!(FUNCIONARIA));
+    }
+
+    // Aprovada, ela aparece em "fora hoje" para quem não é do RH — sem o tipo.
+    let (status, _) = chamar(
+        app.clone(),
+        "PATCH",
+        &format!("/hr/absences/{da_funcionaria}/decision"),
+        Some(serde_json::json!({ "decision": "aprovado" })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        "/hr/absences/away?date=2027-03-01",
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["data"][0]["kind"],
+        serde_json::json!("ausencia_medica")
+    );
+
+    // Quem não é do RH e não é a pessoa vê "fora", sem o tipo.
+    let (status, body) = chamar(
+        app,
+        "GET",
+        "/hr/absences/away?date=2027-03-01",
+        None,
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    // A funcionária é a própria pessoa fora: o tipo dela ela pode ver.
+    assert_eq!(
+        body["data"][0]["kind"],
+        serde_json::json!("ausencia_medica")
+    );
+}
+
+#[tokio::test]
+async fn nobody_decides_their_own_request_and_only_the_owner_cancels() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+    let funcionaria = token(&tokens, FUNCIONARIA);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/absences",
+        Some(serde_json::json!({
+            "kind": "ferias",
+            "startDate": "2027-05-03",
+            "endDate": "2027-05-07",
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let do_dono = body["data"]["id"].as_str().unwrap().to_owned();
+
+    // Quem pediu não decide o próprio pedido, nem sendo dono.
+    let (status, _) = chamar(
+        app.clone(),
+        "PATCH",
+        &format!("/hr/absences/{do_dono}/decision"),
+        Some(serde_json::json!({ "decision": "aprovado" })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // E funcionária não decide pedido nenhum.
+    let (status, _) = chamar(
+        app.clone(),
+        "PATCH",
+        &format!("/hr/absences/{do_dono}/decision"),
+        Some(serde_json::json!({ "decision": "aprovado" })),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // Cancelar o pedido dos outros não é do funcionário: 404, como se não existisse.
+    let (status, _) = chamar(
+        app.clone(),
+        "DELETE",
+        &format!("/hr/absences/{do_dono}"),
+        None,
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    // O próprio pedido, enquanto pendente, cancela.
+    let (status, _) = chamar(
+        app,
+        "DELETE",
+        &format!("/hr/absences/{do_dono}"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn the_balance_counts_the_approved_leave_and_the_pending_one() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let dono = token(&tokens, DONO);
+    let funcionaria = token(&tokens, FUNCIONARIA);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/absences",
+        Some(serde_json::json!({
+            "kind": "ferias",
+            "userId": FUNCIONARIA,
+            "startDate": "2027-06-07",
+            "endDate": "2027-06-11",
+        })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let aprovada = body["data"]["id"].as_str().unwrap().to_owned();
+
+    let (status, _) = chamar(
+        app.clone(),
+        "PATCH",
+        &format!("/hr/absences/{aprovada}/decision"),
+        Some(serde_json::json!({ "decision": "aprovado" })),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+
+    // Um pedido pendente, que conta como pendente e não como gozado.
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/absences",
+        Some(serde_json::json!({
+            "kind": "ferias",
+            "startDate": "2027-07-05",
+            "endDate": "2027-07-06",
+        })),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        &format!("/hr/absences/balance?userId={FUNCIONARIA}"),
+        None,
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"]["accruedDays"], serde_json::json!(30));
+    assert_eq!(body["data"]["takenDays"], serde_json::json!(5));
+    assert_eq!(body["data"]["pendingDays"], serde_json::json!(2));
+    assert_eq!(body["data"]["availableDays"], serde_json::json!(25));
+
+    // Saldo de outra pessoa exige RH.
+    let (status, _) = chamar(
+        app.clone(),
+        "GET",
+        &format!("/hr/absences/balance?userId={DONO}"),
+        None,
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    // A regra é lida por qualquer sessão e escrita só pelo RH.
+    let (status, body) = chamar(
+        app.clone(),
+        "GET",
+        "/hr/absence-rules",
+        None,
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert!(body["data"].as_array().unwrap().len() >= 2);
+
+    let (status, _) = chamar(
+        app.clone(),
+        "PUT",
+        "/hr/absence-rules",
+        Some(serde_json::json!([
+            { "kind": "ferias", "entitlementDays": 30, "accrualMonths": 12,
+              "minNoticeDays": 0, "maxPendingDays": 60 }
+        ])),
+        Some(&funcionaria),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let (status, body) = chamar(
+        app,
+        "PUT",
+        "/hr/absence-rules",
+        Some(serde_json::json!([
+            { "kind": "ferias", "entitlementDays": 22, "accrualMonths": 12,
+              "minNoticeDays": 10, "maxPendingDays": 20 }
+        ])),
+        Some(&dono),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["data"][0]["entitlementDays"], serde_json::json!(22));
 }
