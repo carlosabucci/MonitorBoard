@@ -269,7 +269,7 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
     {
       chave: "papel",
       titulo: texto("equipe.coluna.papel"),
-      largura: 140,
+      largura: 120,
       comparar: (a, b) => texto(CHAVE_PAPEL[a.papel]).localeCompare(texto(CHAVE_PAPEL[b.papel]), "pt-BR"),
       render: (m) => (
         <span
@@ -289,20 +289,20 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
     {
       chave: "departamento",
       titulo: texto("equipe.coluna.departamento"),
-      largura: 140,
+      largura: 120,
       comparar: (a, b) => a.departamento.localeCompare(b.departamento, "pt-BR"),
       render: (m) => <span style={{ color: "var(--mb-text-2)" }}>{m.departamento}</span>,
     },
     {
       chave: "acesso",
       titulo: texto("equipe.coluna.acesso"),
-      largura: 140,
+      largura: 120,
       render: (m) => <span style={{ color: "var(--mb-text-3)" }}>{m.ultimoAcesso}</span>,
     },
     {
       chave: "situacao",
       titulo: texto("equipe.coluna.situacao"),
-      largura: 120,
+      largura: 100,
       render: (m) => (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
           <span
@@ -409,7 +409,10 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
           </div>
         ) : (
           <Table
-          larguraMinima={1273}
+            // A lista cabe no container: as colunas fixas somam 460px e a de
+            // pessoa fica com o resto. Antes o mínimo de 1273px empurrava
+            // "Situação" para fora da tela, sem rolagem para alcançar.
+            larguraMinima={760}
             rotulo={texto("equipe.lista.titulo")}
             colunas={colunas}
             linhas={visiveis}
