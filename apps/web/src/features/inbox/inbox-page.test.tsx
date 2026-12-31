@@ -87,4 +87,24 @@ describe("InboxPage — ações da mensagem", () => {
 
     expect(marcar).toHaveBeenCalledTimes(1);
   });
+
+  it('o item "Configurar" do menu do cabeçalho abre as preferências', async () => {
+    const configurar = vi.fn();
+    renderTela(<InboxPage mensagens={mensagens} aoConfigurar={configurar} />);
+
+    const menus = screen.getAllByRole("button", { name: /ações/i });
+    await userEvent.click(menus[0]);
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Configurar/i }));
+
+    expect(configurar).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem o handler, o item de configurar aparece desligado", async () => {
+    renderTela(<InboxPage mensagens={mensagens} />);
+
+    const menus = screen.getAllByRole("button", { name: /ações/i });
+    await userEvent.click(menus[0]);
+
+    expect(await screen.findByRole("menuitem", { name: /Configurar/i })).toBeDisabled();
+  });
 });

@@ -47,6 +47,11 @@ export type InboxProps = {
   aoResponder?: (mensagem: MensagemInbox) => void;
   /** Encaminhar ainda não existe: o botão fica desligado e diz por quê. */
   aoEncaminhar?: (mensagem: MensagemInbox) => void;
+  /**
+   * Abre as preferências de notificação (#877). Sem ele o item do menu aparece
+   * desligado — controle sem comportamento não volta.
+   */
+  aoConfigurar?: () => void;
   /** `POST /messages/read-all`; sem ele o botão fica desligado. */
   aoMarcarTodasLidas?: () => void;
   /** Nome de quem está logado: é o que a aba "Menções" procura no corpo. */
@@ -100,7 +105,18 @@ const IconeMarcarLidas = () => (
   </svg>
 );
 
-export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever, aoResponder, aoEncaminhar, aoMarcarTodasLidas, nomeDoUsuario, falha = false, aoTentarDeNovo }: InboxProps) {
+export function InboxPage({
+  mensagens = [],
+  pastaInicial = "entrada",
+  aoEscrever,
+  aoResponder,
+  aoEncaminhar,
+  aoMarcarTodasLidas,
+  aoConfigurar,
+  nomeDoUsuario,
+  falha = false,
+  aoTentarDeNovo,
+}: InboxProps) {
   const exportar = useExportarCsv();
   const [pasta, setPasta] = useState<PastaInbox>(pastaInicial);
   const [aba, setAba] = useState<"todas" | "naoLidas" | "mencoes">("todas");
@@ -185,7 +201,7 @@ export function InboxPage({ mensagens = [], pastaInicial = "entrada", aoEscrever
                 // Mesmo caminho do botão ao lado: o item existia sem comportamento
                 // e o handler já estava na tela (#877).
                 { rotulo: texto("inbox.marcarTudo"), desabilitado: !aoMarcarTodasLidas, onSelect: () => aoMarcarTodasLidas?.() },
-                { rotulo: texto("inbox.configurar"), onSelect: () => undefined },
+                { rotulo: texto("inbox.configurar"), desabilitado: !aoConfigurar, onSelect: () => aoConfigurar?.() },
               ]}
               gatilho={(props) => <IconButton {...props} rotulo={texto("inbox.acoes")} icone={<IconeTresPontos />} />}
             />
