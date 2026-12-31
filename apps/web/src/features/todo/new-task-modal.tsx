@@ -2,7 +2,7 @@ import { useState, type ReactElement } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
 import { PillPicker } from "../../components/PillPicker";
 import { MemberPicker } from "../../components/MemberPicker";
-import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { texto } from "@monitorboard/i18n";
 import { createTask, type Task, type TeamMember } from "../../api";
 import { formatarDataDePrazo } from "../../lib/format";
 
