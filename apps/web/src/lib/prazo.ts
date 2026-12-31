@@ -17,3 +17,20 @@ export function prazoDoProjeto(iso: string | null | undefined, comAno = true): s
   // continua sendo o de antes desta issue, "28 dez 2026" na escrita longa.
   return formatarDataDePrazo(data, undefined, comAno);
 }
+
+/**
+ * O dia do prazo como a pessoa o vive, e não como o UTC o escreveu.
+ *
+ * A API manda data de calendário sem hora (`2026-12-28`) para prazo de tarefa.
+ * `new Date("2026-12-28")` é meia-noite **UTC**: em São Paulo isso é 27/12 às
+ * 21h, então a tarefa que vence dia 28 aparecia como "27 dez" — e, no dia 28,
+ * como atrasada desde a véspera.
+ *
+ * Data sem hora é lida ao meio-dia local, que é o mesmo cuidado que o
+ * `prazoDoProjeto` já toma. Data com hora (evento, comentário) passa inteira,
+ * porque ali o instante é o dado.
+ */
+export function diaDoPrazo(iso: string): Date {
+  const semHora = iso.length <= 10 || !iso.includes("T");
+  return new Date(semHora ? `${iso.slice(0, 10)}T12:00:00` : iso);
+}

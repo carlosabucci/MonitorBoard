@@ -87,7 +87,7 @@ import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
 import { definirFormatoDeData, definirIdiomaAtivo, formatarComFormato, formatarDataDePrazo, formatarRelativo, formatoDeDataValido, mesAno, type FormatoDeData } from "./lib/format";
 import { carregarIdioma, idiomaCarregado } from "@monitorboard/i18n";
-import { prazoDoProjeto } from "./lib/prazo";
+import { diaDoPrazo, prazoDoProjeto } from "./lib/prazo";
 import { mocksAtivos } from "./mocks";
 import { formatoDeDataSalvo, guardarFormatoDeData, guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
 import { texto, type Idioma } from "@monitorboard/i18n";
@@ -2088,7 +2088,9 @@ function quandoDoComunicado(iso: string | null | undefined): string {
     const prazo = (t: Task): string => {
       const iso = t.dueDate ?? null;
       if (!iso) return t.date || "—";
-      const d = new Date(iso);
+      // Data sem hora vem como dia de calendário: ler ao meio-dia local evita
+      // o "27 dez" para a tarefa que vence 28 (#41, prazo com fuso).
+      const d = diaDoPrazo(iso);
       if (Number.isNaN(d.getTime())) return t.date || "—";
       const k = chaveDia(d);
       if (k === hojeChave) return "hoje";
@@ -2201,7 +2203,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       serieConcluidas: tasks.length > 0 ? { atual: porDia(baseHoje - 6 * DIA), anterior: porDia(baseHoje - 13 * DIA) } : undefined,
       projetosProgresso: projetosProgresso.length > 0 ? projetosProgresso : undefined,
       prazosDaApi: prazosDaApi.length > 0 ? prazosDaApi : undefined,
-      resumoSemana: tasks.length > 0 ? { concluidas: concluidasDaSemana, atrasadas: abertas.filter((t) => !!t.dueDate && !Number.isNaN(new Date(t.dueDate).getTime()) && inicioDoDia(new Date(t.dueDate)) < baseHoje).length } : undefined,
+      resumoSemana: tasks.length > 0 ? { concluidas: concluidasDaSemana, atrasadas: abertas.filter((t) => !!t.dueDate && !Number.isNaN(diaDoPrazo(t.dueDate).getTime()) && inicioDoDia(diaDoPrazo(t.dueDate)) < baseHoje).length } : undefined,
       atividade: activity.slice(0, 4).map((a) => {
         const { quem, oQue } = separarAutor(a.text);
         return { id: a.id, quem, o_que: oQue, quando: a.time };
@@ -2217,8 +2219,8 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         // Atrasada é vencida e aberta, comparando o dia do prazo com hoje: a
         // tarefa que vence hoje ainda não está atrasada.
         atrasada:
-          !t.done && t.status !== "done" && !!t.dueDate && !Number.isNaN(new Date(t.dueDate).getTime())
-            ? inicioDoDia(new Date(t.dueDate)) < inicioDoDia(hoje)
+          !t.done && t.status !== "done" && !!t.dueDate && !Number.isNaN(diaDoPrazo(t.dueDate).getTime())
+            ? inicioDoDia(diaDoPrazo(t.dueDate)) < inicioDoDia(hoje)
             : false,
         concluidaEm: t.completedAt ?? null,
       })) as TarefaItem[],
