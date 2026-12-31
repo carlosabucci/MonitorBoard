@@ -1584,24 +1584,6 @@ export interface Ausencia {
   note: string | null;
   approvedById: string | null;
   approvedAt: string | null;
-// ─── MODELOS DE COMUNICADO ───────────────────────────────────────────────────
-
-/**
- * Um modelo de comunicado (#1083): o texto que se repete.
- *
- * `channel` e `audience` são sugestão — o comunicado nasce com os campos dele.
- * Apagar o modelo não toca no que já foi publicado: o comunicado guarda o texto.
- */
-export interface ModeloDeComunicado {
-  id: string;
-  title: string;
-  body: string;
-  tag: string;
-  tagBg: string;
-  tagColor: string;
-  channel: string | null;
-  audience: string | null;
-  createdById: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1670,6 +1652,30 @@ export const ausenciasApi = {
   regras: () => request<RegraDeAusencia[]>("GET", "/hr/absence-rules"),
   /** Grava a regra da empresa; a API espera a lista inteira, não um tipo. */
   salvarRegras: (regras: RegraDeAusencia[]) => request<RegraDeAusencia[]>("PUT", "/hr/absence-rules", regras),
+};
+
+// ─── MODELOS DE COMUNICADO ───────────────────────────────────────────────────
+
+/**
+ * Um modelo de comunicado (#1083): o texto que se repete.
+ *
+ * `channel` e `audience` são sugestão — o comunicado nasce com os campos dele.
+ * Apagar o modelo não toca no que já foi publicado: o comunicado guarda o texto.
+ */
+export interface ModeloDeComunicado {
+  id: string;
+  title: string;
+  body: string;
+  tag: string;
+  tagBg: string;
+  tagColor: string;
+  channel: string | null;
+  audience: string | null;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** O modelo como a criação manda: só título e corpo são obrigatórios. */
 export interface NovoModeloDeComunicado {
   title: string;

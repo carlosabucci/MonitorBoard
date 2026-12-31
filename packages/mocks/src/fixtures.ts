@@ -888,6 +888,27 @@ export type AusenciaFixture = {
   updatedAt: string;
 };
 
+/**
+ * Modelo de comunicado da demonstração (#1083).
+ *
+ * `channel` e `audience` são sugestão e podem vir vazios, como na API: o tipo
+ * diz isso, senão o array infere `string` e a criação (que aceita nulo) não
+ * encaixa.
+ */
+export type ModeloDeComunicadoFixture = {
+  id: string;
+  title: string;
+  body: string;
+  tag: string;
+  tagBg: string;
+  tagColor: string;
+  channel: string | null;
+  audience: string | null;
+  createdById: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export const ausencias: AusenciaFixture[] = [
   {
     id: "ab-001",
@@ -969,7 +990,7 @@ export const foraHoje = [
   { userId: "u-003", name: "Bia Ferraz", backOn: "2027-01-01", kind: null },
 ];
 /** Modelos de comunicado da demonstração (#1083). */
-export const modelosDeComunicado = [
+export const modelosDeComunicado: ModeloDeComunicadoFixture[] = [
   {
     id: "tmpl-001",
     title: "Manutenção programada",

@@ -26,6 +26,8 @@ export function ModelosDeComunicado({ aberto, onFechar }: ModelosDeComunicadoPro
   const [corpo, setCorpo] = useState("");
   const [etiqueta, setEtiqueta] = useState("");
   const [salvando, setSalvando] = useState(false);
+  /** Qual modelo está pedindo confirmação: apagar é em dois toques. */
+  const [confirmando, setConfirmando] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -74,6 +76,7 @@ export function ModelosDeComunicado({ aberto, onFechar }: ModelosDeComunicadoPro
       await modelosDeComunicadoApi.apagar(modelo.id);
       setModelos((atual) => atual.filter((m) => m.id !== modelo.id));
       setAviso(texto("comunicados.modelos.apagado"));
+      setConfirmando(null);
     } catch {
       setErro(texto("comunicados.modelos.erro"));
     }
@@ -159,14 +162,31 @@ export function ModelosDeComunicado({ aberto, onFechar }: ModelosDeComunicadoPro
                   ) : null}
                 </span>
                 <span style={{ fontSize: 13, color: "var(--mb-text-2)", whiteSpace: "pre-wrap" }}>{modelo.body}</span>
-                <span style={{ display: "flex", gap: 6 }}>
-                  <Button tamanho="sm" variante="secundaria" onClick={() => void copiar(modelo)}>
-                    {texto("comunicados.modelos.copiar")}
-                  </Button>
-                  <Button tamanho="sm" variante="perigo" onClick={() => void apagar(modelo)}>
-                    {texto("comunicados.modelos.apagar")}
-                  </Button>
-                </span>
+                {confirmando === modelo.id ? (
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    {/* Apagar é em dois toques, como sessão, conta e importação:
+                        o primeiro clique vira a pergunta, e é ela que carrega o
+                        aviso de que os comunicados ficam. */}
+                    <span style={{ fontSize: 12.5, color: "var(--mb-text-2)" }}>
+                      {texto("comunicados.modelos.confirmar")}
+                    </span>
+                    <Button tamanho="sm" variante="perigo" onClick={() => void apagar(modelo)}>
+                      {texto("comunicados.modelos.apagarMesmo")}
+                    </Button>
+                    <Button tamanho="sm" variante="fantasma" onClick={() => setConfirmando(null)}>
+                      {texto("comum.cancelar")}
+                    </Button>
+                  </span>
+                ) : (
+                  <span style={{ display: "flex", gap: 6 }}>
+                    <Button tamanho="sm" variante="secundaria" onClick={() => void copiar(modelo)}>
+                      {texto("comunicados.modelos.copiar")}
+                    </Button>
+                    <Button tamanho="sm" variante="fantasma" onClick={() => setConfirmando(modelo.id)}>
+                      {texto("comunicados.modelos.apagar")}
+                    </Button>
+                  </span>
+                )}
               </li>
             ))}
           </ul>

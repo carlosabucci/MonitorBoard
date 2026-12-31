@@ -74,11 +74,35 @@ describe("Modelos de comunicado", () => {
     expect(modelosDeComunicadoApi.criar).not.toHaveBeenCalled();
   });
 
-  it("apagar tira da lista e diz que os comunicados ficam", async () => {
+  it("um clique em apagar não apaga: pede confirmação", async () => {
     const usuario = userEvent.setup();
     render(<ModelosDeComunicado aberto onFechar={() => undefined} />);
 
     await usuario.click(await screen.findByRole("button", { name: "Apagar modelo" }));
+
+    // O aviso dos comunicados é a própria pergunta da confirmação.
+    expect(screen.getByText(/ficam como estão/)).toBeInTheDocument();
+    expect(modelosDeComunicadoApi.apagar).not.toHaveBeenCalled();
+    expect(screen.getByText("Manutenção programada")).toBeInTheDocument();
+  });
+
+  it("cancelar a confirmação deixa o modelo onde está", async () => {
+    const usuario = userEvent.setup();
+    render(<ModelosDeComunicado aberto onFechar={() => undefined} />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Apagar modelo" }));
+    await usuario.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(modelosDeComunicadoApi.apagar).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Apagar mesmo" })).not.toBeInTheDocument();
+  });
+
+  it("confirmado, apaga e diz que os comunicados ficam", async () => {
+    const usuario = userEvent.setup();
+    render(<ModelosDeComunicado aberto onFechar={() => undefined} />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Apagar modelo" }));
+    await usuario.click(screen.getByRole("button", { name: "Apagar mesmo" }));
 
     await waitFor(() => expect(modelosDeComunicadoApi.apagar).toHaveBeenCalledWith("tmpl-001"));
     expect(screen.queryByText("Manutenção programada")).not.toBeInTheDocument();
