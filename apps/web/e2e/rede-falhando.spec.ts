@@ -105,13 +105,16 @@ test.describe("rede falhando", () => {
 
     const aviso = page.getByText(/Não foi possível carregar tudo agora/);
     await expect(aviso).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    // Com a API toda fora, a faixa da casca e a tela aberta têm, cada uma, o seu
+    // "Tentar de novo": o da faixa é o primeiro no DOM e é o que repovoa tudo.
+    const tentar = page.getByRole("button", { name: "Tentar de novo" }).first();
+    await expect(tentar).toBeVisible();
 
     // Liberando as rotas, o botão repovoa as telas e o aviso some.
     for (const rota of ["**/stats*", "**/tasks*", "**/team*", "**/projects*", "**/okrs*", "**/announcements*", "**/notifications*", "**/messages*"]) {
       await page.unroute(rota);
     }
-    await page.getByRole("button", { name: "Tentar de novo" }).click();
+    await tentar.click();
     await expect(aviso).toBeHidden({ timeout: 20_000 });
   });
 
@@ -144,14 +147,23 @@ test.describe("rede falhando", () => {
     "Feedback",
   ];
 
-  test("com a API em 500, cada tela de dado diz o que aconteceu", async ({ page }) => {
+  test("com a API de dados em 500 desde a abertura, cada tela diz o que aconteceu", async ({ page }) => {
+    // O 500 entra **antes** do `goto`: o app busca tudo na abertura, então armar
+    // depois deixava as telas com o dado do carregamento inicial e não havia
+    // falha nenhuma para mostrar — foi assim que este caso passou aqui e ficou
+    // vermelho no CI.
+    //
+    // Sessão e o resumo da casca ficam de pé de propósito: sem eles o app nem
+    // chega na navegação, e o que se quer provar é a tela de dado, não o login.
+    await page.route("**/api/**", (rota) => {
+      const url = rota.request().url();
+      if (/\/auth\//.test(url) || /\/stats/.test(url)) return rota.continue();
+      return rota.fulfill({ status: 500, contentType: "application/json", body: '{"message":"erro"}' });
+    });
+
     await page.goto("/");
     const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
     await expect(navegacao).toBeVisible({ timeout: 30_000 });
-
-    await page.route("**/api/**", (rota) =>
-      rota.fulfill({ status: 500, contentType: "application/json", body: '{"message":"erro"}' }),
-    );
 
     // A faixa da casca e o aviso da própria tela são as duas frases possíveis;
     // qual delas aparece depende de a tela ter busca própria ou herdar a do app.
