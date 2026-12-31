@@ -39,6 +39,7 @@ monitorboard-system = { path = "services/system" }
 monitorboard-tasks = { path = "services/tasks" }
 monitorboard-stats = { path = "services/stats" }
 monitorboard-team = { path = "services/team" }
+monitorboard-updates = { path = "services/updates" }
 monitorboard-users = { path = "services/users" }
 
 axum = "0.8.9"

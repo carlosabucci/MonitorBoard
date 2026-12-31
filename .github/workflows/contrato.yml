@@ -142,6 +142,9 @@ jobs:
           RATE_LIMIT_LEITURA: "100000"
           RATE_LIMIT_LEITURA_CARA: "100000"
           RATE_LIMIT_ESCRITA: "100000"
+          # O atualizador do Rust lê os arquivos de um diretório só (UPDATES_DIR); apontar
+          # para a pasta do Nest é o que faz as duas APIs servirem o mesmo manifesto.
+          UPDATES_DIR: ../nest-api/src/modules/updates
         run: |
           MIGRATE=off PORT=8080 ./target/debug/monitorboard-api > /tmp/rust.log 2>&1 &
           echo $! > /tmp/rust.pid

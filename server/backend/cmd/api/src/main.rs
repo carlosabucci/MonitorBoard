@@ -45,6 +45,7 @@ use monitorboard_storage::{
 use monitorboard_system::{Draining, ProcessInfo, SystemService};
 use monitorboard_tasks::TasksService;
 use monitorboard_team::{TeamService, TeamState};
+use monitorboard_updates::{UpdatesService, http::UpdatesState};
 use monitorboard_users::{PeopleService, PeopleState};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::timeout::TimeoutLayer;
@@ -553,6 +554,14 @@ fn build_router(config: &Config, state: SystemService, storage: Storage) -> Rout
         .map(|servico| RolesState::new(servico.authenticator.clone()));
 
     let mut api = monitorboard_system::http::router(state);
+    // O atualizador só sobe com o segredo que fecha o download: sem ele a rota não existe,
+    // como o `getOrThrow` do Nest, que derruba a subida.
+    if let Some(secret) = &config.updater_secret {
+        api = api.merge(monitorboard_updates::http::router(UpdatesState::new(
+            UpdatesService::new(&config.updates_dir),
+            secret.clone(),
+        )));
+    }
     if let Some(tasks) = tasks {
         api = api.merge(monitorboard_tasks::http::router(tasks));
     }
