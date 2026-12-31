@@ -53,6 +53,22 @@ describe("abrirEventos", () => {
     expect(typeof abrirStreamSse.mock.calls[0][0].renovarToken).toBe("function");
   });
 
+  test("na demonstração não abre conexão: o mock não tem `/events`", async () => {
+    vi.stubEnv("VITE_MOCKS", "1");
+    try {
+      const { abrirEventos } = await importar();
+      const onEstado = vi.fn();
+
+      const stream = abrirEventos({ onEvento: vi.fn(), onEstado });
+
+      expect(abrirStreamSse).not.toHaveBeenCalled();
+      expect(onEstado).toHaveBeenCalledWith("parado");
+      expect(() => stream.fechar()).not.toThrow();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   test("repassa evento e estado para quem chamou", async () => {
     const { abrirEventos } = await importar();
     const onEvento = vi.fn();
