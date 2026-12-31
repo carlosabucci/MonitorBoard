@@ -247,17 +247,18 @@ describe("Equipe — estados da tela", () => {
 
     expect(screen.getByText(texto("equipe.titulo"))).toBeInTheDocument();
     expect(screen.getAllByText(texto("comum.telaIndisponivel")).length).toBeGreaterThan(0);
-    expect(screen.queryByText(texto("equipe.lista.titulo"))).not.toBeInTheDocument();
+    // A lista sai de cena; a aba continua, porque ela é a seção da tela.
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  it("equipe sem ninguém mostra o título da seção e o texto de vazio", () => {
+  it("equipe sem ninguém mostra a aba e o texto de vazio", () => {
     render(
       <ToastProvider>
         <TeamPage membros={[]} />
       </ToastProvider>,
     );
 
-    expect(screen.getByText(texto("equipe.lista.titulo"))).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: new RegExp(`^${texto("equipe.aba.pessoas")}`) })).toBeInTheDocument();
     expect(screen.getByText(texto("equipe.vazio"))).toBeInTheDocument();
   });
 

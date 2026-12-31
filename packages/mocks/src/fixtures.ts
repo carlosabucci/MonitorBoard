@@ -847,3 +847,105 @@ export const linkPublicoDaVaga = {
   token: "4f2a9c1d7b",
   expiresAt: null,
 };
+/**
+ * Ausências da demonstração (#957).
+ *
+ * Uma de cada tipo, com um pedido pendente para a fila de aprovação e uma
+ * ausência médica de outra pessoa — o mock esconde o tipo dela para quem não é
+ * do RH, como a API faz.
+ */
+export type AusenciaFixture = {
+  id: string;
+  userId: string;
+  kind: string | null;
+  startDate: string;
+  endDate: string;
+  days: number;
+  status: "solicitado" | "aprovado" | "recusado" | "cancelado";
+  note: string | null;
+  approvedById: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const ausencias: AusenciaFixture[] = [
+  {
+    id: "ab-001",
+    userId: "u-001",
+    kind: "ferias",
+    startDate: "2027-01-12",
+    endDate: "2027-01-26",
+    days: 11,
+    status: "solicitado",
+    note: "Viagem em família, já avisei o time de design.",
+    approvedById: null,
+    approvedAt: null,
+    createdAt: "2026-12-18T14:02:00.000Z",
+    updatedAt: "2026-12-18T14:02:00.000Z",
+  },
+  {
+    id: "ab-002",
+    userId: "u-002",
+    kind: "ferias",
+    startDate: "2026-12-21",
+    endDate: "2027-01-02",
+    days: 9,
+    status: "aprovado",
+    note: null,
+    approvedById: "u-021",
+    approvedAt: "2026-12-01T11:30:00.000Z",
+    createdAt: "2026-11-28T09:15:00.000Z",
+    updatedAt: "2026-12-01T11:30:00.000Z",
+  },
+  {
+    id: "ab-003",
+    userId: "u-003",
+    kind: "ausencia_medica",
+    startDate: "2026-12-29",
+    endDate: "2026-12-31",
+    days: 3,
+    status: "aprovado",
+    note: null,
+    approvedById: "u-021",
+    approvedAt: "2026-12-29T08:10:00.000Z",
+    createdAt: "2026-12-29T07:55:00.000Z",
+    updatedAt: "2026-12-29T08:10:00.000Z",
+  },
+  {
+    id: "ab-004",
+    userId: "u-004",
+    kind: "folga",
+    startDate: "2027-01-05",
+    endDate: "2027-01-05",
+    days: 1,
+    status: "recusado",
+    note: "Compensação da entrega do trimestre.",
+    approvedById: "u-021",
+    approvedAt: "2026-12-20T16:40:00.000Z",
+    createdAt: "2026-12-19T10:05:00.000Z",
+    updatedAt: "2026-12-20T16:40:00.000Z",
+  },
+];
+
+/** O saldo de quem está logado na demonstração: 30 dias de direito, 11 gozados. */
+export const saldoDeAusencias = {
+  accruedDays: 30,
+  takenDays: 11,
+  pendingDays: 11,
+  availableDays: 19,
+};
+
+/** A regra da empresa por tipo, como a aba de ausências edita. */
+export const regrasDeAusencia = [
+  { kind: "ferias", entitlementDays: 30, accrualMonths: 12, minNoticeDays: 30, maxPendingDays: 30, updatedAt: "2026-12-01T12:00:00.000Z" },
+  { kind: "folga", entitlementDays: 0, accrualMonths: 12, minNoticeDays: 2, maxPendingDays: 5, updatedAt: "2026-12-01T12:00:00.000Z" },
+  { kind: "licenca", entitlementDays: 0, accrualMonths: 12, minNoticeDays: 0, maxPendingDays: 30, updatedAt: "2026-12-01T12:00:00.000Z" },
+  { kind: "ausencia_medica", entitlementDays: 0, accrualMonths: 12, minNoticeDays: 0, maxPendingDays: 30, updatedAt: "2026-12-01T12:00:00.000Z" },
+];
+
+/** Quem está fora no dia da demonstração: nome e data de volta, sem o tipo. */
+export const foraHoje = [
+  { userId: "u-002", name: "Rafael Nunes", backOn: "2027-01-03", kind: null },
+  { userId: "u-003", name: "Bia Ferraz", backOn: "2027-01-01", kind: null },
+];

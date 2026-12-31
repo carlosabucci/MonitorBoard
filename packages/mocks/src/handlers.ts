@@ -17,12 +17,14 @@ import {
   eventosDeEtapa,
   acessosFeedbackDemo,
   atividade,
+  ausencias,
   candidatos,
   comentarios,
   convites,
   entrevistas,
   eventos,
   financeiro,
+  foraHoje,
   folha,
   linkPublicoDaVaga,
   membros,
@@ -32,7 +34,9 @@ import {
   preferenciasDemo,
   projetos,
   pulse,
+  regrasDeAusencia,
   relatos,
+  saldoDeAusencias,
   saudeFinanceira,
   stats,
   tarefas,
@@ -63,6 +67,8 @@ let listaEventos = clonar(eventos);
 let listaVagas = clonar(vagas);
 let listaComentarios = clonar(comentarios);
 let listaCandidatos = clonar(candidatos);
+let listaAusencias = clonar(ausencias);
+let listaRegras = clonar(regrasDeAusencia);
 let listaEntrevistas = clonar(entrevistas);
 let listaEventosDeEtapa = clonar(eventosDeEtapa);
 
@@ -274,6 +280,94 @@ export const handlers = [
   http.delete(`${API}/hr/hiring/:id/public-link`, ({ params }) => {
     if (!listaVagas.some((v) => v.id === params.id)) return responder(falha("Vaga não encontrada", 404));
     return responder(ok({ message: "Link desligado" }));
+  }),
+  /**
+   * Férias e ausências (#957).
+   *
+   * O mock repete as regras que importam para a tela: os dias úteis são
+   * contados aqui (não no cliente), a sobreposição volta como aviso e a
+   * ausência médica de outra pessoa sai com `kind` nulo — a tela mostra
+   * "Indisponível" e não tem como vazar o tipo.
+   */
+  http.get(`${API}/hr/absences/balance`, () => responder(ok(saldoDeAusencias))),
+  http.get(`${API}/hr/absences/away`, () => responder(ok(foraHoje))),
+  http.get(`${API}/hr/absence-rules`, () => responder(ok(listaRegras))),
+  http.put(`${API}/hr/absence-rules`, async ({ request }) => {
+    const corpo = (await request.json()) as typeof regrasDeAusencia;
+    if (!Array.isArray(corpo)) return responder(falha("Lista de regras obrigatória", 400));
+    for (const regra of corpo) {
+      const alvo = listaRegras.find((r) => r.kind === regra.kind);
+      if (!alvo) return responder(falha("Regra inválida", 400));
+      Object.assign(alvo, regra, { updatedAt: instanteAgora().toISOString() });
+    }
+    return responder(ok(listaRegras));
+  }),
+  http.get(`${API}/hr/absences`, ({ request }) => {
+    const url = new URL(request.url);
+    const status = url.searchParams.get("status");
+    const visiveis = listaAusencias.map((a) =>
+      a.kind === "ausencia_medica" && a.userId !== usuario.id ? { ...a, kind: null } : a,
+    );
+    return responder(ok(status ? visiveis.filter((a) => a.status === status) : visiveis));
+  }),
+  http.post(`${API}/hr/absences`, async ({ request }) => {
+    const corpo = (await request.json()) as {
+      kind?: string;
+      startDate?: string;
+      endDate?: string;
+      note?: string;
+      userId?: string;
+    };
+    const tipos = ["ferias", "folga", "licenca", "ausencia_medica"];
+    if (!corpo?.kind || !tipos.includes(corpo.kind)) return responder(falha("Tipo de ausência inválido", 400));
+    if (!corpo.startDate || !corpo.endDate) return responder(falha("Data obrigatória", 400));
+    if (corpo.endDate < corpo.startDate) return responder(falha("Fim antes do começo", 400));
+    const dias = diasUteis(corpo.startDate, corpo.endDate);
+    if (dias === 0) return responder(falha("Período sem dia útil", 400));
+
+    const agora = instanteAgora().toISOString();
+    const criada = {
+      id: `ab-${String(listaAusencias.length + 1).padStart(3, "0")}`,
+      userId: corpo.userId ?? usuario.id,
+      kind: corpo.kind,
+      startDate: corpo.startDate,
+      endDate: corpo.endDate,
+      days: dias,
+      status: "solicitado" as const,
+      note: corpo.note ?? null,
+      approvedById: null,
+      approvedAt: null,
+      createdAt: agora,
+      updatedAt: agora,
+    };
+    const sobrepostas = listaAusencias.filter(
+      (a) => a.userId === criada.userId && a.startDate <= criada.endDate && a.endDate >= criada.startDate,
+    );
+    listaAusencias.unshift(criada);
+    return responder(ok({ ...criada, overlaps: sobrepostas }, 201));
+  }),
+  http.patch(`${API}/hr/absences/:id/decision`, async ({ params, request }) => {
+    const alvo = listaAusencias.find((a) => a.id === params.id);
+    if (!alvo) return responder(falha("Ausência não encontrada", 404));
+    const corpo = (await request.json()) as { decision?: string };
+    if (corpo?.decision !== "aprovado" && corpo?.decision !== "recusado") {
+      return responder(falha("Decisão inválida", 400));
+    }
+    if (alvo.userId === usuario.id) return responder(falha("Ninguém decide o próprio pedido", 403));
+    alvo.status = corpo.decision;
+    alvo.approvedById = usuario.id;
+    alvo.approvedAt = instanteAgora().toISOString();
+    alvo.updatedAt = alvo.approvedAt;
+    return responder(ok(alvo));
+  }),
+  http.delete(`${API}/hr/absences/:id`, ({ params }) => {
+    const alvo = listaAusencias.find((a) => a.id === params.id);
+    if (!alvo) return responder(falha("Ausência não encontrada", 404));
+    if (alvo.userId !== usuario.id) return responder(falha("Só o autor cancela o pedido", 403));
+    if (alvo.status !== "solicitado") return responder(falha("Pedido já decidido", 400));
+    alvo.status = "cancelado";
+    alvo.updatedAt = instanteAgora().toISOString();
+    return responder(ok({ message: "Pedido cancelado" }));
   }),
   http.get(`${API}/hr/hiring`, () => responder(ok(listaVagas))),
   /**
@@ -856,9 +950,24 @@ export function resetarMocks() {
   listaCandidatos = clonar(candidatos);
   listaEntrevistas = clonar(entrevistas);
   listaEventosDeEtapa = clonar(eventosDeEtapa);
+  listaAusencias = clonar(ausencias);
+  listaRegras = clonar(regrasDeAusencia);
   notificacoes.splice(0, notificacoes.length, ...clonar(notificacoesOriginais));
   listaTransacoes = financeiro.transactions.map(lancamentoDe);
   preferencias = { ...preferenciasDemo };
   listaRelatos = clonar(relatos);
   acessosFeedback = acessosFeedbackDemo.map((id, i) => entradaDeAcesso(id, `2026-12-0${i + 1}T12:00:00.000Z`));
+}
+
+/** Dias úteis entre duas datas ISO, contando as duas pontas e pulando o fim de semana. */
+function diasUteis(inicio: string, fim: string): number {
+  const umDia = 24 * 60 * 60 * 1000;
+  const comeco = new Date(`${inicio}T00:00:00Z`).getTime();
+  const termino = new Date(`${fim}T00:00:00Z`).getTime();
+  let dias = 0;
+  for (let t = comeco; t <= termino; t += umDia) {
+    const diaDaSemana = new Date(t).getUTCDay();
+    if (diaDaSemana !== 0 && diaDaSemana !== 6) dias += 1;
+  }
+  return dias;
 }

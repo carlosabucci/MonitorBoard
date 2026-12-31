@@ -2773,6 +2773,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   // A API aceita qualquer autenticado (`PATCH /users/:id`), então o
                   // recorte de cargo mora aqui até a #315 (permissão por ação).
                   podeEditarFuncao={["owner", "admin", "manager", "hr"].includes(user?.roleName ?? "")}
+                  // A aba de ausências mostra o botão de decidir para quem
+                  // gerencia a equipe; a API confere de novo e responde 403.
+                  podeGerirAusencias={hasPermission(papelAtual, "manage:users") || hasPermission(papelAtual, "view:hr_notes")}
+                  euId={user?.id}
                   pessoaInicialId={pessoaParaAbrir}
               />
             </Pagina>

@@ -1518,3 +1518,98 @@ export const linkPublicoApi = {
   /** Desliga o link: quem tinha o endereço deixa de conseguir se candidatar. */
   desligar: (vagaId: string) => request<{ message: string }>("DELETE", `/hr/hiring/${vagaId}/public-link`),
 };
+
+// ─── AUSÊNCIAS API ───────────────────────────────────────────────────────────
+
+/** Tipo de ausência, como a API grava (`AbsenceKind`). */
+export type TipoAusencia = "ferias" | "folga" | "licenca" | "ausencia_medica";
+
+/** Estado do pedido de ausência. */
+export type SituacaoAusencia = "solicitado" | "aprovado" | "recusado" | "cancelado";
+
+/**
+ * Uma ausência, como `GET /hr/absences` devolve.
+ *
+ * `kind` vem nulo quando a API esconde o tipo: ausência médica de outra pessoa
+ * só aparece como "Indisponível" para quem não é do RH (#957).
+ */
+export interface Ausencia {
+  id: string;
+  userId: string;
+  kind: TipoAusencia | null;
+  startDate: string;
+  endDate: string;
+  days: number;
+  status: SituacaoAusencia;
+  note: string | null;
+  approvedById: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** O pedido criado, com as ausências que cruzam o período: aviso, não bloqueio. */
+export type AusenciaCriada = Ausencia & { overlaps: Ausencia[] };
+
+/** Saldo de férias da pessoa, somado na leitura a partir das aprovadas. */
+export interface SaldoDeAusencias {
+  accruedDays: number;
+  takenDays: number;
+  pendingDays: number;
+  availableDays: number;
+}
+
+/** Quem está fora num dia. */
+export interface ForaHoje {
+  userId: string;
+  name: string;
+  backOn: string;
+  kind: TipoAusencia | null;
+}
+
+/** Regra da empresa para um tipo de ausência. */
+export interface RegraDeAusencia {
+  kind: TipoAusencia;
+  entitlementDays: number;
+  accrualMonths: number;
+  minNoticeDays: number;
+  maxPendingDays: number;
+  updatedAt: string;
+}
+
+/** O pedido, como `POST /hr/absences` espera. `userId` só vale para quem é de RH. */
+export interface PedidoDeAusencia {
+  kind: TipoAusencia;
+  startDate: string;
+  endDate: string;
+  note?: string;
+  userId?: string;
+}
+
+export const ausenciasApi = {
+  /** Lista as ausências que quem chamou pode ver, com o recorte da tela. */
+  listar: (filtro: { status?: SituacaoAusencia; from?: string; to?: string; userId?: string } = {}) => {
+    const query = new URLSearchParams();
+    if (filtro.status) query.set("status", filtro.status);
+    if (filtro.from) query.set("from", filtro.from);
+    if (filtro.to) query.set("to", filtro.to);
+    if (filtro.userId) query.set("userId", filtro.userId);
+    const cauda = query.toString();
+    return request<Ausencia[]>("GET", `/hr/absences${cauda ? `?${cauda}` : ""}`);
+  },
+  pedir: (dados: PedidoDeAusencia) => request<AusenciaCriada>("POST", "/hr/absences", dados),
+  /** A decisão é de quem gerencia a equipe, e nunca do próprio autor (a API responde 403). */
+  decidir: (id: string, decision: "aprovado" | "recusado", reason?: string) =>
+    request<Ausencia>("PATCH", `/hr/absences/${id}/decision`, reason ? { decision, reason } : { decision }),
+  cancelar: (id: string) => request<{ message: string }>("DELETE", `/hr/absences/${id}`),
+  saldo: (userId?: string) =>
+    request<SaldoDeAusencias>(
+      "GET",
+      `/hr/absences/balance${userId ? `?userId=${encodeURIComponent(userId)}` : ""}`,
+    ),
+  foraHoje: (data?: string) =>
+    request<ForaHoje[]>("GET", `/hr/absences/away${data ? `?date=${encodeURIComponent(data)}` : ""}`),
+  regras: () => request<RegraDeAusencia[]>("GET", "/hr/absence-rules"),
+  /** Grava a regra da empresa; a API espera a lista inteira, não um tipo. */
+  salvarRegras: (regras: RegraDeAusencia[]) => request<RegraDeAusencia[]>("PUT", "/hr/absence-rules", regras),
+};
