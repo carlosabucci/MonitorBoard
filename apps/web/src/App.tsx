@@ -1144,7 +1144,7 @@ export default function App() {
    * tem visão de projeto individual, então o "Ver projeto" da pessoa leva ao
    * cartão certo, realçado — antes o id era descartado e a pessoa caía na lista.
    */
-  const [projetoEmDestaque, setProjetoEmDestaque] = useState<string | undefined>(undefined);
+  const [projetoEmDestaque, setProjetoEmDestaque] = useState<{ id: string; vez: number } | undefined>(undefined);
   // Compositor da caixa de entrada (#381).
   const [comporAberto, setComporAberto] = useState(false);
   const [respondendo, setRespondendo] = useState<MensagemInbox | null>(null);
@@ -2764,7 +2764,9 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   aoConvidar={() => setConviteAberto(true)}
                   aoImportar={() => setImportarAlvo("team")}
                   aoVerProjeto={(id) => {
-                    setProjetoEmDestaque(id);
+                    // O contador é o que faz o mesmo projeto realçar de novo
+                    // quando a pessoa clica "Ver projeto" outra vez.
+                    setProjetoEmDestaque((atual) => ({ id, vez: (atual?.vez ?? 0) + 1 }));
                     setPage("projects");
                   }}
                   // Editar a função de outra pessoa é de quem gerencia a equipe.
