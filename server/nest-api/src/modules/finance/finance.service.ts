@@ -6,17 +6,30 @@ import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
 // ─── VALIDATION SCHEMAS ───────────────────────────────────────────────────────
 
-const TransactionSchema = z.object({
+/** Campos do lançamento sem padrão: o padrão fica só na criação (auditoria A1). */
+const camposDoLancamento = {
   description: z.string().min(1).max(500),
   amount:      z.number().positive(),
   type:        z.enum(['revenue', 'expense', 'transfer']),
-  category:    z.string().default('Geral'),
-  tag:         z.string().default('Geral'),
-  tagColor:    z.string().default('var(--blue)'),
+  category:    z.string(),
+  tag:         z.string(),
+  tagColor:    z.string(),
   // Estado do pagamento: "paid" (pago) ou "pending" (a pagar). Opcional, como no Rust.
   status:      z.enum(['paid','pending']).optional(),
   date:        z.coerce.date().optional(),
+};
+
+const TransactionSchema = z.object({
+  ...camposDoLancamento,
+  category: camposDoLancamento.category.default('Geral'),
+  tag:      camposDoLancamento.tag.default('Geral'),
+  tagColor: camposDoLancamento.tagColor.default('var(--blue)'),
 });
+
+// O PATCH não herda os `.default()` da criação: no Zod 4 o `.partial()` os
+// mantém ligados, e todo update gravava `category`, `tag` e `tagColor` no padrão
+// (auditoria A1).
+export const TransactionUpdateSchema = z.object(camposDoLancamento).partial();
 
 const TransactionFilterSchema = z.object({
   type:     z.enum(['revenue', 'expense', 'transfer', 'all']).optional(),
@@ -138,7 +151,7 @@ export class FinanceService {
     const existing = await this.prisma.financeTransaction.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Transação não encontrada');
 
-    const data = parseInput(TransactionSchema.partial(), dto);
+    const data = parseInput(TransactionUpdateSchema, dto);
     const tx = await this.prisma.financeTransaction.update({
       where: { id },
       data:  { ...data, ...(data.date ? { date: data.date } : {}) },
