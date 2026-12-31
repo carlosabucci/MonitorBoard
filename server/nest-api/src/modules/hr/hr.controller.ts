@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Delete, Patch, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import {
-  CandidatoRespostaDto, EntrevistaRespostaDto, NotaDeRhRespostaDto, PulseRespostaDto, VagaRespostaDto, KudosRespostaDto,
+  CandidatoRespostaDto, EntrevistaRespostaDto, EventoDeEtapaDto, NotaDeRhRespostaDto, PulseRespostaDto, VagaRespostaDto, KudosRespostaDto,
 } from './dto/hr-response.dto';
 import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';
 import { HrService } from './hr.service';
@@ -77,6 +77,16 @@ export class HrController {
   @ApiOkResponse({ type: CandidatoRespostaDto })
   moverCandidato(@Param('id') id: string, @Body() body: unknown, @CurrentUser('id') uid: string) {
     return this.hrService.moverCandidato(id, body, uid);
+  }
+
+  @Get('candidates/:id/stage-events')
+  @ApiOperation({
+    summary: '🔒 Histórico de etapa do candidato',
+    description: 'Do mais recente para o mais antigo, com quem moveu. É leitura do que a mudança de etapa já grava.',
+  })
+  @ApiOkResponse({ type: [EventoDeEtapaDto] })
+  getEventosDeEtapa(@Param('id') id: string) {
+    return this.hrService.getEventosDeEtapa(id);
   }
 
   @Get('candidates/:id/interviews')

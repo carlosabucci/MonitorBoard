@@ -67,6 +67,7 @@ const ROTAS: { metodo: string; caminho: string; corpo?: unknown }[] = [
   { metodo: "GET", caminho: "/hr/hiring/v-001/candidates" },
   { metodo: "POST", caminho: "/hr/hiring/v-001/candidates", corpo: { name: "Nina Castro", email: "nina@exemplo.com" } },
   { metodo: "PATCH", caminho: "/hr/candidates/cd-001/stage", corpo: { stage: "technical" } },
+  { metodo: "GET", caminho: "/hr/candidates/cd-001/stage-events" },
   { metodo: "GET", caminho: "/hr/candidates/cd-001/interviews" },
   { metodo: "POST", caminho: "/hr/candidates/cd-001/interviews", corpo: { scheduledAt: "2027-01-05T14:00:00.000Z", interviewerIds: ["u-001"] } },
   { metodo: "GET", caminho: "/team/u-001/comments" },

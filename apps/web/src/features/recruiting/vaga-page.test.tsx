@@ -18,6 +18,7 @@ const mover = vi.fn();
 const entrevistas = vi.fn();
 const criar = vi.fn();
 const marcarEntrevista = vi.fn();
+const eventosDeEtapa = vi.fn();
 
 vi.mock("../../api", async (original) => ({
   ...(await original<typeof import("../../api")>()),
@@ -27,6 +28,7 @@ vi.mock("../../api", async (original) => ({
     entrevistas: (...args: unknown[]) => entrevistas(...args),
     criar: (...args: unknown[]) => criar(...args),
     marcarEntrevista: (...args: unknown[]) => marcarEntrevista(...args),
+    eventosDeEtapa: (...args: unknown[]) => eventosDeEtapa(...args),
   },
 }));
 
@@ -64,6 +66,8 @@ describe("VagaPage", () => {
     entrevistas.mockResolvedValue([]);
     criar.mockReset();
     marcarEntrevista.mockReset();
+    eventosDeEtapa.mockReset();
+    eventosDeEtapa.mockResolvedValue([]);
   });
 
   it("mostra o pipeline com os candidatos em cada etapa", async () => {
@@ -75,6 +79,36 @@ describe("VagaPage", () => {
     expect(screen.getAllByText("Diego Prado").length).toBeGreaterThan(0);
     // O cabeçalho diz onde a pessoa está, com o total que veio da API.
     expect(screen.getByRole("heading", { name: "Pessoa desenvolvedora backend" })).toBeInTheDocument();
+  });
+
+  it("mostra o histórico de etapa do candidato escolhido", async () => {
+    listar.mockResolvedValue([candidato("c1", "Ana Ribeiro", "interview")]);
+    eventosDeEtapa.mockResolvedValue([
+      {
+        id: "ev-2",
+        candidateId: "c1",
+        from: "screening",
+        to: "interview",
+        by: { id: "u-001", name: "Ana Ribeiro", initials: "AR" },
+        at: "2026-12-20T12:00:00.000Z",
+      },
+      {
+        id: "ev-1",
+        candidateId: "c1",
+        from: null,
+        to: "screening",
+        by: { id: "u-001", name: "Ana Ribeiro", initials: "AR" },
+        at: "2026-12-18T12:00:00.000Z",
+      },
+    ]);
+    render(<VagaPage vaga={vaga} aoVoltar={() => undefined} />);
+
+    // A linha do tempo vem da rota, do mais recente para o mais antigo: a
+    // mudança aparece como "de → para" e a entrada inicial como "Entrou em".
+    expect(await screen.findByText("Histórico de etapa")).toBeInTheDocument();
+    await waitFor(() => expect(eventosDeEtapa).toHaveBeenCalledWith("c1"));
+    expect(await screen.findByText(/Triagem → Entrevista/)).toBeInTheDocument();
+    expect(screen.getByText(/Entrou em Triagem/)).toBeInTheDocument();
   });
 
   it("escolher um candidato troca o painel e busca as entrevistas dele", async () => {

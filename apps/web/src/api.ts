@@ -1215,8 +1215,25 @@ export interface CandidatoDaVaga {
   rejectedReason?: string | null;
   consentAt?: string | null;
   retentionUntil?: string | null;
+  /**
+   * Histórico de etapa, do mais recente para o mais antigo (#963). Vem junto
+   * com a lista de candidatos; a ficha mostra como linha do tempo.
+   */
+  stageEvents?: EventoDeEtapa[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** Uma mudança de etapa do candidato, como a API devolve (#963). */
+export interface EventoDeEtapa {
+  id: string;
+  candidateId: string;
+  /** Nulo na entrada inicial, quando o candidato nasce na triagem. */
+  from?: EtapaVaga | null;
+  to: EtapaVaga;
+  by: EntrevistadorDaVaga;
+  at: string;
+  note?: string | null;
 }
 
 /** Quem entrevista, já resolvido em pessoa pela API. */
@@ -1268,6 +1285,14 @@ const dadosDoCandidato = (dados: NovoCandidato) => ({
  * responde 403, e a tela não desenha a ação.
  */
 export const candidatosApi = {
+  /** Histórico de etapa do candidato, do mais recente para o mais antigo. */
+  eventosDeEtapa: async (candidatoId: string) => {
+    const res = await request<EventoDeEtapa[] | { data?: EventoDeEtapa[] }>(
+      "GET",
+      `/hr/candidates/${candidatoId}/stage-events`,
+    );
+    return Array.isArray(res) ? res : (res.data ?? []);
+  },
   listar: async (vagaId: string) => {
     const res = await request<CandidatoDaVaga[] | { data?: CandidatoDaVaga[] }>(
       "GET",
