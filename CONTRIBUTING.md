@@ -75,6 +75,32 @@ as bibliotecas de sistema do Tauri e o Docker, com as dependências já baixadas
 - **A imagem não apodrece**: o workflow `Dev Container` a constrói toda segunda e no PR que
   mexe em `.devcontainer/`.
 
+### Quando o `node_modules` está num volume de rede
+
+Se o repositório mora num volume montado por rede (S3 via FUSE, NFS, um mount
+de Codespaces que não é o disco local), `npm ci` pode levar minutos ou não
+terminar. O motivo é o metadado: instalar 800 pacotes cria dezenas de milhares
+de arquivos pequenos, e num volume assim **listar** uma pasta com 480 entradas
+leva ~3,7 s, contra 0,002 s no disco local. Escrita sequencial é normal — o que
+mata é o arquivo pequeno.
+
+O conserto é instalar no disco local e apontar o projeto para lá:
+
+```bash
+mkdir -p /tmp/deps-api
+cp server/nest-api/package.json server/nest-api/package-lock.json /tmp/deps-api/
+(cd /tmp/deps-api && npm ci)          # 8 s, em vez de nunca
+ln -sfn /tmp/deps-api/node_modules server/nest-api/node_modules
+```
+
+Com isso `prisma generate`, `tsc` e `jest` do `server/nest-api` rodam na máquina
+local — e o ciclo de correção deixa de depender do CI. O mesmo vale para
+`apps/web` e `packages/*`, cada um com o seu diretório em `/tmp`.
+
+Um cuidado: `npm ci` apaga o `node_modules` antes de instalar, então ele
+**recomeça do zero** a cada tentativa. Se a primeira tentativa for interrompida
+por tempo, use `npm install --ignore-scripts`, que continua de onde parou.
+
 ## Gates
 
 Cada gate abaixo tem um jeito de conferir. O nome é o do job no CI (`.github/workflows/`), para achar o log direto.
