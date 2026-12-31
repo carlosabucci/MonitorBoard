@@ -20,7 +20,7 @@ import {
   type ApiErrorKind,
   financeApi, feedbackApi, hiringApi, projectsApi, markAllNotificationsRead, tentarApi,
   statsBruto, mensagensBrutas, tarefasBrutas, notificacoesBrutas, equipeBruta, atividadeBruta,
-  projetosBrutos, okrsBrutos, comunicadosBrutos,
+  projetosBrutos,
   type Feedback, type FeedbackAccessUser,
   type NovaVaga,
   deleteAccount,
@@ -673,7 +673,10 @@ async function buscarDadosDoPainel(): Promise<{ dados: DadosDoPainel; falha: Api
     return r.dados;
   };
 
-  const [stats, messages, tasks, notifications, team, activity, projects, okrs, announcements] = await Promise.all([
+  // `okrs` e `announcements` saíram daqui: só as telas de OKR e Comunicados
+  // mostram esses dados, e elas carregam na visita (PAGE_NEEDS). Buscar os
+  // dois antes do primeiro clique era requisição que ninguém via.
+  const [stats, messages, tasks, notifications, team, activity, projects] = await Promise.all([
     buscar(statsBruto, { inbox: 0, inboxUnread: 0, todo: 0, todoPending: 0, notifications: 0, onlineNow: 0, onlineTotal: 0, meetings: 0, teamOnline: 0, openProjects: 0 } as Stats),
     buscar(mensagensBrutas, [] as Message[]),
     buscar(() => tarefasBrutas(), [] as Task[]),
@@ -681,8 +684,6 @@ async function buscarDadosDoPainel(): Promise<{ dados: DadosDoPainel; falha: Api
     buscar(equipeBruta, [] as TeamMember[]),
     buscar(atividadeBruta, [] as Activity[]),
     buscar(projetosBrutos, []),
-    buscar(okrsBrutos, [] as ObjetivoOkr[]),
-    buscar(comunicadosBrutos, [] as Comunicado[]),
   ]);
 
   const falha = falhas.length === 0 ? null : falhas.every((k) => k === falhas[0]) ? falhas[0] : "http";
@@ -695,8 +696,9 @@ async function buscarDadosDoPainel(): Promise<{ dados: DadosDoPainel; falha: Api
       team,
       activity,
       projects: projects as unknown as Project[],
-      okrs: okrs as unknown as OKR[],
-      announcements: announcements as unknown as Announcement[],
+      // Chegam quando a tela que os mostra é aberta (ver useAutoSync).
+      okrs: [],
+      announcements: [],
     },
     falha,
   };
@@ -1106,6 +1108,8 @@ export default function App() {
     setTeam,
     setTasks,
     setActivity,
+    setOkrs,
+    setAnnouncements,
     setRoleName,
     setRole,
     ROLE_META,
