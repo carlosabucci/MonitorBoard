@@ -101,6 +101,16 @@ describe("tarefasBrutas", () => {
     expect(tarefa.date).not.toBe("Sem prazo");
   });
 
+  test("prazo sem hora não recua um dia no fuso (#41)", async () => {
+    // "2026-12-28" sem hora é dia de calendário: `new Date` leria como meia-noite
+    // UTC, que em São Paulo é 27/12 às 21h — a linha mostrava "27 dez".
+    request.mockResolvedValue([{ id: "t9", title: "Vence 28", dueDate: "2026-12-28" }]);
+
+    const [tarefa] = await api.tarefasBrutas();
+
+    expect(tarefa.date).toBe("28 dez");
+  });
+
   test("aceita a resposta embrulhada em `data`", async () => {
     request.mockResolvedValue({ data: [{ id: "t3", title: "Embrulhada" }] });
     const tarefas = await api.tarefasBrutas();

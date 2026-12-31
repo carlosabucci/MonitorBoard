@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diaDoPrazo, prazoDoProjeto } from "./prazo";
+import { diaDoPrazo, prazoDoCartao, prazoDoProjeto } from "./prazo";
 
 describe("prazo do projeto (#886)", () => {
   it("formata o instante ISO que a API manda", () => {
@@ -44,5 +44,15 @@ describe("diaDoPrazo", () => {
     const prazo = diaDoPrazo("2026-12-28");
     const inicioDoDia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
     expect(inicioDoDia(prazo) < inicioDoDia(hoje)).toBe(false);
+  });
+});
+
+describe("prazoDoCartao", () => {
+  it("mostra o dia que a pessoa vive, não o dia do UTC", () => {
+    expect(prazoDoCartao("2026-12-28")).toEqual({ dia: "28", mes: "DEZ" });
+  });
+
+  it("data com hora é o instante que veio", () => {
+    expect(prazoDoCartao("2026-12-28T18:20:00-03:00")).toEqual({ dia: "28", mes: "DEZ" });
   });
 });
