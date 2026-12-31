@@ -2753,7 +2753,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               {vagaSelecionada ? (
                 // A vaga aberta toma o lugar do quadro, como a pessoa toma o da
                 // Equipe: voltar devolve o quadro como estava (#963).
-                <VagaPage vaga={vagaSelecionada} aoVoltar={() => setVagaAberta(null)} />
+                <VagaPage
+                  vaga={vagaSelecionada}
+                  aoVoltar={() => setVagaAberta(null)}
+                  pessoas={dadosReaisDeListas.membros.map((m) => ({ id: m.id, nome: m.nome }))}
+                />
               ) : mocksAtivos() ? (
                 // Modo de demonstração do dev server: a tela mostra a referência
                 // cheia, com o rótulo na faixa — mas recebe as mesmas props do

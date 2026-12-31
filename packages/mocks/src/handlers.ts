@@ -14,6 +14,7 @@ import { falha, ok, type Resposta } from "./envelope";
 import type { TarefaFixture, VagaFixture } from "./fixtures";
 import {
   atividade,
+  candidatos,
   comentarios,
   convites,
   eventos,
@@ -52,6 +53,7 @@ let listaOkrs = clonar(okrs);
 let listaEventos = clonar(eventos);
 let listaVagas = clonar(vagas);
 let listaComentarios = clonar(comentarios);
+let listaCandidatos = clonar(candidatos);
 
 const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -230,6 +232,52 @@ export const handlers = [
     };
     listaVagas.unshift(criada);
     return responder(ok(criada, 201));
+  }),
+  /**
+   * Candidatos e entrevistas da vaga (#963). A página da vaga abre pelo cartão
+   * do quadro, e no modo de demonstração ela precisa de gente em mais de uma
+   * etapa — é o que vai para print. O autor das escritas é a sessão, como na
+   * API; etapa fora do funil é 400 e candidato inexistente é 404.
+   */
+  http.get(`${API}/hr/hiring/:id/candidates`, ({ params }) => {
+    if (!listaVagas.some((v) => v.id === params.id)) return responder(falha("Vaga não encontrada", 404));
+    return responder(ok(listaCandidatos.filter((c) => c.hiringRoleId === params.id)));
+  }),
+  http.post(`${API}/hr/hiring/:id/candidates`, async ({ params, request }) => {
+    if (!listaVagas.some((v) => v.id === params.id)) return responder(falha("Vaga não encontrada", 404));
+    const corpo = (await request.json()) as { name?: string; email?: string; source?: string };
+    const nome = (corpo.name ?? "").trim();
+    const email = (corpo.email ?? "").trim().toLowerCase();
+    if (!nome || !email) return responder(falha("Nome e e-mail são obrigatórios", 400));
+    const agora = new Date().toISOString();
+    const criado = {
+      id: `cd-${String(listaCandidatos.length + 1).padStart(3, "0")}`,
+      hiringRoleId: String(params.id),
+      name: nome,
+      email,
+      source: corpo.source ?? "site",
+      stage: "screening" as const,
+      stageChangedAt: agora,
+      createdAt: agora,
+      updatedAt: agora,
+    };
+    listaCandidatos.unshift(criado);
+    return responder(ok(criado, 201));
+  }),
+  http.patch(`${API}/hr/candidates/:id/stage`, async ({ params, request }) => {
+    const alvo = listaCandidatos.find((c) => c.id === params.id);
+    if (!alvo) return responder(falha("Candidato não encontrado", 404));
+    const corpo = (await request.json()) as { stage?: string };
+    const etapas = ["screening", "technical", "interview", "offer", "hired", "rejected"];
+    if (!corpo?.stage || !etapas.includes(corpo.stage)) return responder(falha("Etapa inválida", 400));
+    alvo.stage = corpo.stage as typeof alvo.stage;
+    alvo.stageChangedAt = new Date().toISOString();
+    alvo.updatedAt = alvo.stageChangedAt;
+    return responder(ok(alvo));
+  }),
+  http.get(`${API}/hr/candidates/:id/interviews`, ({ params }) => {
+    if (!listaCandidatos.some((c) => c.id === params.id)) return responder(falha("Candidato não encontrado", 404));
+    return responder(ok([]));
   }),
   http.patch(`${API}/hr/hiring/:id`, async ({ params, request }) => {
     const corpo = (await request.json()) as { stage?: string };
@@ -488,5 +536,6 @@ export function resetarMocks() {
   listaOkrs = clonar(okrs);
   listaEventos = clonar(eventos);
   listaComentarios = clonar(comentarios);
+  listaCandidatos = clonar(candidatos);
   notificacoes.splice(0, notificacoes.length, ...clonar(notificacoesOriginais));
 }

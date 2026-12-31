@@ -17,6 +17,7 @@ const listar = vi.fn();
 const mover = vi.fn();
 const entrevistas = vi.fn();
 const criar = vi.fn();
+const marcarEntrevista = vi.fn();
 
 vi.mock("../../api", async (original) => ({
   ...(await original<typeof import("../../api")>()),
@@ -25,7 +26,7 @@ vi.mock("../../api", async (original) => ({
     mover: (...args: unknown[]) => mover(...args),
     entrevistas: (...args: unknown[]) => entrevistas(...args),
     criar: (...args: unknown[]) => criar(...args),
-    marcarEntrevista: vi.fn(),
+    marcarEntrevista: (...args: unknown[]) => marcarEntrevista(...args),
   },
 }));
 
@@ -62,6 +63,7 @@ describe("VagaPage", () => {
     entrevistas.mockReset();
     entrevistas.mockResolvedValue([]);
     criar.mockReset();
+    marcarEntrevista.mockReset();
   });
 
   it("mostra o pipeline com os candidatos em cada etapa", async () => {
@@ -146,5 +148,36 @@ describe("VagaPage · novo candidato", () => {
       expect(criar).toHaveBeenCalledWith("v1", expect.objectContaining({ name: "Nina Castro", email: "nina@exemplo.com" })),
     );
     expect((await screen.findAllByText("Nina Castro")).length).toBeGreaterThan(0);
+  });
+});
+
+describe("VagaPage · marcar entrevista", () => {
+  it("grava data, duração e entrevistadores pela API", async () => {
+    listar.mockResolvedValue([candidato("c1", "Ana Ribeiro", "screening")]);
+    marcarEntrevista.mockResolvedValue({
+      id: "e9",
+      candidateId: "c1",
+      scheduledAt: "2027-01-05T14:00:00.000Z",
+      durationMin: 45,
+      kind: "entrevista",
+      interviewers: [{ id: "u-1", name: "Marina Alves", initials: "MA" }],
+      createdAt: "2026-12-30T12:00:00.000Z",
+      updatedAt: "2026-12-30T12:00:00.000Z",
+    });
+    render(<VagaPage vaga={vaga} aoVoltar={() => undefined} pessoas={[{ id: "u-1", nome: "Marina Alves" }]} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Marcar entrevista" }));
+    await userEvent.type(await screen.findByLabelText("Data e hora"), "2027-01-05T11:00");
+    await userEvent.selectOptions(screen.getByLabelText("Duração"), "45");
+    await userEvent.click(screen.getByLabelText("Marina Alves"));
+    await userEvent.click(screen.getByRole("button", { name: "Marcar" }));
+
+    await waitFor(() =>
+      expect(marcarEntrevista).toHaveBeenCalledWith(
+        "c1",
+        expect.objectContaining({ durationMin: 45, interviewerIds: ["u-1"] }),
+      ),
+    );
+    expect(await screen.findByText("Marina Alves")).toBeInTheDocument();
   });
 });

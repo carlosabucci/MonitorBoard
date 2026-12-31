@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, CartaoPainel, Menu, CabecalhoPagina } from "@monitorboard/ui-kit";
 import { NovoCandidatoModal } from "./novo-candidato-modal";
+import { MarcarEntrevistaModal, type DadosDaEntrevista } from "./marcar-entrevista-modal";
 import { texto } from "@monitorboard/i18n";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import {
@@ -44,9 +45,11 @@ export type VagaPageProps = {
   vaga: VagaContratacao;
   /** Volta para o quadro de contratação. */
   aoVoltar: () => void;
+  /** Quem pode entrevistar: o time, com id e nome. */
+  pessoas?: { id: string; nome: string }[];
 };
 
-export function VagaPage({ vaga, aoVoltar }: VagaPageProps) {
+export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
   const [candidatos, setCandidatos] = useState<CandidatoDaVaga[]>([]);
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const [entrevistas, setEntrevistas] = useState<EntrevistaDaVaga[]>([]);
@@ -54,6 +57,7 @@ export function VagaPage({ vaga, aoVoltar }: VagaPageProps) {
   const [falha, setFalha] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [novoAberto, setNovoAberto] = useState(false);
+  const [entrevistaAberta, setEntrevistaAberta] = useState(false);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -226,7 +230,12 @@ export function VagaPage({ vaga, aoVoltar }: VagaPageProps) {
               ) : null}
 
               <div style={{ marginTop: 16 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 8 }}>{texto("vaga.entrevistas.titulo")}</div>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 8 }}>
+                  <span style={{ fontSize: 13.5, fontWeight: 600 }}>{texto("vaga.entrevistas.titulo")}</span>
+                  <Button variante="secundaria" tamanho="sm" onClick={() => setEntrevistaAberta(true)}>
+                    {texto("entrevista.nova.botao")}
+                  </Button>
+                </div>
                 {entrevistas.length === 0 ? (
                   <div style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("vaga.entrevistas.vazio")}</div>
                 ) : (
@@ -239,13 +248,22 @@ export function VagaPage({ vaga, aoVoltar }: VagaPageProps) {
                     </div>
                   ))
                 )}
-                {/* TODO(#963): formulário de marcar entrevista (data, duração e
-                    entrevistadores). A rota já existe; falta o desenho. */}
               </div>
             </CartaoPainel>
           </div>
         ) : null}
       </ConteudoDaTela>
+
+      <MarcarEntrevistaModal
+        aberto={entrevistaAberta}
+        onFechar={() => setEntrevistaAberta(false)}
+        pessoas={pessoas}
+        aoSalvar={async (dados: DadosDaEntrevista) => {
+          if (!candidato) return;
+          const marcada = await candidatosApi.marcarEntrevista(candidato.id, dados);
+          setEntrevistas((lista) => [...lista, marcada].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)));
+        }}
+      />
 
       <NovoCandidatoModal
         aberto={novoAberto}

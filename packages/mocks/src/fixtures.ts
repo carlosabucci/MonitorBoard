@@ -110,6 +110,59 @@ export const comentarios = [
   },
 ];
 
+/**
+ * Candidatos das vagas da demonstração (#963). A página da vaga abre a partir
+ * do cartão e precisa de gente em mais de uma etapa: com uma coluna só, o
+ * pipeline não mostra o que faz.
+ */
+export type CandidatoFixture = {
+  id: string;
+  hiringRoleId: string;
+  name: string;
+  email: string;
+  source: string;
+  stage: "screening" | "technical" | "interview" | "offer" | "hired" | "rejected";
+  stageChangedAt: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const candidatos: CandidatoFixture[] = [
+  {
+    id: "cd-001",
+    hiringRoleId: "v-001",
+    name: "Nina Castro",
+    email: "nina.castro@exemplo.com",
+    source: "linkedin",
+    stage: "screening",
+    stageChangedAt: "2026-12-28T14:00:00.000Z",
+    createdAt: "2026-12-27T10:00:00.000Z",
+    updatedAt: "2026-12-28T14:00:00.000Z",
+  },
+  {
+    id: "cd-002",
+    hiringRoleId: "v-001",
+    name: "Otávio Lima",
+    email: "otavio.lima@exemplo.com",
+    source: "indicacao",
+    stage: "technical",
+    stageChangedAt: "2026-12-29T16:30:00.000Z",
+    createdAt: "2026-12-26T09:00:00.000Z",
+    updatedAt: "2026-12-29T16:30:00.000Z",
+  },
+  {
+    id: "cd-003",
+    hiringRoleId: "v-002",
+    name: "Lara Nogueira",
+    email: "lara.nogueira@exemplo.com",
+    source: "site",
+    stage: "interview",
+    stageChangedAt: "2026-12-30T11:00:00.000Z",
+    createdAt: "2026-12-20T09:00:00.000Z",
+    updatedAt: "2026-12-30T11:00:00.000Z",
+  },
+];
+
 export const stats = {
   inbox: 12, inboxUnread: 4, todo: 18, todoPending: 7,
   notifications: 5, onlineNow: 5, onlineTotal: 8, meetings: 3,

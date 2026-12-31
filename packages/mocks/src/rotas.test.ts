@@ -64,6 +64,10 @@ const ROTAS: { metodo: string; caminho: string; corpo?: unknown }[] = [
   { metodo: "POST", caminho: "/auth/2fa/disable", corpo: { token: "123456" } },
   { metodo: "POST", caminho: "/auth/2fa/verify", corpo: { token: "123456" } },
   { metodo: "DELETE", caminho: "/auth/sessions/s-001" },
+  { metodo: "GET", caminho: "/hr/hiring/v-001/candidates" },
+  { metodo: "POST", caminho: "/hr/hiring/v-001/candidates", corpo: { name: "Nina Castro", email: "nina@exemplo.com" } },
+  { metodo: "PATCH", caminho: "/hr/candidates/cd-001/stage", corpo: { stage: "technical" } },
+  { metodo: "GET", caminho: "/hr/candidates/cd-001/interviews" },
   { metodo: "GET", caminho: "/team/u-001/comments" },
   { metodo: "POST", caminho: "/team/u-001/comments", corpo: { body: "Comentário de teste" } },
 ];
@@ -127,6 +131,23 @@ describe("as ações mudam o estado, não fingem sucesso", () => {
     const json = await res.json();
     expect(Object.keys(json)).toEqual(["message"]);
     expect(json.message).toContain("Rota não mapeada");
+  });
+
+  it("candidato criado entra na vaga e muda de etapa", async () => {
+    const criado = await (await chamar("POST", "/hr/hiring/v-001/candidates", { name: "  Nina Castro  ", email: "NINA@exemplo.com" })).json();
+    expect(criado.data.email).toBe("nina@exemplo.com");
+    expect(criado.data.stage).toBe("screening");
+
+    const movido = await (await chamar("PATCH", `/hr/candidates/${criado.data.id}/stage`, { stage: "technical" })).json();
+    expect(movido.data.stage).toBe("technical");
+
+    const lista = await (await chamar("GET", "/hr/hiring/v-001/candidates")).json();
+    expect(lista.data.map((c: { id: string }) => c.id)).toContain(criado.data.id);
+  });
+
+  it("etapa fora do funil e candidato inexistente são recusados", async () => {
+    expect((await chamar("PATCH", "/hr/candidates/cd-001/stage", { stage: "contratado" })).status).toBe(400);
+    expect((await chamar("GET", "/hr/candidates/cd-999/interviews")).status).toBe(404);
   });
 
   it("comentário entra na lista da pessoa, sem espaços nas pontas", async () => {
