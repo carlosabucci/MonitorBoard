@@ -48,8 +48,25 @@ interface PendingRegistrationPayload {
   exp?:        number;
 }
 
-/** Hash real de uma senha que ninguém usa: o custo é o mesmo de um compare real. */
-const HASH_FALSO = hashPassword('dummy_plaintext_para_tempo_constante');
+/** Senha que ninguém usa: só existe para o hash abaixo ter o custo de um compare real. */
+const SENHA_FALSA = 'dummy_plaintext_para_tempo_constante';
+
+/**
+ * Hash reserva, `$2b$12$` válido, da mesma senha, gerado com o próprio bcrypt.
+ *
+ * Existe para o caso de a geração no boot falhar (build do bcrypt nativo quebrado
+ * no ambiente): sem ele a promessa rejeitada derrubava o processo no boot ou
+ * virava 500 no login de e-mail inexistente — justamente o caminho que o
+ * `dummyHash` atende.
+ */
+const HASH_FALSO_RESERVA = '$2b$12$h8Kcz0E2ssemR7geYFy/ZuWxV93Ks/Zyc7oaw9mAMgaaYVW2g/8AS';
+
+const HASH_FALSO = hashPassword(SENHA_FALSA).catch(erro => {
+  new Logger('AuthService').warn(
+    `bcrypt indisponível para gerar o hash do dummyHash; usando o hash reserva: ${erro}`,
+  );
+  return HASH_FALSO_RESERVA;
+});
 
 @Injectable()
 export class AuthService {
