@@ -11,6 +11,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToastProvider } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { definirFormatoDeData } from "./lib/format";
 
@@ -58,26 +59,50 @@ describe("Financeiro — exportar planilha", () => {
 });
 
 /**
- * A demo do Financeiro também segue o formato de data escolhido (#73).
+ * Trocar o formato de data muda a coluna Data na hora (#73).
  *
- * As datas da demonstração eram strings prontas ("28 dez") no módulo: a tela
- * real passava a mostrar ISO e a demo continuava em "28 dez", na mesma sessão.
+ * O módulo que monta os lançamentos formatava a data antes de entregar a lista:
+ * a coluna ficava com o texto do momento da montagem, e a troca de preferência
+ * só aparecia depois de recarregar. Quem formata é a célula.
  */
-describe("Financeiro · formato de data na demonstração (#73)", () => {
+describe("Financeiro · formato de data sem recarregar (#73)", () => {
   afterEach(() => {
     definirFormatoDeData("padrao");
   });
 
-  const renderTela = () => render(<ToastProvider><Financeiro /></ToastProvider>);
+  function TelaComPreferencia() {
+    const [, setVersao] = useState(0);
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => {
+            definirFormatoDeData("iso");
+            setVersao((n) => n + 1);
+          }}
+        >
+          trocar formato
+        </button>
+        <Financeiro />
+      </>
+    );
+  }
 
-  it("no padrão, a data da demo é a do print", () => {
-    renderTela();
+  it("no padrão, a coluna escreve a data como o print", () => {
+    render(<ToastProvider><Financeiro /></ToastProvider>);
     expect(screen.getAllByText("28 dez").length).toBeGreaterThan(0);
   });
 
-  it("com ISO escolhido, a mesma data da demo vira mês-dia", () => {
-    definirFormatoDeData("iso");
-    renderTela();
+  it("trocando o formato sem recarregar, a coluna acompanha", async () => {
+    render(
+      <ToastProvider>
+        <TelaComPreferencia />
+      </ToastProvider>,
+    );
+    expect(screen.getAllByText("28 dez").length).toBeGreaterThan(0);
+
+    await userEvent.click(screen.getByRole("button", { name: "trocar formato" }));
+
     expect(screen.getAllByText("12-28").length).toBeGreaterThan(0);
     expect(screen.queryByText("28 dez")).toBeNull();
   });

@@ -2,9 +2,8 @@
  * A tela financeira nova vivia de fixture. Este módulo é a ponte com a API que
  * já existia; aqui garantimos que ele não inventa número e que não perde campo.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { montarFinanceiro } from "./financeiro-dados";
-import { definirFormatoDeData } from "./lib/format";
 import type { FinanceHealthStats, FinanceOverview, FinanceTeamPayroll } from "./api";
 
 const overview = {
@@ -63,32 +62,26 @@ describe("montarFinanceiro", () => {
 });
 
 /**
- * A data do lançamento segue o formato escolhido em Configurações (#73).
+ * A data do lançamento é guardada em ISO (#73).
  *
- * Antes, o módulo formatava com opções cravadas: quem escolhia ISO via ISO em
- * Projetos e continuava vendo "28 dez" aqui, na mesma sessão.
+ * Formatar aqui congelava a coluna no formato de quando o dado foi montado: a
+ * troca de preferência só valia depois de recarregar. Quem formata é a célula.
  */
-describe("financeiro-dados · formato de data", () => {
-  afterEach(() => {
-    definirFormatoDeData("padrao");
-  });
-
-  /** A API manda ISO; o fixture antigo usava dd/mm/aaaa e caía em "—" de propósito. */
+describe("financeiro-dados · data do lançamento", () => {
   const comIso = {
     ...overview,
     transactions: [
-      { id: "tx1", description: "Mensalidade Aurora", amount: 1000, type: "revenue", category: "Contratos", date: "2026-12-28" },
+      { id: "tx1", description: "Mensalidade Aurora", amount: 1000, type: "revenue", category: "Contratos", date: "2026-12-28T00:00:00.000Z" },
     ],
   } as unknown as FinanceOverview;
 
-  it("no padrão, a data continua como o print de hoje", () => {
+  it("guarda a data em ISO, sem texto formatado", () => {
     const d = montarFinanceiro(comIso, saude, folha);
-    expect(d.lancamentos[0].data).toBe("28 dez");
+    expect(d.lancamentos[0].data).toBe("2026-12-28");
   });
 
-  it("com ISO escolhido, a mesma data sai em mês-dia", () => {
-    definirFormatoDeData("iso");
-    const d = montarFinanceiro(comIso, saude, folha);
-    expect(d.lancamentos[0].data).toBe("12-28");
+  it("sem data, devolve vazio em vez de texto inventado", () => {
+    const d = montarFinanceiro({ ...comIso, transactions: [{ id: "tx1", amount: 10, type: "revenue" }] } as unknown as FinanceOverview, saude, folha);
+    expect(d.lancamentos[0].data).toBe("");
   });
 });
