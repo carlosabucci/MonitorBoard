@@ -60,6 +60,17 @@ impl Environment {
             }),
         }
     }
+
+    /// Name the API answers with on `GET /api/v1`, the same word `NODE_ENV` carries in
+    /// the `NestJS` (`production` there, `APP_ENV=production` here).
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Development => "development",
+            Self::Test => "test",
+            Self::Production => "production",
+        }
+    }
 }
 
 /// Where TLS is terminated.
@@ -537,5 +548,12 @@ mod tests {
                 value: "oitenta".to_owned()
             }
         );
+    }
+
+    #[test]
+    fn the_environment_name_is_the_nest_one() {
+        assert_eq!(Environment::Development.as_str(), "development");
+        assert_eq!(Environment::Test.as_str(), "test");
+        assert_eq!(Environment::Production.as_str(), "production");
     }
 }

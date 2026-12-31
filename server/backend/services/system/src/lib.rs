@@ -9,4 +9,4 @@ pub mod http;
 pub mod modules;
 pub mod service;
 
-pub use service::SystemService;
+pub use service::{Draining, ProcessInfo, SystemService};
