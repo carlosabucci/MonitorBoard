@@ -255,6 +255,59 @@ pub struct HiringRoleChange {
     pub periodo_remuneracao: Option<String>,
 }
 
+/// Categoria do kudo (#1129), no enum `CategoriaDeKudo` do Prisma.
+///
+/// Lista fechada e a mesma do web: o app monta o rótulo de cada valor a partir de um
+/// mapa, e um valor fora daqui viraria pílula vazia em vez de erro.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CategoriaDeKudo {
+    /// Inovação.
+    Inovacao,
+    /// Colaboração.
+    Colaboracao,
+    /// Liderança.
+    Lideranca,
+    /// Resultado.
+    Resultado,
+    /// Apoio.
+    Apoio,
+    /// Qualidade.
+    Qualidade,
+}
+
+impl CategoriaDeKudo {
+    /// As seis categorias, na ordem do enum.
+    pub const ALL: [Self; 6] = [
+        Self::Inovacao,
+        Self::Colaboracao,
+        Self::Lideranca,
+        Self::Resultado,
+        Self::Apoio,
+        Self::Qualidade,
+    ];
+
+    /// O texto que o banco guarda.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Inovacao => "inovacao",
+            Self::Colaboracao => "colaboracao",
+            Self::Lideranca => "lideranca",
+            Self::Resultado => "resultado",
+            Self::Apoio => "apoio",
+            Self::Qualidade => "qualidade",
+        }
+    }
+
+    /// A categoria a partir do texto do banco ou do corpo.
+    #[must_use]
+    pub fn from_db(raw: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|categoria| categoria.as_str() == raw)
+    }
+}
+
 /// Um kudo como o banco o guarda.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Kudos {
@@ -266,8 +319,28 @@ pub struct Kudos {
     pub to_id: String,
     /// Mensagem.
     pub message: String,
+    /// Categoria, nula nos kudos anteriores à #1129.
+    pub categoria: Option<CategoriaDeKudo>,
     /// Quando.
     pub created_at: OffsetDateTime,
+}
+
+/// Um kudo do mês, no recorte que o agregado precisa.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KudoDoMes {
+    /// Quem recebeu.
+    pub to_id: String,
+    /// Categoria, quando tem.
+    pub categoria: Option<CategoriaDeKudo>,
+}
+
+/// Quantos kudos do mês caíram em cada categoria.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CategoriaDoMes {
+    /// A categoria.
+    pub categoria: CategoriaDeKudo,
+    /// Quantos kudos.
+    pub kudos: i64,
 }
 
 /// O kudo com as duas pessoas que a tela mostra.
@@ -415,11 +488,11 @@ pub trait HrRepository: Send + Sync {
         limite: i64,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<KudosView>, HrStoreError>> + Send + '_>>;
 
-    /// Quem recebeu kudo desde o instante, um id por kudo.
+    /// Os kudos desde o instante, no recorte do agregado do mês.
     fn kudos_since(
         &self,
         desde: OffsetDateTime,
-    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, HrStoreError>> + Send + '_>>;
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<KudoDoMes>, HrStoreError>> + Send + '_>>;
 
     /// Quantas contas ativas existem.
     fn active_user_count(
@@ -438,6 +511,7 @@ pub trait HrRepository: Send + Sync {
         giver_id: &str,
         to_id: &str,
         message: &str,
+        categoria: Option<CategoriaDeKudo>,
         now: OffsetDateTime,
     ) -> Pin<Box<dyn Future<Output = Result<Kudos, HrStoreError>> + Send + '_>>;
 }

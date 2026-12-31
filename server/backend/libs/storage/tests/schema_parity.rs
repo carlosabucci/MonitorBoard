@@ -277,6 +277,7 @@ const EXPECTED_COLUMNS: &[(&str, &[Column])] = &[
             ("giverId", "text", false),
             ("toId", "text", false),
             ("message", "text", false),
+            ("categoria", "USER-DEFINED", true),
             ("createdAt", "timestamp without time zone", false),
         ],
     ),

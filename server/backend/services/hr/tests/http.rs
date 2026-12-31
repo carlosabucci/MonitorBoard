@@ -12,10 +12,10 @@ use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
 use monitorboard_auth::{AccessTokens, Authenticator, TokenSettings};
 use monitorboard_domain::{
-    Account, AccountStatus, AuditEntry, CurrentSession, HiringRole, HiringRoleChange, HrAudit,
-    HrNote, HrNoteView, HrPerson, HrRepository, HrStoreError, Invite, Kudos, KudosView,
-    LoginHistoryEntry, NewHiringRole, NewHrNote, NewUser, PulseSurvey, RoleName, User, UserProfile,
-    UserRepository, UserStoreError,
+    Account, AccountStatus, AuditEntry, CategoriaDeKudo, CurrentSession, HiringRole,
+    HiringRoleChange, HrAudit, HrNote, HrNoteView, HrPerson, HrRepository, HrStoreError, Invite,
+    KudoDoMes, Kudos, KudosView, LoginHistoryEntry, NewHiringRole, NewHrNote, NewUser, PulseSurvey,
+    RoleName, User, UserProfile, UserRepository, UserStoreError,
 };
 use monitorboard_hr::{HrService, HrState, router};
 use serde_json::Value;
@@ -239,16 +239,19 @@ impl HrRepository for Rh {
         Box::pin(async move { Ok(kudos) })
     }
 
-    fn kudos_since(&self, _desde: OffsetDateTime) -> Resposta<Vec<String>> {
-        let ids: Vec<String> = self
+    fn kudos_since(&self, _desde: OffsetDateTime) -> Resposta<Vec<KudoDoMes>> {
+        let kudos: Vec<KudoDoMes> = self
             .kudos
             .lock()
             .unwrap()
             .iter()
-            .map(|kudos| kudos.to_id.clone())
+            .map(|kudos| KudoDoMes {
+                to_id: kudos.to_id.clone(),
+                categoria: kudos.categoria,
+            })
             .collect();
 
-        Box::pin(async move { Ok(ids) })
+        Box::pin(async move { Ok(kudos) })
     }
 
     fn active_user_count(&self) -> Resposta<i64> {
@@ -273,6 +276,7 @@ impl HrRepository for Rh {
         giver_id: &str,
         to_id: &str,
         message: &str,
+        categoria: Option<CategoriaDeKudo>,
         now: OffsetDateTime,
     ) -> Resposta<Kudos> {
         let kudos = Kudos {
@@ -280,6 +284,7 @@ impl HrRepository for Rh {
             giver_id: giver_id.to_owned(),
             to_id: to_id.to_owned(),
             message: message.to_owned(),
+            categoria,
             created_at: now,
         };
 
@@ -738,7 +743,141 @@ async fn the_pulse_answers_the_survey_the_kudos_and_the_aggregates() {
         dados["agregados"]["topReconhecidos"][0]["id"],
         serde_json::json!(FUNCIONARIA)
     );
-    assert_eq!(dados["agregados"]["categoriasMes"], serde_json::Value::Null);
+    // Sem categoria escolhida, a lista sai vazia: nada de "outros" inventado.
+    assert_eq!(dados["agregados"]["categoriasMes"], serde_json::json!([]));
+    assert_eq!(dados["kudos"][0]["categoria"], serde_json::Value::Null);
+}
+
+#[tokio::test]
+async fn a_kudo_can_carry_a_categoria() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let autorizacao = token(&tokens, DONO);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/kudos",
+        Some(serde_json::json!({
+            "toId": FUNCIONARIA,
+            "message": "Destravou o deploy",
+            "categoria": "colaboracao",
+        })),
+        Some(&autorizacao),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(body["data"]["categoria"], serde_json::json!("colaboracao"));
+
+    let (status, body) = chamar(app, "GET", "/hr/pulse", None, Some(&autorizacao)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["data"]["agregados"]["categoriasMes"],
+        serde_json::json!([{ "categoria": "colaboracao", "kudos": 1 }])
+    );
+}
+
+#[tokio::test]
+async fn a_kudo_without_a_categoria_stays_out_of_the_card() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let autorizacao = token(&tokens, DONO);
+
+    let (status, _) = chamar(
+        app.clone(),
+        "POST",
+        "/hr/kudos",
+        Some(serde_json::json!({
+            "toId": FUNCIONARIA,
+            "message": "Valeu",
+            "categoria": null,
+        })),
+        Some(&autorizacao),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+
+    let (status, body) = chamar(app, "GET", "/hr/pulse", None, Some(&autorizacao)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["data"]["kudos"][0]["categoria"],
+        serde_json::Value::Null
+    );
+    assert_eq!(
+        body["data"]["agregados"]["categoriasMes"],
+        serde_json::json!([])
+    );
+}
+
+#[tokio::test]
+async fn a_categoria_outside_the_list_is_refused() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+
+    let (status, _) = chamar(
+        app,
+        "POST",
+        "/hr/kudos",
+        Some(serde_json::json!({
+            "toId": FUNCIONARIA,
+            "message": "Mandou bem",
+            "categoria": "genialidade",
+        })),
+        Some(&token(&tokens, DONO)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn the_categoria_card_counts_and_sorts() {
+    let rh = Rh::novo();
+    let (app, tokens) = app(Arc::clone(&rh));
+    let autorizacao = token(&tokens, DONO);
+
+    for categoria in [
+        Some("resultado"),
+        Some("inovacao"),
+        Some("resultado"),
+        Some("apoio"),
+        Some("resultado"),
+        Some("inovacao"),
+        None,
+    ] {
+        let (status, _) = chamar(
+            app.clone(),
+            "POST",
+            "/hr/kudos",
+            Some(serde_json::json!({
+                "toId": FUNCIONARIA,
+                "message": "Mandou bem",
+                "categoria": categoria,
+            })),
+            Some(&autorizacao),
+        )
+        .await;
+
+        assert_eq!(status, StatusCode::CREATED);
+    }
+
+    let (status, body) = chamar(app, "GET", "/hr/pulse", None, Some(&autorizacao)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    // Maior contagem primeiro; empate pelo nome da categoria.
+    assert_eq!(
+        body["data"]["agregados"]["categoriasMes"],
+        serde_json::json!([
+            { "categoria": "resultado", "kudos": 3 },
+            { "categoria": "inovacao", "kudos": 2 },
+            { "categoria": "apoio", "kudos": 1 },
+        ])
+    );
+    assert_eq!(body["data"]["agregados"]["totalMes"], serde_json::json!(7));
 }
 
 #[tokio::test]

@@ -232,6 +232,8 @@ pub struct KudosResponse {
     pub to_id: String,
     /// Mensagem.
     pub message: String,
+    /// Categoria, nula nos kudos anteriores à #1129.
+    pub categoria: Option<&'static str>,
     /// Quando.
     #[serde(rename = "createdAt")]
     pub created_at: String,
@@ -244,6 +246,9 @@ impl From<&Kudos> for KudosResponse {
             giver_id: kudos.giver_id.clone(),
             to_id: kudos.to_id.clone(),
             message: kudos.message.clone(),
+            categoria: kudos
+                .categoria
+                .map(monitorboard_domain::CategoriaDeKudo::as_str),
             created_at: iso8601(kudos.created_at),
         }
     }
@@ -349,6 +354,15 @@ pub struct TopResponse {
     pub kudos: i64,
 }
 
+/// Quantos kudos do mês caíram em cada categoria.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct CategoriaDoMesResponse {
+    /// A categoria.
+    pub categoria: &'static str,
+    /// Quantos kudos.
+    pub kudos: i64,
+}
+
 /// Os agregados do pulse.
 #[derive(Debug, Clone, Serialize)]
 pub struct AgregadosResponse {
@@ -366,9 +380,9 @@ pub struct AgregadosResponse {
     pub top_reconhecidos: Vec<TopResponse>,
     /// Saúde do time, que é a satisfação da última pesquisa.
     pub saude: Option<i32>,
-    /// Categoria do kudo: `null`, o schema não tem.
+    /// Quantos kudos do mês por categoria; lista vazia quando nenhum tem categoria.
     #[serde(rename = "categoriasMes")]
-    pub categorias_mes: Option<serde_json::Value>,
+    pub categorias_mes: Vec<CategoriaDoMesResponse>,
     /// Reação enviada: `null`, o schema não tem.
     #[serde(rename = "reacoesEnviadas")]
     pub reacoes_enviadas: Option<serde_json::Value>,

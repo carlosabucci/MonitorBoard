@@ -4,15 +4,19 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use monitorboard_domain::{
-    HiringRole, HiringRoleChange, HiringStage, HrAudit, HrNote, HrNoteView, HrPerson, HrRepository,
-    HrStoreError, Kudos, NewHiringRole, NewHrNote, PulseSurvey,
+    CategoriaDeKudo, HiringRole, HiringRoleChange, HiringStage, HrAudit, HrNote, HrNoteView,
+    HrPerson, HrRepository, HrStoreError, KudoDoMes, Kudos, NewHiringRole, NewHrNote, PulseSurvey,
 };
 use serde_json::{Map, Value};
 use time::{Date, OffsetDateTime};
 
 use crate::dto::{
-    AgregadosResponse, KudosViewResponse, PulseResponse, SurveyResponse, TopResponse,
+    AgregadosResponse, CategoriaDoMesResponse, KudosViewResponse, PulseResponse, SurveyResponse,
+    TopResponse,
 };
+
+/// Maior mensagem de kudo aceita.
+pub const MAX_MENSAGEM_KUDO: usize = 500;
 
 /// Maior título aceito.
 pub const MAX_TITLE: usize = 300;
@@ -267,15 +271,36 @@ impl HrService {
         let message = objeto
             .get("message")
             .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|texto| !texto.is_empty())
             .ok_or(HrError::Invalid("Mensagem obrigatoria"))?;
 
-        Ok(self.hr.create_kudos(giver_id, to_id, message, now).await?)
+        if message.chars().count() > MAX_MENSAGEM_KUDO {
+            return Err(HrError::Invalid("Mensagem acima de 500 caracteres"));
+        }
+
+        // Categoria é opcional: quem dá kudo pelo app hoje não escolhe uma, e exigir
+        // seria inventar dado em nome de quem escreveu. Fora da lista é 400.
+        let categoria = match objeto.get("categoria").filter(|valor| !valor.is_null()) {
+            Some(valor) => Some(
+                valor
+                    .as_str()
+                    .and_then(CategoriaDeKudo::from_db)
+                    .ok_or(HrError::Invalid("categoria fora da lista"))?,
+            ),
+            None => None,
+        };
+
+        Ok(self
+            .hr
+            .create_kudos(giver_id, to_id, message, categoria, now)
+            .await?)
     }
 }
 
 /// Os agregados do pulse, com o topo de quem mais recebeu kudo no mês.
 async fn agregados(
-    do_mes: &[String],
+    do_mes: &[KudoDoMes],
     pessoas_total: i64,
     survey: Option<&PulseSurvey>,
     hr: &dyn HrRepository,
@@ -283,12 +308,12 @@ async fn agregados(
     let mut ordem: Vec<String> = Vec::new();
     let mut contagem: HashMap<String, i64> = HashMap::new();
 
-    for id in do_mes {
-        if !contagem.contains_key(id) {
-            ordem.push(id.clone());
+    for kudo in do_mes {
+        if !contagem.contains_key(&kudo.to_id) {
+            ordem.push(kudo.to_id.clone());
         }
 
-        *contagem.entry(id.clone()).or_insert(0) += 1;
+        *contagem.entry(kudo.to_id.clone()).or_insert(0) += 1;
     }
 
     let mut ranking: Vec<(String, i64)> = ordem
@@ -332,9 +357,40 @@ async fn agregados(
         saude: survey
             .filter(|pesquisa| pesquisa.publica())
             .map(|pesquisa| pesquisa.satisfaction),
-        categorias_mes: None,
+        categorias_mes: categorias_do_mes(do_mes),
         reacoes_enviadas: None,
     })
+}
+
+/// Quantos kudos do mês em cada categoria.
+///
+/// Kudo sem categoria não entra em categoria nenhuma — nada de "outros" inventado.
+/// A ordem é do maior para o menor, com o nome como desempate: sem desempate a
+/// ordem mudaria entre duas requisições e a tabela da tela dançaria.
+fn categorias_do_mes(do_mes: &[KudoDoMes]) -> Vec<CategoriaDoMesResponse> {
+    let mut contagem: HashMap<CategoriaDeKudo, i64> = HashMap::new();
+
+    for kudo in do_mes {
+        if let Some(categoria) = kudo.categoria {
+            *contagem.entry(categoria).or_insert(0) += 1;
+        }
+    }
+
+    let mut lista: Vec<CategoriaDoMesResponse> = contagem
+        .into_iter()
+        .map(|(categoria, kudos)| CategoriaDoMesResponse {
+            categoria: categoria.as_str(),
+            kudos,
+        })
+        .collect();
+
+    lista.sort_by(|a, b| {
+        b.kudos
+            .cmp(&a.kudos)
+            .then_with(|| a.categoria.cmp(b.categoria))
+    });
+
+    lista
 }
 
 /// A meia-noite UTC do primeiro dia do mês, como o `new Date(ano, mês, 1)` do Nest.
