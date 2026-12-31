@@ -10,6 +10,7 @@
  * próxima leitura, então o fluxo de CRUD dá para revisar de ponta a ponta.
  */
 import { HttpResponse, http } from "msw";
+import { agora as instanteAgora } from "./agora";
 import { falha, ok, type Resposta } from "./envelope";
 import type { EntrevistaFixture, TarefaFixture, VagaFixture } from "./fixtures";
 import {
@@ -129,7 +130,7 @@ function lerDias(request: Request): number {
  */
 function serie(dias: number, base: number) {
   return Array.from({ length: dias }, (_, i) => {
-    const d = new Date();
+    const d = instanteAgora();
     d.setDate(d.getDate() - (dias - 1 - i));
     return {
       dia: d.toISOString().slice(0, 10),
@@ -160,7 +161,7 @@ export const handlers = [
   http.get(`${API}/auth/me`, () => responder(ok(usuario))),
   http.patch(`${API}/auth/change-password`, () => responder(ok({ message: "Senha alterada" }))),
   http.get(`${API}/auth/sessions`, () =>
-    responder(ok({ currentSession: { id: "s-001", device: "MonitorBoard desktop", lastActiveAt: new Date().toISOString() }, loginHistory: [] })),
+    responder(ok({ currentSession: { id: "s-001", device: "MonitorBoard desktop", lastActiveAt: instanteAgora().toISOString() }, loginHistory: [] })),
   ),
   http.delete(`${API}/auth/sessions/all`, () => responder(ok({ message: "Sessões encerradas" }))),
 
@@ -231,7 +232,7 @@ export const handlers = [
       id: `c-${String(listaComentarios.length + 1).padStart(3, "0")}`,
       personId: String(params.id),
       body: texto,
-      createdAt: new Date().toISOString(),
+      createdAt: instanteAgora().toISOString(),
       author: {
         id: usuario.id,
         name: usuario.name,
@@ -268,7 +269,7 @@ export const handlers = [
   http.post(`${API}/hr/hiring`, async ({ request }) => {
     const corpo = (await request.json()) as Partial<VagaFixture> & { urgency?: string };
     if (!corpo?.title || !corpo?.dept) return responder(falha("Título e departamento são obrigatórios", 400));
-    const agora = new Date().toISOString();
+    const agora = instanteAgora().toISOString();
     const criada: VagaFixture = {
       id: `v-${String(listaVagas.length + 1).padStart(3, "0")}`,
       title: corpo.title,
@@ -309,7 +310,7 @@ export const handlers = [
     const nome = (corpo.name ?? "").trim();
     const email = (corpo.email ?? "").trim().toLowerCase();
     if (!nome || !email) return responder(falha("Nome e e-mail são obrigatórios", 400));
-    const agora = new Date().toISOString();
+    const agora = instanteAgora().toISOString();
     const criado = {
       id: `cd-${String(listaCandidatos.length + 1).padStart(3, "0")}`,
       hiringRoleId: String(params.id),
@@ -331,7 +332,7 @@ export const handlers = [
     const etapas = ["screening", "technical", "interview", "offer", "hired", "rejected"];
     if (!corpo?.stage || !etapas.includes(corpo.stage)) return responder(falha("Etapa inválida", 400));
     alvo.stage = corpo.stage as typeof alvo.stage;
-    alvo.stageChangedAt = new Date().toISOString();
+    alvo.stageChangedAt = instanteAgora().toISOString();
     alvo.updatedAt = alvo.stageChangedAt;
     return responder(ok(alvo));
   }),
@@ -369,7 +370,7 @@ export const handlers = [
     const pessoas = ids.map((id) => membros.find((m) => m.id === id));
     if (pessoas.some((p) => !p)) return responder(falha("entrevistador inválido", 400));
     const escolhidos = pessoas.flatMap((p) => (p ? [p] : []));
-    const agora = new Date().toISOString();
+    const agora = instanteAgora().toISOString();
     const criada: EntrevistaFixture = {
       id: `en-${String(listaEntrevistas.length + 1).padStart(3, "0")}`,
       candidateId: alvo.id,
@@ -388,7 +389,7 @@ export const handlers = [
     const alvo = listaVagas.find((v) => v.id === params.id);
     if (!alvo) return responder(falha("Vaga não encontrada", 404));
     if (corpo?.stage) alvo.stage = corpo.stage as typeof alvo.stage;
-    alvo.updatedAt = new Date().toISOString();
+    alvo.updatedAt = instanteAgora().toISOString();
     return responder(ok(alvo));
   }),
 
@@ -419,7 +420,7 @@ export const handlers = [
           body: corpo.body ?? "",
           isBroadcast: false,
           time: "agora",
-          createdAt: new Date().toISOString(),
+          createdAt: instanteAgora().toISOString(),
           folder: "sent",
           recipient: { id: destino.id, name: destino.name, initials: destino.initials, avatarGradient: destino.avatarGradient },
         },
@@ -503,7 +504,7 @@ export const handlers = [
   http.post(`${API}/calendar/events`, async ({ request }) => {
     const corpo = (await request.json()) as Record<string, unknown>;
     if (!corpo?.title || !corpo?.date) return responder(falha("Título e data são obrigatórios", 400));
-    const agora = new Date().toISOString();
+    const agora = instanteAgora().toISOString();
     const novo = { id: `e-${Date.now()}`, color: "#6d5efc", type: "event", createdAt: agora, updatedAt: agora, attendees: [], ...corpo } as unknown as (typeof listaEventos)[number];
     listaEventos = [novo, ...listaEventos];
     return responder(ok(novo, 201));
@@ -511,7 +512,7 @@ export const handlers = [
   http.patch(`${API}/calendar/events/:id`, async ({ params, request }) => {
     const alvo = listaEventos.find((e) => e.id === params.id);
     if (!alvo) return responder(falha("Evento não encontrado", 404));
-    Object.assign(alvo, (await request.json()) as Record<string, unknown>, { updatedAt: new Date().toISOString() });
+    Object.assign(alvo, (await request.json()) as Record<string, unknown>, { updatedAt: instanteAgora().toISOString() });
     return responder(ok(alvo));
   }),
   http.delete(`${API}/calendar/events/:id`, ({ params }) => {
@@ -649,7 +650,7 @@ export const handlers = [
     if (!corpo?.description || corpo?.amount == null) {
       return responder(falha("Descrição e valor são obrigatórios", 400));
     }
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = instanteAgora().toISOString().slice(0, 10);
     const nova = lancamentoDe({
       id: `tr-${Date.now()}`,
       description: corpo.description,
@@ -703,7 +704,7 @@ export const handlers = [
     if (acessosFeedback.some((a) => a.userId === pessoa.id)) {
       return responder(falha("Esta pessoa já tem acesso", 400));
     }
-    const entrada = entradaDeAcesso(pessoa.id, new Date().toISOString());
+    const entrada = entradaDeAcesso(pessoa.id, instanteAgora().toISOString());
     acessosFeedback = [...acessosFeedback, entrada];
     return responder(ok(entrada, 201));
   }),
@@ -721,7 +722,7 @@ export const handlers = [
     if (!corpo?.title || !corpo?.description) {
       return responder(falha("Título e descrição são obrigatórios", 400));
     }
-    const agora = new Date().toISOString();
+    const agora = instanteAgora().toISOString();
     const novo = {
       id: `fb-${Date.now()}`,
       title: corpo.title,
@@ -750,8 +751,8 @@ export const handlers = [
     if (!status) return responder(falha("Status é obrigatório", 400));
     Object.assign(alvo, {
       status,
-      updatedAt: new Date().toISOString(),
-      resolvedAt: status === "resolved" ? new Date().toISOString() : alvo.resolvedAt,
+      updatedAt: instanteAgora().toISOString(),
+      resolvedAt: status === "resolved" ? instanteAgora().toISOString() : alvo.resolvedAt,
     });
     return responder(ok(alvo));
   }),
@@ -772,7 +773,7 @@ export const handlers = [
       ok(
         {
           id: `k-${Date.now()}`,
-          createdAt: new Date().toISOString(),
+          createdAt: instanteAgora().toISOString(),
           message: corpo.message,
           giver: { id: usuario.id, name: usuario.name },
           receiver: { id: destino.id, name: destino.name },

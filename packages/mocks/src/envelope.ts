@@ -4,10 +4,12 @@
  * quebra de um jeito que nunca aconteceria em produção — então o formato fica
  * num lugar só.
  */
+import { agora as instanteAgora } from "./agora";
+
 export type Resposta = { status: number; body: Record<string, unknown> };
 
 export function ok<T>(data: T, status = 200): Resposta {
-  return { status, body: { success: true, timestamp: new Date().toISOString(), data: data as unknown } };
+  return { status, body: { success: true, timestamp: instanteAgora().toISOString(), data: data as unknown } };
 }
 
 /**
