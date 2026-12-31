@@ -159,7 +159,10 @@ export function Feedback({
       .map((r) => (new Date(r.resolvidoEm as string).getTime() - new Date(r.criadoEm as string).getTime()) / 86_400_000)
       .filter((d) => Number.isFinite(d) && d >= 0);
     if (!dias.length) return null;
-    return dias.reduce((soma, d) => soma + d, 0) / dias.length;
+    // Arredondado para uma casa, que é o que a tela mostra: é este número que
+    // decide o singular, não o cru. "1,5 dia" estava errado porque a conta era
+    // `dias < 2`; o singular só vale quando o que aparece é exatamente 1.
+    return Math.round((dias.reduce((soma, d) => soma + d, 0) / dias.length) * 10) / 10;
   }, [lista]);
 
   const votos = lista.reduce((soma, r) => soma + (r.votos ?? 0), 0);
@@ -334,7 +337,7 @@ export function Feedback({
             tempoMedioDias === null
               ? "—"
               : `${formatarNumero(tempoMedioDias, undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} ${
-                  tempoMedioDias < 2 ? texto("feedback.dia") : texto("feedback.dias")
+                  tempoMedioDias === 1 ? texto("feedback.dia") : texto("feedback.dias")
                 }`
           }
           nota={tempoMedioDias === null ? texto("feedback.indisponivel") : undefined}

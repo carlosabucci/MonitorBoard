@@ -172,6 +172,22 @@ describe("Feedback — números", () => {
     ).toBeInTheDocument();
   });
 
+  it("tempo médio de 1,5 dia fica no plural", () => {
+    // O singular só vale quando o número que aparece é exatamente 1: com
+    // `dias < 2`, um dia e meio saía "1,5 dia".
+    montar({
+      relatos: [
+        {
+          ...RELATOS[2],
+          criadoEm: "2026-12-01T09:00:00.000Z",
+          resolvidoEm: "2026-12-02T21:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(screen.getByText(`1,5 ${texto("feedback.dias")}`)).toBeInTheDocument();
+  });
+
   it("o cartão Por tipo conta cada tipo e fecha no total da lista", () => {
     montar();
 
