@@ -432,7 +432,10 @@ export function TeamPage({ membros = MEMBROS_DEMO, tarefas = [], projetos = [], 
       <>
       {/* Falha sem dado: o aviso entra no lugar da lista e o cabeçalho fica (#169). */}
       <ConteudoDaTela falha={falha} vazio={membros.length === 0} aoTentarDeNovo={aoTentarDeNovo}>
-      <CartaoPainel titulo={texto("equipe.lista.titulo")} subtitulo={texto("equipe.lista.nota", undefined, { n: visiveis.length })}>
+      {/* Sem título no cartão: a aba já nomeia a seção, e "Pessoas" escrito
+          duas vezes seguidas (aba e título) é ruído para quem lê e para quem
+          ouve. O contador da aba faz o papel do subtítulo. */}
+      <CartaoPainel>
         {visiveis.length === 0 ? (
           <div style={{ padding: "28px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
             {texto("equipe.vazio")}
