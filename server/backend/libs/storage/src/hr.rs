@@ -7,9 +7,9 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    CategoriaDeKudo, HiringRole, HiringRoleChange, HiringStage, HrAudit, HrNote, HrNoteView,
-    HrPerson, HrRepository, HrStoreError, KudoDoMes, Kudos, KudosView, NewHiringRole, NewHrNote,
-    PulseSurvey,
+    CategoriaDeKudo, HiringPublicLink, HiringRole, HiringRoleChange, HiringStage, HrAudit, HrNote,
+    HrNoteView, HrPerson, HrRepository, HrStoreError, KudoDoMes, Kudos, KudosView, NewCandidate,
+    NewHiringRole, NewHrNote, PublicOpening, PublicRole, PulseSurvey,
 };
 use sqlx::{FromRow, PgPool};
 use time::{OffsetDateTime, PrimitiveDateTime};
@@ -115,6 +115,23 @@ impl NoteOnlyRow {
         }
     }
 }
+
+/// Linha crua do vínculo público: a vaga no recorte que pode ser público.
+type OpeningRow = (
+    String,
+    bool,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Vec<String>,
+    Option<i32>,
+    Option<i32>,
+    Option<String>,
+    Option<String>,
+);
 
 /// Linha crua da vaga.
 #[derive(Debug, FromRow)]
@@ -619,6 +636,195 @@ impl HrRepository for HrStore {
                     categoria: categoria.as_deref().and_then(CategoriaDeKudo::from_db),
                 })
                 .collect())
+        })
+    }
+
+    fn create_public_link(
+        &self,
+        role_id: &str,
+        token: &str,
+        expires_at: Option<OffsetDateTime>,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<HiringPublicLink, HrStoreError>> + Send + '_>> {
+        let role_id = role_id.to_owned();
+        let token = token.to_owned();
+
+        Box::pin(async move {
+            let mut tx = self.pool.begin().await.map_err(|erro| unavailable(&erro))?;
+
+            // Gerar de novo rotaciona: o endereço antigo para de valer no mesmo instante.
+            sqlx::query(
+                r#"UPDATE "HiringPublicLink" SET "revokedAt" = $2
+                   WHERE "roleId" = $1 AND "revokedAt" IS NULL"#,
+            )
+            .bind(&role_id)
+            .bind(now)
+            .execute(&mut *tx)
+            .await
+            .map_err(|erro| unavailable(&erro))?;
+
+            let (id, created_at): (String, PrimitiveDateTime) = sqlx::query_as(
+                r#"INSERT INTO "HiringPublicLink" ("id", "roleId", "token", "createdAt", "expiresAt")
+                   VALUES (gen_random_uuid()::text, $1, $2, $3, $4)
+                   RETURNING "id", "createdAt""#,
+            )
+            .bind(&role_id)
+            .bind(&token)
+            .bind(now)
+            .bind(expires_at)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|erro| unavailable(&erro))?;
+
+            tx.commit().await.map_err(|erro| unavailable(&erro))?;
+
+            Ok(HiringPublicLink {
+                id,
+                role_id,
+                token,
+                created_at: created_at.assume_utc(),
+                expires_at,
+                revoked_at: None,
+            })
+        })
+    }
+
+    fn public_link(
+        &self,
+        role_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<HiringPublicLink>, HrStoreError>> + Send + '_>>
+    {
+        let role_id = role_id.to_owned();
+
+        Box::pin(async move {
+            let linha: Option<(
+                String,
+                String,
+                String,
+                PrimitiveDateTime,
+                Option<PrimitiveDateTime>,
+            )> = sqlx::query_as(
+                r#"SELECT "id", "roleId", "token", "createdAt", "expiresAt"
+                       FROM "HiringPublicLink"
+                       WHERE "roleId" = $1 AND "revokedAt" IS NULL"#,
+            )
+            .bind(&role_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(|erro| unavailable(&erro))?;
+
+            Ok(linha.map(|linha| HiringPublicLink {
+                id: linha.0,
+                role_id: linha.1,
+                token: linha.2,
+                created_at: linha.3.assume_utc(),
+                expires_at: linha.4.map(PrimitiveDateTime::assume_utc),
+                revoked_at: None,
+            }))
+        })
+    }
+
+    fn revoke_public_link(
+        &self,
+        role_id: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, HrStoreError>> + Send + '_>> {
+        let role_id = role_id.to_owned();
+
+        Box::pin(async move {
+            let alteradas = sqlx::query(
+                r#"UPDATE "HiringPublicLink" SET "revokedAt" = $2
+                   WHERE "roleId" = $1 AND "revokedAt" IS NULL"#,
+            )
+            .bind(&role_id)
+            .bind(now)
+            .execute(&self.pool)
+            .await
+            .map_err(|erro| unavailable(&erro))?
+            .rows_affected();
+
+            Ok(alteradas > 0)
+        })
+    }
+
+    fn opening_by_token(
+        &self,
+        token: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<PublicOpening>, HrStoreError>> + Send + '_>>
+    {
+        let token = token.to_owned();
+
+        Box::pin(async move {
+            let linha: Option<OpeningRow> = sqlx::query_as(
+                r#"SELECT r."id", r."open", r."title", r."dept", r."modeloTrabalho",
+                       r."tipoContrato", r."cidade", r."senioridade", r."requisitos",
+                       r."remuneracaoMin", r."remuneracaoMax", r."moeda", r."pais"
+                   FROM "HiringPublicLink" l
+                   JOIN "HiringRole" r ON r."id" = l."roleId"
+                   WHERE l."token" = $1
+                     AND l."revokedAt" IS NULL
+                     AND (l."expiresAt" IS NULL OR l."expiresAt" > $2)"#,
+            )
+            .bind(&token)
+            .bind(now)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(|erro| unavailable(&erro))?;
+
+            Ok(linha.map(|linha| PublicOpening {
+                role_id: linha.0,
+                open: linha.1,
+                role: PublicRole {
+                    title: linha.2,
+                    dept: linha.3,
+                    modelo_trabalho: linha.4,
+                    tipo_contrato: linha.5,
+                    cidade: linha.6,
+                    senioridade: linha.7,
+                    requisitos: linha.8,
+                    remuneracao_min: linha.9,
+                    remuneracao_max: linha.10,
+                    moeda: linha.11,
+                    pais: linha.12,
+                },
+            }))
+        })
+    }
+
+    fn create_candidate(
+        &self,
+        novo: &NewCandidate,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, HrStoreError>> + Send + '_>> {
+        let novo = novo.clone();
+
+        Box::pin(async move {
+            // A mesma pessoa não entra duas vezes na mesma vaga: o `ON CONFLICT` devolve
+            // zero linha em vez de estourar, e a rota pública responde igual nos dois casos
+            // — quem se candidatou de novo não descobre se já havia candidatura.
+            let inseridas = sqlx::query(
+                r#"INSERT INTO "Candidate" ("id", "hiringRoleId", "name", "email", "phone",
+                       "source", "linkedinUrl", "resumeAttachmentId", "stage", "stageChangedAt",
+                       "consentAt", "retentionUntil", "createdAt", "updatedAt")
+                   VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, $7,
+                       'screening', $8, $8, $9, $8, $8)
+                   ON CONFLICT ("hiringRoleId", "email") DO NOTHING"#,
+            )
+            .bind(&novo.role_id)
+            .bind(&novo.name)
+            .bind(&novo.email)
+            .bind(&novo.phone)
+            .bind(&novo.source)
+            .bind(&novo.linkedin_url)
+            .bind(&novo.resume_attachment_id)
+            .bind(novo.now)
+            .bind(novo.retention_until)
+            .execute(&self.pool)
+            .await
+            .map_err(|erro| unavailable(&erro))?
+            .rows_affected();
+
+            Ok(inseridas > 0)
         })
     }
 

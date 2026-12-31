@@ -17,8 +17,10 @@ use crate::documents::{DocumentsError, DocumentsService, Viewer};
 use crate::dto::{
     ComparedCycleResponse, ComparisonResponse, DocumentAckResponse, DocumentDetailResponse,
     DocumentDownloadResponse, DocumentResponse, HiringRoleResponse, HrNoteResponse,
-    HrNoteViewResponse, KudosResponse, PulseCycleResponse, PulseResponse, SurveyResponse,
+    HrNoteViewResponse, KudosResponse, PublicLinkResponse, PublicRoleResponse, PulseCycleResponse,
+    PulseResponse, SurveyResponse,
 };
+use crate::public_link::{PublicLinkError, PublicLinkService};
 use crate::pulse::{PulseCyclesService, PulseError};
 use crate::service::{HrError, HrService};
 
@@ -28,6 +30,7 @@ pub struct HrState {
     service: HrService,
     documentos: DocumentsService,
     ciclos: PulseCyclesService,
+    publico: PublicLinkService,
     authenticator: Authenticator,
 }
 
@@ -38,12 +41,14 @@ impl HrState {
         service: HrService,
         documentos: DocumentsService,
         ciclos: PulseCyclesService,
+        publico: PublicLinkService,
         authenticator: Authenticator,
     ) -> Self {
         Self {
             service,
             documentos,
             ciclos,
+            publico,
             authenticator,
         }
     }
@@ -67,6 +72,12 @@ impl FromRef<HrState> for PulseCyclesService {
     }
 }
 
+impl FromRef<HrState> for PublicLinkService {
+    fn from_ref(state: &HrState) -> Self {
+        state.publico.clone()
+    }
+}
+
 impl FromRef<HrState> for DocumentsService {
     fn from_ref(state: &HrState) -> Self {
         state.documentos.clone()
@@ -80,6 +91,16 @@ pub fn router(state: HrState) -> Router {
         .route("/hr/notes/{id}", axum::routing::delete(delete_note))
         .route("/hr/hiring", get(hiring).post(create_hiring))
         .route("/hr/hiring/{id}", axum::routing::patch(update_hiring))
+        .route(
+            "/hr/hiring/{id}/public-link",
+            axum::routing::post(create_public_link).delete(revoke_public_link),
+        )
+        // Rotas públicas: sem sessão, o token na URL é a credencial (#966).
+        .route("/public/vagas/{token}", get(public_role))
+        .route(
+            "/public/vagas/{token}/candidaturas",
+            axum::routing::post(public_apply),
+        )
         .route("/hr/pulse", get(pulse))
         .route("/hr/pulse/cycles", get(cycles).post(create_cycle))
         .route("/hr/pulse/cycles/{id}/comparar", get(compare_cycles))
@@ -617,5 +638,131 @@ fn pulse_error(error: &PulseError) -> ApiError {
         // Ciclo fechado não é erro de quem chamou: é conflito com o estado atual.
         PulseError::Closed(_) => ApiError::new(axum::http::StatusCode::CONFLICT, error.to_string()),
         PulseError::Unavailable(_) => ApiError::unavailable(error.to_string()),
+    }
+}
+
+/// Quem mexe no link público: quem publica vaga.
+fn recrutamento() -> Requirement {
+    Requirement::permissions([Permission::ManageHiring])
+}
+
+/// O endereço público desta requisição, para montar a URL do link.
+fn base_publica(cabecalhos: &axum::http::HeaderMap) -> String {
+    let host = cabecalhos
+        .get(axum::http::header::HOST)
+        .and_then(|valor| valor.to_str().ok())
+        .unwrap_or("localhost");
+
+    let esquema = cabecalhos
+        .get("x-forwarded-proto")
+        .and_then(|valor| valor.to_str().ok())
+        .unwrap_or("https");
+
+    format!("{esquema}://{host}")
+}
+
+/// O IP de quem chamou, para o limite da porta pública.
+///
+/// Atrás de proxy o endereço vem no `X-Forwarded-For`, e o primeiro da lista é o cliente.
+fn ip_de_quem_chamou(cabecalhos: &axum::http::HeaderMap) -> String {
+    cabecalhos
+        .get("x-forwarded-for")
+        .and_then(|valor| valor.to_str().ok())
+        .and_then(|lista| lista.split(',').next())
+        .map(str::trim)
+        .filter(|ip| !ip.is_empty())
+        .unwrap_or("desconhecido")
+        .to_owned()
+}
+
+async fn create_public_link(
+    State(publico): State<PublicLinkService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+    cabecalhos: axum::http::HeaderMap,
+) -> Result<Created<PublicLinkResponse>, ApiError> {
+    require(&user, &recrutamento())?;
+
+    let (link, caminho) = publico
+        .create(&id, None, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| public_link_error(&erro))?;
+
+    Ok(Created::new(PublicLinkResponse {
+        url: format!("{}{caminho}", base_publica(&cabecalhos)),
+        token: link.token,
+        expires_at: link.expires_at.map(monitorboard_http::time::iso8601),
+    }))
+}
+
+async fn revoke_public_link(
+    State(publico): State<PublicLinkService>,
+    CurrentUser(user): CurrentUser,
+    Path(id): Path<String>,
+) -> Result<ApiResponse<Value>, ApiError> {
+    require(&user, &recrutamento())?;
+
+    publico
+        .revoke(&id, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| public_link_error(&erro))?;
+
+    Ok(ApiResponse::new(
+        serde_json::json!({ "message": "Link desligado" }),
+    ))
+}
+
+/// A vaga como a página pública a vê. Sem sessão: o token é a credencial.
+async fn public_role(
+    State(publico): State<PublicLinkService>,
+    Path(token): Path<String>,
+) -> Result<ApiResponse<PublicRoleResponse>, ApiError> {
+    let abertura = publico
+        .opening(&token, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| public_link_error(&erro))?;
+
+    Ok(ApiResponse::new(PublicRoleResponse::from(&abertura)))
+}
+
+/// A candidatura que chega pelo link público.
+async fn public_apply(
+    State(publico): State<PublicLinkService>,
+    Path(token): Path<String>,
+    cabecalhos: axum::http::HeaderMap,
+    corpo: Result<Json<Value>, JsonRejection>,
+) -> Result<Created<Value>, ApiError> {
+    let Json(corpo) = corpo.map_err(|_erro| invalid_body())?;
+
+    publico
+        .apply(
+            &token,
+            &corpo,
+            &ip_de_quem_chamou(&cabecalhos),
+            OffsetDateTime::now_utc(),
+        )
+        .await
+        .map_err(|erro| public_link_error(&erro))?;
+
+    Ok(Created::new(serde_json::json!({
+        "message": "Candidatura recebida"
+    })))
+}
+
+/// Falha do link público virando resposta.
+fn public_link_error(error: &PublicLinkError) -> ApiError {
+    match error {
+        PublicLinkError::Invalid(_) => {
+            ApiError::new(axum::http::StatusCode::BAD_REQUEST, error.to_string())
+        }
+        // Token inválido, revogado, vencido e vaga fechada respondem igual: quem tem o
+        // link não descobre, pela resposta, se ele existiu.
+        PublicLinkError::NotFound | PublicLinkError::Closed => {
+            ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
+        }
+        PublicLinkError::TooMany => {
+            ApiError::new(axum::http::StatusCode::TOO_MANY_REQUESTS, error.to_string())
+        }
+        PublicLinkError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
     }
 }

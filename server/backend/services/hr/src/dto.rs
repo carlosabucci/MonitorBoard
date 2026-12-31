@@ -682,3 +682,67 @@ impl From<&crate::pulse::ComparedCycle> for ComparedCycleResponse {
         }
     }
 }
+
+/// O link público de candidatura na resposta.
+#[derive(Debug, Clone, Serialize)]
+pub struct PublicLinkResponse {
+    /// A URL completa que o candidato abre.
+    pub url: String,
+    /// O token, para a tela mostrar sem montar a URL de novo.
+    pub token: String,
+    /// Até quando vale, quando o RH marcou prazo.
+    #[serde(rename = "expiresAt")]
+    pub expires_at: Option<String>,
+}
+
+/// A vaga como a página pública a vê.
+#[derive(Debug, Clone, Serialize)]
+pub struct PublicRoleResponse {
+    /// Título.
+    pub title: String,
+    /// Departamento.
+    pub dept: String,
+    /// Como o trabalho acontece.
+    #[serde(rename = "modeloTrabalho")]
+    pub modelo_trabalho: Option<String>,
+    /// Contrato.
+    #[serde(rename = "tipoContrato")]
+    pub tipo_contrato: Option<String>,
+    /// Cidade, quando exige.
+    pub cidade: Option<String>,
+    /// Senioridade.
+    pub senioridade: Option<String>,
+    /// Requisitos, na ordem digitada.
+    pub requisitos: Vec<String>,
+    /// Remuneração mínima.
+    #[serde(rename = "remuneracaoMin")]
+    pub remuneracao_min: Option<i32>,
+    /// Remuneração máxima.
+    #[serde(rename = "remuneracaoMax")]
+    pub remuneracao_max: Option<i32>,
+    /// Moeda.
+    pub moeda: Option<String>,
+    /// País do contrato.
+    pub pais: Option<String>,
+    /// Se a vaga ainda aceita candidatura.
+    pub open: bool,
+}
+
+impl From<&monitorboard_domain::PublicOpening> for PublicRoleResponse {
+    fn from(abertura: &monitorboard_domain::PublicOpening) -> Self {
+        Self {
+            title: abertura.role.title.clone(),
+            dept: abertura.role.dept.clone(),
+            modelo_trabalho: abertura.role.modelo_trabalho.clone(),
+            tipo_contrato: abertura.role.tipo_contrato.clone(),
+            cidade: abertura.role.cidade.clone(),
+            senioridade: abertura.role.senioridade.clone(),
+            requisitos: abertura.role.requisitos.clone(),
+            remuneracao_min: abertura.role.remuneracao_min,
+            remuneracao_max: abertura.role.remuneracao_max,
+            moeda: abertura.role.moeda.clone(),
+            pais: abertura.role.pais.clone(),
+            open: abertura.open,
+        }
+    }
+}
