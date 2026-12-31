@@ -26,6 +26,8 @@ function chamar(metodo: string, caminho: string, corpo?: unknown) {
 }
 
 const ROTAS: { metodo: string; caminho: string; corpo?: unknown }[] = [
+  { metodo: "GET", caminho: "/invites" },
+  { metodo: "GET", caminho: "/invites/stats" },
   { metodo: "GET", caminho: "/messages/chart?days=7" },
   { metodo: "POST", caminho: "/messages/broadcast", corpo: { subject: "Aviso", body: "Reunião às 15h" } },
   { metodo: "POST", caminho: "/messages/m-001/forward", corpo: { recipientId: "u-002" } },

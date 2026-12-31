@@ -21,6 +21,7 @@ import {
   candidatos,
   comentarios,
   convites,
+  listaDeConvites,
   entrevistas,
   feedbackDeEntrevista,
   eventos,
@@ -270,6 +271,9 @@ export const handlers = [
   // ─── Agenda, financeiro, pessoas ─────────────────────────────────────────────
   http.get(`${API}/calendar/events`, () => responder(ok(listaEventos))),
   http.get(`${API}/finances/overview`, () => responder(ok(financeiro))),
+  // A lista vem antes do `:code` do Nest: aqui é rota fixa, e o mock não tem
+  // `GET /invites/:code`, então a ordem só importa para quem ler.
+  http.get(`${API}/invites`, () => responder(ok(listaDeConvites))),
   http.get(`${API}/invites/stats`, () => responder(ok(convites))),
   http.get(`${API}/hr/pulse`, () => responder(ok(pulse))),
 
