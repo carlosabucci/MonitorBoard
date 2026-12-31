@@ -115,7 +115,9 @@ impl FinanceService {
     /// Returns [`FinanceError::Store`] when the database does not answer.
     pub async fn health(&self) -> Result<HealthResponse, FinanceError> {
         let txs = self.finance.list().await?;
-        let folha = self.payroll().await?;
+        // A folha usa os lançamentos que já estão na mão: sem isso a tabela era lida
+        // duas vezes na mesma requisição, uma aqui e outra dentro do `payroll`.
+        let folha = self.payroll_from(&txs).await?;
 
         let (revenue, expenses) = totais(&txs);
         let profit = revenue - expenses;
@@ -187,10 +189,19 @@ impl FinanceService {
     ///
     /// Returns [`FinanceError::Store`] when the database does not answer.
     pub async fn payroll(&self) -> Result<PayrollResponse, FinanceError> {
-        let usuarios = self.finance.payroll_users().await?;
         let txs = self.finance.list().await?;
 
-        let (revenue, _) = totais(&txs);
+        self.payroll_from(&txs).await
+    }
+
+    /// A folha a partir dos lançamentos já lidos: quem já tem a lista não lê de novo.
+    async fn payroll_from(
+        &self,
+        txs: &[FinanceTransaction],
+    ) -> Result<PayrollResponse, FinanceError> {
+        let usuarios = self.finance.payroll_users().await?;
+
+        let (revenue, _) = totais(txs);
 
         let members: Vec<PayrollMemberResponse> = usuarios.iter().map(folha).collect();
 
