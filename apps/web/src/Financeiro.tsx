@@ -356,6 +356,51 @@ export function Financeiro({
     );
   }
 
+  /**
+   * A planilha do mês (#877): o mesmo livro de lançamentos, com o saldo do mês
+   * na última linha e o período no nome do arquivo.
+   *
+   * Sem biblioteca de XLSX: o arquivo é CSV, que Excel e Sheets abrem, e sai do
+   * que já está carregado na tela — nada de rota nova nem de peso no bundle.
+   */
+  function exportarPlanilha() {
+    const agora = new Date();
+    const periodo = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}`;
+    const linhas: { data: string; descricao: string; categoria: string; tipo: string; valor: number; status: string }[] = [
+      ...lancamentos.map((l) => ({
+        data: l.data,
+        descricao: l.descricao,
+        categoria: l.categoria,
+        tipo: texto(CHAVE_TIPO_LANCAMENTO[l.tipo]),
+        valor: l.valor,
+        status: l.status ? texto(l.status === "paid" ? "financeiro.status.pago" : "financeiro.status.agendado") : "",
+      })),
+      {
+        data: "",
+        descricao: texto("financeiro.totalDoMes"),
+        categoria: "",
+        tipo: "",
+        // O total é o dos lançamentos do arquivo, não o do cartão do mês: numa
+        // planilha, a linha de total tem de fechar com as linhas acima dela.
+        valor: lancamentos.reduce((soma, l) => soma + (l.tipo === "entrada" ? l.valor : -l.valor), 0),
+        status: "",
+      },
+    ];
+    void exportar(
+      texto("financeiro.titulo"),
+      [
+        { titulo: texto("financeiro.coluna.data"), valor: (l) => l.data },
+        { titulo: texto("financeiro.coluna.descricao"), valor: (l) => l.descricao },
+        { titulo: texto("financeiro.coluna.categoria"), valor: (l) => l.categoria },
+        { titulo: texto("financeiro.coluna.tipo"), valor: (l) => l.tipo },
+        { titulo: texto("financeiro.coluna.valor"), valor: (l) => l.valor },
+        { titulo: texto("financeiro.coluna.status"), valor: (l) => l.status },
+      ],
+      linhas,
+      { nome: `financeiro-${periodo}.csv` },
+    );
+  }
+
   const cabecalho = (
     <CabecalhoPagina
       titulo={texto("financeiro.titulo")}
@@ -366,7 +411,7 @@ export function Financeiro({
             rotulo={texto("financeiro.acoes")}
             itens={[
               { rotulo: texto("financeiro.exportarCsv"), onSelect: exportarLancamentos },
-              { rotulo: texto("financeiro.exportarXlsx"), onSelect: () => undefined },
+              { rotulo: texto("financeiro.exportarXlsx"), onSelect: exportarPlanilha },
               { rotulo: texto("financeiro.fecharMes"), onSelect: () => undefined },
               { rotulo: texto(CHAVE_SECAO.pessoas), onSelect: () => setSecao("pessoas") },
               { rotulo: texto(CHAVE_SECAO.simulador), onSelect: () => setSecao("simulador") },

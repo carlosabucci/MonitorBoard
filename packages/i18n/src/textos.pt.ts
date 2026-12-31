@@ -890,6 +890,7 @@ export const TEXTOS_PT = {
   "financeiro.coluna.descricao": "Descrição",
   "financeiro.coluna.categoria": "Categoria",
   "financeiro.coluna.valor": "Valor",
+  "financeiro.totalDoMes": "Total do mês",
   "financeiro.coluna.status": "Status",
   "financeiro.status.pago": "Pago",
   "financeiro.status.recebido": "Recebido",

@@ -885,6 +885,7 @@ export const TEXTOS_ES: readonly string[] = [
   "Descripción",
   "Categoría",
   "Importe",
+  "Total del mes",
   "Estado",
   "Pagado",
   "Recibido",
