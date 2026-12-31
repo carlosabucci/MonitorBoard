@@ -1641,6 +1641,61 @@ function quandoDoComunicado(iso: string | null | undefined): string {
   return temHora ? `${dia} · ${formatarComFormato(data, { hour: "2-digit", minute: "2-digit" })}` : dia;
 }
 
+  /**
+   * A janela de datas de um mês (AAAA-MM), com uma semana de folga de cada lado.
+   *
+   * A folga é para a grade do mês: a primeira e a última semana desenham dias do
+   * mês vizinho, e sem ela esses dias apareceriam sem evento.
+   */
+  const janelaDoMes = (mes: string) => {
+    const [ano, numero] = mes.split("-").map(Number);
+    const primeiro = new Date(Date.UTC(ano, numero - 1, 1));
+    const ultimo = new Date(Date.UTC(ano, numero, 0));
+    const comFolga = (d: Date, dias: number) =>
+      new Date(d.getTime() + dias * 86_400_000).toISOString().slice(0, 10);
+    return { from: comFolga(primeiro, -7), to: comFolga(ultimo, 7) };
+  };
+
+  /** Uma linha da API vira o evento que a tela desenha. */
+  const paraEventoDoCalendario = (e: CalendarEvent): EventoCalendario => ({
+    id: e.id,
+    titulo: e.title,
+    data: e.date,
+    hora: e.time ?? undefined,
+    tipo: e.type === "meeting" ? "reuniao" : "evento",
+  });
+
+  /**
+   * Os eventos de um mês para a tela do calendário.
+   *
+   * A API passou a filtrar por data (auditoria P5), então a tela pede a janela
+   * do mês que está mostrando em vez de receber o histórico inteiro uma vez.
+   * As tarefas com prazo entram junto: no calendário elas são o tipo `prazo`,
+   * não um evento da API.
+   */
+  const tarefasRef = useRef(tasks);
+  tarefasRef.current = tasks;
+  const pedirMesDoCalendario = useCallback(
+    async (mes: string): Promise<EventoCalendario[]> => {
+      const { from, to } = janelaDoMes(mes);
+      const daApi = await fetchCalendarEvents({ from, to });
+      const prazos = tarefasRef.current
+        .filter((t) => {
+          const dia = (t.dueDate ?? "").slice(0, 10);
+          return !!dia && dia >= from && dia <= to && !t.done && t.status !== "done" && t.status !== "cancelled";
+        })
+        .map((t) => ({
+          id: `prazo-${t.id}`,
+          titulo: t.title,
+          data: (t.dueDate as string).slice(0, 10),
+          tipo: "prazo" as const,
+          pessoas: t.assigneeName ? [t.assigneeName] : undefined,
+        }));
+      return [...daApi.map(paraEventoDoCalendario), ...prazos];
+    },
+    [],
+  );
+
   const dadosReaisDeAgenda = (() => {
     const hoje = new Date();
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
@@ -2515,6 +2570,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 eventos={dadosReaisDeAgenda.eventos}
                 falha={Boolean(falhasDeFundo.calendario)}
                 aoTentarDeNovo={() => carregarDadosDeFundo()}
+                aoPedirMes={pedirMesDoCalendario}
               />
             </Pagina>
             <Pagina nome={texto("nav.equipe")} ativa={page === "team"} visitada={visitadas.has("team")}>
