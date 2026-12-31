@@ -86,6 +86,7 @@ import type { VagaContratacao } from "./api";
 import type { Etapa } from "./Recrutamento";
 import { montarRelatorios } from "./relatorios-dados";
 import type { EventoCalendario } from "./Calendario";
+import { AvisoDaCasca } from "./components/aviso-da-casca";
 import type { MensagemInbox } from "./features/inbox/inbox-page";
 import type { Notificacao, TipoNotificacao } from "./features/notifications/notifications-page";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
@@ -2415,6 +2416,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           </div>
         </aside>
 
+        <AvisoDaCasca.Provider value={avisoDeFundoVisivel}>
         <main id="conteudo" className="main" tabIndex={-1}>
           <div className="content content--faixa-cheia">
             {avisoDeFundoVisivel ? (
@@ -2457,7 +2459,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   atividade={dadosReaisDoPainel.atividade}
                   // Falha sem dado: o aviso entra no lugar do conteúdo e o
                   // cabeçalho continua na tela (#169).
-                  falha={Boolean(falhasDeFundo.painel) && !avisoDeFundoVisivel}
+                  falha={Boolean(falhasDeFundo.painel)}
                   aoTentarDeNovo={() => void recarregarPainel()}
                 />
               )}
@@ -2767,6 +2769,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             </Pagina>
           </div>
         </main>
+        </AvisoDaCasca.Provider>
       </div>
     </>
   );
