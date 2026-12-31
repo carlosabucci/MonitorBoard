@@ -1642,56 +1642,56 @@ function quandoDoComunicado(iso: string | null | undefined): string {
 }
 
   /**
-   * A janela de datas de um mês (AAAA-MM), com uma semana de folga de cada lado.
-   *
-   * A folga é para a grade do mês: a primeira e a última semana desenham dias do
-   * mês vizinho, e sem ela esses dias apareceriam sem evento.
+   * A janela de datas de um mês (AAAA-MM), com uma semana de folga de cada lado:
+   * a grade do mês desenha dias do mês vizinho na primeira e na última semana.
    */
   const janelaDoMes = (mes: string) => {
     const [ano, numero] = mes.split("-").map(Number);
-    const primeiro = new Date(Date.UTC(ano, numero - 1, 1));
-    const ultimo = new Date(Date.UTC(ano, numero, 0));
-    const comFolga = (d: Date, dias: number) =>
-      new Date(d.getTime() + dias * 86_400_000).toISOString().slice(0, 10);
-    return { from: comFolga(primeiro, -7), to: comFolga(ultimo, 7) };
+    const dia = (d: Date) => d.toISOString().slice(0, 10);
+    return {
+      from: dia(new Date(Date.UTC(ano, numero - 1, 1) - 7 * 86_400_000)),
+      to: dia(new Date(Date.UTC(ano, numero, 7))),
+    };
   };
 
-  /** Uma linha da API vira o evento que a tela desenha. */
-  const paraEventoDoCalendario = (e: CalendarEvent): EventoCalendario => ({
-    id: e.id,
-    titulo: e.title,
-    data: e.date,
-    hora: e.time ?? undefined,
-    tipo: e.type === "meeting" ? "reuniao" : "evento",
-  });
+  /** As tarefas com prazo dentro da janela: no calendário elas são o tipo `prazo`. */
+  const prazosNaJanela = (from: string, to: string): EventoCalendario[] =>
+    tarefasRef.current
+      .filter((t) => {
+        const dia = (t.dueDate ?? "").slice(0, 10);
+        return !!dia && dia >= from && dia <= to && !t.done && t.status !== "done" && t.status !== "cancelled";
+      })
+      .map((t) => ({
+        id: `prazo-${t.id}`,
+        titulo: t.title,
+        data: (t.dueDate as string).slice(0, 10),
+        tipo: "prazo" as const,
+        pessoas: t.assigneeName ? [t.assigneeName] : undefined,
+      }));
+
+  const tarefasRef = useRef(tasks);
+  tarefasRef.current = tasks;
 
   /**
    * Os eventos de um mês para a tela do calendário.
    *
    * A API passou a filtrar por data (auditoria P5), então a tela pede a janela
    * do mês que está mostrando em vez de receber o histórico inteiro uma vez.
-   * As tarefas com prazo entram junto: no calendário elas são o tipo `prazo`,
-   * não um evento da API.
    */
-  const tarefasRef = useRef(tasks);
-  tarefasRef.current = tasks;
   const pedirMesDoCalendario = useCallback(
     async (mes: string): Promise<EventoCalendario[]> => {
       const { from, to } = janelaDoMes(mes);
       const daApi = await fetchCalendarEvents({ from, to });
-      const prazos = tarefasRef.current
-        .filter((t) => {
-          const dia = (t.dueDate ?? "").slice(0, 10);
-          return !!dia && dia >= from && dia <= to && !t.done && t.status !== "done" && t.status !== "cancelled";
-        })
-        .map((t) => ({
-          id: `prazo-${t.id}`,
-          titulo: t.title,
-          data: (t.dueDate as string).slice(0, 10),
-          tipo: "prazo" as const,
-          pessoas: t.assigneeName ? [t.assigneeName] : undefined,
-        }));
-      return [...daApi.map(paraEventoDoCalendario), ...prazos];
+      return [
+        ...daApi.map((e) => ({
+          id: e.id,
+          titulo: e.title,
+          data: e.date,
+          hora: e.time ?? undefined,
+          tipo: (e.type === "meeting" ? "reuniao" : "evento") as EventoCalendario["tipo"],
+        })),
+        ...prazosNaJanela(from, to),
+      ];
     },
     [],
   );
@@ -1729,15 +1729,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         // "Prazos do mês" não é tipo de evento na API: é a tarefa com prazo. Antes
         // o painel esperava um tipo `prazo` que ninguém produzia e ficava sempre
         // vazio (#818).
-        ...tasks
-          .filter((t) => !!t.dueDate && !t.done && t.status !== "done" && t.status !== "cancelled")
-          .map((t) => ({
-            id: `prazo-${t.id}`,
-            titulo: t.title,
-            data: (t.dueDate as string).slice(0, 10),
-            tipo: "prazo" as const,
-            pessoas: t.assigneeName ? [t.assigneeName] : undefined,
-          })),
+        ...prazosNaJanela("0000-01-01", "9999-12-31"),
       ] as EventoCalendario[],
       comunicados: announcements.map((a) => {
         const extra = a as unknown as { body?: string; status?: string; reads?: number; comments?: number };
