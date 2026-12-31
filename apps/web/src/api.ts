@@ -1243,6 +1243,27 @@ export interface EntrevistadorDaVaga {
   initials: string;
 }
 
+/** O que saiu de uma entrevista, na visão de quem entrevistou (#963). */
+export interface FeedbackDaEntrevista {
+  id: string;
+  interviewId: string;
+  author: EntrevistadorDaVaga;
+  score: number;
+  strengths: string;
+  risks: string;
+  recommendation: "seguir" | "nao_seguir" | "talvez";
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** O que o formulário de feedback manda. */
+export interface NovoFeedbackDeEntrevista {
+  score: number;
+  strengths: string;
+  risks: string;
+  recommendation: "seguir" | "nao_seguir" | "talvez";
+}
+
 /** Entrevista marcada para um candidato. */
 export interface EntrevistaDaVaga {
   id: string;
@@ -1253,6 +1274,8 @@ export interface EntrevistaDaVaga {
   meetingUrl?: string | null;
   notes?: string | null;
   interviewers: EntrevistadorDaVaga[];
+  /** Um por entrevistador; vazio enquanto ninguém avaliou (#963). */
+  feedback?: FeedbackDaEntrevista[];
   createdAt: string;
   updatedAt: string;
 }
@@ -1322,6 +1345,23 @@ export const candidatosApi = {
       `/hr/candidates/${candidatoId}/interviews`,
     );
     return Array.isArray(res) ? res : (res.data ?? []);
+  },
+  /** O que saiu da entrevista. */
+  feedbackDaEntrevista: async (entrevistaId: string) => {
+    const res = await request<FeedbackDaEntrevista[] | { data?: FeedbackDaEntrevista[] }>(
+      "GET",
+      `/hr/interviews/${entrevistaId}/feedback`,
+    );
+    return Array.isArray(res) ? res : (res.data ?? []);
+  },
+  /** Avaliar a entrevista. Reavaliar edita a linha de quem escreve. */
+  avaliarEntrevista: async (entrevistaId: string, dados: NovoFeedbackDeEntrevista) => {
+    const res = await request<FeedbackDaEntrevista | { data?: FeedbackDaEntrevista }>(
+      "POST",
+      `/hr/interviews/${entrevistaId}/feedback`,
+      dados,
+    );
+    return (res as { data?: FeedbackDaEntrevista }).data ?? (res as FeedbackDaEntrevista);
   },
   marcarEntrevista: async (
     candidatoId: string,

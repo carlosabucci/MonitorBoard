@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Delete, Patch, Body, Param, Query, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import {
-  CandidatoRespostaDto, EntrevistaRespostaDto, EventoDeEtapaDto, NotaDeRhRespostaDto, PulseRespostaDto, VagaRespostaDto, KudosRespostaDto,
+  CandidatoRespostaDto, EntrevistaRespostaDto, EventoDeEtapaDto, FeedbackDeEntrevistaDto, NotaDeRhRespostaDto, PulseRespostaDto, VagaRespostaDto, KudosRespostaDto,
 } from './dto/hr-response.dto';
 import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';
 import { HrService } from './hr.service';
@@ -102,6 +102,24 @@ export class HrController {
   @ApiOkResponse({ type: EntrevistaRespostaDto })
   createEntrevista(@Param('id') id: string, @Body() body: unknown) {
     return this.hrService.createEntrevista(id, body);
+  }
+
+  @Get('interviews/:id/feedback')
+  @ApiOperation({ summary: '🔒 O que saiu da entrevista', description: 'Um registro por entrevistador.' })
+  @ApiOkResponse({ type: [FeedbackDeEntrevistaDto] })
+  getFeedbackDaEntrevista(@Param('id') id: string) {
+    return this.hrService.getFeedbackDaEntrevista(id);
+  }
+
+  @Post('interviews/:id/feedback')
+  @Permissions('manage:hiring')
+  @ApiOperation({
+    summary: '🔒 Avaliar a entrevista',
+    description: 'Só quem entrevistou avalia. Reavaliar edita a linha de quem escreve, em vez de criar a segunda.',
+  })
+  @ApiOkResponse({ type: FeedbackDeEntrevistaDto })
+  criarFeedback(@Param('id') id: string, @Body() body: unknown, @CurrentUser('id') uid: string) {
+    return this.hrService.criarFeedback(id, body, uid);
   }
 
   @Get('pulse')

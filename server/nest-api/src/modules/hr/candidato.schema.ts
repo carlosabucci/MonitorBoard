@@ -72,6 +72,20 @@ export const EtapaDoCandidatoSchema = z
   });
 
 /** Entrevista marcada: quando, quanto tempo, com quem e o que saiu dela. */
+/**
+ * O que sai de uma entrevista, na visão de quem entrevistou (#963).
+ *
+ * `score` é 1..5 e `recommendation` é uma das três: a ficha usa os dois para
+ * resumir, então nenhum deles pode ser texto livre. `strengths` e `risks` são
+ * obrigatórios porque um feedback sem os dois lados não ajuda a decidir.
+ */
+export const FeedbackDeEntrevistaSchema = z.object({
+  score:          z.number().int().min(1, 'nota de 1 a 5').max(5, 'nota de 1 a 5'),
+  strengths:      z.string().trim().min(1, 'escreva o que foi bem').max(4000),
+  risks:          z.string().trim().min(1, 'escreva o que preocupa').max(4000),
+  recommendation: z.enum(['seguir', 'nao_seguir', 'talvez']),
+});
+
 export const EntrevistaSchema = z.object({
   scheduledAt:    z.string().datetime({ message: 'informe a data da entrevista' }),
   durationMin:    z.number().int().min(15, 'entrevista de menos de 15 minutos não dá tempo').max(480).default(60),

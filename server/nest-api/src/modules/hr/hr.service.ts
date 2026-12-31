@@ -3,7 +3,7 @@ import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 import { CamposDaVagaAtualizacaoSchema, CamposDaVagaSchema } from './vaga.schema';
-import { CandidatoSchema, EntrevistaSchema, EtapaDoCandidatoSchema } from './candidato.schema';
+import { CandidatoSchema, EntrevistaSchema, EtapaDoCandidatoSchema, FeedbackDeEntrevistaSchema } from './candidato.schema';
 import { KudoSchema, contarKudosPorCategoria } from './kudo.schema';
 
 /**
@@ -315,7 +315,10 @@ export class HrService {
     return this.prisma.interview.findMany({
       where: { candidateId: candidatoId },
       orderBy: { scheduledAt: 'asc' },
-      include: { interviewers: { include: { user: { select: { id: true, name: true, initials: true } } } } },
+      include: {
+        interviewers: { include: { user: { select: { id: true, name: true, initials: true } } } },
+        feedback: { include: { author: { select: { id: true, name: true, initials: true } } }, orderBy: { createdAt: 'asc' } },
+      },
     });
   }
 
@@ -345,6 +348,60 @@ export class HrService {
       },
       include: { interviewers: { include: { user: { select: { id: true, name: true, initials: true } } } } },
     });
+  }
+
+  /**
+   * O que saiu de uma entrevista (#963), um registro por entrevistador.
+   *
+   * Só leitura aqui: a escrita é `criarFeedback`, que exige que quem escreve
+   * seja um dos entrevistadores daquela conversa.
+   */
+  async getFeedbackDaEntrevista(entrevistaId: string) {
+    await this.exigirEntrevista(entrevistaId);
+    return this.prisma.interviewFeedback.findMany({
+      where: { interviewId: entrevistaId },
+      orderBy: { createdAt: 'asc' },
+      include: { author: { select: { id: true, name: true, initials: true } } },
+    });
+  }
+
+  /**
+   * Grava o feedback de quem entrevistou.
+   *
+   * Duas regras que a FK não cobre: quem escreve tem de estar na entrevista
+   * (avaliar conversa de outra pessoa não é opinião, é ruído) e o mesmo
+   * entrevistador reavalia editando a própria linha, em vez de criar a segunda.
+   */
+  async criarFeedback(entrevistaId: string, dto: any, autorId: string) {
+    const entrevista = await this.exigirEntrevista(entrevistaId);
+    const data = parseInput(FeedbackDeEntrevistaSchema, dto);
+
+    const entrevistadores = await this.prisma.interviewInterviewer.findMany({
+      where: { interviewId: entrevistaId },
+      select: { userId: true },
+    });
+    if (!entrevistadores.some((e) => e.userId === autorId)) {
+      throw new BadRequestException('Só quem entrevistou pode avaliar esta entrevista');
+    }
+
+    const dados = {
+      score:          data.score,
+      strengths:      data.strengths,
+      risks:          data.risks,
+      recommendation: data.recommendation,
+    };
+    return this.prisma.interviewFeedback.upsert({
+      where: { interviewId_authorId: { interviewId: entrevista.id, authorId: autorId } },
+      create: { interviewId: entrevista.id, authorId: autorId, ...dados },
+      update: dados,
+      include: { author: { select: { id: true, name: true, initials: true } } },
+    });
+  }
+
+  private async exigirEntrevista(id: string) {
+    const entrevista = await this.prisma.interview.findUnique({ where: { id }, select: { id: true } });
+    if (!entrevista) throw new NotFoundException('Entrevista não encontrada');
+    return entrevista;
   }
 
   private async exigirVaga(id: string) {
