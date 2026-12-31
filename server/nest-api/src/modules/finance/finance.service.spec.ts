@@ -17,9 +17,15 @@ import { FinanceService } from './finance.service';
  *
  * O Prisma é dublado: aqui o alvo é a regra do serviço, não o SQL (esse é o
  * trabalho do job "API contra banco").
+ *
+ * Depois da auditoria P2, as somas vêm do banco (`groupBy`/`GROUP BY` por mês)
+ * e não de um `findMany` da tabela inteira: por isso o dublê responde às
+ * agregações, e há um caso que falha se a listagem de lançamentos voltar a
+ * trazer a tabela toda.
  */
 
 const dia = (iso: string) => new Date(`${iso}T12:00:00.000Z`);
+const mes = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
 function tx(over: Record<string, any> = {}) {
   return {
@@ -38,17 +44,35 @@ function tx(over: Record<string, any> = {}) {
   };
 }
 
-function montar(txs: any[] = [tx()], usuarios: any[] = []) {
+/** Uma linha de `groupBy` com a soma do valor. */
+const soma = (valor: number) => ({ _sum: { amount: valor } });
+
+interface Cenario {
+  porTipo?: { type: string; _sum: { amount: number | null } }[];
+  despesaPorCategoria?: { category: string; _sum: { amount: number | null } }[];
+  categorias?: { category: string }[];
+  porMes?: { mes: Date; tipo: string; total: number }[];
+  recentes?: any[];
+  usuarios?: any[];
+}
+
+function montar(cenario: Cenario = {}) {
   const prisma = {
     financeTransaction: {
-      findMany: jest.fn().mockResolvedValue(txs),
-      count: jest.fn().mockResolvedValue(txs.length),
+      groupBy: jest.fn().mockImplementation((args: any) => {
+        if (args.by.includes('type')) return Promise.resolve(cenario.porTipo ?? []);
+        if (args.orderBy) return Promise.resolve(cenario.categorias ?? []);
+        return Promise.resolve(cenario.despesaPorCategoria ?? []);
+      }),
+      findMany: jest.fn().mockResolvedValue(cenario.recentes ?? []),
+      count: jest.fn().mockResolvedValue((cenario.recentes ?? []).length),
       findUnique: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockImplementation(({ data }: any) => ({ ...tx(), ...data })),
       update: jest.fn().mockImplementation(({ data }: any) => ({ ...tx(), ...data })),
       delete: jest.fn().mockResolvedValue({}),
     },
-    user: { findMany: jest.fn().mockResolvedValue(usuarios) },
+    $queryRaw: jest.fn().mockResolvedValue(cenario.porMes ?? []),
+    user: { findMany: jest.fn().mockResolvedValue(cenario.usuarios ?? []) },
   };
   return { service: new FinanceService(prisma as never, { emit: jest.fn() } as never), prisma };
 }
@@ -56,12 +80,16 @@ function montar(txs: any[] = [tx()], usuarios: any[] = []) {
 describe('FinanceService', () => {
   describe('visão geral', () => {
     it('soma receita e despesa e calcula margem, ARR e quebra por categoria', async () => {
-      const { service } = montar([
-        tx({ id: 't1', amount: 1200, type: 'revenue', category: 'Receita' }),
-        tx({ id: 't2', amount: 300, type: 'revenue', category: 'Receita' }),
-        tx({ id: 't3', amount: 500, type: 'expense', category: 'Infra' }),
-        tx({ id: 't4', amount: 100, type: 'expense', category: 'Marketing' }),
-      ]);
+      const { service } = montar({
+        porTipo: [
+          { type: 'revenue', ...soma(1500) },
+          { type: 'expense', ...soma(600) },
+        ],
+        despesaPorCategoria: [
+          { category: 'Infra', ...soma(500) },
+          { category: 'Marketing', ...soma(100) },
+        ],
+      });
 
       const visao = await service.getOverview();
 
@@ -80,7 +108,10 @@ describe('FinanceService', () => {
     });
 
     it('sem receita não divide por zero: margem e percentuais ficam em 0', async () => {
-      const { service } = montar([tx({ id: 't1', amount: 400, type: 'expense', category: 'Infra' })]);
+      const { service } = montar({
+        porTipo: [{ type: 'expense', ...soma(400) }],
+        despesaPorCategoria: [{ category: 'Infra', ...soma(400) }],
+      });
 
       const visao = await service.getOverview();
 
@@ -90,22 +121,38 @@ describe('FinanceService', () => {
     });
 
     it('traz no máximo 20 transações, já formatadas para a tela', async () => {
-      const muitas = Array.from({ length: 25 }, (_, i) => tx({ id: `t${i}`, amount: 100 + i }));
+      const { service, prisma } = montar({ recentes: [tx()] });
 
-      const visao = await montar(muitas).service.getOverview();
+      const visao = await service.getOverview();
 
-      expect(visao.transactions).toHaveLength(20);
+      // O teto agora é do banco: o `take` da consulta, não um `slice` em memória.
+      expect(prisma.financeTransaction.findMany.mock.calls[0][0]).toMatchObject({ take: 20 });
       expect(visao.transactions[0]).toMatchObject({
-        id: 't0',
-        amount: 100,
+        id: 't1',
+        amount: 1200,
         val: expect.stringMatching(/^\+R\$ /),
         status: null,
         rawDate: dia('2026-12-05').toISOString(),
       });
     });
 
+    it('a visão geral não lê a tabela inteira: nenhuma consulta sem teto', async () => {
+      const { service, prisma } = montar();
+
+      await service.getOverview();
+
+      const consultas = prisma.financeTransaction.findMany.mock.calls;
+      expect(consultas).toHaveLength(1);
+      expect(consultas[0][0].take).toBeGreaterThan(0);
+      expect(consultas[0][0].select).toBeUndefined();
+      // E as somas vão para o banco, uma por tipo e outra por categoria de despesa.
+      expect(prisma.financeTransaction.groupBy).toHaveBeenCalledTimes(2);
+    });
+
     it('despesa sai com sinal de menos, não com sinal de mais', async () => {
-      const visao = await montar([tx({ amount: 900, type: 'expense' })]).service.getOverview();
+      const { service } = montar({ recentes: [tx({ amount: 900, type: 'expense' })] });
+
+      const visao = await service.getOverview();
 
       expect(visao.transactions[0].val).toMatch(/^−R\$ /);
     });
@@ -113,7 +160,7 @@ describe('FinanceService', () => {
 
   describe('lista de transações', () => {
     it('tipo "all" não vira filtro e a paginação é skip/take de verdade', async () => {
-      const { service, prisma } = montar([]);
+      const { service, prisma } = montar();
 
       const pagina = await service.getTransactions({ type: 'all', page: '3', limit: '5' });
 
@@ -125,7 +172,7 @@ describe('FinanceService', () => {
     });
 
     it('categoria e busca são contains sem diferenciar maiúscula, e o período vira intervalo de data', async () => {
-      const { service, prisma } = montar([]);
+      const { service, prisma } = montar();
 
       await service.getTransactions({
         category: 'infra',
@@ -143,7 +190,7 @@ describe('FinanceService', () => {
     });
 
     it('pages é o teto da divisão: 21 itens em páginas de 20 dão 2 páginas', async () => {
-      const { service, prisma } = montar([]);
+      const { service, prisma } = montar();
       prisma.financeTransaction.count.mockResolvedValue(21);
 
       const pagina = await service.getTransactions({});
@@ -153,7 +200,7 @@ describe('FinanceService', () => {
     });
 
     it('recusa página 0 e limite acima de 100', async () => {
-      const { service } = montar([]);
+      const { service } = montar();
 
       await expect(service.getTransactions({ page: '0' })).rejects.toBeInstanceOf(BadRequestException);
       await expect(service.getTransactions({ limit: '101' })).rejects.toBeInstanceOf(
@@ -228,12 +275,14 @@ describe('FinanceService', () => {
 
   describe('tendência e categorias', () => {
     it('agrupa por mês, corta os meses pedidos e calcula a margem do mês', async () => {
-      const { service } = montar([
-        tx({ id: 't1', amount: 1000, type: 'revenue', date: dia('2026-10-10') }),
-        tx({ id: 't2', amount: 400, type: 'expense', date: dia('2026-10-11') }),
-        tx({ id: 't3', amount: 2000, type: 'revenue', date: dia('2026-11-10') }),
-        tx({ id: 't4', amount: 500, type: 'expense', date: dia('2026-11-11') }),
-      ]);
+      const { service } = montar({
+        porMes: [
+          { mes: mes('2026-10-01'), tipo: 'revenue', total: 1000 },
+          { mes: mes('2026-10-01'), tipo: 'expense', total: 400 },
+          { mes: mes('2026-11-01'), tipo: 'revenue', total: 2000 },
+          { mes: mes('2026-11-01'), tipo: 'expense', total: 500 },
+        ],
+      });
 
       const tendencia = await service.getMonthlyTrend(1);
 
@@ -241,17 +290,46 @@ describe('FinanceService', () => {
       expect(tendencia[0]).toMatchObject({ revenue: 2000, expenses: 500, profit: 1500, margin: 75 });
     });
 
+    it('a tendência pede os meses somados ao banco, não os lançamentos', async () => {
+      const { service, prisma } = montar({ porMes: [] });
+
+      await service.getMonthlyTrend(6);
+
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.financeTransaction.findMany).not.toHaveBeenCalled();
+    });
+
+    it('meses vêm em ordem cronológica e o rótulo é o que a tela desenha', async () => {
+      const { service } = montar({
+        porMes: [
+          { mes: mes('2026-11-01'), tipo: 'revenue', total: 300 },
+          { mes: mes('2026-10-01'), tipo: 'revenue', total: 100 },
+          { mes: mes('2026-12-01'), tipo: 'revenue', total: 200 },
+        ],
+      });
+
+      const tendencia = await service.getMonthlyTrend(6);
+
+      expect(tendencia.map(p => p.revenue)).toEqual([100, 300, 200]);
+      expect(tendencia[0].month).toBe(
+        mes('2026-10-01').toLocaleDateString('pt-BR', { month: 'short', year: '2-digit', timeZone: 'UTC' }),
+      );
+    });
+
     it('quebra de despesa pede só despesa ao banco e ordena do maior para o menor', async () => {
-      const { service, prisma } = montar([]);
-      // O dublê devolve o que o `where` pediu: só despesa.
-      prisma.financeTransaction.findMany.mockResolvedValue([
-        tx({ id: 't2', amount: 250, type: 'expense', category: 'Infra' }),
-        tx({ id: 't3', amount: 750, type: 'expense', category: 'Marketing' }),
-      ]);
+      const { service, prisma } = montar({
+        despesaPorCategoria: [
+          { category: 'Infra', ...soma(250) },
+          { category: 'Marketing', ...soma(750) },
+        ],
+      });
 
       const quebra = await service.getExpenseBreakdown();
 
-      expect(prisma.financeTransaction.findMany.mock.calls[0][0].where).toEqual({ type: 'expense' });
+      expect(prisma.financeTransaction.groupBy.mock.calls[0][0]).toMatchObject({
+        by: ['category'],
+        where: { type: 'expense' },
+      });
       expect(quebra).toEqual([
         { category: 'Marketing', val: 750, pct: 75 },
         { category: 'Infra', val: 250, pct: 25 },
@@ -259,20 +337,21 @@ describe('FinanceService', () => {
     });
 
     it('sem despesa nenhuma a quebra é vazia, sem NaN', async () => {
-      const { service, prisma } = montar([]);
-      prisma.financeTransaction.findMany.mockResolvedValue([]);
+      const { service } = montar({ despesaPorCategoria: [] });
 
       await expect(service.getExpenseBreakdown()).resolves.toEqual([]);
     });
 
     it('lista as categorias que o banco devolveu, na ordem', async () => {
-      const { service, prisma } = montar();
-      prisma.financeTransaction.findMany.mockResolvedValue([
-        { category: 'Infra' },
-        { category: 'Marketing' },
-      ]);
+      const { service, prisma } = montar({
+        categorias: [{ category: 'Infra' }, { category: 'Marketing' }],
+      });
 
       await expect(service.getCategories()).resolves.toEqual(['Infra', 'Marketing']);
+      expect(prisma.financeTransaction.groupBy.mock.calls[0][0]).toMatchObject({
+        by: ['category'],
+        orderBy: { category: 'asc' },
+      });
     });
   });
 
@@ -289,10 +368,9 @@ describe('FinanceService', () => {
     });
 
     it('comissão só para quem vende: finance, recruiter e senior_pm', async () => {
-      const { service } = montar([], [
-        pessoa({ id: 'u1', roleName: 'finance' }),
-        pessoa({ id: 'u2', roleName: 'employee' }),
-      ]);
+      const { service } = montar({
+        usuarios: [pessoa({ id: 'u1', roleName: 'finance' }), pessoa({ id: 'u2', roleName: 'employee' })],
+      });
 
       const folha = await service.getTeamPayroll();
 
@@ -308,7 +386,7 @@ describe('FinanceService', () => {
     });
 
     it('centro de custo sai do departamento e a data de contratação é só o dia', async () => {
-      const { service } = montar([], [pessoa({ dept: 'Financeiro' })]);
+      const { service } = montar({ usuarios: [pessoa({ dept: 'Financeiro' })] });
 
       const folha = await service.getTeamPayroll();
 
@@ -317,7 +395,7 @@ describe('FinanceService', () => {
     });
 
     it('folha sem ninguém não divide por zero', async () => {
-      const { service } = montar([], []);
+      const { service } = montar({ usuarios: [] });
 
       const folha = await service.getTeamPayroll();
 
@@ -326,24 +404,44 @@ describe('FinanceService', () => {
     });
 
     it('sem despesa a queima de caixa é null; com despesa vira meses de fôlego', async () => {
-      const semDespesa = await montar([tx({ amount: 1000, type: 'revenue' })]).service.getHealthStats();
+      const semDespesa = await montar({
+        porTipo: [{ type: 'revenue', ...soma(1000) }],
+      }).service.getHealthStats();
       expect(semDespesa.runway).toBeNull();
       expect(semDespesa.costPerEmployee).toBe(0);
 
-      const comDespesa = await montar([
-        tx({ id: 't1', amount: 5000, type: 'revenue' }),
-        tx({ id: 't2', amount: 35000, type: 'expense' }),
-      ]).service.getHealthStats();
+      const comDespesa = await montar({
+        porTipo: [
+          { type: 'revenue', ...soma(5000) },
+          { type: 'expense', ...soma(35000) },
+        ],
+      }).service.getHealthStats();
       // 420000 / 35000 * 12 = 144.0
       expect(comDespesa.runway).toBe(144);
       expect(comDespesa.margin).toBe(-600);
     });
 
+    it('a saúde soma uma vez só e reaproveita o total na folha', async () => {
+      const { service, prisma } = montar({
+        porTipo: [
+          { type: 'revenue', ...soma(1000) },
+          { type: 'expense', ...soma(500) },
+        ],
+      });
+
+      await service.getHealthStats();
+
+      expect(prisma.financeTransaction.groupBy).toHaveBeenCalledTimes(1);
+      expect(prisma.financeTransaction.findMany).not.toHaveBeenCalled();
+    });
+
     it('o score de saúde fica entre 0 e 100 mesmo com prejuízo grande', async () => {
-      const { service } = montar([
-        tx({ id: 't1', amount: 100, type: 'revenue' }),
-        tx({ id: 't2', amount: 9000, type: 'expense' }),
-      ]);
+      const { service } = montar({
+        porTipo: [
+          { type: 'revenue', ...soma(100) },
+          { type: 'expense', ...soma(9000) },
+        ],
+      });
 
       const saude = await service.getHealthStats();
 

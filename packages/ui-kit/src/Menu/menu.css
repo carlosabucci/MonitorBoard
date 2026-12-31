@@ -5,10 +5,12 @@
   display: inline-flex;
 }
 
+/* O painel vive num portal, no `body`, com posição fixa calculada pelo
+   componente: dentro do `mb-menu-wrap` ele era recortado pelo `overflow` da
+   tabela e ficava atrás das linhas seguintes. */
 .mb-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  z-index: 40;
+  position: fixed;
+  z-index: 90;
   min-width: var(--mb-menu-largura-min);
   padding: 6px 8px;
   border-radius: var(--mb-radius-card);
@@ -30,21 +32,15 @@
    gatilho; `inicio` encosta a esquerda na esquerda. Quem decide é a medição do
    componente, não a tela. */
 .mb-menu--direita {
-  right: 0;
-  left: auto;
   transform-origin: top right;
 }
 
 .mb-menu--esquerda {
-  left: 0;
-  right: auto;
   transform-origin: top left;
 }
 
 /* Sem espaço embaixo: o menu abre para cima e a origem da mola acompanha. */
 .mb-menu--acima {
-  top: auto;
-  bottom: calc(100% + 8px);
   transform-origin: bottom right;
 }
 
