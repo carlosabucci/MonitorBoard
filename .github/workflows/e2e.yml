@@ -122,16 +122,8 @@ jobs:
       - name: Instalar o Chromium do Playwright
         run: npx playwright install --with-deps chromium
 
-      - name: Regravar o baseline (TEMP, sai antes do merge)
-        run: npm run test:visual:atualizar
-
-      - name: Guardar o baseline regravado (TEMP)
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: baseline-regravado
-          path: apps/web/e2e/visual.spec.ts-snapshots
-          retention-days: 7
+      - name: Comparar com o baseline
+        run: npm run test:visual
 
       - name: Guardar o diff quando falhar
         if: failure()
