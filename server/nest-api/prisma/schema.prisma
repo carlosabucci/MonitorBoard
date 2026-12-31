@@ -279,6 +279,8 @@ model Task {
   // Lista e contagem filtram por criador, por projeto e por soft delete + status.
   @@index([creatorId])
   @@index([projectId])
+  // Lista e contagem da tela do projeto filtram projeto e status juntos.
+  @@index([projectId, status])
   @@index([deletedAt, status])
   // O relatório conta e agrupa por conclusão no período (#156): igualdade em `status`,
   // faixa em `completedAt`, então a coluna de igualdade vem primeiro.
