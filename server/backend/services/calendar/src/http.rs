@@ -3,6 +3,7 @@
 use axum::Router;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{FromRef, Json, Path, State};
+use axum::response::IntoResponse;
 use axum::routing::get;
 use monitorboard_auth::{Authenticator, Requirement};
 use monitorboard_domain::uuid_like;
@@ -49,6 +50,12 @@ impl FromRef<CalendarState> for CalendarService {
 pub fn router(state: CalendarState) -> Router {
     Router::new()
         .route("/calendar/events", get(list).post(create))
+        .route(
+            "/calendar/feed",
+            axum::routing::post(create_feed).delete(revoke_feed),
+        )
+        // O feed em si: sem sessão, porque quem assina é o Google Calendar ou o Outlook.
+        .route("/calendar/feed/{arquivo}", get(feed))
         .route(
             "/calendar/events/{id}",
             axum::routing::patch(update).delete(remove),
@@ -130,7 +137,7 @@ async fn remove(
 fn calendar_error(error: &CalendarError) -> ApiError {
     match error {
         CalendarError::Store(_) => ApiError::unavailable("Banco de dados indisponível"),
-        CalendarError::NotFound => {
+        CalendarError::NotFound | CalendarError::FeedNotFound => {
             ApiError::new(axum::http::StatusCode::NOT_FOUND, error.to_string())
         }
         CalendarError::ForbiddenEdit | CalendarError::ForbiddenRemove => {
@@ -157,4 +164,90 @@ fn uuid_path(id: &str) -> Result<String, ApiError> {
 /// Corpo que não é JSON.
 fn invalid_body() -> ApiError {
     ApiError::new(axum::http::StatusCode::BAD_REQUEST, "Corpo invalido")
+}
+
+/// O endereço público desta requisição, para montar a URL do feed.
+///
+/// Vem do `Host` e do `X-Forwarded-Proto`: o processo não tem uma URL pública configurada,
+/// e o endereço que o cliente assina tem de ser o mesmo por onde ele chegou. Atrás de proxy
+/// o esquema chega no cabeçalho; sem ele, https, que é como a API é servida.
+fn base_url(cabecalhos: &axum::http::HeaderMap) -> String {
+    let host = cabecalhos
+        .get(axum::http::header::HOST)
+        .and_then(|valor| valor.to_str().ok())
+        .unwrap_or("localhost");
+
+    let esquema = cabecalhos
+        .get("x-forwarded-proto")
+        .and_then(|valor| valor.to_str().ok())
+        .unwrap_or("https");
+
+    format!("{esquema}://{host}")
+}
+
+async fn create_feed(
+    State(service): State<CalendarService>,
+    CurrentUser(user): CurrentUser,
+    cabecalhos: axum::http::HeaderMap,
+) -> Result<Created<crate::dto::FeedResponse>, ApiError> {
+    require(&user, &Requirement::none())?;
+
+    let (feed, url) = service
+        .feed_url(&user.id, &base_url(&cabecalhos), OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| calendar_error(&erro))?;
+
+    Ok(Created::new(crate::dto::FeedResponse {
+        url,
+        created_at: monitorboard_http::time::iso8601(feed.created_at),
+    }))
+}
+
+async fn revoke_feed(
+    State(service): State<CalendarService>,
+    CurrentUser(user): CurrentUser,
+) -> Result<ApiResponse<Value>, ApiError> {
+    require(&user, &Requirement::none())?;
+
+    let existia = service
+        .revoke_feed(&user.id, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| calendar_error(&erro))?;
+
+    if !existia {
+        return Err(calendar_error(&CalendarError::FeedNotFound));
+    }
+
+    Ok(ApiResponse::new(
+        serde_json::json!({ "message": "Feed revogado" }),
+    ))
+}
+
+async fn feed(
+    State(service): State<CalendarService>,
+    Path(arquivo): Path<String>,
+) -> Result<axum::response::Response, ApiError> {
+    // A extensão faz parte do endereço que os clientes esperam; sem ela não é feed.
+    let token = arquivo
+        .strip_suffix(".ics")
+        .ok_or_else(|| calendar_error(&CalendarError::FeedNotFound))?;
+
+    let corpo = service
+        .feed(token, OffsetDateTime::now_utc())
+        .await
+        .map_err(|erro| calendar_error(&erro))?;
+
+    // `no-store` porque o conteúdo é o calendário de uma pessoa: cache intermediário
+    // guardaria o feed de alguém num endereço que não pede sessão.
+    Ok((
+        [
+            (
+                axum::http::header::CONTENT_TYPE,
+                "text/calendar; charset=utf-8",
+            ),
+            (axum::http::header::CACHE_CONTROL, "no-store"),
+        ],
+        corpo,
+    )
+        .into_response())
 }

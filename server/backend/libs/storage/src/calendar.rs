@@ -9,8 +9,9 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarNotification,
-    CalendarParticipant, CalendarPerson, CalendarRepository, CalendarStoreError, NewCalendarEvent,
+    CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarFeed,
+    CalendarNotification, CalendarParticipant, CalendarPerson, CalendarRepository,
+    CalendarStoreError, NewCalendarEvent,
 };
 use serde_json::Value;
 use sqlx::{FromRow, PgPool};
@@ -207,6 +208,114 @@ impl CalendarRepository for CalendarStore {
                     .map_err(|error| unavailable(&error))?;
 
             Ok(linhas.into_iter().map(|(id,)| id).collect())
+        })
+    }
+
+    fn create_feed(
+        &self,
+        user_id: &str,
+        token: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<CalendarFeed, CalendarStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+        let token = token.to_owned();
+
+        Box::pin(async move {
+            let mut tx = self
+                .pool
+                .begin()
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            // Pedir de novo rotaciona: o endereço antigo para de valer no mesmo instante.
+            sqlx::query(
+                r#"UPDATE "CalendarFeed" SET "revokedAt" = $2
+                   WHERE "userId" = $1 AND "revokedAt" IS NULL"#,
+            )
+            .bind(&user_id)
+            .bind(now)
+            .execute(&mut *tx)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            let linha: (String, PrimitiveDateTime, Option<PrimitiveDateTime>) = sqlx::query_as(
+                r#"INSERT INTO "CalendarFeed" ("id", "userId", "token", "createdAt")
+                   VALUES (gen_random_uuid()::text, $1, $2, $3)
+                   RETURNING "id", "createdAt", "revokedAt""#,
+            )
+            .bind(&user_id)
+            .bind(&token)
+            .bind(now)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            tx.commit().await.map_err(|error| unavailable(&error))?;
+
+            Ok(CalendarFeed {
+                id: linha.0,
+                user_id,
+                token,
+                created_at: linha.1.assume_utc(),
+                revoked_at: linha.2.map(PrimitiveDateTime::assume_utc),
+            })
+        })
+    }
+
+    fn find_feed(
+        &self,
+        token: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<CalendarFeed>, CalendarStoreError>> + Send + '_>>
+    {
+        let token = token.to_owned();
+
+        Box::pin(async move {
+            let linha: Option<(
+                String,
+                String,
+                String,
+                PrimitiveDateTime,
+                Option<PrimitiveDateTime>,
+            )> = sqlx::query_as(
+                r#"SELECT "id", "userId", "token", "createdAt", "revokedAt"
+                       FROM "CalendarFeed"
+                       WHERE "token" = $1 AND "revokedAt" IS NULL"#,
+            )
+            .bind(&token)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?;
+
+            Ok(linha.map(|linha| CalendarFeed {
+                id: linha.0,
+                user_id: linha.1,
+                token: linha.2,
+                created_at: linha.3.assume_utc(),
+                revoked_at: linha.4.map(PrimitiveDateTime::assume_utc),
+            }))
+        })
+    }
+
+    fn revoke_feed(
+        &self,
+        user_id: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, CalendarStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+
+        Box::pin(async move {
+            let alteradas = sqlx::query(
+                r#"UPDATE "CalendarFeed" SET "revokedAt" = $2
+                   WHERE "userId" = $1 AND "revokedAt" IS NULL"#,
+            )
+            .bind(&user_id)
+            .bind(now)
+            .execute(&self.pool)
+            .await
+            .map_err(|error| unavailable(&error))?
+            .rows_affected();
+
+            Ok(alteradas > 0)
         })
     }
 

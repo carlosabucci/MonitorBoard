@@ -4,6 +4,18 @@ use monitorboard_domain::{CalendarEvent, CalendarParticipant, CalendarPerson};
 use monitorboard_http::time::iso8601;
 use serde::Serialize;
 
+/// O feed criado, com a URL que o cliente assina.
+///
+/// A URL sai só aqui: o banco guarda o token, não o endereço, e pedir de novo rotaciona.
+#[derive(Debug, Clone, Serialize)]
+pub struct FeedResponse {
+    /// A URL completa do feed.
+    pub url: String,
+    /// Quando foi criado.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+}
+
 /// Um evento na resposta, com o `eventSelect` do Nest.
 #[derive(Debug, Clone, Serialize)]
 pub struct CalendarEventResponse {

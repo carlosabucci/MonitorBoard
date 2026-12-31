@@ -98,6 +98,32 @@ pub struct CalendarEvent {
     pub attendees: Vec<CalendarParticipant>,
 }
 
+/// O token do feed iCal de uma pessoa (#1066).
+///
+/// O token é a credencial do feed: quem tem a URL vê o calendário, e por isso ele é
+/// revogável. Revogado não some da tabela — fica o registro de quando o feed caiu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CalendarFeed {
+    /// Id.
+    pub id: String,
+    /// De quem é o calendário.
+    pub user_id: String,
+    /// O segredo que vai na URL.
+    pub token: String,
+    /// Quando foi criado.
+    pub created_at: OffsetDateTime,
+    /// Quando foi revogado; nulo enquanto vale.
+    pub revoked_at: Option<OffsetDateTime>,
+}
+
+impl CalendarFeed {
+    /// Se o token ainda vale.
+    #[must_use]
+    pub const fn vivo(&self) -> bool {
+        self.revoked_at.is_none()
+    }
+}
+
 /// O que a criação pede.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewCalendarEvent {
@@ -204,6 +230,27 @@ pub trait CalendarRepository: Send + Sync {
     fn active_user_ids(
         &self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, CalendarStoreError>> + Send + '_>>;
+
+    /// Cria o token do feed, revogando o anterior da mesma pessoa.
+    fn create_feed(
+        &self,
+        user_id: &str,
+        token: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<CalendarFeed, CalendarStoreError>> + Send + '_>>;
+
+    /// O feed vivo do token, se ainda valer.
+    fn find_feed(
+        &self,
+        token: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<CalendarFeed>, CalendarStoreError>> + Send + '_>>;
+
+    /// Revoga o feed vivo da pessoa. `false` quando ela não tinha um.
+    fn revoke_feed(
+        &self,
+        user_id: &str,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, CalendarStoreError>> + Send + '_>>;
 
     /// Cria o evento com os participantes.
     fn create(
