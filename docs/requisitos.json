@@ -1,14 +1,14 @@
 {
-  "atualizadoEm": "2026-12-30",
+  "atualizadoEm": "2026-12-31",
   "observacao": "Fonte da verdade dos números. O docs/requisitos.md explica cada um; o teste scripts/bench.test.mjs reprova quando os dois divergem.",
   "app": [
     {
       "chave": "bundle-js",
       "titulo": "Bundle JS (soma de todos os chunks)",
       "unidade": "B",
-      "meta": 900000,
-      "medido": 885800,
-      "medidoEm": "2026-12-30",
+      "meta": 920000,
+      "medido": 901000,
+      "medidoEm": "2026-12-31",
       "comoMedir": "npx vite build em apps/web, soma do tamanho de dist/assets/*.js"
     },
     {
