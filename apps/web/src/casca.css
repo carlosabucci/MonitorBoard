@@ -1,9 +1,39 @@
 /* Inter empacotada: o app nao depende de a fonte estar instalada na maquina.
-   Variavel (100-900), OFL, do repositorio oficial do Inter. */
+   Quatro pesos estaticos (400/500/600/700) em woff2, OFL, do repositorio
+   oficial do Inter. Eram 876.576 B num TTF variavel; viraram 89.540 B.
+
+   O que muda: a variavel cobria 100-900, entao os pesos 800 (marca e titulos
+   da entrada), 450, 550, 680 e 760 do desenho agora arredondam para o peso
+   estatico mais proximo. O 800, que e o caso visivel, cai no 700 — aprovado
+   com comparacao de tela em 31/12/2026. */
 @font-face {
   font-family: 'Inter';
-  src: url('./assets/Inter.ttf') format('truetype');
-  font-weight: 100 900;
+  src: url('./assets/inter-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/inter-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/inter-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/inter-700.woff2') format('woff2');
+  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }

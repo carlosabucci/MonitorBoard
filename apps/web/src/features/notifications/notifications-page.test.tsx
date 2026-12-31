@@ -57,4 +57,39 @@ describe("NotificationsPage — falha sem dado", () => {
     expect(screen.getByText(texto("comum.telaIndisponivel"))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: texto("comum.tentarDeNovo") })).toBeInTheDocument();
   });
+
+  /**
+   * O estado de "lida" nascia vazio e só olhava o que a tela marcou, então a
+   * notificação que já chegava lida da API aparecia como não lida — no filtro
+   * e no contador (#auditoria).
+   */
+  it("notificação que já vem lida da API não conta como não lida", async () => {
+    render(
+      <NotificationsPage
+        notificacoes={[
+          { id: "l1", tipo: "tarefa", titulo: "Lida no servidor", corpo: "x", quando: "agora", grupo: "Hoje", lida: true },
+          { id: "l2", tipo: "tarefa", titulo: "Ainda não lida", corpo: "y", quando: "agora", grupo: "Hoje", lida: false },
+        ]}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("tab", { name: texto("notificacoes.filtro.naoLidas") }));
+
+    expect(screen.queryByText("Lida no servidor")).not.toBeInTheDocument();
+    expect(screen.getByText("Ainda não lida")).toBeInTheDocument();
+  });
+
+  /**
+   * O resumo mostrava "Esta semana" com um número inventado (o tamanho da
+   * lista mais onze). A linha fica, como no mockup, mas com o rótulo honesto
+   * e o total que a tela realmente tem.
+   */
+  it("o resumo mostra o total da lista, não um número inventado", () => {
+    render(<NotificationsPage notificacoes={notificacoes} />);
+
+    const linha = screen.getByText(texto("notificacoes.resumo.periodo")).parentElement;
+
+    expect(linha).toHaveTextContent(String(notificacoes.length));
+    expect(linha).not.toHaveTextContent(String(notificacoes.length + 11));
+  });
 });

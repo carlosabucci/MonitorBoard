@@ -81,7 +81,7 @@ const FOLGA = 4;
  * Tabela do design aprovado: linha de 40px, cabeçalho 13/600 em cinza, hover
  * por linha, seleção com checkbox de 16px e ordenação por coluna.
  *
- * Acima de `limiteVirtualizacao` linhas (200 por padrão) só as visíveis são
+ * A partir de `limiteVirtualizacao` linhas (60 por padrão) só as visíveis são
  * montadas. Não é otimização de vaidade: a tela de tarefas abre com centenas de
  * linhas, e montar todas custa ~1s de bloqueio no primeiro paint.
  *
@@ -100,7 +100,7 @@ export function Table<T>({
   ordenacaoInicial = null,
   carregando = false,
   vazio,
-  limiteVirtualizacao = 200,
+  limiteVirtualizacao = 60,
   alturaRolagem = 440,
   densidade = "normal",
   alturaLinha,
@@ -127,7 +127,7 @@ export function Table<T>({
   }, [linhas, colunas, ordenacao]);
 
   const total = ordenadas.length;
-  const virtualizar = total > limiteVirtualizacao;
+  const virtualizar = total >= limiteVirtualizacao;
   const inicio = virtualizar ? Math.max(0, Math.floor(scrollTop / alturaDaLinha) - FOLGA) : 0;
   const fim = virtualizar
     ? Math.min(total, inicio + Math.ceil(alturaRolagem / alturaDaLinha) + FOLGA * 2)
