@@ -13,6 +13,7 @@ import { HttpResponse, http } from "msw";
 import { falha, ok, type Resposta } from "./envelope";
 import type { EntrevistaFixture, TarefaFixture, VagaFixture } from "./fixtures";
 import {
+  acessosFeedbackDemo,
   atividade,
   candidatos,
   comentarios,
@@ -20,12 +21,16 @@ import {
   entrevistas,
   eventos,
   financeiro,
+  folha,
   membros,
   mensagens,
   notificacoes,
   okrs,
+  preferenciasDemo,
   projetos,
   pulse,
+  relatos,
+  saudeFinanceira,
   stats,
   tarefas,
   usuarioDemo,
@@ -58,6 +63,59 @@ let listaCandidatos = clonar(candidatos);
 let listaEntrevistas = clonar(entrevistas);
 
 const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+/** Data do fixture (`2026-12-28`) como a tela mostra (`28/12/2026`). */
+const diaCurto = (iso: string) => {
+  const [ano, mes, dia] = iso.split("-");
+  return `${dia}/${mes}/${ano}`;
+};
+
+/** Valor em reais, com sinal: o lançamento de saída aparece negativo. */
+const moeda = (valor: number) => {
+  const sinal = valor < 0 ? "-" : "";
+  const [inteiro, centavos] = Math.abs(valor).toFixed(2).split(".");
+  return `${sinal}R$ ${inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${centavos}`;
+};
+
+/** Um lançamento do fixture no formato que a API devolve (`FinanceTransaction`). */
+const lancamentoDe = (t: { id: string; description: string; category: string; amount: number; date: string; type: string }) => ({
+  id: t.id,
+  type: t.type,
+  category: t.category,
+  description: t.description,
+  amount: t.amount,
+  tag: t.category,
+  tagColor: t.type === "revenue" ? "#0a7d4f" : "#b25e09",
+  date: diaCurto(t.date),
+  rawDate: t.date,
+  val: moeda(t.amount),
+  createdById: usuarioDemo.id,
+  createdAt: `${t.date}T09:00:00.000Z`,
+});
+
+/** Quem tem acesso ao Feedback, com a pessoa já resolvida. */
+const entradaDeAcesso = (userId: string, grantedAt: string) => {
+  const m = membros.find((x) => x.id === userId) ?? membros[0];
+  return {
+    id: `fa-${m.id}`,
+    userId: m.id,
+    grantedBy: usuarioDemo.id,
+    grantedAt,
+    user: {
+      id: m.id,
+      name: m.name,
+      email: m.email,
+      initials: m.initials,
+      roleName: m.role,
+      avatarGradient: m.avatarGradient,
+    },
+  };
+};
+
+let listaTransacoes = financeiro.transactions.map(lancamentoDe);
+let preferencias: Record<string, unknown> = { ...preferenciasDemo };
+let listaRelatos = clonar(relatos);
+let acessosFeedback = acessosFeedbackDemo.map((id, i) => entradaDeAcesso(id, `2026-12-0${i + 1}T12:00:00.000Z`));
 
 /** Quantos dias o gráfico pediu (`?days=`), com teto para não gerar série infinita. */
 function lerDias(request: Request): number {
@@ -558,6 +616,172 @@ export const handlers = [
   // `/auth/sessions/all` já está registrado acima: aqui só a sessão específica.
   http.delete(`${API}/auth/sessions/:id`, () => responder(ok({ message: "Sessão encerrada" }))),
 
+  // ─── Financeiro: saúde, folha e lançamentos ─────────────────────────────────
+  // `/finances/overview` já está registrado acima; estas são as três que a tela
+  // nova também pede, e sem elas o Financeiro abria só com metade dos números.
+  http.get(`${API}/finances/health`, () => responder(ok(saudeFinanceira))),
+  http.get(`${API}/finances/payroll`, () => responder(ok(folha))),
+  http.get(`${API}/finances/transactions`, ({ request }) => {
+    const url = new URL(request.url);
+    const pagina = Number(url.searchParams.get("page") ?? 1) || 1;
+    const limite = Number(url.searchParams.get("limit") ?? 20) || 20;
+    const tipo = url.searchParams.get("type");
+    const busca = (url.searchParams.get("search") ?? "").toLowerCase();
+    const filtrados = listaTransacoes.filter((t) => {
+      if (tipo && t.type !== tipo) return false;
+      if (!busca) return true;
+      return t.description.toLowerCase().includes(busca) || t.category.toLowerCase().includes(busca);
+    });
+    const pages = Math.max(1, Math.ceil(filtrados.length / limite));
+    return responder(
+      ok({
+        data: filtrados.slice((pagina - 1) * limite, pagina * limite),
+        total: filtrados.length,
+        page: pagina,
+        pages,
+      }),
+    );
+  }),
+  http.post(`${API}/finances/transactions`, async ({ request }) => {
+    const corpo = (await request.json()) as {
+      type?: string; category?: string; description?: string; amount?: number; date?: string; status?: string;
+    };
+    if (!corpo?.description || corpo?.amount == null) {
+      return responder(falha("Descrição e valor são obrigatórios", 400));
+    }
+    const hoje = new Date().toISOString().slice(0, 10);
+    const nova = lancamentoDe({
+      id: `tr-${Date.now()}`,
+      description: corpo.description,
+      category: corpo.category ?? "Outros",
+      amount: corpo.type === "expense" ? -Math.abs(corpo.amount) : corpo.amount,
+      date: corpo.date?.slice(0, 10) ?? hoje,
+      type: corpo.type ?? "expense",
+    });
+    listaTransacoes = [nova, ...listaTransacoes];
+    return responder(ok(nova, 201));
+  }),
+  http.delete(`${API}/finances/transactions/:id`, ({ params }) => {
+    const antes = listaTransacoes.length;
+    listaTransacoes = listaTransacoes.filter((t) => t.id !== params.id);
+    if (listaTransacoes.length === antes) return responder(falha("Lançamento não encontrado", 404));
+    return responder(ok({ message: "Lançamento apagado" }));
+  }),
+
+  // ─── Preferências da conta ──────────────────────────────────────────────────
+  // O app lê as preferências na abertura e grava em Configurações. Sem estas
+  // duas rotas, idioma e tema nunca chegavam a ser lidos nem salvos no demo.
+  http.get(`${API}/users/me/preferences`, () => responder(ok({ preferences: preferencias }))),
+  http.patch(`${API}/users/me/preferences`, async ({ request }) => {
+    preferencias = { ...preferencias, ...((await request.json()) as Record<string, unknown>) };
+    return responder(ok({ preferences: preferencias }));
+  }),
+
+  // ─── Feedback: relatos e quem tem acesso ────────────────────────────────────
+  // As rotas de acesso vêm antes de `/feedback/:id/*`: `access` casaria com `:id`.
+  http.get(`${API}/feedback/access/check`, () => responder(ok({ hasAccess: true, isOwner: true }))),
+  http.get(`${API}/feedback/access/users`, () =>
+    responder(
+      ok(
+        membros.map((m) => ({
+          id: m.id,
+          name: m.name,
+          email: m.email,
+          initials: m.initials,
+          roleName: m.role,
+          avatarGradient: m.avatarGradient,
+          hasAccess: acessosFeedback.some((a) => a.userId === m.id),
+        })),
+      ),
+    ),
+  ),
+  http.get(`${API}/feedback/access`, () => responder(ok(acessosFeedback))),
+  http.post(`${API}/feedback/access`, async ({ request }) => {
+    const corpo = (await request.json()) as { userId?: string };
+    const pessoa = membros.find((m) => m.id === corpo?.userId);
+    if (!pessoa) return responder(falha("Pessoa não encontrada", 404));
+    if (acessosFeedback.some((a) => a.userId === pessoa.id)) {
+      return responder(falha("Esta pessoa já tem acesso", 400));
+    }
+    const entrada = entradaDeAcesso(pessoa.id, new Date().toISOString());
+    acessosFeedback = [...acessosFeedback, entrada];
+    return responder(ok(entrada, 201));
+  }),
+  http.delete(`${API}/feedback/access/:userId`, ({ params }) => {
+    const antes = acessosFeedback.length;
+    acessosFeedback = acessosFeedback.filter((a) => a.userId !== params.userId);
+    if (acessosFeedback.length === antes) return responder(falha("Acesso não encontrado", 404));
+    return responder(ok({ message: "Acesso removido" }));
+  }),
+  http.get(`${API}/feedback`, () => responder(ok(listaRelatos))),
+  http.post(`${API}/feedback`, async ({ request }) => {
+    const corpo = (await request.json()) as {
+      title?: string; description?: string; type?: string; priority?: string;
+    };
+    if (!corpo?.title || !corpo?.description) {
+      return responder(falha("Título e descrição são obrigatórios", 400));
+    }
+    const agora = new Date().toISOString();
+    const novo = {
+      id: `fb-${Date.now()}`,
+      title: corpo.title,
+      description: corpo.description,
+      type: corpo.type ?? "suggestion",
+      status: "open",
+      priority: corpo.priority ?? "medium",
+      author: {
+        id: usuario.id,
+        name: usuario.name,
+        initials: usuario.initials,
+        avatarGradient: usuario.avatarGradient,
+      },
+      createdAt: agora,
+      updatedAt: agora,
+      resolvedAt: null,
+    } as (typeof relatos)[number];
+    listaRelatos = [novo, ...listaRelatos];
+    return responder(ok(novo, 201));
+  }),
+  http.patch(`${API}/feedback/:id/status`, async ({ params, request }) => {
+    const alvo = listaRelatos.find((r) => r.id === params.id);
+    if (!alvo) return responder(falha("Relato não encontrado", 404));
+    const corpo = (await request.json()) as { status?: string };
+    const status = corpo?.status;
+    if (!status) return responder(falha("Status é obrigatório", 400));
+    Object.assign(alvo, {
+      status,
+      updatedAt: new Date().toISOString(),
+      resolvedAt: status === "resolved" ? new Date().toISOString() : alvo.resolvedAt,
+    });
+    return responder(ok(alvo));
+  }),
+  http.delete(`${API}/feedback/:id`, ({ params }) => {
+    const antes = listaRelatos.length;
+    listaRelatos = listaRelatos.filter((r) => r.id !== params.id);
+    if (listaRelatos.length === antes) return responder(falha("Relato não encontrado", 404));
+    return responder(ok({ message: "Relato apagado" }));
+  }),
+
+  // ─── Reconhecimento: kudos do Pulse ─────────────────────────────────────────
+  http.post(`${API}/hr/kudos`, async ({ request }) => {
+    const corpo = (await request.json()) as { toId?: string; message?: string };
+    const destino = membros.find((m) => m.id === corpo?.toId);
+    if (!destino) return responder(falha("Pessoa não encontrada", 404));
+    if (!corpo?.message?.trim()) return responder(falha("Mensagem é obrigatória", 400));
+    return responder(
+      ok(
+        {
+          id: `k-${Date.now()}`,
+          createdAt: new Date().toISOString(),
+          message: corpo.message,
+          giver: { id: usuario.id, name: usuario.name },
+          receiver: { id: destino.id, name: destino.name },
+        },
+        201,
+      ),
+    );
+  }),
+
   // ─── Rota não mapeada ────────────────────────────────────────────────────────
   http.all(`${API}/*`, ({ request }) => {
     const url = new URL(request.url);
@@ -585,4 +809,8 @@ export function resetarMocks() {
   listaCandidatos = clonar(candidatos);
   listaEntrevistas = clonar(entrevistas);
   notificacoes.splice(0, notificacoes.length, ...clonar(notificacoesOriginais));
+  listaTransacoes = financeiro.transactions.map(lancamentoDe);
+  preferencias = { ...preferenciasDemo };
+  listaRelatos = clonar(relatos);
+  acessosFeedback = acessosFeedbackDemo.map((id, i) => entradaDeAcesso(id, `2026-12-0${i + 1}T12:00:00.000Z`));
 }

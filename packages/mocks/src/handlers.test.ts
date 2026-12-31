@@ -69,3 +69,137 @@ describe("handlers de mock", () => {
     expect(json.message).toContain("/nao-existe");
   });
 });
+
+const json = { headers: { "Content-Type": "application/json" } };
+const ler = async (url: string) => (await (await fetch(url)).json()).data;
+
+describe("handlers do Financeiro, das preferências e do Feedback", () => {
+  it("saúde financeira conta os mesmos números do overview", async () => {
+    const saude = await ler(`${API}/finances/health`);
+    const overview = await ler(`${API}/finances/overview`);
+    const folha = await ler(`${API}/finances/payroll`);
+    expect(saude.revenue).toBe(overview.kpis.mrr);
+    expect(saude.expenses).toBe(overview.kpis.expenses);
+    expect(saude.headcount).toBe(folha.members.length);
+  });
+
+  it("folha soma o custo do time inteiro", async () => {
+    const folha = await ler(`${API}/finances/payroll`);
+    const soma = folha.members.reduce((total: number, m: { totalCost: number }) => total + m.totalCost, 0);
+    expect(folha.summary.totalPayroll).toBe(soma);
+    expect(folha.summary.headcount).toBe(folha.members.length);
+  });
+
+  it("lançamento criado entra na lista e o DELETE tira", async () => {
+    const antes = await ler(`${API}/finances/transactions`);
+    const criado = await fetch(`${API}/finances/transactions`, {
+      method: "POST",
+      ...json,
+      body: JSON.stringify({ type: "expense", category: "Infra", description: "Assinatura Sentry", amount: 320 }),
+    });
+    expect(criado.status).toBe(201);
+    const novo = (await criado.json()).data;
+    expect(novo.amount).toBe(-320);
+
+    const depois = await ler(`${API}/finances/transactions`);
+    expect(depois.total).toBe(antes.total + 1);
+    expect(depois.data[0].description).toBe("Assinatura Sentry");
+
+    const apagado = await fetch(`${API}/finances/transactions/${novo.id}`, { method: "DELETE" });
+    expect(apagado.status).toBe(200);
+    expect((await ler(`${API}/finances/transactions`)).total).toBe(antes.total);
+  });
+
+  it("lançamento sem descrição responde 400", async () => {
+    const res = await fetch(`${API}/finances/transactions`, {
+      method: "POST",
+      ...json,
+      body: JSON.stringify({ type: "expense", amount: 10 }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("preferências nascem vazias e o PATCH fica gravado", async () => {
+    expect((await ler(`${API}/users/me/preferences`)).preferences).toEqual({});
+    await fetch(`${API}/users/me/preferences`, {
+      method: "PATCH",
+      ...json,
+      body: JSON.stringify({ dark: true, lang: "en" }),
+    });
+    const salvo = await ler(`${API}/users/me/preferences`);
+    expect(salvo.preferences).toMatchObject({ dark: true, lang: "en" });
+  });
+
+  it("mudar o status do relato grava e resolve com data", async () => {
+    const patch = await fetch(`${API}/feedback/fb-001/status`, {
+      method: "PATCH",
+      ...json,
+      body: JSON.stringify({ status: "resolved" }),
+    });
+    const relato = (await patch.json()).data;
+    expect(relato.status).toBe("resolved");
+    expect(relato.resolvedAt).toBeTruthy();
+    const lista = await ler(`${API}/feedback`);
+    expect(lista.find((r: { id: string }) => r.id === "fb-001").status).toBe("resolved");
+  });
+
+  it("relato inexistente responde 404", async () => {
+    const res = await fetch(`${API}/feedback/fb-999/status`, {
+      method: "PATCH",
+      ...json,
+      body: JSON.stringify({ status: "resolved" }),
+    });
+    expect(res.status).toBe(404);
+  });
+
+  it("acesso ao Feedback: dá, aparece com hasAccess e sai", async () => {
+    const antes = await ler(`${API}/feedback/access/users`);
+    expect(antes.find((u: { id: string }) => u.id === "u-002").hasAccess).toBe(false);
+
+    const criado = await fetch(`${API}/feedback/access`, {
+      method: "POST",
+      ...json,
+      body: JSON.stringify({ userId: "u-002" }),
+    });
+    expect(criado.status).toBe(201);
+
+    const depois = await ler(`${API}/feedback/access/users`);
+    expect(depois.find((u: { id: string }) => u.id === "u-002").hasAccess).toBe(true);
+    expect((await ler(`${API}/feedback/access`)).length).toBe(3);
+
+    const removido = await fetch(`${API}/feedback/access/u-002`, { method: "DELETE" });
+    expect(removido.status).toBe(200);
+    expect((await ler(`${API}/feedback/access`)).length).toBe(2);
+  });
+
+  it("quem já tem acesso não entra duas vezes", async () => {
+    const res = await fetch(`${API}/feedback/access`, {
+      method: "POST",
+      ...json,
+      body: JSON.stringify({ userId: "u-003" }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("kudos do Pulse: cria com quem dá e quem recebe", async () => {
+    const res = await fetch(`${API}/hr/kudos`, {
+      method: "POST",
+      ...json,
+      body: JSON.stringify({ toId: "u-002", message: "Segurou o plantão sozinho na virada." }),
+    });
+    expect(res.status).toBe(201);
+    const kudos = (await res.json()).data;
+    expect(kudos.receiver.id).toBe("u-002");
+    expect(kudos.giver.name).toBe("Ana Ribeiro");
+    expect(kudos.message).toContain("plantão");
+  });
+
+  it("kudos sem mensagem responde 400", async () => {
+    const res = await fetch(`${API}/hr/kudos`, {
+      method: "POST",
+      ...json,
+      body: JSON.stringify({ toId: "u-002" }),
+    });
+    expect(res.status).toBe(400);
+  });
+});
