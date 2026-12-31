@@ -13,7 +13,10 @@ import { caminhoIsento, falhaForcada } from "./falha-forcada";
 // No modo de demonstração (`npm run dev:mock`) quem responde é o próprio dev
 // server: o plugin `apiDeDemonstracao` do vite.config serve `/api/v1` com os
 // dados de `packages/mocks`. Em dev normal, a API local do Nest.
-const BASE_URL =
+/** Modo demonstração: quem responde `/api/v1` é o dev server, com os dados de `packages/mocks`. */
+export const MODO_DEMONSTRACAO = import.meta.env.VITE_MOCKS === "1";
+
+export const BASE_URL =
   import.meta.env.VITE_MOCKS === "1"
     ? "/api/v1"
     : import.meta.env.DEV

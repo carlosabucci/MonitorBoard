@@ -9,5 +9,7 @@ export { ApiError, MENSAGENS, classificarErro } from "./erro";
 export type { ApiErrorKind } from "./erro";
 export { criarCliente, httpConfig } from "./http";
 export type { HttpMethod, OpcoesDaRequisicao, OpcoesDoCliente } from "./http";
+export { abrirStreamSse, interpretarBloco, BACKOFF_MS } from "./sse";
+export type { EventoDoStream, EstadoDoStream, OpcoesDoStream, Stream } from "./sse";
 export { caminhoLegivel } from "./validacao";
 export type { ProblemaDeContrato, ResultadoDaValidacao, Validador } from "./validacao";
