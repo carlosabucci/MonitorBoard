@@ -130,6 +130,15 @@ export default defineConfig(async () => {
       ],
       restoreMocks: true,
 
+      // `vmThreads` em vez do pool padrão (forks): medido nesta máquina, a
+      // suíte inteira caiu de 103,5 s (CI, forks) para 60,1 s, e o custo de
+      // "environment" caiu de 39% para 3% do tempo — o jsdom deixa de ser
+      // recriado em processo novo a cada arquivo. A cobertura não muda: os
+      // mesmos 72,47/69,02/71,35/75,37% medidos em `src/features/settings` nos
+      // dois pools. O que o pool não traz são os Web Streams do Node, e por
+      // isso o setup os instala (o MSW precisa deles no import).
+      pool: "vmThreads",
+
       // Gate de cobertura da #168, na rampa: o piso anda um ponto abaixo do
       // medido, e cada leva de teste sobe o piso junto. O alvo de 80% é da #790,
       // e as quatro métricas passaram dele.
