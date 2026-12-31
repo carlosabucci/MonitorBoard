@@ -150,6 +150,17 @@ pub enum ApprovalStoreError {
 
 /// O que o serviço da fila precisa do banco.
 pub trait ApprovalRepository: Send + Sync {
+    /// Abre um pedido pendente e devolve o que ficou gravado.
+    ///
+    /// Quem abre é a feature dona (férias, despesa, compra), no mesmo instante em
+    /// que grava o próprio registro: o pedido nasce pendente, e a fila não conhece
+    /// a regra de negócio de cada uma.
+    fn create(
+        &self,
+        novo: NewApproval,
+        now: OffsetDateTime,
+    ) -> Pin<Box<dyn Future<Output = Result<Approval, ApprovalStoreError>> + Send + '_>>;
+
     /// Os pedidos do filtro, do mais recente para o mais antigo.
     fn list(
         &self,
