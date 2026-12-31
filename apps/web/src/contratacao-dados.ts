@@ -66,6 +66,15 @@ const ROTULO_DO_PERIODO: Record<PeriodoRemuneracao, "contratacao.periodo.hora" |
  * idioma da tela, para o símbolo e o separador de milhar saírem certos. Sem
  * valor não há linha — vaga antiga não mostra "R$ 0".
  */
+/**
+ * O rótulo do contrato, do modelo e da senioridade para quem mostra a vaga
+ * fora do cartão (#963). As listas de chaves ficam aqui, num lugar só: a tela da
+ * vaga não repete o mapa.
+ */
+export const rotuloDoContrato = (valor: TipoDeContrato): string => texto(ROTULO_DO_CONTRATO[valor]);
+export const rotuloDoModelo = (valor: ModeloTrabalho): string => texto(ROTULO_DO_MODELO[valor]);
+export const rotuloDaSenioridade = (valor: Senioridade): string => texto(ROTULO_DA_SENIORIDADE[valor]);
+
 export function formatarRemuneracao(vaga: VagaContratacao): string | undefined {
   const { remuneracaoMin, remuneracaoMax, moeda, periodoRemuneracao } = vaga;
   if (remuneracaoMin == null && remuneracaoMax == null) return undefined;

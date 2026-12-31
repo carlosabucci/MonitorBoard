@@ -4,7 +4,8 @@ import { NovoCandidatoModal } from "./novo-candidato-modal";
 import { MarcarEntrevistaModal, type DadosDaEntrevista } from "./marcar-entrevista-modal";
 import { texto } from "@monitorboard/i18n";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
-import { formatarData, formatarMoeda } from "../../lib/format";
+import { formatarData } from "../../lib/format";
+import { formatarRemuneracao, rotuloDoContrato, rotuloDoModelo, rotuloDaSenioridade } from "../../contratacao-dados";
 import {
   candidatosApi,
   type CandidatoDaVaga,
@@ -167,11 +168,15 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
             vaga antiga não tem país nem contrato, e "—" em seis linhas não ajuda. */}
         {(() => {
           const linhas: { rotulo: string; valor: string }[] = [];
-          if (vaga.senioridade) linhas.push({ rotulo: texto("vaga.sobre.senioridade"), valor: vaga.senioridade });
+          if (vaga.senioridade) {
+            linhas.push({ rotulo: texto("vaga.sobre.senioridade"), valor: rotuloDaSenioridade(vaga.senioridade) });
+          }
           if (vaga.modeloTrabalho) {
             linhas.push({
               rotulo: texto("vaga.sobre.modelo"),
-              valor: vaga.cidade ? `${vaga.modeloTrabalho} · ${vaga.cidade}` : vaga.modeloTrabalho,
+              valor: vaga.cidade
+                ? `${rotuloDoModelo(vaga.modeloTrabalho)} · ${vaga.cidade}`
+                : rotuloDoModelo(vaga.modeloTrabalho),
             });
           }
           if (vaga.pais) {
@@ -180,23 +185,19 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
               valor: vaga.regiao ? `${vaga.regiao} · ${vaga.pais}` : vaga.pais,
             });
           }
-          if (vaga.tipoContrato) linhas.push({ rotulo: texto("vaga.sobre.contrato"), valor: vaga.tipoContrato });
-          if (vaga.remuneracaoMin) {
-            const moeda = vaga.moeda ?? "BRL";
-            const faixa = vaga.remuneracaoMax
-              ? `${formatarMoeda(vaga.remuneracaoMin, undefined, moeda)} – ${formatarMoeda(vaga.remuneracaoMax, undefined, moeda)}`
-              : formatarMoeda(vaga.remuneracaoMin, undefined, moeda);
-            linhas.push({
-              rotulo: texto("vaga.sobre.remuneracao"),
-              valor: vaga.periodoRemuneracao ? `${faixa} / ${vaga.periodoRemuneracao}` : faixa,
-            });
+          if (vaga.tipoContrato) {
+            linhas.push({ rotulo: texto("vaga.sobre.contrato"), valor: rotuloDoContrato(vaga.tipoContrato) });
           }
+          // O mesmo formatador do cartão: faixa, moeda e período saem iguais aqui
+          // e no quadro, sem duas regras para o mesmo número.
+          const remuneracao = formatarRemuneracao(vaga);
+          if (remuneracao) linhas.push({ rotulo: texto("vaga.sobre.remuneracao"), valor: remuneracao });
           if (vaga.deadline) linhas.push({ rotulo: texto("vaga.sobre.prazo"), valor: formatarData(vaga.deadline) });
           const requisitos = (vaga.requisitos ?? []).filter(Boolean);
           if (linhas.length === 0 && requisitos.length === 0 && !vaga.linkVaga) return null;
           return (
             <CartaoPainel titulo={texto("vaga.sobre.titulo")}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "6px 18px", marginTop: 8 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "6px 18px", marginTop: 8 }}>
                 {linhas.map((l) => (
                   <div key={l.rotulo} style={{ display: "flex", gap: 8, fontSize: 13 }}>
                     <span style={{ color: "var(--mb-text-3)" }}>{l.rotulo}</span>
