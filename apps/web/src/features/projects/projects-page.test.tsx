@@ -8,7 +8,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactElement } from "react";
+import { act, type ReactElement } from "react";
 import { ToastProvider } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
 import { describe, expect, it, vi } from "vitest";
@@ -24,12 +24,31 @@ const renderTela = (ui: ReactElement) => render(<ToastProvider>{ui}</ToastProvid
 
 describe("ProjectsPage — chegada pelo \"Ver projeto\" (#827)", () => {
   it("realça o cartão do projeto pedido", () => {
-    renderTela(<ProjectsPage projetos={projetos} destaque="p2" />);
+    renderTela(<ProjectsPage projetos={projetos} destaque={{ id: "p2", vez: 1 }} />);
 
     // O cartão do p2 fica marcado; o do p1 não.
     const cartao = document.querySelector('[data-em-destaque="true"]');
     expect(cartao).not.toBeNull();
     expect(within(cartao as HTMLElement).getByText("App de campo")).toBeInTheDocument();
+  });
+
+  it("clicar de novo no mesmo projeto realça outra vez", () => {
+    // O id sozinho não muda, então o efeito não rodaria: é o contador do
+    // pedido (`vez`) que faz o mesmo projeto voltar a ser realçado.
+    vi.useFakeTimers();
+    const { rerender } = renderTela(<ProjectsPage projetos={projetos} destaque={{ id: "p2", vez: 1 }} />);
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(document.querySelector('[data-em-destaque="true"]')).toBeNull();
+
+    rerender(
+      <ToastProvider>
+        <ProjectsPage projetos={projetos} destaque={{ id: "p2", vez: 2 }} />
+      </ToastProvider>,
+    );
+    expect(document.querySelector('[data-em-destaque="true"]')).not.toBeNull();
+    vi.useRealTimers();
   });
 
   it("sem destaque, nenhum cartão fica marcado", () => {

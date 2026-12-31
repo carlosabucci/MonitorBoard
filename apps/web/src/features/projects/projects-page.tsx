@@ -82,8 +82,12 @@ export type ProjetosProps = {
    * Projeto a evidenciar ao abrir a tela. É o destino do "Ver projeto" da
    * página da pessoa (#827): a tela de Projetos não tem visão de projeto
    * individual, então o cartão certo é realçado e trazido para a vista.
+   *
+   * `vez` é o contador do pedido: clicar "Ver projeto" de novo no mesmo
+   * projeto tem de realçar outra vez, e só o id não mudaria nada — o efeito
+   * não rodaria de novo. O objeto é novo a cada clique.
    */
-  destaque?: string;
+  destaque?: { id: string; vez: number };
 };
 
 const CHAVE_STATUS: Record<StatusProjeto, ChaveSemVariaveis> = {
@@ -161,12 +165,13 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false,
   // pessoa cairia numa lista sem o projeto e sem saber por quê.
   useEffect(() => {
     if (!destaque) return;
+    const { id } = destaque;
     setFiltro("todos");
     setEscopo("empresa");
     setVisao("quadro");
-    setRealcado(destaque);
+    setRealcado(id);
     const rolar = window.setTimeout(() => {
-      cartoes.current.get(destaque)?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      cartoes.current.get(id)?.scrollIntoView?.({ behavior: "smooth", block: "center" });
     }, 0);
     const apagar = window.setTimeout(() => setRealcado(null), 3200);
     return () => {
