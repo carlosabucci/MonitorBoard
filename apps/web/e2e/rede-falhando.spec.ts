@@ -13,8 +13,18 @@ import { expect, type Route, test } from "@playwright/test";
  * referência rotulado mesmo com a rota de kudos fora do ar.
  */
 test.describe("rede falhando", () => {
+  /**
+   * As três rotas do Financeiro, juntas: a tela só se declara fora do ar quando
+   * **nenhuma** das três responde (com uma de pé ela mostra o que veio). Derrubar
+   * só a do overview deixou de reproduzir "servidor fora" quando os mocks do modo
+   * de demonstração passaram a responder health e payroll.
+   */
+  const ROTAS_DO_FINANCEIRO = ["**/finances/overview*", "**/finances/health*", "**/finances/payroll*"];
+
   test("offline no Financeiro mostra o erro e o Tentar de novo recupera", async ({ page }) => {
-    await page.route("**/finances/overview*", (rota) => rota.abort("internetdisconnected"));
+    for (const rota of ROTAS_DO_FINANCEIRO) {
+      await page.route(rota, (r) => r.abort("internetdisconnected"));
+    }
     await page.goto("/");
     const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
     await expect(navegacao).toBeVisible({ timeout: 30_000 });
@@ -26,7 +36,9 @@ test.describe("rede falhando", () => {
     const tentarDeNovo = page.getByRole("button", { name: "Tentar de novo" });
     await expect(tentarDeNovo).toBeVisible();
 
-    await page.unroute("**/finances/overview*");
+    for (const rota of ROTAS_DO_FINANCEIRO) {
+      await page.unroute(rota);
+    }
     await tentarDeNovo.click();
     await expect(erro).toBeHidden({ timeout: 20_000 });
   });
