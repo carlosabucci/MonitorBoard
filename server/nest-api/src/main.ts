@@ -6,8 +6,7 @@ import helmet from 'helmet';
 import * as compression from 'compression';
 import * as cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
-import { AllExceptionsFilter as GlobalExceptionsFilter } from './shared/filters/all-exceptions.filter';
-import { AllExceptionsFilter as HttpExceptionsFilter } from './shared/filters/http-exception.filter';
+import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter';
 import { TransformInterceptor } from './shared/interceptors/transform.interceptor';
 import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
 import { requestIdMiddleware } from './shared/middleware/request-id.middleware';
@@ -161,10 +160,10 @@ async function bootstrap() {
   );
 
   // ─── Filters & Interceptors ────────────────────────────────────────────────
-  app.useGlobalFilters(
-    new GlobalExceptionsFilter(),
-    new HttpExceptionsFilter(),
-  );
+  // Um filtro só (auditoria S8): com dois `@Catch()` globais o Nest usa o
+  // primeiro que casa e o segundo vira código morto — e o que ficava vivo era o
+  // enxuto, então 500 saía sem stack no log e P2002 virava 500 em vez de 409.
+  app.useGlobalFilters(new AllExceptionsFilter());
   app.useGlobalInterceptors(
     new TransformInterceptor(),
     new LoggingInterceptor(),
@@ -190,7 +189,7 @@ async function bootstrap() {
         `**Fluxo 2FA:** \`POST /auth/login\` devolve \`tempToken\` quando a conta tem 2FA ativo; use-o como\n` +
         `Bearer em \`POST /auth/2fa/verify\` para abrir a sessão.\n\n` +
         `**Formato das respostas:** o corpo de sucesso vem embrulhado em \`{ "data": ... }\` quando há\n` +
-        `paginação; erro vem como \`{ "statusCode", "error", "message", "requestId" }\`.`,
+        `paginação; erro vem como \`{ "message", "requestId" }\`.`,
       )
       .setVersion('1.0')
       .setContact('MonitorBoard', 'https://github.com/carlosabucci/MonitorBoard', '')
