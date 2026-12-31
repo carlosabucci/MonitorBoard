@@ -69,7 +69,7 @@ export class UsersService {
     return user;
   }
 
-  async update(id: string, dto: any, actorId: string, ip: string) {
+  async update(id: string, dto: unknown, actorId: string, ip: string) {
     await this.findOne(id);
     const dados = parseInput(UpdateUserSchema, dto);
     const data: Prisma.UserUpdateInput = { ...dados };
@@ -94,7 +94,7 @@ export class UsersService {
     return updated;
   }
 
-  async assignRole(id: string, dto: any, actorId: string, ip: string) {
+  async assignRole(id: string, dto: unknown, actorId: string, ip: string) {
     const user   = await this.findOne(id);
     const parsed = parseInput(UpdateRoleSchema, dto);
 

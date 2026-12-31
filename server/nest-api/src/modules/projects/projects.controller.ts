@@ -26,13 +26,13 @@ export class ProjectsController {
   @Permissions('manage:projects')
   @ApiOperation({ summary: 'Criar projeto' })
   @ApiCreatedResponse({ type: ProjetoRespostaDto })
-  create(@Body() body: any, @CurrentUser('id') uid: string) { return this.projectsService.create(body, uid); }
+  create(@Body() body: unknown, @CurrentUser('id') uid: string) { return this.projectsService.create(body, uid); }
 
   @Patch(':id')
   @Permissions('manage:projects')
   @ApiOperation({ summary: 'Atualizar projeto' })
   @ApiOkResponse({ type: ProjetoRespostaDto })
-  update(@Param('id') id: string, @Body() body: any) { return this.projectsService.update(id, body); }
+  update(@Param('id') id: string, @Body() body: unknown) { return this.projectsService.update(id, body); }
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)

@@ -68,7 +68,7 @@ export class UsersController {
   @ApiOkResponse({ type: UsuarioPublicoRespostaDto })
   update(
     @Param('id') id: string,
-    @Body() body: any,
+    @Body() body: unknown,
     @CurrentUser('id') actorId: string,
     @IpAddress() ip: string,
   ) {

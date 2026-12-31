@@ -64,7 +64,7 @@ export class TasksService {
     return buildPaginatedResult(data.map((t) => this.mapTask(t)), total, page, safeLimit);
   }
 
-  async create(dto: any, creatorId: string) {
+  async create(dto: unknown, creatorId: string) {
     const data = parseInput(CreateTaskSchema, dto);
 
     const creatorUser = await this.prisma.user.findUnique({
@@ -97,7 +97,7 @@ export class TasksService {
     return this.mapTask(task);
   }
 
-  async update(id: string, dto: any, userId: string, roleName: string) {
+  async update(id: string, dto: unknown, userId: string, roleName: string) {
     const task = await this.prisma.task.findUnique({
       where: { id }, select: { id: true, assigneeId: true, creatorId: true },
     });

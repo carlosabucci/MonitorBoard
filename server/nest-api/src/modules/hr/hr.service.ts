@@ -74,7 +74,7 @@ export class HrService {
     });
   }
 
-  async createNote(dto: any, authorId: string) {
+  async createNote(dto: unknown, authorId: string) {
     const data = parseInput(HrNoteSchema, dto);
     const user = await this.prisma.user.findUnique({ where: { id: data.subjectId } });
     if (!user) throw new NotFoundException('Usuário não encontrado');
@@ -144,7 +144,7 @@ export class HrService {
     return vaga ? this.comoVagaDaApi(vaga) : null;
   }
 
-  async createHiringRole(dto: any) {
+  async createHiringRole(dto: unknown) {
     const { candidates, ...data } = parseInput(HiringRoleSchema, dto);
     const vaga = await this.prisma.hiringRole.create({
       data: {
@@ -156,7 +156,7 @@ export class HrService {
     return (await this.vagaComContagem(vaga.id)) ?? this.comoVagaDaApi(vaga);
   }
 
-  async updateHiringRole(id: string, dto: any) {
+  async updateHiringRole(id: string, dto: unknown) {
     const { candidates, ...data } = parseInput(HiringRoleAtualizacaoSchema, dto);
 
     // Id que não existe é 404, não erro do servidor (divergência 16 do
@@ -195,7 +195,7 @@ export class HrService {
     });
   }
 
-  async createCandidato(vagaId: string, dto: any, autorId: string) {
+  async createCandidato(vagaId: string, dto: unknown, autorId: string) {
     await this.exigirVaga(vagaId);
     const data = parseInput(CandidatoSchema, dto);
     const agora = new Date();
@@ -252,7 +252,7 @@ export class HrService {
    * funil mentindo, e histórico sem etapa nova é rastro de uma mudança que não
    * aconteceu.
    */
-  async moverCandidato(id: string, dto: any, autorId: string) {
+  async moverCandidato(id: string, dto: unknown, autorId: string) {
     const data = parseInput(EtapaDoCandidatoSchema, dto);
     const atual = await this.prisma.candidate.findUnique({
       where: { id },
@@ -296,7 +296,7 @@ export class HrService {
     });
   }
 
-  async createEntrevista(candidatoId: string, dto: any) {
+  async createEntrevista(candidatoId: string, dto: unknown) {
     await this.exigirCandidato(candidatoId);
     const data = parseInput(EntrevistaSchema, dto);
 

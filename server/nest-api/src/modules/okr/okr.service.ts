@@ -27,11 +27,11 @@ export class OkrService {
     return this.prisma.oKR.findUnique({ where: { id } });
   }
 
-  create(dto: any) {
+  create(dto: unknown) {
     return this.prisma.oKR.create({ data: parseInput(OkrSchema, dto) });
   }
 
-  async update(id: string, dto: any) {
+  async update(id: string, dto: unknown) {
     const exists = await this.findOne(id);
     if (!exists) throw new NotFoundException('OKR não encontrado');
     return this.prisma.oKR.update({ where: { id }, data: parseInput(OkrSchema.partial(), dto) });

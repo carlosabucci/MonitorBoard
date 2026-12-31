@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, type FinanceTransaction } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
@@ -92,7 +93,7 @@ export class FinanceService {
       limit: rawFilter.limit ? +rawFilter.limit : 20,
     });
 
-    const where: any = {};
+    const where: Prisma.FinanceTransactionWhereInput = {};
     if (f.type && f.type !== 'all') where.type = f.type;
     if (f.category) where.category = { contains: f.category, mode: 'insensitive' };
     if (f.search)   where.description = { contains: f.search, mode: 'insensitive' };
@@ -120,7 +121,7 @@ export class FinanceService {
   }
 
   // ── CREATE TRANSACTION ─────────────────────────────────────────────────────
-  async createTransaction(dto: any, createdById: string) {
+  async createTransaction(dto: unknown, createdById: string) {
     const data = parseInput(TransactionSchema, dto);
     const tx = await this.prisma.financeTransaction.create({
       data: {
@@ -133,7 +134,7 @@ export class FinanceService {
   }
 
   // ── UPDATE TRANSACTION ─────────────────────────────────────────────────────
-  async updateTransaction(id: string, dto: any) {
+  async updateTransaction(id: string, dto: unknown) {
     const existing = await this.prisma.financeTransaction.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Transação não encontrada');
 
@@ -294,7 +295,7 @@ export class FinanceService {
 
   // ── PRIVATE HELPERS ────────────────────────────────────────────────────────
 
-  private _formatTx(t: any) {
+  private _formatTx(t: FinanceTransaction) {
     const amount = Number(t.amount);
     return {
       id:          t.id,
@@ -313,7 +314,7 @@ export class FinanceService {
     };
   }
 
-  private _buildMonthlyTrend(txs: any[], months: number) {
+  private _buildMonthlyTrend(txs: FinanceTransaction[], months: number) {
     const byMonth: Record<string, { revenue: number; expenses: number; label: string }> = {};
 
     txs.forEach(t => {

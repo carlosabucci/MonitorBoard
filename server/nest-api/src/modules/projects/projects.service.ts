@@ -158,7 +158,7 @@ export class ProjectsService {
     return p;
   }
 
-  async create(dto: any, creatorId: string) {
+  async create(dto: unknown, creatorId: string) {
     const data = parseInput(CreateProjectSchema, dto);
     // `memberIds` sai do payload: os membros têm rota própria.
     const { memberIds, ...rest } = data;
@@ -179,7 +179,7 @@ export class ProjectsService {
     return project;
   }
 
-  async update(id: string, dto: any) {
+  async update(id: string, dto: unknown) {
     await this.findOne(id);
     const data = parseInput(UpdateProjectSchema, dto);
     const { memberIds, ...rest } = data;
