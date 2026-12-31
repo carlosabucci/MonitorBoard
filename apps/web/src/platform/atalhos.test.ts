@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ATALHOS_PADRAO,
+  aplicarAtalho,
   atalhoDoEvento,
   atalhoSalvo,
   descreverAtalho,
@@ -115,5 +116,47 @@ describe("troca no casco", () => {
     const r = await trocarNoCasco("paleta", "CmdOrCtrl+Shift+K", "Alt+P");
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.motivo).toMatch(/Alt\+P/);
+  });
+});
+
+describe("aplicar atalho: registra antes de gravar", () => {
+  it("quando o casco recusa, a preferência NÃO muda", async () => {
+    const invoke = vi.fn(async () => {
+      throw new Error("combinação já usada pelo sistema");
+    });
+    (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = { invoke };
+
+    const r = await aplicarAtalho("paleta", "Alt+P");
+    expect(r.ok).toBe(false);
+    // O ponto do teste: nada gravado, então o padrão continua valendo.
+    expect(atalhoSalvo("paleta")).toBe(ATALHOS_PADRAO.paleta);
+  });
+
+  it("quando o casco aceita, a preferência é gravada", async () => {
+    const invoke = vi.fn(async () => undefined);
+    (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = { invoke };
+
+    const r = await aplicarAtalho("paleta", "Alt+P");
+    expect(r).toEqual({ ok: true, antigo: ATALHOS_PADRAO.paleta });
+    expect(atalhoSalvo("paleta")).toBe("Alt+P");
+    expect(invoke).toHaveBeenCalledWith("trocar_atalho", {
+      papel: "paleta",
+      antigo: ATALHOS_PADRAO.paleta,
+      novo: "Alt+P",
+    });
+  });
+
+  it("fora do Tauri também não grava", async () => {
+    const r = await aplicarAtalho("nova-tarefa", "Alt+N");
+    expect(r.ok).toBe(false);
+    expect(atalhoSalvo("nova-tarefa")).toBe(ATALHOS_PADRAO["nova-tarefa"]);
+  });
+
+  it("atalho igual ao atual não chama o casco nem regrava", async () => {
+    const invoke = vi.fn(async () => undefined);
+    (globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = { invoke };
+    const r = await aplicarAtalho("paleta", ATALHOS_PADRAO.paleta);
+    expect(r).toEqual({ ok: true, antigo: ATALHOS_PADRAO.paleta });
+    expect(invoke).not.toHaveBeenCalled();
   });
 });

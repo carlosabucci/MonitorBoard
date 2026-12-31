@@ -146,3 +146,24 @@ export async function trocarNoCasco(
     return { ok: false, motivo: erro instanceof Error ? erro.message : String(erro) };
   }
 }
+
+/**
+ * Aplica um atalho novo do jeito seguro: **registra no casco primeiro, grava
+ * depois**.
+ *
+ * A ordem não é detalhe. Gravando antes, uma combinação que o sistema já tomou
+ * deixa a pessoa com uma preferência que não funciona: ela reabre o app, o
+ * atalho não responde, e o padrão que funcionava já foi perdido. Registrando
+ * primeiro, a preferência só muda quando o sistema aceitou.
+ */
+export async function aplicarAtalho(
+  papel: Papel,
+  novo: string,
+): Promise<{ ok: true; antigo: string } | { ok: false; motivo: string }> {
+  const antigo = atalhoSalvo(papel);
+  if (antigo === novo) return { ok: true, antigo };
+  const resultado = await trocarNoCasco(papel, antigo, novo);
+  if (!resultado.ok) return resultado;
+  guardarAtalho(papel, novo);
+  return { ok: true, antigo };
+}
