@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 import { CamposDaVagaAtualizacaoSchema, CamposDaVagaSchema } from './vaga.schema';
 import { CandidatoSchema, EntrevistaSchema, EtapaDoCandidatoSchema } from './candidato.schema';
+import { KudoSchema, contarKudosPorCategoria } from './kudo.schema';
 
 /**
  * Quanto tempo o currículo fica guardado depois do consentimento (#963).
@@ -359,7 +360,7 @@ export class HrService {
       }),
       this.prisma.kudos.findMany({
         where: { createdAt: { gte: inicioMes } },
-        select: { toId: true },
+        select: { toId: true, categoria: true },
       }),
       this.prisma.user.count({ where: { accountStatus: 'active' } }),
     ]);
@@ -411,15 +412,19 @@ export class HrService {
         /** Saúde do time = satisfação da última pesquisa (0–100). Sem pesquisa, ou
          * com respondentes de menos, é null. */
         saude: publica ? (survey?.satisfaction ?? null) : null,
-        /** Kudos não têm categoria no schema: null em vez de categoria inventada. */
-        categoriasMes: null,
+        /** Kudos do mês por categoria (#1129). Kudo sem categoria fica fora:
+         * nada de "outros" inventado. */
+        categoriasMes: contarKudosPorCategoria(kudosDoMes),
         /** Não existe tabela de reação a kudo: null. */
         reacoesEnviadas: null,
       },
     };
   }
 
-  async createKudos(giverId: string, dto: { toId: string; message: string }) {
-    return this.prisma.kudos.create({ data: { giverId, toId: dto.toId, message: dto.message } });
+  async createKudos(giverId: string, dto: { toId: string; message: string; categoria?: string | null }) {
+    const dados = parseInput(KudoSchema, dto);
+    return this.prisma.kudos.create({
+      data: { giverId, toId: dados.toId, message: dados.message, categoria: dados.categoria ?? null },
+    });
   }
 }

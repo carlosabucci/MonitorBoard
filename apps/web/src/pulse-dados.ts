@@ -1,5 +1,6 @@
 import type { PulseData } from "./api";
 import type { CategoriaMes, Kudos, TopReconhecido } from "./Pulse";
+import { CATEGORIAS, type CategoriaKudos } from "./pulse-categorias";
 import { formatarComFormato } from "./lib/format";
 
 /**
@@ -51,6 +52,17 @@ export function quandoRelativo(iso: string, agora: Date = new Date()): string {
   return formatarComFormato(quando, { day: "2-digit", month: "short" });
 }
 
+/**
+ * A categoria que a API mandou, se for uma das que a tela sabe escrever.
+ *
+ * O mapa de rótulo (`CHAVE_CATEGORIA`) é fechado: um valor novo vindo do servidor
+ * viraria pílula vazia em vez de erro. Aqui ele é descartado e o kudo fica sem
+ * categoria — o mesmo que acontece com os kudos antigos.
+ */
+function categoriaConhecida(bruta: string | null | undefined): CategoriaKudos | null {
+  return bruta && (CATEGORIAS as string[]).includes(bruta) ? (bruta as CategoriaKudos) : null;
+}
+
 export function montarPulse(dados: PulseData | null, agora: Date = new Date()): DadosPulse {
   if (!dados) return VAZIO;
   const agregados = dados.agregados;
@@ -60,14 +72,21 @@ export function montarPulse(dados: PulseData | null, agora: Date = new Date()): 
       id: k.id,
       de: k.giver?.name ?? "—",
       para: k.receiver?.name ?? "—",
-      // Categoria, área e reações não existem no schema do kudo.
+      // Área e reações não existem no schema do kudo; a categoria passou a
+      // existir na #1129, mas os kudos antigos continuam sem ela.
       area: "",
-      categoria: null,
+      categoria: categoriaConhecida(k.categoria),
       mensagem: k.message,
       quando: quandoRelativo(k.createdAt, agora),
       reacoes: null,
     })),
-    categoriasMes: agregados?.categoriasMes ?? null,
+    // Categoria desconhecida é descartada aqui também: a tabela do mês só sabe
+    // escrever as seis do mapa, e uma linha sem rótulo não ajuda ninguém.
+    categoriasMes:
+      agregados?.categoriasMes?.flatMap((c) => {
+        const categoria = categoriaConhecida(c.categoria);
+        return categoria ? [{ categoria, kudos: c.kudos }] : [];
+      }) ?? null,
     totalMes: agregados?.totalMes ?? 0,
     topReconhecidos: (agregados?.topReconhecidos ?? []).map((t) => ({
       id: t.id,

@@ -1001,6 +1001,8 @@ export interface ApiKudos {
   message:   string;
   giver:     { id: string; name: string };
   receiver:  { id: string; name: string };
+  /** Categoria do kudo (#1129). Nula nos kudos anteriores ao campo. */
+  categoria?: string | null;
 }
 
 /** Agregados do pulse: `null` onde não há fonte no banco. */
@@ -1010,7 +1012,8 @@ export interface PulseAgregados {
   pessoasTotal: number;
   topReconhecidos: { id: string; nome: string; iniciais: string; kudos: number }[];
   saude: number | null;
-  categoriasMes: null;
+  /** Kudos do mês por categoria (#1129). Lista vazia quando nenhum tem categoria. */
+  categoriasMes: { categoria: string; kudos: number }[] | null;
   reacoesEnviadas: null;
 }
 

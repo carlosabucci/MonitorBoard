@@ -104,7 +104,7 @@ export class HrController {
   @Post('kudos')
   @ApiOperation({ summary: 'Dar kudos a um colega' })
   @ApiOkResponse({ type: KudosRespostaDto })
-  createKudos(@CurrentUser('id') uid: string, @Body() body: { toId: string; message: string }) {
+  createKudos(@CurrentUser('id') uid: string, @Body() body: { toId: string; message: string; categoria?: string | null }) {
     return this.hrService.createKudos(uid, body);
   }
 }

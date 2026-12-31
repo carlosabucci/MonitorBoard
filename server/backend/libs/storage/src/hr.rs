@@ -7,8 +7,9 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    HiringRole, HiringRoleChange, HiringStage, HrAudit, HrNote, HrNoteView, HrPerson, HrRepository,
-    HrStoreError, Kudos, KudosView, NewHiringRole, NewHrNote, PulseSurvey,
+    CategoriaDeKudo, HiringRole, HiringRoleChange, HiringStage, HrAudit, HrNote, HrNoteView,
+    HrPerson, HrRepository, HrStoreError, KudoDoMes, Kudos, KudosView, NewHiringRole, NewHrNote,
+    PulseSurvey,
 };
 use sqlx::{FromRow, PgPool};
 use time::{OffsetDateTime, PrimitiveDateTime};
@@ -60,7 +61,7 @@ const VAGA: &str = r#"SELECT "id" AS id, "title" AS title, "dept" AS dept, "stag
 
 /// Os últimos kudos, com quem deu e quem recebeu.
 const KUDOS: &str = r#"SELECT k."id" AS id, k."giverId" AS giver_id, k."toId" AS to_id,
-        k."message" AS message, k."createdAt" AS created_at,
+        k."message" AS message, k."categoria"::text AS categoria, k."createdAt" AS created_at,
         g."id" AS giver_name_id, g."name" AS giver_name, g."initials" AS giver_initials,
         r."id" AS receiver_name_id, r."name" AS receiver_name, r."initials" AS receiver_initials
     FROM "Kudos" k
@@ -184,6 +185,7 @@ struct KudosRow {
     giver_id: String,
     to_id: String,
     message: String,
+    categoria: Option<String>,
     created_at: PrimitiveDateTime,
     giver_name_id: String,
     giver_name: String,
@@ -575,6 +577,10 @@ impl HrRepository for HrStore {
                         giver_id: linha.giver_id,
                         to_id: linha.to_id,
                         message: linha.message,
+                        categoria: linha
+                            .categoria
+                            .as_deref()
+                            .and_then(CategoriaDeKudo::from_db),
                         created_at: linha.created_at.assume_utc(),
                     },
                     giver: Some(HrPerson {
@@ -595,17 +601,24 @@ impl HrRepository for HrStore {
     fn kudos_since(
         &self,
         desde: OffsetDateTime,
-    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, HrStoreError>> + Send + '_>> {
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<KudoDoMes>, HrStoreError>> + Send + '_>> {
         Box::pin(async move {
-            let linhas: Vec<(String,)> = sqlx::query_as(
-                r#"SELECT "toId" FROM "Kudos" WHERE "createdAt" >= $1 ORDER BY "createdAt" ASC"#,
+            let linhas: Vec<(String, Option<String>)> = sqlx::query_as(
+                r#"SELECT "toId", "categoria"::text FROM "Kudos"
+                   WHERE "createdAt" >= $1 ORDER BY "createdAt" ASC"#,
             )
             .bind(desde)
             .fetch_all(&self.pool)
             .await
             .map_err(|error| unavailable(&error))?;
 
-            Ok(linhas.into_iter().map(|(id,)| id).collect())
+            Ok(linhas
+                .into_iter()
+                .map(|(to_id, categoria)| KudoDoMes {
+                    to_id,
+                    categoria: categoria.as_deref().and_then(CategoriaDeKudo::from_db),
+                })
+                .collect())
         })
     }
 
@@ -658,6 +671,7 @@ impl HrRepository for HrStore {
         giver_id: &str,
         to_id: &str,
         message: &str,
+        categoria: Option<CategoriaDeKudo>,
         now: OffsetDateTime,
     ) -> Pin<Box<dyn Future<Output = Result<Kudos, HrStoreError>> + Send + '_>> {
         let giver_id = giver_id.to_owned();
@@ -666,13 +680,14 @@ impl HrRepository for HrStore {
 
         Box::pin(async move {
             let (id,): (String,) = sqlx::query_as(
-                r#"INSERT INTO "Kudos" ("id", "giverId", "toId", "message", "createdAt")
-                   VALUES (gen_random_uuid()::text, $1, $2, $3, $4)
+                r#"INSERT INTO "Kudos" ("id", "giverId", "toId", "message", "categoria", "createdAt")
+                   VALUES (gen_random_uuid()::text, $1, $2, $3, $4::"CategoriaDeKudo", $5)
                    RETURNING "id""#,
             )
             .bind(&giver_id)
             .bind(&to_id)
             .bind(&message)
+            .bind(categoria.map(CategoriaDeKudo::as_str))
             .bind(now)
             .fetch_one(&self.pool)
             .await
@@ -683,6 +698,7 @@ impl HrRepository for HrStore {
                 giver_id,
                 to_id,
                 message,
+                categoria,
                 created_at: now,
             })
         })

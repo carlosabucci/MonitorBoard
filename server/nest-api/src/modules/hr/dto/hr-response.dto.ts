@@ -208,6 +208,13 @@ export class KudosRespostaDto {
   @ApiProperty({ type: AutoraDaNotaDto })
   receiver: AutoraDaNotaDto;
 
+  @ApiProperty({
+    enum: ['inovacao', 'colaboracao', 'lideranca', 'resultado', 'apoio', 'qualidade'],
+    nullable: true,
+    description: 'Nula nos kudos anteriores à #1129: sem categoria em vez de categoria inventada.',
+  })
+  categoria: string | null;
+
   @ApiProperty({ example: '2026-12-30T12:00:00.000Z' })
   createdAt: Date;
 }
@@ -265,6 +272,15 @@ export class ReconhecidoNoMesDto {
   kudos: number;
 }
 
+/** Quantos kudos do mês caíram em cada categoria (#1129). */
+export class CategoriaDoMesDto {
+  @ApiProperty({ enum: ['inovacao', 'colaboracao', 'lideranca', 'resultado', 'apoio', 'qualidade'] })
+  categoria: string;
+
+  @ApiProperty({ example: 5 })
+  kudos: number;
+}
+
 /** Os agregados do mês que o cabeçalho do Pulse mostra. */
 export class AgregadosDoPulseDto {
   @ApiProperty({ example: 14 })
@@ -282,10 +298,8 @@ export class AgregadosDoPulseDto {
   @ApiProperty({ nullable: true, example: 78, description: 'Satisfação da última pesquisa. Nulo sem pesquisa ou com respondentes de menos.' })
   saude: number | null;
 
-  // `type` explícito: a propriedade é `null` em TypeScript, e sem isto o
-  // Swagger tenta resolver o tipo e entra em dependência circular.
-  @ApiProperty({ type: 'object', nullable: true, example: null, description: 'Kudos não têm categoria no schema: nulo em vez de categoria inventada.' })
-  categoriasMes: null;
+  @ApiProperty({ type: [CategoriaDoMesDto], nullable: true, description: 'Kudos do mês por categoria. Lista vazia quando nenhum kudo do mês tem categoria.' })
+  categoriasMes: CategoriaDoMesDto[] | null;
 
   @ApiProperty({ type: 'object', nullable: true, example: null, description: 'Não existe tabela de reação a kudo: nulo.' })
   reacoesEnviadas: null;

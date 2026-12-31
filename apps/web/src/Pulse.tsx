@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Button, CabecalhoPagina, Card, IconButton, Menu, Table, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { texto } from "@monitorboard/i18n";
 import { IconeTresPontosPequeno as IconeTresPontos } from "./components/icones";
 
 /**
@@ -17,7 +17,7 @@ import { IconeTresPontosPequeno as IconeTresPontos } from "./components/icones";
  * Os dados vêm por prop; a ligação com a API entra na #286.
  */
 
-export type CategoriaKudos = "inovacao" | "colaboracao" | "lideranca" | "resultado" | "apoio" | "qualidade";
+import { CATEGORIAS, CHAVE_CATEGORIA, type CategoriaKudos } from "./pulse-categorias";
 
 export type Kudos = {
   id: string;
@@ -123,16 +123,7 @@ const TOP_DEMO: TopReconhecido[] = [
   { id: "t5", pessoa: "L. Prado", area: "Design", kudos: 2 },
 ];
 
-const CATEGORIAS: CategoriaKudos[] = ["inovacao", "colaboracao", "lideranca", "resultado", "apoio", "qualidade"];
 
-const CHAVE_CATEGORIA: Record<CategoriaKudos, ChaveSemVariaveis> = {
-  inovacao: "pulse.categoria.inovacao",
-  colaboracao: "pulse.categoria.colaboracao",
-  lideranca: "pulse.categoria.lideranca",
-  resultado: "pulse.categoria.resultado",
-  apoio: "pulse.categoria.apoio",
-  qualidade: "pulse.categoria.qualidade",
-};
 
 function IconeMais() {
   return (
