@@ -117,10 +117,12 @@ export default defineConfig(async () => {
       // muito código sem teste para encostar no piso, e é isso que o gate
       // existe para pegar.
       //
-      // `branches` fica em 65 (medido 70,89%) porque a contagem de ramo mudou
-      // no vitest 5: o provider v8 conta ramo de outra forma e o mesmo teste
-      // que dava 81,91% passa a dar ~71%. Piso acima do medido só deixa a fila
-      // vermelha; o piso acompanha o medido, como manda a rampa.
+      // `branches` subiu para 70 na leva da #790 (medido 71,05% no CI da main).
+      // A contagem de ramo mudou no vitest 5 — o provider v8 conta ramo de outra
+      // forma e o mesmo teste que dava 81,91% passa a dar ~71% —, então o piso
+      // antigo (61, depois 65) ficou abaixo do que a suíte já garantia. Aqui ele
+      // acompanha o medido, um ponto abaixo: o alvo continua 80, e cada leva de
+      // teste sobe o piso junto.
       //
       // O alvo de 80% continua na #790, que sobe um degrau por leva de teste.
       // A API não entra neste gate: ela mede 65,63% de linhas, abaixo dos 70%
@@ -131,7 +133,7 @@ export default defineConfig(async () => {
           lines: 60,
           statements: 60,
           functions: 60,
-          branches: 65,
+          branches: 70,
         },
       },
     },
