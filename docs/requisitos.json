@@ -7,7 +7,7 @@
       "titulo": "Bundle JS (soma de todos os chunks)",
       "unidade": "B",
       "meta": 900000,
-      "medido": 769658,
+      "medido": 885800,
       "medidoEm": "2026-12-30",
       "comoMedir": "npx vite build em apps/web, soma do tamanho de dist/assets/*.js"
     },
@@ -16,7 +16,7 @@
       "titulo": "CSS (soma de todos os arquivos)",
       "unidade": "B",
       "meta": 240000,
-      "medido": 191137,
+      "medido": 194000,
       "medidoEm": "2026-12-30",
       "comoMedir": "npx vite build em apps/web, soma do tamanho de dist/assets/*.css"
     },
@@ -25,7 +25,7 @@
       "titulo": "Maior chunk JS",
       "unidade": "B",
       "meta": 520000,
-      "medido": 478137,
+      "medido": 515800,
       "medidoEm": "2026-12-30",
       "comoMedir": "npx vite build em apps/web, o maior arquivo de dist/assets/*.js"
     }

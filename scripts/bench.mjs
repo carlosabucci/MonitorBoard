@@ -31,7 +31,16 @@ export function formatarBytes(bytes) {
 
 /** Data em UTC, `2026-12-30`. */
 export function hoje(data = new Date()) {
-  return data.toISOString().slice(0, 10);
+  // O dia é o do projeto, não o do runner (#169). O CI roda em UTC, e das 21h
+  // em diante o UTC já virou o dia seguinte: o gate comparava a medida de hoje
+  // com a de hoje mesmo, tratada como "ontem", e reprovava por variação todo PR
+  // feito à noite.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(data);
 }
 
 /**
