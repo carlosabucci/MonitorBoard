@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
 import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/paginate';
@@ -72,13 +72,22 @@ export class TasksService {
     });
     const creatorName = creatorUser?.name ?? 'Alguém';
 
-    // `title` é obrigatório no banco e opcional no schema de entrada: o cast
-    // mantém o comportamento de antes (o Prisma recusa no banco). Ver #1143.
-    const dadosDaTarefa = {
+    // `title` é obrigatório no schema (`CreateTaskSchema`) e no banco: o corpo sem
+    // ele já morre em 400 no `parseInput`, antes daqui. Este `if` parece morto, mas
+    // não é: no Zod 4 todo campo com `.transform` sai com a chave opcional no tipo,
+    // então é aqui que a garantia do schema vira garantia do compilador — sem cast
+    // que esconderia a checagem (#1148).
+    const { title } = data;
+    if (title === undefined) {
+      throw new BadRequestException('title: Required');
+    }
+
+    const dadosDaTarefa: Prisma.TaskUncheckedCreateInput = {
       ...data,
+      title,
       creatorId,
       dueDate: data.dueDate ? new Date(data.dueDate) : undefined,
-    } as unknown as Prisma.TaskUncheckedCreateInput;
+    };
 
     const task = await this.prisma.task.create({
       data: dadosDaTarefa,
