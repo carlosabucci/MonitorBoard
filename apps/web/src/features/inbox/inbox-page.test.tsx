@@ -108,3 +108,51 @@ describe("InboxPage — ações da mensagem", () => {
     expect(await screen.findByRole("menuitem", { name: /Configurar/i })).toBeDisabled();
   });
 });
+
+/**
+ * A aba "Menções" casa palavra inteira (#41).
+ *
+ * A comparação era `corpo.includes(primeiroNome)`: para a Ana, qualquer corpo
+ * com "Mariana", "banana" ou "análise" virava menção, e a aba enchia de conversa
+ * em que ninguém falou com ela.
+ */
+describe("InboxPage — menções", () => {
+  const conversa = (id: string, assunto: string, corpo: string): MensagemInbox => ({
+    id,
+    remetente: "Marina Prado",
+    remetenteId: "u-002",
+    iniciais: "MP",
+    assunto,
+    previa: corpo.slice(0, 40),
+    corpo,
+    quando: "08:40",
+    pasta: "entrada",
+    naoLida: false,
+    favorita: false,
+  });
+
+  const lista = [
+    conversa("c1", "Chamado de verdade", "Ana, consegue revisar o contrato hoje?"),
+    conversa("c2", "Outra pessoa", "A Mariana já mandou o material."),
+    conversa("c3", "Assunto qualquer", "Compramos banana e análise de solo."),
+  ];
+
+  it("traz só a conversa em que a pessoa foi chamada pelo nome", async () => {
+    renderTela(<InboxPage mensagens={lista} nomeDoUsuario="Ana Ribeiro" />);
+
+    await userEvent.click(screen.getByRole("tab", { name: /Menções/ }));
+
+    // A lista e o painel de leitura mostram o assunto: uma ocorrência de cada.
+    expect(screen.getAllByText("Chamado de verdade").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Outra pessoa")).toBeNull();
+    expect(screen.queryByText("Assunto qualquer")).toBeNull();
+  });
+
+  it("sem saber quem é a pessoa, a aba não inventa menção", async () => {
+    renderTela(<InboxPage mensagens={lista} />);
+
+    await userEvent.click(screen.getByRole("tab", { name: /Menções/ }));
+
+    expect(screen.queryByText("Chamado de verdade")).toBeNull();
+  });
+});

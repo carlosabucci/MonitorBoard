@@ -105,6 +105,26 @@ const IconeMarcarLidas = () => (
   </svg>
 );
 
+/**
+ * O nome aparece na mensagem como palavra, não como pedaço de outra.
+ *
+ * `includes` cru casava "ana" dentro de "Mariana", "banana" e "análise" — a aba
+ * de menções trazia conversa em que ninguém mencionou a pessoa (#41). A
+ * comparação é por palavra inteira, sem acento e sem caixa.
+ */
+function menciona(corpo: string, primeiroNome: string): boolean {
+  const alvo = semAcento(primeiroNome);
+  return corpo
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .some((palavra) => semAcento(palavra) === alvo);
+}
+
+/** Minúsculas e sem acento, para "Ana" casar com "aná" e "ANA". */
+function semAcento(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
 export function InboxPage({
   mensagens = [],
   pastaInicial = "entrada",
@@ -131,7 +151,9 @@ export function InboxPage({
       // o que a API permite hoje, sem um campo próprio de menção.
       const primeiro = (nomeDoUsuario ?? "").trim().split(/\s+/)[0]?.toLowerCase();
       if (!primeiro) return [];
-      return daPastaAtual.filter((m) => m.corpo.toLowerCase().includes(primeiro));
+      // Nome inteiro, não pedaço: `includes("ana")` casava com "Mariana" e com
+      // "banana" e enchia a aba de menção que ninguém fez (#41).
+      return daPastaAtual.filter((m) => menciona(m.corpo, primeiro));
     }
     return daPastaAtual;
   }, [mensagens, pasta, aba, nomeDoUsuario]);
