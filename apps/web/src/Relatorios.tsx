@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BarraProgresso, Badge, Button, IconButton, Menu, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, Rosca, GraficoLinhas, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
+import { ConteudoDaTela } from "./components/conteudo-da-tela";
 
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -139,6 +140,10 @@ const IconePasta = () => (
 export type RelatoriosProps = DadosRelatorios & {
   /** O `Abrir quadro` do cartão de Projetos leva para a tela de Projetos. */
   onAbrirQuadro?: () => void;
+  /** A busca que alimenta os números falhou (#169). */
+  falha?: boolean;
+  /** Quem refaz a busca da tela. */
+  aoTentarDeNovo?: () => void;
 };
 
 const CHAVE_STATUS_RELATORIO: Record<StatusProjetoRelatorio, ChaveSemVariaveis> = {
@@ -148,11 +153,11 @@ const CHAVE_STATUS_RELATORIO: Record<StatusProjetoRelatorio, ChaveSemVariaveis> 
   emAndamento: "relatorios.status.emAndamento",
 };
 
-export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) {
+export function Relatorios({ onAbrirQuadro, falha = false, aoTentarDeNovo, ...propriedades }: RelatoriosProps) {
   const exportar = useExportarCsv();
   // No modo de demonstração a tela mostra o conjunto do mockup, rotulado: é o
   // mesmo caminho que a Caixa de entrada usa para o conteúdo de exemplo.
-  const vazio = mocksAtivos();
+  const demonstracao = mocksAtivos();
   const {
     concluidasNoMes,
     semanas,
@@ -162,8 +167,7 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
     tempoMedioCiclo,
     horasRegistradas,
     projetosNoPrazo,
-  } = vazio ? DEMO : propriedades;
-  const demonstracao = vazio;
+  } = demonstracao ? DEMO : propriedades;
 
   const [comparar, setComparar] = useState(true);
 
@@ -313,7 +317,10 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
         }
       />
 
-      <div style={grade("k4")}>
+      {/* A falha da busca entra no lugar do conteúdo, e não da tela: título,
+          pílulas e o ⋯ continuam de pé (#169). */}
+      <ConteudoDaTela falha={falha} vazio aoTentarDeNovo={aoTentarDeNovo}>
+        <div style={grade("k4")}>
         <CartaoKpi
           titulo={texto("relatorios.kpi.concluidasMes")}
           valor={String(concluidasNoMes)}
@@ -467,6 +474,7 @@ export function Relatorios({ onAbrirQuadro, ...propriedades }: RelatoriosProps) 
           <Table larguraMinima={1273} rotulo={texto("relatorios.projetos.titulo")} colunas={colunasProjetos} linhas={projetos} chave={(l) => l.id} />
         )}
       </CartaoPainel>
+      </ConteudoDaTela>
     </div>
   );
 }
