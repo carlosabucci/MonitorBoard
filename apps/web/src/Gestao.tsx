@@ -273,6 +273,8 @@ export function Gestao({
         />
       ),
     },
+    // `texto()` lê o idioma por dentro, então o linter não vê a dependência.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sem ela o título congela.
   ], [idioma, aoAbrirPessoa, aoMudarAcesso, aoRemoverPessoa]);
 
   const acoes: MenuItem[] = [
