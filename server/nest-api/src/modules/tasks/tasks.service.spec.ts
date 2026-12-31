@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { TasksService } from './tasks.service';
+import { CreateTaskSchema, TasksService } from './tasks.service';
 
 /**
  * O corpo da tarefa sem título (#1148).
@@ -30,5 +30,21 @@ describe('criar tarefa sem título (#1148)', () => {
     const corpo = { title: '' };
 
     await expect(servico.create(corpo, criador)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('recusa `title` só com espaço com 400 (#1151)', async () => {
+    const corpo = { title: '   ' };
+
+    await expect(servico.create(corpo, criador)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('título com espaço nas pontas entra aparado (#1151)', async () => {
+    // O `trim` não pode virar recusa de título legítimo: só espaço some, o resto fica.
+    const esquema = CreateTaskSchema;
+
+    const resultado = esquema.safeParse({ title: '  Revisar contrato  ' });
+
+    expect(resultado.success).toBe(true);
+    expect(resultado.success && resultado.data.title).toBe('Revisar contrato');
   });
 });

@@ -9,7 +9,9 @@ const sanitizeHtml = (str: string) =>
   str.replace(/[<&>]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[char] || char));
 
 export const CreateTaskSchema = z.object({
-  title:       z.string().min(1).max(500).transform(sanitizeHtml),
+  // `.trim()` antes do `min(1)`: título só com espaço vira vazio e cai no 400
+  // (#1151). Sem isso a tarefa nasce com título em branco, que é dado lixo.
+  title:       z.string().trim().min(1).max(500).transform(sanitizeHtml),
   description: z.string().max(4000).optional().transform(v => v ? sanitizeHtml(v) : v),
   tag:         z.string().default('Geral').transform(sanitizeHtml),
   tagClass:    z.string().default('tag-default').transform(sanitizeHtml),
