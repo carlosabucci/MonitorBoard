@@ -31,16 +31,38 @@ test.describe("rede falhando", () => {
 
     await navegacao.getByRole("button", { name: /^Financeiro/ }).click();
 
-    const erro = page.getByText(/Não foi possível carregar o financeiro agora/);
+    // A mensagem é a mesma das outras telas: quem diz onde o usuário está é o
+    // cabeçalho, que continua de pé no estado de erro.
+    const erro = page.getByText(/Não foi possível carregar esta tela agora/);
     await expect(erro).toBeVisible({ timeout: 20_000 });
     const tentarDeNovo = page.getByRole("button", { name: "Tentar de novo" });
     await expect(tentarDeNovo).toBeVisible();
+
+    // A regressão que este teste passa a cobrir: a tela inteira era trocada pelo
+    // aviso, e sumiam o título, os filtros de período e a ação primária.
+    await expect(page.getByRole("heading", { name: "Financeiro" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Novo lançamento/ })).toBeVisible();
 
     for (const rota of ROTAS_DO_FINANCEIRO) {
       await page.unroute(rota);
     }
     await tentarDeNovo.click();
     await expect(erro).toBeHidden({ timeout: 20_000 });
+  });
+
+  test("erro no Feedback mantém o cabeçalho e a ação primária", async ({ page }) => {
+    // Mesma família de rotas do painel: é a busca de fundo que alimenta a tela.
+    for (const rota of ["**/stats*", "**/tasks*", "**/team*", "**/projects*", "**/okrs*", "**/announcements*", "**/notifications*", "**/messages*"]) {
+      await page.route(rota, (r) => r.fulfill({ status: 500, contentType: "application/json", body: '{"message":"erro"}' }));
+    }
+    await page.goto("/");
+    const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
+    await expect(navegacao).toBeVisible({ timeout: 30_000 });
+    await navegacao.getByRole("button", { name: /^Feedback/ }).click();
+
+    await expect(page.getByRole("heading", { name: "Feedback" })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: /Novo item/ })).toBeVisible();
+    await expect(page.getByText(/Não foi possível carregar esta tela agora/)).toBeVisible();
   });
 
   test("500 no Pulse não derruba a tela: o ciclo é de demonstração e ela diz isso", async ({ page }) => {
@@ -123,11 +145,11 @@ test("resposta lenta mostra esqueleto, não erro", async ({ page }) => {
   const painel = page.locator("main");
   const esqueleto = painel.locator('[aria-busy="true"]');
   await expect(esqueleto).toBeVisible({ timeout: 5_000 });
-  await expect(painel.getByText(/Não foi possível carregar o financeiro agora/)).toHaveCount(0);
+  await expect(painel.getByText(/Não foi possível carregar esta tela agora/)).toHaveCount(0);
 
   // Depois dos 5 s a resposta chega: o esqueleto sai e o erro continua ausente.
   await expect(esqueleto).toBeHidden({ timeout: 15_000 });
-  await expect(painel.getByText(/Não foi possível carregar o financeiro agora/)).toHaveCount(0);
+  await expect(painel.getByText(/Não foi possível carregar esta tela agora/)).toHaveCount(0);
 });
 
 test("busca de fundo que falha aparece no aviso e o Tentar de novo recupera", async ({ page }) => {
