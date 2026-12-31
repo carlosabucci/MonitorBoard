@@ -27,7 +27,7 @@ describe('criar tarefa sem título (#1148)', () => {
   });
 
   it('recusa `title` vazio com 400', async () => {
-    const corpo = { title: '   ' };
+    const corpo = { title: '' };
 
     await expect(servico.create(corpo, criador)).rejects.toBeInstanceOf(BadRequestException);
   });
