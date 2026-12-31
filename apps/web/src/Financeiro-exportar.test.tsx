@@ -56,6 +56,26 @@ describe("Financeiro — exportar planilha", () => {
     expect(linhas[2].valor).toBe(42000 - 1240);
     expect(colunas.map((c: { titulo: string }) => c.titulo)).toContain(texto("financeiro.coluna.valor"));
   });
+
+  it("o valor sai em centavos, sem sobra de float", async () => {
+    // 0,10 + 0,20 em float dá 0,30000000000000004, e isso ia inteiro para o CSV.
+    const centavos = [
+      { id: "c1", data: "2026-12-28", descricao: "Café", categoria: "Outros", tipo: "entrada" as const, valor: 0.1 },
+      { id: "c2", data: "2026-12-27", descricao: "Pão", categoria: "Outros", tipo: "entrada" as const, valor: 0.2 },
+    ];
+    render(
+      <ToastProvider>
+        <Financeiro lancamentos={centavos} />
+      </ToastProvider>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: texto("financeiro.acoes") }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: texto("financeiro.exportarXlsx") }));
+    await waitFor(() => expect(exportarArquivo).toHaveBeenCalledTimes(1));
+
+    const [, , linhas] = exportarArquivo.mock.calls[0];
+    expect(linhas[2].valor).toBe(0.3);
+  });
 });
 
 /**
