@@ -68,6 +68,7 @@ const ROTAS: { metodo: string; caminho: string; corpo?: unknown }[] = [
   { metodo: "POST", caminho: "/hr/hiring/v-001/candidates", corpo: { name: "Nina Castro", email: "nina@exemplo.com" } },
   { metodo: "PATCH", caminho: "/hr/candidates/cd-001/stage", corpo: { stage: "technical" } },
   { metodo: "GET", caminho: "/hr/candidates/cd-001/interviews" },
+  { metodo: "POST", caminho: "/hr/candidates/cd-001/interviews", corpo: { scheduledAt: "2027-01-05T14:00:00.000Z", interviewerIds: ["u-001"] } },
   { metodo: "GET", caminho: "/team/u-001/comments" },
   { metodo: "POST", caminho: "/team/u-001/comments", corpo: { body: "Comentário de teste" } },
 ];
@@ -143,6 +144,29 @@ describe("as ações mudam o estado, não fingem sucesso", () => {
 
     const lista = await (await chamar("GET", "/hr/hiring/v-001/candidates")).json();
     expect(lista.data.map((c: { id: string }) => c.id)).toContain(criado.data.id);
+  });
+
+  it("entrevista marcada aparece na lista do candidato", async () => {
+    const criada = await (
+      await chamar("POST", "/hr/candidates/cd-001/interviews", {
+        scheduledAt: "2027-01-05T14:00:00.000Z",
+        interviewerIds: ["u-001"],
+        durationMin: 45,
+      })
+    ).json();
+    expect(criada.data.durationMin).toBe(45);
+    expect(criada.data.interviewers.map((p: { id: string }) => p.id)).toEqual(["u-001"]);
+
+    const lista = await (await chamar("GET", "/hr/candidates/cd-001/interviews")).json();
+    expect(lista.data.map((e: { id: string }) => e.id)).toContain(criada.data.id);
+  });
+
+  it("entrevista sem entrevistador é recusada", async () => {
+    const res = await chamar("POST", "/hr/candidates/cd-001/interviews", {
+      scheduledAt: "2027-01-05T14:00:00.000Z",
+      interviewerIds: [],
+    });
+    expect(res.status).toBe(400);
   });
 
   it("etapa fora do funil e candidato inexistente são recusados", async () => {

@@ -163,6 +163,24 @@ export const candidatos: CandidatoFixture[] = [
   },
 ];
 
+/**
+ * Entrevistas da demonstração (#963). Começam vazias: a página da vaga mostra
+ * "Nenhuma entrevista marcada" e a primeira é marcada na própria tela — é esse
+ * o fluxo que vai para print.
+ */
+export type EntrevistaFixture = {
+  id: string;
+  candidateId: string;
+  scheduledAt: string;
+  durationMin: number;
+  kind: string;
+  interviewers: { id: string; name: string; initials: string }[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const entrevistas: EntrevistaFixture[] = [];
+
 export const stats = {
   inbox: 12, inboxUnread: 4, todo: 18, todoPending: 7,
   notifications: 5, onlineNow: 5, onlineTotal: 8, meetings: 3,
