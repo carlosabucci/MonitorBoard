@@ -126,22 +126,18 @@ describe('CalendarEventsService', () => {
     });
   });
 
-  it('sem lista de convidados, convida todo mundo e não notifica o criador', async () => {
+  it('sem lista de convidados, o evento é só de quem criou e ninguém é notificado', async () => {
     const { service, prisma } = montar();
 
     await service.create({ title: 'Planejamento', date: '2027-01-05' }, 'u1');
 
     const criado = prisma.calendarEvent.create.mock.calls[0][0];
-    expect(criado.data.attendees.create.map((a: { userId: string }) => a.userId)).toEqual([
-      'u1',
-      'u2',
-      'u3',
-    ]);
-    // O criador participa, mas não recebe aviso do próprio evento.
-    const notificados = prisma.notification.createMany.mock.calls[0][0].data.map(
-      (n: { userId: string }) => n.userId,
-    );
-    expect(notificados).toEqual(['u2', 'u3']);
+    // Antes, sem convidados, o serviço inscrevia todos os usuários ativos e
+    // notificava cada um: um evento pessoal aparecia na agenda da empresa.
+    expect(criado.data.attendees.create.map((a: { userId: string }) => a.userId)).toEqual(['u1']);
+    expect(prisma.notification.createMany).not.toHaveBeenCalled();
+    // E não precisa mais varrer a tabela de usuários para descobrir quem avisar.
+    expect(prisma.user.findMany).not.toHaveBeenCalled();
   });
 
   it('com lista de convidados, inclui o criador e não repete', async () => {
