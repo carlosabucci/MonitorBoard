@@ -28,7 +28,7 @@ pub mod team;
 pub mod users;
 
 pub use activity::ActivityStore;
-pub use announcements::AnnouncementStore;
+pub use announcements::{AnnouncementStore, AnnouncementTemplateStore};
 pub use approvals::ApprovalStore;
 pub use attachments::AttachmentStore;
 pub use audit::AuditStore;

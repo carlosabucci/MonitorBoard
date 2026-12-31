@@ -3,7 +3,7 @@
 //! A ordem dos campos é a do Prisma (escalares, a chave estrangeira e as datas por
 //! último), porque a comparação do contrato vê a ordem das chaves.
 
-use monitorboard_domain::Announcement;
+use monitorboard_domain::{Announcement, AnnouncementTemplate};
 use monitorboard_http::time::iso8601;
 use serde::Serialize;
 
@@ -67,6 +67,56 @@ impl From<&Announcement> for AnnouncementResponse {
             author_id: comunicado.author_id.clone(),
             created_at: iso8601(comunicado.created_at),
             updated_at: iso8601(comunicado.updated_at),
+        }
+    }
+}
+
+/// Um modelo de comunicado na resposta.
+#[derive(Debug, Clone, Serialize)]
+pub struct TemplateResponse {
+    /// Id.
+    pub id: String,
+    /// Título.
+    pub title: String,
+    /// Corpo.
+    pub body: String,
+    /// Etiqueta.
+    pub tag: String,
+    /// Fundo da etiqueta.
+    #[serde(rename = "tagBg")]
+    pub tag_bg: String,
+    /// Cor do texto da etiqueta.
+    #[serde(rename = "tagColor")]
+    pub tag_color: String,
+    /// Canal sugerido.
+    pub channel: Option<String>,
+    /// Público sugerido.
+    pub audience: Option<String>,
+    /// Quem criou.
+    #[serde(rename = "createdById")]
+    pub created_by_id: Option<String>,
+    /// Criação.
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    /// Última alteração.
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+impl From<&AnnouncementTemplate> for TemplateResponse {
+    fn from(modelo: &AnnouncementTemplate) -> Self {
+        Self {
+            id: modelo.id.clone(),
+            title: modelo.title.clone(),
+            body: modelo.body.clone(),
+            tag: modelo.tag.clone(),
+            tag_bg: modelo.tag_bg.clone(),
+            tag_color: modelo.tag_color.clone(),
+            channel: modelo.channel.clone(),
+            audience: modelo.audience.clone(),
+            created_by_id: modelo.created_by_id.clone(),
+            created_at: iso8601(modelo.created_at),
+            updated_at: iso8601(modelo.updated_at),
         }
     }
 }

@@ -37,8 +37,9 @@ pub mod user;
 pub use activity::{Activity, ActivityRepository, ActivityStoreError, ActivityUser};
 pub use actor::{Actor, TaskScope};
 pub use announcement::{
-    Announcement, AnnouncementChange, AnnouncementRepository, AnnouncementStoreError,
-    NewAnnouncement,
+    Ajuste, Announcement, AnnouncementChange, AnnouncementRepository, AnnouncementStoreError,
+    AnnouncementTemplate, AnnouncementTemplateRepository, NewAnnouncement, NewAnnouncementTemplate,
+    TemplateChange,
 };
 pub use approval::{
     Approval, ApprovalKind, ApprovalQuery, ApprovalRepository, ApprovalStoreError, Decision,

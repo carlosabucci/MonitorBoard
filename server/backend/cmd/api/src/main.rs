@@ -35,10 +35,10 @@ use monitorboard_reports::{ReportService, ReportState};
 use monitorboard_roles::RolesState;
 use monitorboard_stats::{StatsService, StatsState};
 use monitorboard_storage::{
-    ActivityStore, AnnouncementStore, ApprovalStore, AttachmentStore, AuditStore, CalendarStore,
-    Database, DocumentStore, FeedbackStore, FinanceStore, HrStore, InviteStore, MessageStore,
-    NotificationStore, OkrStore, PeopleStore, ProjectStore, PulseCycleStore, ReportStore,
-    StatsStore, TaskStore, TeamStore, UserStore,
+    ActivityStore, AnnouncementStore, AnnouncementTemplateStore, ApprovalStore, AttachmentStore,
+    AuditStore, CalendarStore, Database, DocumentStore, FeedbackStore, FinanceStore, HrStore,
+    InviteStore, MessageStore, NotificationStore, OkrStore, PeopleStore, ProjectStore,
+    PulseCycleStore, ReportStore, StatsStore, TaskStore, TeamStore, UserStore,
 };
 use monitorboard_system::SystemService;
 use monitorboard_tasks::TasksService;
@@ -323,7 +323,10 @@ fn montar_sobre_o_banco(database: Database) -> Storage {
 
     let announcements = auth.as_ref().map(|servico| {
         AnnouncementsState::new(
-            AnnouncementService::new(Arc::new(AnnouncementStore::new(database.pool().clone()))),
+            AnnouncementService::new(
+                Arc::new(AnnouncementStore::new(database.pool().clone())),
+                Arc::new(AnnouncementTemplateStore::new(database.pool().clone())),
+            ),
             servico.authenticator.clone(),
         )
     });
