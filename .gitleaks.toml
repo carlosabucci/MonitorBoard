@@ -6,6 +6,18 @@
 [extend]
 useDefault = true
 
+# O `generic-api-key` pega o JWT de mentira do job de banco no `ci.yml`: o
+# bloco abre com "Valores de teste" e serve só para a API subir no runner. É
+# falso positivo, e o escopo fica no arquivo e na regra — allowlist por valor
+# obrigaria a repetir o valor aqui, que é justamente o que não se quer num
+# arquivo de configuração de varredura.
+[[rules]]
+id = "generic-api-key"
+[rules.allowlist]
+paths = [
+  '''(^|/)\.github/workflows/ci\.yml$''',
+]
+
 [allowlist]
 description = "Falsos positivos conhecidos do MonitorBoard"
 
