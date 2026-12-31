@@ -39,19 +39,19 @@ test("o quadro lê as vagas e mover o cartão grava a etapa", async ({ page }) =
 });
 
 /**
- * `fixme` porque este caminho **não é testável com a pilha atual**, e um teste
- * que passa sem provar nada é pior que nenhum.
+ * O caminho de falha ao mover cartão.
  *
- * Quem responde `/api` no e2e é o *service worker* do msw; `page.route` do
- * Playwright intercepta a rede, e requisição atendida pelo service worker não
- * passa por lá. O 500 nunca acontece: o PATCH é atendido pelo msw e o cartão
- * se move de verdade, então não há falha para o teste observar.
+ * A issue #890 nasceu com a pilha antiga: quem respondia `/api` era o *service
+ * worker* do msw no navegador, e requisição atendida pelo service worker não
+ * passa pelo `page.route` do Playwright — o 500 nunca acontecia e o teste
+ * "passava" sem provar nada.
  *
- * Para cobrir de verdade: ou o e2e sobe a API de pé (sem `VITE_MOCKS`), ou o
- * app expõe um jeito de trocar o handler em demonstração. As duas são mudanças
- * de infraestrutura, não de teste — registradas na issue aberta junto deste PR.
+ * Hoje a demonstração é servida pelo **plugin do dev server** (`apiDeDemonstracao`
+ * em `vite.config.ts`): a requisição sai do navegador para o servidor do Vite,
+ * então o `page.route` intercepta como qualquer outra. O cenário volta a ser
+ * testável e deixa de ser `fixme`.
  */
-test.fixme("quando a gravação falha, o cartão volta e a pessoa é avisada", async ({ page }) => {
+test("quando a gravação falha, o cartão volta e a pessoa é avisada", async ({ page }) => {
   await page.goto("/");
   const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
   await expect(navegacao).toBeVisible({ timeout: 30_000 });
@@ -63,7 +63,7 @@ test.fixme("quando a gravação falha, o cartão volta e a pessoa é avisada", a
   const triagem = page.locator("section", { has: page.getByRole("heading", { name: /triagem/i }) }).first();
 
   // O servidor recusa a gravação.
-  await page.route("**/hr/hiring/*", (rota) =>
+  await page.route("**/api/v1/hr/hiring/*", (rota) =>
     rota.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ message: "falhou" }) }),
   );
 
