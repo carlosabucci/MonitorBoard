@@ -3,6 +3,11 @@
  * os números são os da referência. Ela tem de dizer isso na tela, e a navegação
  * tem de montá-la sem desligar o rótulo.
  */
+// Este teste lê um arquivo do repositório com `node:fs`, e `__dirname` só
+// existe com os tipos de Node carregados. O tsconfig do app não inclui
+// `@types/node` (é app de navegador), então a referência vem aqui, no arquivo
+// que precisa dela — sem espalhar tipo de Node pelo resto da aplicação.
+/// <reference types="node" />
 import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
