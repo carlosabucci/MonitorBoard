@@ -1691,3 +1691,20 @@ export const modelosDeComunicadoApi = {
     request<ModeloDeComunicado>("POST", "/announcements/templates", modelo),
   apagar: (id: string) => request<{ message: string }>("DELETE", `/announcements/templates/${id}`),
 };
+
+/** O comunicado novo, como `POST /announcements` aceita (#1083). */
+export interface NovoComunicado {
+  title: string;
+  body: string;
+  tag?: string;
+  tagBg?: string;
+  tagColor?: string;
+  pinned?: boolean;
+  /** Modelo que preenche o rascunho; o comunicado guarda o texto, não o vínculo. */
+  templateId?: string;
+}
+
+/** Cria o comunicado. Sem `templateId`, nasce do texto digitado. */
+export async function criarComunicado(dados: NovoComunicado) {
+  return request<{ id: string }>("POST", "/announcements", dados);
+}

@@ -8,6 +8,7 @@ import "./comunicados.css";
 import { mocksAtivos } from "../../mocks";
 import { IconeTresPontosPequeno as IconeTresPontos } from "../../components/icones";
 import { ModelosDeComunicado } from "./modelos-de-comunicado";
+import { NovoComunicadoModal } from "./novo-comunicado-modal";
 
 /**
  * Comunicados — a tela que antes era um cartão "em breve".
@@ -54,11 +55,12 @@ export type LeituraArea = {
 };
 
 export type ComunicadosProps = {
+  /** Quem recebe o clique de "Novo comunicado". Sem ele, a tela abre o próprio formulário. */
+  aoCriar?: () => void;
   comunicados?: Comunicado[];
   leituraPorArea?: LeituraArea[];
   etiquetas?: EtiquetaUso[];
   leituraMedia?: number;
-  aoCriar?: () => void;
   /** A busca da tela falhou: o aviso entra no lugar do conteúdo (#169). */
   falha?: boolean;
   aoTentarDeNovo?: () => void;
@@ -130,14 +132,16 @@ function LinhaResumo({
 export function AnnouncementsPage({
   comunicados = [],
   leituraMedia = 0,
-  aoCriar,
   falha = false,
   aoTentarDeNovo,
+  aoCriar,
 }: ComunicadosProps) {
   // O mockup abre na lista de publicados: os outros estados ficam no menu da pílula.
   const [estado, setEstado] = useState<EstadoComunicado | "todos">("publicado");
   /** O item "Modelos" do ⋯ abre a lista de modelos (#1083). */
   const [modelosAberto, setModelosAberto] = useState(false);
+  /** O formulário de comunicado novo (#1083). */
+  const [novoAberto, setNovoAberto] = useState(false);
 
   const visiveis = useMemo(
     () => (estado === "todos" ? comunicados : comunicados.filter((c) => c.estado === estado)),
@@ -207,7 +211,7 @@ export function AnnouncementsPage({
             />
             {/* A referência põe o botão na faixa de filtros, à direita, e não no
                 cabeçalho da página. */}
-            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+            <Button variante="primaria" icone={<IconeMais />} onClick={() => (aoCriar ? aoCriar() : setNovoAberto(true))}>
               {texto("comunicados.novo")}
             </Button>
           </>
@@ -330,6 +334,7 @@ export function AnnouncementsPage({
       </div>
       </ConteudoDaTela>
       <ModelosDeComunicado aberto={modelosAberto} onFechar={() => setModelosAberto(false)} />
+      <NovoComunicadoModal aberto={novoAberto} onFechar={() => setNovoAberto(false)} aoCriar={aoTentarDeNovo} />
     </div>
   );
 }

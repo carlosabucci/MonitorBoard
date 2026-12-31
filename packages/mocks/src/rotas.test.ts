@@ -74,6 +74,7 @@ const ROTAS: { metodo: string; caminho: string; corpo?: unknown }[] = [
   { metodo: "DELETE", caminho: "/hr/absences/ab-001" },
   { metodo: "GET", caminho: "/hr/absence-rules" },
   { metodo: "PUT", caminho: "/hr/absence-rules", corpo: [] },
+  { metodo: "POST", caminho: "/announcements", corpo: { title: "Aviso", body: "Texto do comunicado" } },
   { metodo: "GET", caminho: "/announcements/templates" },
   { metodo: "POST", caminho: "/announcements/templates", corpo: { title: "Aviso", body: "Texto do modelo" } },
   { metodo: "DELETE", caminho: "/announcements/templates/tmpl-002" },
