@@ -923,20 +923,20 @@ export default function App() {
    * retorno antecipado (`!authed || !user || !stats`) e hook depois dele quebra
    * a ordem das chamadas.
    */
+  /** Uma linha da API vira o evento que a tela desenha. */
+  const paraEvento = (e: CalendarEvent): EventoCalendario => ({
+    id: e.id,
+    titulo: e.title,
+    data: e.date,
+    hora: e.time ?? undefined,
+    tipo: e.type === "meeting" ? "reuniao" : "evento",
+  });
+
   const pedirMesDoCalendario = useCallback(
     async (mes: string): Promise<EventoCalendario[]> => {
       const { from, to } = janelaDoMes(mes);
       const daApi = await fetchCalendarEvents({ from, to });
-      return [
-        ...daApi.map((e) => ({
-          id: e.id,
-          titulo: e.title,
-          data: e.date,
-          hora: e.time ?? undefined,
-          tipo: (e.type === "meeting" ? "reuniao" : "evento") as EventoCalendario["tipo"],
-        })),
-        ...prazosNaJanela(from, to),
-      ];
+      return [...daApi.map(paraEvento), ...prazosNaJanela(from, to)];
     },
     [],
   );
@@ -1724,13 +1724,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       mesAtual,
       hojeIso,
       eventos: [
-        ...calendarEvents.map((e) => ({
-          id: e.id,
-          titulo: e.title,
-          data: e.date,
-          hora: e.time ?? undefined,
-          tipo: e.type === "meeting" ? "reuniao" : "evento",
-        })),
+        ...calendarEvents.map(paraEvento),
         // "Prazos do mês" não é tipo de evento na API: é a tarefa com prazo. Antes
         // o painel esperava um tipo `prazo` que ninguém produzia e ficava sempre
         // vazio (#818).
