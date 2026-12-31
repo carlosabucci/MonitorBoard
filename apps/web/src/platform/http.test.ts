@@ -80,3 +80,72 @@ describe("renovarToken", () => {
     expect(TokenStore.getAccess()).toBeNull();
   });
 });
+
+/**
+ * A porta de saída do app (#169). A falha forçada existe para o estado de erro
+ * de cada tela poder ser visto em desenvolvimento — e o que importa é que ela
+ * falhe **antes** de sair para a rede, senão quem responde é o dado de
+ * demonstração e a tela de erro nunca aparece.
+ */
+describe("request com falha forçada", () => {
+  const CHAVE = "inserth:falha-forcada";
+
+  async function comFalha(tipo: string) {
+    localStorage.setItem(CHAVE, tipo);
+    vi.stubEnv("DEV", true);
+    return await importar();
+  }
+
+  test("offline falha sem tocar na rede", async () => {
+    const { request } = await comFalha("offline");
+    await expect(request("GET", "/tarefas")).rejects.toThrow("Sem conexão com a internet.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("timeout tem mensagem própria", async () => {
+    const { request } = await comFalha("timeout");
+    await expect(request("GET", "/tarefas")).rejects.toThrow("A API demorou demais para responder.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("parse avisa que a resposta veio em formato inesperado", async () => {
+    const { request } = await comFalha("parse");
+    await expect(request("GET", "/tarefas")).rejects.toThrow("Resposta inesperada do servidor.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("500 vira erro de servidor indisponível", async () => {
+    const { request } = await comFalha("500");
+    await expect(request("GET", "/tarefas")).rejects.toThrow(/Servidor indisponível/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("login e health ficam de fora: sem eles o app nem chega na tela", async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ success: true, data: { ok: true } }) });
+    const { request } = await comFalha("offline");
+
+    await expect(request("POST", "/auth/login", { email: "a@b.c" })).resolves.toBeDefined();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/auth/login");
+  });
+
+  test("sem falha forçada, a chamada sai normalmente", async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ success: true, data: [{ id: "t1" }] }) });
+    const { request } = await importar();
+
+    await expect(request("GET", "/tarefas")).resolves.toEqual([{ id: "t1" }]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/tarefas");
+  });
+
+  test("em produção a falha forçada não vale nada", async () => {
+    localStorage.setItem(CHAVE, "offline");
+    vi.stubEnv("DEV", false);
+    vi.stubEnv("VITE_MOCKS", "");
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ success: true, data: [] }) });
+
+    const { request } = await importar();
+    await expect(request("GET", "/tarefas")).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
