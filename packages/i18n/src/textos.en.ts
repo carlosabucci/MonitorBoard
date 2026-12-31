@@ -736,7 +736,7 @@ export const TEXTOS_EN: readonly string[] = [
   "Unread",
   "Mentions",
   "Assigned",
-  "This week",
+  "In this period",
   "Channels",
   "on",
   "daily digest",

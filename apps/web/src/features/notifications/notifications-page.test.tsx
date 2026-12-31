@@ -78,4 +78,18 @@ describe("NotificationsPage — falha sem dado", () => {
     expect(screen.queryByText("Lida no servidor")).not.toBeInTheDocument();
     expect(screen.getByText("Ainda não lida")).toBeInTheDocument();
   });
+
+  /**
+   * O resumo mostrava "Esta semana" com um número inventado (o tamanho da
+   * lista mais onze). A linha fica, como no mockup, mas com o rótulo honesto
+   * e o total que a tela realmente tem.
+   */
+  it("o resumo mostra o total da lista, não um número inventado", () => {
+    render(<NotificationsPage notificacoes={notificacoes} />);
+
+    const linha = screen.getByText(texto("notificacoes.resumo.periodo")).parentElement;
+
+    expect(linha).toHaveTextContent(String(notificacoes.length));
+    expect(linha).not.toHaveTextContent(String(notificacoes.length + 11));
+  });
 });

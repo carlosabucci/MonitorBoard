@@ -315,7 +315,7 @@ export function NotificationsPage({
                 { rotulo: texto("notificacoes.filtro.naoLidas"), valor: naoLidas },
                 { rotulo: texto("notificacoes.filtro.mencoes"), valor: notificacoes.filter((n) => n.mencao).length },
                 { rotulo: texto("notificacoes.filtro.atribuidas"), valor: notificacoes.filter((n) => n.atribuida).length },
-                { rotulo: texto("notificacoes.resumo.semana"), valor: notificacoes.length + 11 },
+                { rotulo: texto("notificacoes.resumo.periodo"), valor: notificacoes.length },
               ].map((linha, i, todas) => (
                 <div
                   key={linha.rotulo}

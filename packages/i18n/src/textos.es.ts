@@ -736,7 +736,7 @@ export const TEXTOS_ES: readonly string[] = [
   "No leídas",
   "Menciones",
   "Asignadas",
-  "Esta semana",
+  "En el período",
   "Canales",
   "activo",
   "resumen diario",
