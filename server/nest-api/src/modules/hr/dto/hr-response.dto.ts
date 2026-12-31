@@ -436,8 +436,8 @@ export class FeedbackDeEntrevistaDto {
   @ApiProperty()
   interviewId: string;
 
-  @ApiProperty({ type: AutorDaEtapaDto, description: 'Quem avaliou.' })
-  author: AutorDaEtapaDto;
+  @ApiProperty({ type: EntrevistadorDto, description: 'Quem avaliou.' })
+  author: EntrevistadorDto;
 
   @ApiProperty({ example: 4, description: 'Nota de 1 a 5.' })
   score: number;
