@@ -45,6 +45,12 @@ export type TarefaItem = {
   status: StatusTarefa;
   /** Vencida e ainda aberta. Sem o campo, a tela deduz de `prazo === "ontem"`. */
   atrasada?: boolean;
+  /**
+   * A tarefa não tem prazo. Vem do campo de verdade (`dueDate` ausente), e não
+   * do texto: prazo vazio aparece como "—" ou "Sem prazo", e adivinhar pelo
+   * texto deixava o filtro "Sem prazo" mostrando nada (#41).
+   */
+  semPrazo?: boolean;
   /** Quando foi concluída, em ISO. É o que separa "na semana" de "hoje". */
   concluidaEm?: string | null;
 };
@@ -124,6 +130,32 @@ function LinhaResumo({ rotulo, valor }: { rotulo: string; valor: number }) {
   );
 }
 
+const estaAtrasada = (t: TarefaItem) => t.status !== "concluida" && (t.atrasada ?? t.prazo === "ontem");
+
+/**
+ * Sem prazo é ausência de prazo, não texto vazio.
+ *
+ * O filtro olhava `prazo.trim() !== ""`, e como a tela escreve "—" (ou "Sem
+ * prazo") quando não há data, **toda** tarefa era considerada com prazo: a
+ * pílula "Sem prazo" não mostrava nada. O campo `semPrazo` vem do dado real;
+ * o texto fica só como reserva para quem monta a lista à mão.
+ */
+const naoTemPrazo = (t: TarefaItem) =>
+  t.semPrazo ?? (!t.prazo || t.prazo.trim() === "" || t.prazo === "—" || t.prazo === "Sem prazo");
+
+/**
+ * "Minhas" compara o primeiro nome inteiro.
+ *
+ * Era `includes`: para a Ana, "Mariana" também casava, porque "ana" está
+ * dentro de "mariana" — o filtro dela trazia tarefa de outra pessoa.
+ */
+const ehMinha = (t: TarefaItem, nomeDoUsuario: string | undefined) => {
+  const meu = (nomeDoUsuario ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  if (!meu) return true;
+  const dono = t.responsavel.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  return dono === meu;
+};
+
 export function TodoPage({ tarefas = [], aoCriar, aoImportar, aoConcluir, aoReabrir, aoExcluir, nomeDoUsuario, falha = false, aoTentarDeNovo }: TarefasProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busca, setBusca] = useState("");
@@ -159,14 +191,12 @@ export function TodoPage({ tarefas = [], aoCriar, aoImportar, aoConcluir, aoReab
     await executar(alvo, aoExcluir);
   }
 
-  const estaAtrasada = (t: TarefaItem) => t.status !== "concluida" && (t.atrasada ?? t.prazo === "ontem");
-
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     return tarefas.filter((t) => {
-      if (filtro === "minhas" && !t.responsavel.toLowerCase().includes((nomeDoUsuario ?? "").trim().toLowerCase().split(/\s+/)[0] ?? "")) return false;
+      if (filtro === "minhas" && !ehMinha(t, nomeDoUsuario)) return false;
       if (filtro === "atrasadas" && !estaAtrasada(t)) return false;
-      if (filtro === "semPrazo" && t.prazo.trim() !== "") return false;
+      if (filtro === "semPrazo" && !naoTemPrazo(t)) return false;
       if (filtro !== "todas" && filtro !== "minhas" && filtro !== "atrasadas" && filtro !== "semPrazo" && t.status !== filtro) return false;
       if (!termo) return true;
       return (
@@ -230,7 +260,7 @@ export function TodoPage({ tarefas = [], aoCriar, aoImportar, aoConcluir, aoReab
   }, [tarefas]);
 
   const semResponsavel = tarefas.filter((t) => !t.responsavel || t.responsavel === "—").length;
-  const semPrazo = tarefas.filter((t) => !t.prazo || t.prazo === "—").length;
+  const semPrazo = tarefas.filter(naoTemPrazo).length;
 
   const colunas: Coluna<TarefaItem>[] = [
     {
