@@ -48,3 +48,52 @@ describe('criar tarefa sem título (#1148)', () => {
     expect(resultado.success && resultado.data.title).toBe('Revisar contrato');
   });
 });
+
+/**
+ * `GET /tasks/chart` — a série diária do gráfico da visão geral.
+ *
+ * A rota era chamada pelo app e não existia: o cliente caía num fallback que
+ * carregava a lista inteira de tarefas para contar por dia em JS. Aqui a
+ * contagem vem do banco, uma consulta só, com o mesmo escopo da lista.
+ */
+describe('gráfico de tarefas por dia', () => {
+  function montar(linhas: { data: string; criadas: number; concluidas: number }[]) {
+    const prisma = { $queryRaw: jest.fn().mockResolvedValue(linhas) };
+    return { service: new TasksService(prisma as never), prisma };
+  }
+
+  it('devolve um ponto por dia, com o rótulo do dia da semana', async () => {
+    const { service } = montar([
+      { data: '2027-01-04', criadas: 3, concluidas: 1 }, // segunda
+      { data: '2027-01-05', criadas: 0, concluidas: 2 }, // terça
+    ]);
+
+    const serie = await service.getChart('u1', 'junior_dev', 7);
+
+    expect(serie).toEqual([
+      { day: 'Seg', date: '2027-01-04', created: 3, completed: 1 },
+      { day: 'Ter', date: '2027-01-05', created: 0, completed: 2 },
+    ]);
+  });
+
+  it('consulta o banco uma vez e não carrega tarefa nenhuma', async () => {
+    const { service, prisma } = montar([]);
+
+    await expect(service.getChart('u1', 'admin', 7)).resolves.toEqual([]);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('quem não é admin leva o próprio recorte para o SQL; admin não', async () => {
+    const comum = montar([]);
+    await comum.service.getChart('u1', 'junior_dev', 7);
+    const valoresDoComum = comum.prisma.$queryRaw.mock.calls[0].slice(1)
+      .map((v: unknown) => JSON.stringify(v)).join(' ');
+    expect(valoresDoComum).toContain('u1');
+
+    const admin = montar([]);
+    await admin.service.getChart('u1', 'owner', 7);
+    const valoresDoAdmin = admin.prisma.$queryRaw.mock.calls[0].slice(1)
+      .map((v: unknown) => JSON.stringify(v)).join(' ');
+    expect(valoresDoAdmin).not.toContain('u1');
+  });
+});

@@ -45,6 +45,12 @@ export const UpdateTaskSchema = z.object({
 }).partial().strict();
 
 /** O que toda leitura de tarefa traz: os campos da tela e as três relações que ela mostra. */
+/** Uma linha da série diária do gráfico, como o SQL devolve. */
+type LinhaDoGrafico = { data: string; criadas: number; concluidas: number };
+
+/** Os rótulos que o app desenha no eixo; a ordem é a do `getUTCDay()`. */
+const ROTULOS_DA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
 const SELECAO_DA_TAREFA = {
   id: true, title: true, description: true, tag: true, tagClass: true,
   status: true, priority: true, dueDate: true, completedAt: true,
@@ -202,6 +208,64 @@ export class TasksService {
       this.prisma.task.count({ where: { ...where, priority: 'urgent', status: { not: 'done' } } }),
     ]);
     return { total, pending, done, urgent };
+  }
+
+  /**
+   * Série diária do gráfico da visão geral: tarefas criadas e concluídas por dia.
+   *
+   * O app já chamava `GET /tasks/chart?days=7` e caía num fallback que carregava
+   * a lista inteira de tarefas para contar em JS, porque a rota não existia.
+   * Aqui a contagem é do banco: uma consulta com `generate_series` para os dias
+   * sem tarefa também aparecerem, e o mesmo escopo da lista (quem não é admin vê
+   * o que criou ou o que é seu).
+   */
+  async getChart(userId: string, roleName: string, days: number) {
+    const isAdmin = ['owner','admin','manager'].includes(roleName);
+    // O mesmo recorte da lista: sem admin, só o que a pessoa criou ou recebeu.
+    const escopo = isAdmin
+      ? Prisma.empty
+      : Prisma.sql`AND ("assigneeId" = ${userId} OR "creatorId" = ${userId})`;
+
+    const linhas = await this.prisma.$queryRaw<LinhaDoGrafico[]>`
+      WITH dias AS (
+        SELECT generate_series(
+          CURRENT_DATE - ${days - 1}::int,
+          CURRENT_DATE,
+          '1 day'
+        )::date AS dia
+      ),
+      criadas AS (
+        SELECT "createdAt"::date AS dia, COUNT(*)::int AS total
+        FROM "Task"
+        WHERE "deletedAt" IS NULL
+          AND "createdAt" >= CURRENT_DATE - ${days - 1}::int
+          ${escopo}
+        GROUP BY 1
+      ),
+      concluidas AS (
+        SELECT "completedAt"::date AS dia, COUNT(*)::int AS total
+        FROM "Task"
+        WHERE "deletedAt" IS NULL
+          AND "completedAt" IS NOT NULL
+          AND "completedAt" >= CURRENT_DATE - ${days - 1}::int
+          ${escopo}
+        GROUP BY 1
+      )
+      SELECT to_char(d.dia, 'YYYY-MM-DD') AS data,
+             COALESCE(c.total, 0) AS criadas,
+             COALESCE(k.total, 0) AS concluidas
+      FROM dias d
+      LEFT JOIN criadas   c ON c.dia = d.dia
+      LEFT JOIN concluidas k ON k.dia = d.dia
+      ORDER BY d.dia ASC
+    `;
+
+    return linhas.map((linha) => ({
+      day:       ROTULOS_DA_SEMANA[new Date(`${linha.data}T00:00:00Z`).getUTCDay()],
+      date:      linha.data,
+      created:   linha.criadas,
+      completed: linha.concluidas,
+    }));
   }
 
   private mapTask(t: TarefaSelecionada) {
