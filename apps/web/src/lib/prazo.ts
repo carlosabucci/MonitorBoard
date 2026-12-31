@@ -1,4 +1,4 @@
-import { formatarDataDePrazo } from "./format";
+import { formatarComFormato, formatarDataDePrazo } from "./format";
 
 /**
  * O prazo do projeto como a tela escreve: "28 dez 2026" (ou "28 dez" na tabela),
@@ -33,4 +33,17 @@ export function prazoDoProjeto(iso: string | null | undefined, comAno = true): s
 export function diaDoPrazo(iso: string): Date {
   const semHora = iso.length <= 10 || !iso.includes("T");
   return new Date(semHora ? `${iso.slice(0, 10)}T12:00:00` : iso);
+}
+
+/**
+ * O prazo do cartão da Visão geral: `{ dia: "28", mes: "DEZ" }`.
+ *
+ * O cartão é o do mockup (dia grande, mês em caixa alta). Antes ele montava isso
+ * de `new Date(dueDate)`, que recuava o dia em fuso atrás de UTC — a mesma
+ * conta do `diaDoPrazo`, agora num lugar só.
+ */
+export function prazoDoCartao(iso: string): { dia: string; mes: string } {
+  const d = diaDoPrazo(iso);
+  const mes = formatarComFormato(d, { month: "short" }).replace(".", "").toUpperCase();
+  return { dia: String(d.getDate()).padStart(2, "0"), mes };
 }

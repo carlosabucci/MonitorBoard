@@ -87,7 +87,7 @@ import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
 import { definirFormatoDeData, definirIdiomaAtivo, formatarComFormato, formatarDataDePrazo, formatarRelativo, formatoDeDataValido, mesAno, type FormatoDeData } from "./lib/format";
 import { carregarIdioma, idiomaCarregado } from "@monitorboard/i18n";
-import { diaDoPrazo, prazoDoProjeto } from "./lib/prazo";
+import { diaDoPrazo, prazoDoCartao, prazoDoProjeto } from "./lib/prazo";
 import { mocksAtivos } from "./mocks";
 import { formatoDeDataSalvo, guardarFormatoDeData, guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
 import { texto, type Idioma } from "@monitorboard/i18n";
@@ -2075,7 +2075,6 @@ function quandoDoComunicado(iso: string | null | undefined): string {
   })();
 
   const dadosReaisDoPainel = (() => {
-    const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
     const hoje = new Date();
     const chaveDia = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
     // Comparar dias por instante do começo do dia: a chave em texto acima serve
@@ -2171,10 +2170,12 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       .filter((t) => t.dueDate && !Number.isNaN(new Date(t.dueDate).getTime()))
       .slice(0, 4)
       .map((t) => {
-        const d = new Date(t.dueDate as string);
+        // Data sem hora vem como dia de calendário: quem sabe ler é o
+        // `prazoDoCartao`, que não recua o dia no fuso (#41).
+        const { dia, mes } = prazoDoCartao(t.dueDate as string);
         return {
-          dia: String(d.getDate()).padStart(2, "0"),
-          mes: MESES[d.getMonth()].toUpperCase(),
+          dia,
+          mes,
           titulo: t.title,
           dono: `${t.projectName ?? t.tag ?? "—"} · ${responsavel(t)}`,
         };
