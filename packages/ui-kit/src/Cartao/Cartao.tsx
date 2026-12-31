@@ -206,17 +206,19 @@ export function FaiscaForma({ forma, cor = "var(--p-faisca, #8a8a8a)" }: { forma
  * pediu menos movimento, o valor final entra direto — nunca um zero parado.
  */
 function useContagemAoEntrar(valor: ReactNode, alvo: RefObject<HTMLDivElement | null>): ReactNode {
-  const [exibido, setExibido] = useState<ReactNode>(valor);
+  const texto = typeof valor === "string" ? valor : null;
 
   useEffect(() => {
-    setExibido(valor);
-    if (typeof valor !== "string" || !/^\d{1,7}$/.test(valor)) return;
-    if (typeof IntersectionObserver === "undefined" || typeof requestAnimationFrame === "undefined") return;
-    if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const fim = Number(valor);
-    if (fim <= 0) return;
     const elemento = alvo.current;
     if (!elemento) return;
+    // O valor final entra sempre, mesmo quando a contagem não roda: onde não dá
+    // para animar, o cartão mostra o número, nunca um vazio.
+    if (texto !== null) elemento.textContent = texto;
+    if (texto === null || !/^\d{1,7}$/.test(texto)) return;
+    if (typeof IntersectionObserver === "undefined" || typeof requestAnimationFrame === "undefined") return;
+    if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const fim = Number(texto);
+    if (fim <= 0) return;
 
     let quadro = 0;
     const observador = new IntersectionObserver(
@@ -224,29 +226,28 @@ function useContagemAoEntrar(valor: ReactNode, alvo: RefObject<HTMLDivElement | 
         if (!entradas.some((entrada) => entrada.isIntersecting)) return;
         observador.disconnect();
         const inicio = performance.now();
-        setExibido("0");
+        elemento.textContent = "0";
+        // Escreve no nó, não em estado: um `setState` por quadro re-renderizava
+        // o cartão inteiro 60 vezes por segundo em cada KPI da tela.
         const passo = (agora: number) => {
           const parte = Math.min(1, (agora - inicio) / 600);
-          if (parte < 1) {
-            setExibido(String(Math.round(fim * parte)));
-            quadro = requestAnimationFrame(passo);
-            return;
-          }
-          setExibido(valor);
+          elemento.textContent = parte < 1 ? String(Math.round(fim * parte)) : texto;
+          if (parte < 1) quadro = requestAnimationFrame(passo);
         };
         quadro = requestAnimationFrame(passo);
       },
-      { threshold: 0.4 }
+      { threshold: 0.4 },
     );
     observador.observe(elemento);
 
     return () => {
       observador.disconnect();
       if (quadro) cancelAnimationFrame(quadro);
+      elemento.textContent = texto;
     };
-  }, [valor, alvo]);
+  }, [texto, alvo]);
 
-  return exibido;
+  return texto === null ? valor : null;
 }
 
 export type CartaoNumeroProps = {
