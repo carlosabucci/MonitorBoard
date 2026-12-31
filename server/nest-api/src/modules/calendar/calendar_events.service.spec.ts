@@ -45,7 +45,11 @@ describe('CalendarEventsService', () => {
         findUnique: jest.fn().mockResolvedValue(usuario),
         findMany: jest.fn().mockResolvedValue([{ id: 'u1' }, { id: 'u2' }, { id: 'u3' }]),
       },
-      notification: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      notification: {
+        createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany:   jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       activity: { create: jest.fn().mockResolvedValue({}) },
       $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
     };
@@ -122,22 +126,18 @@ describe('CalendarEventsService', () => {
     });
   });
 
-  it('sem lista de convidados, convida todo mundo e não notifica o criador', async () => {
+  it('sem lista de convidados, o evento é só de quem criou e ninguém é notificado', async () => {
     const { service, prisma } = montar();
 
     await service.create({ title: 'Planejamento', date: '2027-01-05' }, 'u1');
 
     const criado = prisma.calendarEvent.create.mock.calls[0][0];
-    expect(criado.data.attendees.create.map((a: { userId: string }) => a.userId)).toEqual([
-      'u1',
-      'u2',
-      'u3',
-    ]);
-    // O criador participa, mas não recebe aviso do próprio evento.
-    const notificados = prisma.notification.createMany.mock.calls[0][0].data.map(
-      (n: { userId: string }) => n.userId,
-    );
-    expect(notificados).toEqual(['u2', 'u3']);
+    // Antes, sem convidados, o serviço inscrevia todos os usuários ativos e
+    // notificava cada um: um evento pessoal aparecia na agenda da empresa.
+    expect(criado.data.attendees.create.map((a: { userId: string }) => a.userId)).toEqual(['u1']);
+    expect(prisma.notification.createMany).not.toHaveBeenCalled();
+    // E não precisa mais varrer a tabela de usuários para descobrir quem avisar.
+    expect(prisma.user.findMany).not.toHaveBeenCalled();
   });
 
   it('com lista de convidados, inclui o criador e não repete', async () => {
@@ -156,21 +156,88 @@ describe('CalendarEventsService', () => {
     const { service, prisma } = montar({ id: 'u2', roleName: 'junior_dev' });
     prisma.calendarEvent.findUnique.mockResolvedValue({ creatorId: 'u1', title: 'Planejamento' });
 
-    await expect(service.update('e1', { title: 'Outro' }, 'u2')).rejects.toBeInstanceOf(
+    await expect(service.update('e1', { title: 'Outro' }, 'u2', 'junior_dev')).rejects.toBeInstanceOf(
       ForbiddenException,
     );
 
     const admin = montar({ id: 'u2', roleName: 'admin' });
     admin.prisma.calendarEvent.findUnique.mockResolvedValue({ creatorId: 'u1', title: 'Planejamento' });
 
-    await expect(admin.service.update('e1', { title: 'Outro' }, 'u2')).resolves.toBeDefined();
+    await expect(admin.service.update('e1', { title: 'Outro' }, 'u2', 'admin')).resolves.toBeDefined();
+  });
+
+  describe('aviso só quando o evento muda (auditoria)', () => {
+    const gravado = {
+      creatorId: 'u1',
+      title: 'Planejamento',
+      description: null,
+      date: '2027-01-05',
+      time: '10:00',
+      endTime: '11:00',
+      color: 'var(--blue)',
+      type: 'meeting',
+    };
+
+    it('PATCH com os mesmos valores não escreve nem notifica ninguém', async () => {
+      const { service, prisma } = montar();
+      prisma.calendarEvent.findUnique
+        .mockResolvedValueOnce(gravado)   // leitura da comparação
+        .mockResolvedValueOnce(evento);   // leitura do evento para a resposta
+
+      const salvo = await service.update(
+        'e1',
+        { title: 'Planejamento', date: '2027-01-05', time: '10:00', endTime: '11:00', color: 'var(--blue)', type: 'meeting' },
+        'u1',
+        'junior_dev',
+      );
+
+      expect(prisma.calendarEvent.update).not.toHaveBeenCalled();
+      expect(prisma.notification.createMany).not.toHaveBeenCalled();
+      expect(prisma.notification.updateMany).not.toHaveBeenCalled();
+      expect(salvo.id).toBe('e1');
+    });
+
+    it('PATCH com mudança real avisa os participantes, menos quem editou', async () => {
+      const { service, prisma } = montar();
+      prisma.calendarEvent.findUnique.mockResolvedValue(gravado);
+
+      await service.update('e1', { time: '12:00' }, 'u1', 'junior_dev');
+
+      expect(prisma.calendarEvent.update).toHaveBeenCalled();
+      const avisados = prisma.notification.createMany.mock.calls[0][0].data.map(
+        (n: { userId: string }) => n.userId,
+      );
+      expect(avisados).toEqual(['u2']);
+    });
+
+    it('o papel vem do JWT: editar não consulta a tabela de usuários', async () => {
+      const { service, prisma } = montar();
+      prisma.calendarEvent.findUnique.mockResolvedValue(gravado);
+
+      await service.update('e1', { time: '12:00' }, 'u1', 'junior_dev');
+
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('o aviso que ainda está no sino é atualizado, não duplicado', async () => {
+      const { service, prisma } = montar();
+      prisma.calendarEvent.findUnique.mockResolvedValue(gravado);
+      prisma.notification.findMany.mockResolvedValue([{ id: 'n1', userId: 'u2' }]);
+
+      await service.update('e1', { time: '12:00' }, 'u1', 'junior_dev');
+
+      expect(prisma.notification.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: { in: ['n1'] } } }),
+      );
+      expect(prisma.notification.createMany).not.toHaveBeenCalled();
+    });
   });
 
   it('evento que não existe é 404 em editar e em remover', async () => {
     const { service } = montar();
 
-    await expect(service.update('nada', { title: 'x' }, 'u1')).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.remove('nada', 'u1')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.update('nada', { title: 'x' }, 'u1', 'junior_dev')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.remove('nada', 'u1', 'junior_dev')).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('cancelar limpa os avisos antigos, avisa os outros e faz soft delete', async () => {
@@ -182,7 +249,7 @@ describe('CalendarEventsService', () => {
       notifications: [{ id: 'n1' }],
     });
 
-    await expect(service.remove('e1', 'u1')).resolves.toEqual({
+    await expect(service.remove('e1', 'u1', 'junior_dev')).resolves.toEqual({
       message: 'Evento removido e notificações limpas',
     });
 
@@ -205,7 +272,7 @@ describe('CalendarEventsService', () => {
       notifications: [],
     });
 
-    await expect(service.remove('e1', 'u2')).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.remove('e1', 'u2', 'junior_dev')).rejects.toBeInstanceOf(ForbiddenException);
     expect(tx.notification.deleteMany).not.toHaveBeenCalled();
   });
 });
