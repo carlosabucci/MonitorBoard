@@ -1653,3 +1653,41 @@ export const ausenciasApi = {
   /** Grava a regra da empresa; a API espera a lista inteira, não um tipo. */
   salvarRegras: (regras: RegraDeAusencia[]) => request<RegraDeAusencia[]>("PUT", "/hr/absence-rules", regras),
 };
+
+// ─── MODELOS DE COMUNICADO ───────────────────────────────────────────────────
+
+/**
+ * Um modelo de comunicado (#1083): o texto que se repete.
+ *
+ * `channel` e `audience` são sugestão — o comunicado nasce com os campos dele.
+ * Apagar o modelo não toca no que já foi publicado: o comunicado guarda o texto.
+ */
+export interface ModeloDeComunicado {
+  id: string;
+  title: string;
+  body: string;
+  tag: string;
+  tagBg: string;
+  tagColor: string;
+  channel: string | null;
+  audience: string | null;
+  createdById: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** O modelo como a criação manda: só título e corpo são obrigatórios. */
+export interface NovoModeloDeComunicado {
+  title: string;
+  body: string;
+  tag?: string;
+  channel?: string;
+  audience?: string;
+}
+
+export const modelosDeComunicadoApi = {
+  listar: () => request<ModeloDeComunicado[]>("GET", "/announcements/templates"),
+  criar: (modelo: NovoModeloDeComunicado) =>
+    request<ModeloDeComunicado>("POST", "/announcements/templates", modelo),
+  apagar: (id: string) => request<{ message: string }>("DELETE", `/announcements/templates/${id}`),
+};
