@@ -179,9 +179,14 @@ export class CalendarEventsService {
   // ── UPDATE ──────────────────────────────────────────────────────────────────
 
   async update(id: string, dto: unknown, userId: string) {
+    // Os campos que o PATCH pode mudar vêm na leitura: é a comparação entre o
+    // que está gravado e o que chegou que decide se há aviso a mandar.
     const existing = await this.prisma.calendarEvent.findUnique({
       where: { id },
-      select: { creatorId: true, title: true },
+      select: {
+        creatorId: true, title: true, description: true, date: true,
+        time: true, endTime: true, color: true, type: true,
+      },
     });
     if (!existing) throw new NotFoundException('Evento não encontrado');
 
@@ -194,13 +199,27 @@ export class CalendarEventsService {
     const { attendeeIds, ...rest } = data;
     void attendeeIds;
 
+    // Só avisa quando algo mudou de verdade (auditoria: todo PATCH notificava
+    // todos os participantes). O app salva o formulário inteiro, então um PATCH
+    // com os mesmos valores — abrir e fechar o modal — avisava a equipe à toa.
+    const mudou = Object.entries(rest).some(
+      ([campo, valor]) => (existing as Record<string, unknown>)[campo] !== valor,
+    );
+    if (!mudou) {
+      const atual = await this.prisma.calendarEvent.findUnique({
+        where: { id },
+        select: this.eventSelect,
+      });
+      return this.mapEvent(atual!);
+    }
+
     const updated = await this.prisma.calendarEvent.update({
       where: { id },
       data: { ...rest },
       select: this.eventSelect,
     });
 
-    // Notify attendees of the change
+    // Quem editou não recebe aviso do próprio salvamento; quem participa, sim.
     const attendeeUserIds = updated.attendees.map((a) => a.user.id).filter((uid) => uid !== userId);
     if (attendeeUserIds.length > 0) {
       await this.sendEventNotifications(attendeeUserIds, {
@@ -285,6 +304,13 @@ export class CalendarEventsService {
     return users.map((u: { id: string }) => u.id);
   }
 
+  /**
+   * Um aviso por evento e pessoa.
+   *
+   * O aviso que ainda está no sino é atualizado em vez de empilhar outro igual:
+   * antes, cada salvamento do evento criava mais uma notificação para todo
+   * mundo, e o sino virava uma pilha de "Evento atualizado" do mesmo evento.
+   */
   private async sendEventNotifications(
     userIds: string[],
     payload: {
@@ -297,8 +323,36 @@ export class CalendarEventsService {
     },
   ) {
     if (userIds.length === 0) return;
+
+    const pendentes = await this.prisma.notification.findMany({
+      where: {
+        calendarEventId: payload.eventId,
+        userId: { in: userIds },
+        readAt: null,
+        type: 'calendar',
+      },
+      select: { id: true, userId: true },
+    });
+
+    if (pendentes.length > 0) {
+      await this.prisma.notification.updateMany({
+        where: { id: { in: pendentes.map(n => n.id) } },
+        data: {
+          title: payload.title,
+          body: payload.body,
+          icon: payload.icon,
+          iconBg: payload.iconBg,
+          iconColor: payload.iconColor,
+          isNew: true,
+        },
+      });
+    }
+
+    const semAviso = userIds.filter(uid => !pendentes.some(n => n.userId === uid));
+    if (semAviso.length === 0) return;
+
     await this.prisma.notification.createMany({
-      data: userIds.map(userId => ({
+      data: semAviso.map(userId => ({
         userId,
         title: payload.title,
         body: payload.body,
