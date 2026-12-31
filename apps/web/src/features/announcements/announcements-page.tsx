@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Avatar, Badge, Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, PilulaFiltro, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
+import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { atrasoDaCascata } from "../../lib/movimento";
 import "./comunicados.css";
@@ -56,6 +57,9 @@ export type ComunicadosProps = {
   etiquetas?: EtiquetaUso[];
   leituraMedia?: number;
   aoCriar?: () => void;
+  /** A busca da tela falhou: o aviso entra no lugar do conteúdo (#169). */
+  falha?: boolean;
+  aoTentarDeNovo?: () => void;
 };
 
 const CHAVE_ESTADO: Record<EstadoComunicado, ChaveSemVariaveis> = {
@@ -133,6 +137,8 @@ export function AnnouncementsPage({
   comunicados = [],
   leituraMedia = 0,
   aoCriar,
+  falha = false,
+  aoTentarDeNovo,
 }: ComunicadosProps) {
   // O mockup abre na lista de publicados: os outros estados ficam no menu da pílula.
   const [estado, setEstado] = useState<EstadoComunicado | "todos">("publicado");
@@ -221,6 +227,8 @@ export function AnnouncementsPage({
           </>
         }
       />
+
+      <ConteudoDaTela falha={falha} vazio={comunicados.length === 0} aoTentarDeNovo={aoTentarDeNovo}>
 
       <div style={grade("split", "start")}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -320,6 +328,7 @@ export function AnnouncementsPage({
           </CartaoPainel>
         </aside>
       </div>
+      </ConteudoDaTela>
     </div>
   );
 }

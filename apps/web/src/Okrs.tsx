@@ -12,6 +12,7 @@ import {
   PilulaFiltro, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { formatarPeriodoDoTrimestre } from "./lib/format";
+import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 
 /**
@@ -77,6 +78,9 @@ export type OkrsProps = {
   /** Sem este dado, o cartão de check-in não aparece: a tela não inventa número. */
   checkin?: CheckinSemana;
   aoFazerCheckin?: () => void;
+  /** A busca da tela falhou: o aviso entra no lugar do conteúdo (#169). */
+  falha?: boolean;
+  aoTentarDeNovo?: () => void;
 };
 
 
@@ -132,7 +136,15 @@ const IconeMais = () => (
   </svg>
 );
 
-export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazerCheckin }: OkrsProps) {
+export function Okrs({
+  objetivos = [],
+  trimestreAtual,
+  aoCriar,
+  checkin,
+  aoFazerCheckin,
+  falha = false,
+  aoTentarDeNovo,
+}: OkrsProps) {
   // Sem escolha do usuário, o filtro abre no trimestre atual, como a
   // referência ("Q4 2026 · out – dez" no chip).
   const [trimestre, setTrimestre] = useState<string | null>(null);
@@ -243,6 +255,8 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
           </>
         }
       />
+
+      <ConteudoDaTela falha={falha} vazio={objetivos.length === 0} aoTentarDeNovo={aoTentarDeNovo}>
 
       <div style={grade("k4")}>
         <CartaoNumero titulo={texto("okrs.kpi.objetivos")} valor={String(visiveis.length)} forma="abertas" />
@@ -381,6 +395,7 @@ export function Okrs({ objetivos = [], trimestreAtual, aoCriar, checkin, aoFazer
           </div>
         </div>
       )}
+      </ConteudoDaTela>
     </div>
   );
 }
