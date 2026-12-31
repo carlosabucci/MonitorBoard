@@ -93,10 +93,9 @@ export class TasksService {
     const creatorName = creatorUser?.name ?? 'Alguém';
 
     // `title` é obrigatório no schema (`CreateTaskSchema`) e no banco: o corpo sem
-    // ele já morre em 400 no `parseInput`, antes daqui. Este `if` parece morto, mas
-    // não é: no Zod 4 todo campo com `.transform` sai com a chave opcional no tipo,
-    // então é aqui que a garantia do schema vira garantia do compilador — sem cast
-    // que esconderia a checagem (#1148).
+    // ele já morre em 400 no `parseInput`, antes daqui. A checagem continua aqui
+    // como rede do compilador: se alguém devolver um `.transform` ao campo, no Zod 4
+    // a chave volta a sair opcional no tipo e é este `if` que segura o 400 (#1148).
     const { title } = data;
     if (title === undefined) {
       throw new BadRequestException('title: Required');
