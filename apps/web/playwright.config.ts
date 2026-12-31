@@ -12,7 +12,7 @@ export default defineConfig({
   // O login de verdade tem configuração própria (`playwright.real.config.ts`):
   // ele precisa de API e banco, e aqui quem responde é o modo de demonstração,
   // onde o app abre autenticado e não existe formulário para preencher.
-  testIgnore: /login-real\.spec\.ts/,
+  testIgnore: [/login-real\.spec\.ts/, /visual\.spec\.ts/],
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
