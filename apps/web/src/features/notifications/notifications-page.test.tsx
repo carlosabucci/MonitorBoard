@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { texto } from "@monitorboard/i18n";
 import { NotificationsPage, type Notificacao } from "./notifications-page";
 
 const notificacoes: Notificacao[] = [
@@ -44,5 +45,16 @@ describe("NotificationsPage", () => {
     expect(container.querySelectorAll("svg").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText("task")).not.toBeInTheDocument();
     expect(screen.queryByText("nome-que-nao-existe")).not.toBeInTheDocument();
+  });
+});
+
+/** Estado de erro (#169): cabeçalho de pé, aviso no lugar do conteúdo. */
+describe("NotificationsPage — falha sem dado", () => {
+  it("mantém o cabeçalho e põe o aviso no lugar da lista", () => {
+    render(<NotificationsPage notificacoes={[]} falha aoTentarDeNovo={() => undefined} />);
+
+    expect(screen.getByRole("heading", { name: texto("notificacoes.titulo") })).toBeInTheDocument();
+    expect(screen.getByText(texto("comum.telaIndisponivel"))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: texto("comum.tentarDeNovo") })).toBeInTheDocument();
   });
 });
