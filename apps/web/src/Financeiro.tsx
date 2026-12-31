@@ -420,7 +420,10 @@ export function Financeiro({
     void exportar(
       texto("financeiro.titulo"),
       [
-        { titulo: texto("financeiro.coluna.data"), valor: (l) => dataDoLancamento(l.data) },
+        // A linha já vem com a data escrita: aplicar `dataDoLancamento` de novo
+        // aqui pegava "28 dez" como se fosse ISO, dava data inválida e a coluna
+        // saía com "—" em todas as linhas do arquivo (#41).
+        { titulo: texto("financeiro.coluna.data"), valor: (l) => l.data },
         { titulo: texto("financeiro.coluna.descricao"), valor: (l) => l.descricao },
         { titulo: texto("financeiro.coluna.categoria"), valor: (l) => l.categoria },
         { titulo: texto("financeiro.coluna.tipo"), valor: (l) => l.tipo },
