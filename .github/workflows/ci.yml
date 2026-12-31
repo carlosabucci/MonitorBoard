@@ -21,16 +21,9 @@ jobs:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/instalar
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - name: Instalar dependências
-        run: npm ci --no-audit --no-fund
-        env:
-          npm_config_fetch_retries: "5"
-          npm_config_fetch_retry_maxtimeout: "60000"
+          diretorio: apps/web
       - name: Lint
         run: npm run lint
       - name: Texto de interface fora do dicionário
@@ -54,16 +47,9 @@ jobs:
         working-directory: server/nest-api
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/instalar
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: server/nest-api/package-lock.json
-      - name: Instalar dependências
-        run: npm ci --no-audit --no-fund
-        env:
-          npm_config_fetch_retries: "5"
-          npm_config_fetch_retry_maxtimeout: "60000"
+          diretorio: server/nest-api
       - name: Gerar client do Prisma
         run: npx prisma generate
       - name: Lint (relatório, não gate)
@@ -146,16 +132,9 @@ jobs:
       SMTP_PORT: '2525'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/instalar
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: server/nest-api/package-lock.json
-      - name: Instalar dependências
-        run: npm ci --no-audit --no-fund
-        env:
-          npm_config_fetch_retries: "5"
-          npm_config_fetch_retry_maxtimeout: "60000"
+          diretorio: server/nest-api
       - name: Gerar client do Prisma
         run: npx prisma generate
       - name: Aplicar as migrations no banco do job
@@ -213,16 +192,9 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/monitorboard
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/instalar
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: server/nest-api/package-lock.json
-      - name: Instalar dependências
-        run: npm ci --no-audit --no-fund
-        env:
-          npm_config_fetch_retries: "5"
-          npm_config_fetch_retry_maxtimeout: "60000"
+          diretorio: server/nest-api
       - name: As migrations aplicam num banco vazio
         run: npx prisma migrate deploy
       - name: O schema não tem mudança sem migration (drift)
