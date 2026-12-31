@@ -1492,10 +1492,10 @@ export default function App() {
 
   if (!sessionChecked) return <SplashLoader />;
   if (!authed || !user || !stats) {
+    // O `AuthScreen` é a tela inteira de quem não tem sessão: aqui o fallback
+    // não pode ser vazio, senão o primeiro paint é uma página em branco. O
+    // splash é o mesmo que já cobre a checagem de sessão.
     return (
-      {/* O `AuthScreen` é a tela inteira de quem não tem sessão: aqui o
-          fallback não pode ser vazio, senão o primeiro paint é uma página em
-          branco. O splash é o mesmo que já cobre a checagem de sessão. */}
       <Suspense fallback={<SplashLoader />}>
         <AuthScreen onLogin={handleLogin} dark={dark} onToggleDark={() => setDark((v) => !v)} />
       </Suspense>
