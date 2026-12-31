@@ -909,6 +909,38 @@ export default function App() {
   // Mantém userRef sempre sincronizado com o state, sem causar re-renders extras
   useEffect(() => { userRef.current = user; }, [user]);
 
+  // Tarefas em ref: o pedido do mês do calendário lê a lista atual sem que a
+  // função mude de identidade a cada poll (senão a busca do mês se repetiria).
+  const tarefasRef = useRef(tasks);
+  tarefasRef.current = tasks;
+
+  /**
+   * Os eventos de um mês para a tela do calendário.
+   *
+   * A API passou a filtrar por data (auditoria P5), então a tela pede a janela
+   * do mês que está mostrando em vez de receber o histórico inteiro uma vez.
+   * Os hooks ficam aqui em cima, junto dos outros: mais abaixo o componente tem
+   * retorno antecipado (`!authed || !user || !stats`) e hook depois dele quebra
+   * a ordem das chamadas.
+   */
+  const pedirMesDoCalendario = useCallback(
+    async (mes: string): Promise<EventoCalendario[]> => {
+      const { from, to } = janelaDoMes(mes);
+      const daApi = await fetchCalendarEvents({ from, to });
+      return [
+        ...daApi.map((e) => ({
+          id: e.id,
+          titulo: e.title,
+          data: e.date,
+          hora: e.time ?? undefined,
+          tipo: (e.type === "meeting" ? "reuniao" : "evento") as EventoCalendario["tipo"],
+        })),
+        ...prazosNaJanela(from, to),
+      ];
+    },
+    [],
+  );
+
   useEffect(() => {
     document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
     // Cópia local: a próxima abertura já sai no idioma certo, antes da API.
@@ -1668,33 +1700,6 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         tipo: "prazo" as const,
         pessoas: t.assigneeName ? [t.assigneeName] : undefined,
       }));
-
-  const tarefasRef = useRef(tasks);
-  tarefasRef.current = tasks;
-
-  /**
-   * Os eventos de um mês para a tela do calendário.
-   *
-   * A API passou a filtrar por data (auditoria P5), então a tela pede a janela
-   * do mês que está mostrando em vez de receber o histórico inteiro uma vez.
-   */
-  const pedirMesDoCalendario = useCallback(
-    async (mes: string): Promise<EventoCalendario[]> => {
-      const { from, to } = janelaDoMes(mes);
-      const daApi = await fetchCalendarEvents({ from, to });
-      return [
-        ...daApi.map((e) => ({
-          id: e.id,
-          titulo: e.title,
-          data: e.date,
-          hora: e.time ?? undefined,
-          tipo: (e.type === "meeting" ? "reuniao" : "evento") as EventoCalendario["tipo"],
-        })),
-        ...prazosNaJanela(from, to),
-      ];
-    },
-    [],
-  );
 
   const dadosReaisDeAgenda = (() => {
     const hoje = new Date();
