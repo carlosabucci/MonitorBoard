@@ -741,7 +741,7 @@ export const TEXTOS_PT = {
   "notificacoes.filtro.naoLidas": "Não lidas",
   "notificacoes.filtro.mencoes": "Menções",
   "notificacoes.filtro.atribuidas": "Atribuidas",
-  "notificacoes.resumo.semana": "Esta semana",
+  "notificacoes.resumo.periodo": "No período",
   "notificacoes.canais": "Canais",
   "notificacoes.canal.ligado": "ligado",
   "notificacoes.canal.resumo": "resumo diário",
