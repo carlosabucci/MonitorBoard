@@ -227,22 +227,38 @@ describe("Equipe — ir para a pessoa e voltar", () => {
 });
 
 describe("Equipe — estados da tela", () => {
-  it("falha na busca troca a lista pelo aviso e mantém o cabeçalho", () => {
+  it("falha com dado na mão mantém a lista e o cabeçalho", () => {
+    // A regra do `ConteudoDaTela`, a mesma de Painel e Calendário, é
+    // `falha && vazio`: com dado na mão a lista fica. O aviso convivendo com o
+    // dado velho é decisão de produto em aberto; quando ela chegar, a lista
+    // continua na tela e é isso que este teste guarda.
     montar({ falha: true });
 
     expect(screen.getByText(texto("equipe.titulo"))).toBeInTheDocument();
-    expect(nomesNaTela()).toEqual([]);
+    expect(nomesNaTela()).toHaveLength(4);
   });
 
-  it("equipe sem ninguém mostra o vazio em vez de uma tabela de zero linha", () => {
+  it("falha sem nenhum dado troca a lista pelo aviso", () => {
+    render(
+      <ToastProvider>
+        <TeamPage membros={[]} falha />
+      </ToastProvider>,
+    );
+
+    expect(screen.getByText(texto("equipe.titulo"))).toBeInTheDocument();
+    expect(screen.getAllByText(texto("comum.telaIndisponivel")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(texto("equipe.lista.titulo"))).not.toBeInTheDocument();
+  });
+
+  it("equipe sem ninguém mostra o título da seção e o texto de vazio", () => {
     render(
       <ToastProvider>
         <TeamPage membros={[]} />
       </ToastProvider>,
     );
 
-    expect(screen.getByText(texto("equipe.titulo"))).toBeInTheDocument();
-    expect(screen.queryByText(texto("equipe.lista.titulo"))).not.toBeInTheDocument();
+    expect(screen.getByText(texto("equipe.lista.titulo"))).toBeInTheDocument();
+    expect(screen.getByText(texto("equipe.vazio"))).toBeInTheDocument();
   });
 
   it("convidar e importar chamam quem a tela recebeu", async () => {
