@@ -108,32 +108,29 @@ export default defineConfig(async () => {
       ],
       restoreMocks: true,
 
-      // Gate de cobertura da #168, com o app medido antes de fechar a porta.
+      // Gate de cobertura da #168, na rampa: o piso anda um ponto abaixo do
+      // medido, e cada leva de teste sobe o piso junto. O alvo de 80% é da #790.
       //
-      // Medido no CI da main (`App (React + Tauri)`, passo "Testes e cobertura"):
-      // 74,86% de instruções, 70,89% de ramos, 64,55% de funções e 78,01% de
-      // linhas. O alvo da issue é 60%, então o piso entra em 60 nas três
-      // métricas que passam dele com folga — uma PR precisaria acrescentar
-      // muito código sem teste para encostar no piso, e é isso que o gate
-      // existe para pegar.
+      // Medido no CI da main (`App (React + Tauri)`, passo "Testes e cobertura",
+      // run da #1074): 77,70% de instruções, 74,82% de ramos, 68,08% de funções
+      // e 80,41% de linhas. As quatro levas de teste da #790 (Okrs, AuthScreen,
+      // Financeiro e os normalizadores do api.ts) levaram os ramos de 71,05%
+      // para 74,82%, e o piso sobe atrás: o que a suíte já garante não pode
+      // regredir sem alguém ver.
       //
-      // `branches` subiu para 70 na leva da #790 (medido 71,05% no CI da main).
-      // A contagem de ramo mudou no vitest 5 — o provider v8 conta ramo de outra
-      // forma e o mesmo teste que dava 81,91% passa a dar ~71% —, então o piso
-      // antigo (61, depois 65) ficou abaixo do que a suíte já garantia. Aqui ele
-      // acompanha o medido, um ponto abaixo: o alvo continua 80, e cada leva de
-      // teste sobe o piso junto.
+      // A contagem de ramo mudou no vitest 5. O provider v8 conta ramo de outra
+      // forma e o mesmo teste que dava 81,91% passa a dar ~71%, então o piso de
+      // ramos nasceu em 61, depois 65, e só agora acompanha o medido.
       //
-      // O alvo de 80% continua na #790, que sobe um degrau por leva de teste.
       // A API não entra neste gate: ela mede 65,63% de linhas, abaixo dos 70%
       // que a issue pede, e número abaixo do alvo vira conversa antes de virar
       // portão.
       coverage: {
         thresholds: {
-          lines: 60,
-          statements: 60,
-          functions: 60,
-          branches: 70,
+          lines: 78,
+          statements: 75,
+          functions: 66,
+          branches: 74,
         },
       },
     },
