@@ -158,9 +158,11 @@ export class ProjectsService {
     return p;
   }
 
-  async create(dto: any, creatorId: string) {
+  async create(dto: unknown, creatorId: string) {
     const data = parseInput(CreateProjectSchema, dto);
+    // `memberIds` sai do payload: os membros têm rota própria.
     const { memberIds, ...rest } = data;
+    void memberIds;
     const project = await this.prisma.project.create({
       data: {
         ...rest,
@@ -168,7 +170,7 @@ export class ProjectsService {
         members: memberIds?.length
           ? { create: [{ userId: creatorId, role: 'owner' }, ...memberIds.filter(id => id !== creatorId).map(id => ({ userId: id, role: 'member' }))] }
           : { create: [{ userId: creatorId, role: 'owner' }] },
-      } as any,
+      },
       select: this.projectSelect,
     });
     await this.prisma.activity.create({
@@ -177,13 +179,13 @@ export class ProjectsService {
     return project;
   }
 
-  async update(id: string, dto: any) {
+  async update(id: string, dto: unknown) {
     await this.findOne(id);
     const data = parseInput(UpdateProjectSchema, dto);
-    const { memberIds, ...rest } = data as any;
+    const { memberIds, ...rest } = data;
     return this.prisma.project.update({
       where: { id },
-      data: { ...rest, deadline: rest.deadline ? new Date(rest.deadline) : undefined } as any,
+      data: { ...rest, deadline: rest.deadline ? new Date(rest.deadline) : undefined },
       select: this.projectSelect,
     });
   }

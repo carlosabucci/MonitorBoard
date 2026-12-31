@@ -74,11 +74,11 @@ export class HrService {
     });
   }
 
-  async createNote(dto: any, authorId: string) {
+  async createNote(dto: unknown, authorId: string) {
     const data = parseInput(HrNoteSchema, dto);
     const user = await this.prisma.user.findUnique({ where: { id: data.subjectId } });
     if (!user) throw new NotFoundException('Usuário não encontrado');
-    return this.prisma.hrNote.create({ data: { ...data, authorId } as any });
+    return this.prisma.hrNote.create({ data: { ...data, authorId } });
   }
 
   async deleteNote(id: string, requesterId: string) {
@@ -144,19 +144,19 @@ export class HrService {
     return vaga ? this.comoVagaDaApi(vaga) : null;
   }
 
-  async createHiringRole(dto: any) {
+  async createHiringRole(dto: unknown) {
     const { candidates, ...data } = parseInput(HiringRoleSchema, dto);
     const vaga = await this.prisma.hiringRole.create({
       data: {
         ...data,
         candidateCount: candidates,
         deadline: data.deadline ? new Date(data.deadline) : undefined,
-      } as any,
+      },
     });
     return (await this.vagaComContagem(vaga.id)) ?? this.comoVagaDaApi(vaga);
   }
 
-  async updateHiringRole(id: string, dto: any) {
+  async updateHiringRole(id: string, dto: unknown) {
     const { candidates, ...data } = parseInput(HiringRoleAtualizacaoSchema, dto);
 
     // Id que não existe é 404, não erro do servidor (divergência 16 do
@@ -167,13 +167,13 @@ export class HrService {
     try {
       const vaga = await this.prisma.hiringRole.update({
         where: { id },
-        data: { ...data, ...(candidates === undefined ? {} : { candidateCount: candidates }) } as any,
+        data: { ...data, ...(candidates === undefined ? {} : { candidateCount: candidates }) },
       });
       return (await this.vagaComContagem(vaga.id)) ?? this.comoVagaDaApi(vaga);
     } catch (erro) {
       // Corrida: outra requisição apagou a vaga entre a checagem e o update. O P2025 não
       // chega ao filtro que o traduz, então a tradução para 404 fica aqui.
-      if ((erro as any)?.code === 'P2025') throw new NotFoundException('Vaga não encontrada');
+      if ((erro)?.code === 'P2025') throw new NotFoundException('Vaga não encontrada');
       throw erro;
     }
   }
@@ -195,7 +195,7 @@ export class HrService {
     });
   }
 
-  async createCandidato(vagaId: string, dto: any, autorId: string) {
+  async createCandidato(vagaId: string, dto: unknown, autorId: string) {
     await this.exigirVaga(vagaId);
     const data = parseInput(CandidatoSchema, dto);
     const agora = new Date();
@@ -238,7 +238,7 @@ export class HrService {
       });
     } catch (erro) {
       // Unicidade por vaga e e-mail. A mensagem diz o que fazer, não o que o banco reclamou.
-      if ((erro as any)?.code === 'P2002') {
+      if ((erro)?.code === 'P2002') {
         throw new ConflictException('Este e-mail já está candidatado a esta vaga');
       }
       throw erro;
@@ -252,7 +252,7 @@ export class HrService {
    * funil mentindo, e histórico sem etapa nova é rastro de uma mudança que não
    * aconteceu.
    */
-  async moverCandidato(id: string, dto: any, autorId: string) {
+  async moverCandidato(id: string, dto: unknown, autorId: string) {
     const data = parseInput(EtapaDoCandidatoSchema, dto);
     const atual = await this.prisma.candidate.findUnique({
       where: { id },
@@ -296,7 +296,7 @@ export class HrService {
     });
   }
 
-  async createEntrevista(candidatoId: string, dto: any) {
+  async createEntrevista(candidatoId: string, dto: unknown) {
     await this.exigirCandidato(candidatoId);
     const data = parseInput(EntrevistaSchema, dto);
 

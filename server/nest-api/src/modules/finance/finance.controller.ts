@@ -95,7 +95,7 @@ export class FinanceController {
   @Permissions('view:payroll')
   @ApiOperation({ summary: '🔒 Registrar nova transação financeira' })
   @ApiOkResponse({ type: TransacaoRespostaDto })
-  createTransaction(@Body() body: any, @CurrentUser('id') uid: string) {
+  createTransaction(@Body() body: unknown, @CurrentUser('id') uid: string) {
     return this.financeService.createTransaction(body, uid);
   }
 
@@ -105,7 +105,7 @@ export class FinanceController {
   @ApiOperation({ summary: '🔒 Atualizar transação existente' })
   @ApiOkResponse({ type: TransacaoRespostaDto })
   @ApiParam({ name: 'id', description: 'ID da transação' })
-  updateTransaction(@Param('id') id: string, @Body() body: any) {
+  updateTransaction(@Param('id') id: string, @Body() body: unknown) {
     return this.financeService.updateTransaction(id, body);
   }
 

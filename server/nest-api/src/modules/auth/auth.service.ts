@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { AuditAction } from '@prisma/client';
+import type { User } from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
 import * as speakeasy from 'speakeasy';
 import * as QRCode from 'qrcode';
@@ -154,7 +155,7 @@ export class AuthService {
         failedLoginCount:   0,
         failedLoginResetAt: null,
         lastFailedLoginAt:  null,
-      } as any,
+      },
     }).catch(() => null);
   }
 
@@ -167,7 +168,7 @@ export class AuthService {
     const masterCode = this.config.get<string>('COMPANY_INVITE_CODE');
     const isMaster   = masterCode && code === masterCode.trim().toUpperCase();
 
-    const invite = isMaster ? null : await this.prisma.inviteCode.findUnique({ where: { code } }) as any;
+    const invite = isMaster ? null : await this.prisma.inviteCode.findUnique({ where: { code } });
 
     if (!isMaster) {
       if (!invite)                       throw new BadRequestException('Código de convite inválido');
@@ -208,7 +209,7 @@ export class AuthService {
 
     // Envia email com o código (não bloqueia a resposta)
     this.mail.sendVerificationCode(dto.email, dto.name.trim(), verificationCode)
-      .catch(err => this.logger.error(`Falha ao enviar código de verificação: ${err.message}`));
+      .catch((err: unknown) => this.logger.error(`Falha ao enviar código de verificação: ${(err as Error).message}`));
 
     this.logger.log(`Código de verificação enviado para ${dto.email} (IP: ${ip})`);
 
@@ -225,9 +226,9 @@ export class AuthService {
     // Verifica e decodifica o pendingToken
     let payload: PendingRegistrationPayload;
     try {
-      payload = this.jwt.verify(dto.pendingToken, {
+      payload = this.jwt.verify<PendingRegistrationPayload>(dto.pendingToken, {
         secret: this.config.getOrThrow('JWT_SECRET'),
-      }) as PendingRegistrationPayload;
+      });
     } catch {
       throw new BadRequestException('Token expirado ou inválido. Refaça o cadastro.');
     }
@@ -260,7 +261,7 @@ export class AuthService {
 
     const invite = isMaster2
       ? null
-      : await this.prisma.inviteCode.findUnique({ where: { code: payload.inviteCode } }) as any;
+      : await this.prisma.inviteCode.findUnique({ where: { code: payload.inviteCode } });
 
     if (!isMaster2 && (!invite || invite.usedAt || invite.revokedAt || invite.expiresAt < new Date())) {
       throw new BadRequestException('Código de convite não está mais disponível. Solicite um novo.');
@@ -308,7 +309,7 @@ export class AuthService {
 
     // Envia boas-vindas
     this.mail.sendWelcome(user.email, user.name)
-      .catch(err => this.logger.error(`Falha ao enviar boas-vindas: ${err.message}`));
+      .catch((err: unknown) => this.logger.error(`Falha ao enviar boas-vindas: ${(err as Error).message}`));
 
     return { message: 'Conta criada com sucesso! Aguarde atribuição de cargo pelo administrador.' };
   }
@@ -351,11 +352,15 @@ export class AuthService {
     return this.issueTokens(user, ip, userAgent);
   }
 
-  private sendLoginAlertIfNeeded(user: any, ip: string, userAgent: string): void {
-    const lastIp = (user as any).lastLoginIp;
+  private sendLoginAlertIfNeeded(
+    user: { email: string; name: string; lastLoginIp?: string | null },
+    ip: string,
+    userAgent: string,
+  ): void {
+    const lastIp = user.lastLoginIp;
     if (!lastIp || lastIp !== ip) {
       this.mail.sendLoginAlert(user.email, user.name, ip, userAgent)
-        .catch(err => this.logger.warn(`Falha ao enviar alerta de login: ${err.message}`));
+        .catch((err: unknown) => this.logger.warn(`Falha ao enviar alerta de login: ${(err as Error).message}`));
     }
   }
 
@@ -369,13 +374,13 @@ export class AuthService {
     const token = authHeader?.replace(/^Bearer\s+/i, '').trim();
     if (!token) throw new UnauthorizedException('Token 2FA ausente');
     try {
-      const payload = this.jwt.verify(token, {
+      const payload = this.jwt.verify<{ step?: string; sub?: string }>(token, {
         secret: this.config.getOrThrow('JWT_SECRET'),
-      }) as any;
+      });
       if (payload.step !== '2fa') throw new UnauthorizedException('Token inválido para este endpoint');
       if (!payload.sub)           throw new UnauthorizedException('Token sem identificador de usuário');
-      return payload.sub as string;
-    } catch (e: any) {
+      return payload.sub;
+    } catch (e) {
       if (e instanceof UnauthorizedException) throw e;
       throw new UnauthorizedException('Token 2FA inválido ou expirado');
     }
@@ -406,7 +411,7 @@ export class AuthService {
 
   // ─── Issue tokens ────────────────────────────────────────────────────────────
 
-  private async issueTokens(user: any, ip: string, userAgent = 'unknown') {
+  private async issueTokens(user: User, ip: string, userAgent = 'unknown') {
     const sessao  = uuidv4();
     const access  = this.signAccess(user.id, user.email, user.roleName, sessao);
     const refresh = this.signRefresh(user.id, sessao);
@@ -468,9 +473,9 @@ export class AuthService {
   // ─── Refresh ─────────────────────────────────────────────────────────────────
 
   async refreshToken(token: string) {
-    let payload: any;
+    let payload: { sub: string; jti?: string };
     try {
-      payload = this.jwt.verify(token, {
+      payload = this.jwt.verify<{ sub: string; jti?: string }>(token, {
         secret:   this.config.getOrThrow('JWT_REFRESH_SECRET'),
         issuer:   this.config.get('APP_NAME', 'Inserth'),
         audience: 'inserth-client',
@@ -528,7 +533,7 @@ export class AuthService {
         data:  { lastUsedAt: new Date() },
       });
 
-      return { accessToken: this.signAccess(user.id, user.email, user.roleName as string, sessao.id) };
+      return { accessToken: this.signAccess(user.id, user.email, user.roleName, sessao.id) };
     }
 
     // Token emitido antes da sessão por dispositivo: confere na coluna única, uma vez,
@@ -549,7 +554,7 @@ export class AuthService {
       throw new UnauthorizedException('Sessão expirada. Faça login novamente.');
     }
 
-    const access = this.signAccess(user.id, user.email, user.roleName as string, payload.jti);
+    const access = this.signAccess(user.id, user.email, user.roleName, payload.jti);
     return { accessToken: access };
   }
 
@@ -596,7 +601,7 @@ export class AuthService {
     });
 
     this.mail.sendPasswordChanged(user.email, user.name, ip)
-      .catch(err => this.logger.warn(`Falha ao enviar email de alteração de senha: ${err.message}`));
+      .catch((err: unknown) => this.logger.warn(`Falha ao enviar email de alteração de senha: ${(err as Error).message}`));
 
     return { message: 'Senha alterada com sucesso. Faça login novamente.' };
   }
@@ -621,11 +626,11 @@ export class AuthService {
       data: { userId: user.id, action: AuditAction.password_change, resource: 'auth', metadata: { phase: 'request' } },
     });
 
-    const frontendUrl = this.config.get('FRONTEND_URL', 'http://localhost:5173');
-    const resetUrl    = `${frontendUrl}/reset-password?token=${token}`;
+    const frontendUrl = this.config.get<string>('FRONTEND_URL', 'http://localhost:5173');
+    const resetUrl: string = `${frontendUrl}/reset-password?token=${token}`;
 
     this.mail.sendPasswordReset(user.email, user.name, resetUrl)
-      .catch(err => this.logger.error(`Falha ao enviar email de reset: ${err.message}`));
+      .catch((err: unknown) => this.logger.error(`Falha ao enviar email de reset: ${(err as Error).message}`));
 
     return genericResponse;
   }
@@ -657,7 +662,7 @@ export class AuthService {
     });
 
     this.mail.sendPasswordChanged(user.email, user.name, 'reset-via-email')
-      .catch(err => this.logger.warn(`Falha ao enviar email pós-reset: ${err.message}`));
+      .catch((err: unknown) => this.logger.warn(`Falha ao enviar email pós-reset: ${(err as Error).message}`));
 
     return { message: 'Senha redefinida com sucesso. Faça login.' };
   }
@@ -718,7 +723,7 @@ export class AuthService {
       data:  { twoFactorSecret: guardado, twoFactorEnabled: false },
     });
 
-    const qrCode = await QRCode.toDataURL(secret.otpauth_url!);
+    const qrCode = await QRCode.toDataURL(secret.otpauth_url);
     return { secret: secret.base32, qrCode };
   }
 
@@ -744,7 +749,7 @@ export class AuthService {
     });
 
     this.mail.send2FAEnabled(user.email, user.name, ip)
-      .catch(err => this.logger.warn(`Falha ao enviar email 2FA enable: ${err.message}`));
+      .catch((err: unknown) => this.logger.warn(`Falha ao enviar email 2FA enable: ${(err as Error).message}`));
 
     return { message: '2FA ativado com sucesso' };
   }
@@ -756,7 +761,7 @@ export class AuthService {
     if (!user?.twoFactorEnabled) throw new BadRequestException('2FA não está ativo');
 
     const valid = speakeasy.totp.verify({
-      secret: this.abrirSegredoGuardado(user.twoFactorSecret!), encoding: 'base32', token: dto.token, window: 1,
+      secret: this.abrirSegredoGuardado(user.twoFactorSecret), encoding: 'base32', token: dto.token, window: 1,
     });
     if (!valid) throw new UnauthorizedException('Código 2FA inválido');
 
@@ -770,7 +775,7 @@ export class AuthService {
     });
 
     this.mail.send2FADisabled(user.email, user.name, ip)
-      .catch(err => this.logger.warn(`Falha ao enviar email 2FA disable: ${err.message}`));
+      .catch((err: unknown) => this.logger.warn(`Falha ao enviar email 2FA disable: ${(err as Error).message}`));
 
     return { message: '2FA desativado' };
   }

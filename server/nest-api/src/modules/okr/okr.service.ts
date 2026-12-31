@@ -27,14 +27,14 @@ export class OkrService {
     return this.prisma.oKR.findUnique({ where: { id } });
   }
 
-  create(dto: any) {
-    return this.prisma.oKR.create({ data: parseInput(OkrSchema, dto) as any });
+  create(dto: unknown) {
+    return this.prisma.oKR.create({ data: parseInput(OkrSchema, dto) });
   }
 
-  async update(id: string, dto: any) {
+  async update(id: string, dto: unknown) {
     const exists = await this.findOne(id);
     if (!exists) throw new NotFoundException('OKR não encontrado');
-    return this.prisma.oKR.update({ where: { id }, data: parseInput(OkrSchema.partial(), dto) as any });
+    return this.prisma.oKR.update({ where: { id }, data: parseInput(OkrSchema.partial(), dto) });
   }
 
   async remove(id: string) {
@@ -49,7 +49,7 @@ export class OkrService {
       // Corrida: outra requisição apagou entre a checagem e o delete. O P2025 não chega
       // ao filtro que o traduz (o `HttpExceptionsFilter` responde tudo), então a
       // tradução para 404 fica aqui.
-      if ((erro as any)?.code === 'P2025') throw new NotFoundException('OKR não encontrado');
+      if ((erro)?.code === 'P2025') throw new NotFoundException('OKR não encontrado');
       throw erro;
     }
 

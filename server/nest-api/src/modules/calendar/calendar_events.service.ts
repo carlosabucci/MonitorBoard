@@ -1,6 +1,7 @@
 import {
   Injectable, NotFoundException, ForbiddenException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
@@ -26,20 +27,26 @@ const UpdateEventSchema = CreateEventSchema.partial().strict();
 
 // ─── SERVICE ─────────────────────────────────────────────────────────────────
 
+/** O que toda leitura de evento traz: os campos da tela, o criador e os participantes. */
+const SELECAO_DO_EVENTO = {
+  id: true, title: true, description: true, date: true, time: true, endTime: true,
+  color: true, type: true, createdAt: true, updatedAt: true,
+  creator: { select: { id: true, name: true, initials: true } },
+  attendees: {
+    select: {
+      user: { select: { id: true, name: true, initials: true, avatarGradient: true } },
+    },
+  },
+} as const;
+
+/** A linha que `mapEvent` recebe: exatamente o que a seleção acima devolve. */
+type EventoSelecionado = Prisma.CalendarEventGetPayload<{ select: typeof SELECAO_DO_EVENTO }>;
+
 @Injectable()
 export class CalendarEventsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private eventSelect = {
-    id: true, title: true, description: true, date: true, time: true, endTime: true,
-    color: true, type: true, createdAt: true, updatedAt: true,
-    creator: { select: { id: true, name: true, initials: true } },
-    attendees: {
-      select: {
-        user: { select: { id: true, name: true, initials: true, avatarGradient: true } },
-      },
-    },
-  };
+  private eventSelect = SELECAO_DO_EVENTO;
 
   // ── READ ────────────────────────────────────────────────────────────────────
 
@@ -55,14 +62,16 @@ export class CalendarEventsService {
       select: this.eventSelect,
       orderBy: [{ date: 'asc' }, { time: 'asc' }],
     });
-    return events.map(this.mapEvent);
+    return events.map((evento) => this.mapEvent(evento));
   }
 
   // ── CREATE ──────────────────────────────────────────────────────────────────
 
-  async create(dto: any, creatorId: string) {
+  async create(dto: unknown, creatorId: string) {
     const data = parseInput(CreateEventSchema, dto);
+    // `attendeeIds` sai do payload: os participantes têm rota própria.
     const { attendeeIds, ...rest } = data;
+    void attendeeIds;
 
     const creator = await this.prisma.user.findUnique({
       where: { id: creatorId },
@@ -80,7 +89,7 @@ export class CalendarEventsService {
         attendees: {
           create: targetIds.map(uid => ({ userId: uid })),
         },
-      } as any,
+      },
       select: this.eventSelect,
     });
 
@@ -89,7 +98,7 @@ export class CalendarEventsService {
     await this.sendEventNotifications(notifTargets, {
       eventId: event.id,
       title: `📅 Novo evento: ${event.title}`,
-      body: this.buildNotifBody(event as any, creatorName, 'created'),
+      body: this.buildNotifBody(event, creatorName, 'created'),
       icon: '📅',
       iconBg: 'rgba(0,113,227,0.12)',
       iconColor: 'var(--blue)',
@@ -110,7 +119,7 @@ export class CalendarEventsService {
 
   // ── UPDATE ──────────────────────────────────────────────────────────────────
 
-  async update(id: string, dto: any, userId: string) {
+  async update(id: string, dto: unknown, userId: string) {
     const existing = await this.prisma.calendarEvent.findUnique({
       where: { id },
       select: { creatorId: true, title: true },
@@ -122,16 +131,18 @@ export class CalendarEventsService {
       throw new ForbiddenException('Sem permissão para editar este evento');
 
     const data = parseInput(UpdateEventSchema, dto);
-    const { attendeeIds, ...rest } = data as any;
+    // `attendeeIds` sai do payload: os participantes têm rota própria.
+    const { attendeeIds, ...rest } = data;
+    void attendeeIds;
 
     const updated = await this.prisma.calendarEvent.update({
       where: { id },
-      data: { ...rest } as any,
+      data: { ...rest },
       select: this.eventSelect,
     });
 
     // Notify attendees of the change
-    const attendeeUserIds = updated.attendees.map((a: any) => a.user.id).filter((uid: string) => uid !== userId);
+    const attendeeUserIds = updated.attendees.map((a) => a.user.id).filter((uid) => uid !== userId);
     if (attendeeUserIds.length > 0) {
       await this.sendEventNotifications(attendeeUserIds, {
         eventId: id,
@@ -184,7 +195,7 @@ export class CalendarEventsService {
             iconBg: 'rgba(255,59,48,0.10)',
             iconColor: 'var(--red)',
             calendarEventId: id,
-            type: 'calendar' as any,
+            type: 'calendar',
             isNew: true,
           })),
           skipDuplicates: true,
@@ -193,7 +204,7 @@ export class CalendarEventsService {
 
       await tx.calendarEvent.update({
         where: { id },
-        data: { deletedAt: new Date() } as any,
+        data: { deletedAt: new Date() },
       });
     });
 
@@ -209,7 +220,7 @@ export class CalendarEventsService {
     }
     // Notify all active users
     const users = await this.prisma.user.findMany({
-      where: { deletedAt: null } as any,
+      where: { deletedAt: null },
       select: { id: true },
     });
     return users.map((u: { id: string }) => u.id);
@@ -236,7 +247,7 @@ export class CalendarEventsService {
         iconBg: payload.iconBg,
         iconColor: payload.iconColor,
         calendarEventId: payload.eventId,
-        type: 'calendar' as any,
+        type: 'calendar',
         isNew: true,
       })),
       skipDuplicates: true,
@@ -251,13 +262,17 @@ export class CalendarEventsService {
     return ['owner', 'admin', 'manager'].includes(user?.roleName ?? '');
   }
 
-  private buildNotifBody(event: any, creatorName: string, action: 'created' | 'updated'): string {
+  private buildNotifBody(
+    event: Pick<EventoSelecionado, 'date' | 'time' | 'title'>,
+    creatorName: string,
+    action: 'created' | 'updated',
+  ): string {
     const dateStr = event.date;
     const timeStr = event.time ? ` às ${event.time}` : '';
     return `${creatorName} ${action === 'created' ? 'criou' : 'atualizou'} o evento "${event.title}" para ${dateStr}${timeStr}.`;
   }
 
-  private mapEvent(ev: any) {
+  private mapEvent(ev: EventoSelecionado) {
     return {
       id:          ev.id,
       title:       ev.title,
@@ -270,7 +285,7 @@ export class CalendarEventsService {
       createdAt:   ev.createdAt,
       updatedAt:   ev.updatedAt,
       creator:     ev.creator ?? null,
-      attendees:   ev.attendees?.map((a: any) => a.user) ?? [],
+      attendees:   ev.attendees.map((a) => a.user),
     };
   }
 }

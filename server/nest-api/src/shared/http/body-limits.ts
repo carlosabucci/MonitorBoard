@@ -86,7 +86,7 @@ export function aplicarLimiteDeCorpo(
   valorDoAmbiente: string | undefined,
 ): { limite: number; invalido: boolean } {
   const informado = limiteEmBytes(valorDoAmbiente);
-  const limite = informado ?? limiteEmBytes(LIMITE_CORPO_PADRAO)!;
+  const limite = informado ?? limiteEmBytes(LIMITE_CORPO_PADRAO);
 
   app.use(json({ limit: limite }));
   app.use(urlencoded({ extended: true, limit: limite }));

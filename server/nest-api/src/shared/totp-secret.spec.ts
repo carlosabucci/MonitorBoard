@@ -4,7 +4,7 @@ const CHAVE = 'k'.repeat(MIN_CHAVE);
 
 describe('cifra do segredo TOTP', () => {
   it('cifra com o prefixo e abre de volta', () => {
-    const chave = chaveDoAmbiente(CHAVE)!;
+    const chave = chaveDoAmbiente(CHAVE);
     const guardado = cifrarSegredo('JBSWY3DPEHPK3PXP', chave);
 
     expect(guardado.startsWith(PREFIXO)).toBe(true);
@@ -14,9 +14,9 @@ describe('cifra do segredo TOTP', () => {
   });
 
   it('não abre com outra chave', () => {
-    const guardado = cifrarSegredo('JBSWY3DPEHPK3PXP', chaveDoAmbiente(CHAVE)!);
+    const guardado = cifrarSegredo('JBSWY3DPEHPK3PXP', chaveDoAmbiente(CHAVE));
 
-    expect(() => abrirSegredo(guardado, chaveDoAmbiente('z'.repeat(MIN_CHAVE))!)).toThrow(SegredoTotpError);
+    expect(() => abrirSegredo(guardado, chaveDoAmbiente('z'.repeat(MIN_CHAVE)))).toThrow(SegredoTotpError);
   });
 
   it('recusa chave curta ou ausente', () => {
@@ -30,14 +30,14 @@ describe('cifra do segredo TOTP', () => {
     // Espelha `an_old_plaintext_secret_does_not_read` da API em Rust: linha antiga
     // em claro não abre, senão o segundo fator valeria a partir do banco. A saída
     // é migrar (`encrypt-totp`) ou recadastrar.
-    expect(() => abrirSegredo('JBSWY3DPEHPK3PXP', chaveDoAmbiente(CHAVE)!)).toThrow(SegredoTotpError);
+    expect(() => abrirSegredo('JBSWY3DPEHPK3PXP', chaveDoAmbiente(CHAVE))).toThrow(SegredoTotpError);
   });
 
   it('recusa valor truncado em vez de devolver lixo', () => {
-    const guardado = cifrarSegredo('JBSWY3DPEHPK3PXP', chaveDoAmbiente(CHAVE)!);
+    const guardado = cifrarSegredo('JBSWY3DPEHPK3PXP', chaveDoAmbiente(CHAVE));
     const truncado = `${PREFIXO}${Buffer.from('curto').toString('base64')}`;
 
-    expect(() => abrirSegredo(truncado, chaveDoAmbiente(CHAVE)!)).toThrow(SegredoTotpError);
+    expect(() => abrirSegredo(truncado, chaveDoAmbiente(CHAVE))).toThrow(SegredoTotpError);
     expect(guardado).toHaveLength(PREFIXO.length + guardado.slice(PREFIXO.length).length);
   });
 });

@@ -60,7 +60,7 @@ describe('AuthService: bloqueio por tentativas', () => {
     const { servico, prisma, usuario } = await montar(3);
 
     await expect(
-      servico.login({ email: usuario.email, password: 'errada' } as never, '10.0.0.1'),
+      servico.login({ email: usuario.email, password: 'errada' }, '10.0.0.1'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
 
     expect(prisma.user.update).toHaveBeenCalledTimes(1);
@@ -71,14 +71,14 @@ describe('AuthService: bloqueio por tentativas', () => {
     const { servico, usuario } = await montar(9);
 
     await expect(
-      servico.login({ email: usuario.email, password: 'errada' } as never, '10.0.0.1'),
+      servico.login({ email: usuario.email, password: 'errada' }, '10.0.0.1'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
 
     expect(usuario.failedLoginCount).toBe(10);
 
     // A próxima tentativa, mesmo com a senha certa, bate no bloqueio.
     await expect(
-      servico.login({ email: usuario.email, password: SENHA } as never, '10.0.0.1'),
+      servico.login({ email: usuario.email, password: SENHA }, '10.0.0.1'),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

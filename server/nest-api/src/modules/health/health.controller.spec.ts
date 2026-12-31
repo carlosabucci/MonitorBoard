@@ -1,3 +1,6 @@
+import type { Request, Response } from 'express';
+import type { ShutdownService } from '../../shared/lifecycle/shutdown.service';
+import type { HealthService } from './health.service';
 import { HealthController } from './health.controller';
 
 const relatorio = {
@@ -23,13 +26,13 @@ function montar() {
     }),
   };
   const shutdown = { desligandoAgora: false };
-  const res = { status: jest.fn() };
-  const controller = new HealthController(healthService as any, shutdown as any);
+  const res = { status: jest.fn() } as unknown as Response;
+  const controller = new HealthController(healthService as unknown as HealthService, shutdown as unknown as ShutdownService);
   return { healthService, res, controller, shutdown };
 }
 
-function request(headers: Record<string, string> = {}) {
-  return { headers } as any;
+function request(headers: Record<string, string> = {}): Request {
+  return { headers } as unknown as Request;
 }
 
 describe('HealthController — detalhe só com token', () => {
@@ -41,7 +44,7 @@ describe('HealthController — detalhe só com token', () => {
     const { controller, res } = montar();
     delete process.env.OBSERVABILITY_TOKEN;
 
-    const corpo: any = await controller.check(request(), res as any);
+    const corpo: any = await controller.check(request(), res);
 
     expect(corpo.status).toBe('degraded');
     expect(corpo.uptimeSeconds).toBe(42);
@@ -55,7 +58,7 @@ describe('HealthController — detalhe só com token', () => {
 
     const corpo: any = await controller.check(
       request({ 'x-metrics-token': 'um-token-bem-comprido' }),
-      res as any,
+      res,
     );
 
     expect(corpo.checks.memory.detail).toContain('600 MB');
@@ -66,7 +69,7 @@ describe('HealthController — detalhe só com token', () => {
     const { controller, res } = montar();
     process.env.OBSERVABILITY_TOKEN = 'um-token-bem-comprido';
 
-    const corpo: any = await controller.check(request({ 'x-metrics-token': 'errado' }), res as any);
+    const corpo: any = await controller.check(request({ 'x-metrics-token': 'errado' }), res);
 
     expect(corpo.checks).toBeUndefined();
   });
@@ -76,7 +79,7 @@ describe('HealthController — detalhe só com token', () => {
     healthService.check.mockResolvedValue({ ...relatorio, status: 'down' });
     delete process.env.OBSERVABILITY_TOKEN;
 
-    await controller.check(request(), res as any);
+    await controller.check(request(), res);
 
     expect(res.status).toHaveBeenCalledWith(503);
   });
@@ -85,7 +88,7 @@ describe('HealthController — detalhe só com token', () => {
     const { controller, res } = montar();
     process.env.OBSERVABILITY_TOKEN = 'um-token-bem-comprido';
 
-    await controller.check(request({ authorization: 'Bearer um-token-bem-comprido' }), res as any);
+    await controller.check(request({ authorization: 'Bearer um-token-bem-comprido' }), res);
 
     expect(res.status).toHaveBeenCalledWith(200);
   });
@@ -96,7 +99,7 @@ describe('HealthController — desligamento limpo (#841)', () => {
     const { controller, res, shutdown, healthService } = montar();
     shutdown.desligandoAgora = true;
 
-    const corpo = await controller.ready(res as any);
+    const corpo = await controller.ready(res);
 
     expect(res.status).toHaveBeenCalledWith(503);
     expect(corpo).toMatchObject({ status: 'down', detail: 'desligando' });
@@ -108,7 +111,7 @@ describe('HealthController — desligamento limpo (#841)', () => {
   it('/health/ready segue consultando o banco fora do desligamento', async () => {
     const { controller, res, healthService } = montar();
 
-    const corpo = await controller.ready(res as any);
+    const corpo = await controller.ready(res);
 
     expect(res.status).toHaveBeenCalledWith(200);
     expect(corpo).toMatchObject({ status: 'ok' });

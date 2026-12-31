@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 import { AvisoSchema, MensagemSchema, type Aviso, type Mensagem } from './dto/message.schema';
@@ -5,11 +6,16 @@ import { PrismaService } from '../../config/prisma.module';
 
 const SENDER_SELECT = {
   id: true, name: true, initials: true, avatarGradient: true, roleName: true, dept: true,
-};
+} as const;
 
 const RECIPIENT_SELECT = {
   id: true, name: true, initials: true, avatarGradient: true, roleName: true, dept: true,
-};
+} as const;
+
+/** A mensagem como a caixa de entrada a lê: com o remetente resolvido. */
+type MensagemRecebida = Prisma.MessageGetPayload<{ include: { sender: { select: typeof SENDER_SELECT } } }>;
+/** A mensagem como a pasta de enviados a lê: com o destinatário resolvido. */
+type MensagemEnviada = Prisma.MessageGetPayload<{ include: { recipient: { select: typeof RECIPIENT_SELECT } } }>;
 
 @Injectable()
 export class MessagesService {
@@ -128,7 +134,7 @@ export class MessagesService {
           userId:    u.id,
           title:     `📢 ${assunto}`,
           body:      dto.body.slice(0, 200),
-          type:      'system' as any,
+          type:      'system',
           icon:      'zap',
           iconBg:    'var(--orange-tint)',
           iconColor: 'var(--orange)',
@@ -178,7 +184,7 @@ export class MessagesService {
   }
 
   // ── Formatters ────────────────────────────────────────────────────────────
-  private formatInbox(m: any) {
+  private formatInbox(m: MensagemRecebida) {
     return {
       id:          m.id,
       subject:     m.subject,
@@ -202,7 +208,7 @@ export class MessagesService {
     };
   }
 
-  private formatSent(m: any) {
+  private formatSent(m: MensagemEnviada) {
     return {
       id:          m.id,
       subject:     m.subject,

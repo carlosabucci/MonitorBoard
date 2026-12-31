@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, type ArgumentMetadata } from '@nestjs/common';
 import { z } from 'zod';
 import { parseInput, ZodValidationPipe } from './zod-validation.pipe';
 
@@ -34,7 +34,7 @@ describe('parseInput — corpo de requisição dentro do serviço', () => {
 });
 
 describe('ZodValidationPipe — borda', () => {
-  const metadata = { type: 'body' } as any;
+  const metadata = { type: 'body' } as unknown as ArgumentMetadata;
 
   it('recusa na borda com campo: motivo numa mensagem só', () => {
     const pipe = new ZodValidationPipe(z.object({ email: z.string().email() }));
@@ -59,6 +59,6 @@ describe('ZodValidationPipe — borda', () => {
   it('deixa passar o que não é corpo', () => {
     const pipe = new ZodValidationPipe(z.object({ email: z.string() }));
 
-    expect(pipe.transform({ qualquer: 1 }, { type: 'query' } as any)).toEqual({ qualquer: 1 });
+    expect(pipe.transform({ qualquer: 1 }, { type: 'query' })).toEqual({ qualquer: 1 });
   });
 });

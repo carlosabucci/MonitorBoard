@@ -101,7 +101,7 @@ describe('AlertsService — alertas sobre as métricas', () => {
   it('entrega no webhook quando ALERT_WEBHOOK_URL está configurada', async () => {
     process.env.ALERT_WEBHOOK_URL = 'https://exemplo.invalid/hook';
     const fetchFalso = jest.fn().mockResolvedValue({ ok: true });
-    (global as any).fetch = fetchFalso;
+    (global).fetch = fetchFalso;
 
     const { registry, service } = montar();
     requisicoes(registry, 10, 0);
@@ -118,7 +118,7 @@ describe('AlertsService — alertas sobre as métricas', () => {
 
   it('sem webhook não chama rede nenhuma e não quebra', async () => {
     const fetchFalso = jest.fn();
-    (global as any).fetch = fetchFalso;
+    (global).fetch = fetchFalso;
 
     const { registry, service } = montar();
     requisicoes(registry, 10, 0);
@@ -155,7 +155,7 @@ describe('AlertsService — alertas sobre as métricas', () => {
   it('falha de entrega não queima o cooldown: a próxima avaliação tenta de novo', async () => {
     process.env.ALERT_WEBHOOK_URL = 'https://exemplo.invalid/hook';
     const fetchFalso = jest.fn().mockRejectedValue(new Error('rede fora'));
-    (global as any).fetch = fetchFalso;
+    (global).fetch = fetchFalso;
 
     const { registry, service } = montar();
     requisicoes(registry, 10, 0);
@@ -172,7 +172,7 @@ describe('AlertsService — alertas sobre as métricas', () => {
   it('webhook que responde erro também não marca cooldown', async () => {
     process.env.ALERT_WEBHOOK_URL = 'https://exemplo.invalid/hook';
     const fetchFalso = jest.fn().mockResolvedValue({ ok: false, status: 500 });
-    (global as any).fetch = fetchFalso;
+    (global).fetch = fetchFalso;
 
     const { registry, service } = montar();
     requisicoes(registry, 10, 0);
@@ -190,7 +190,7 @@ describe('AlertsService — alertas sobre as métricas', () => {
   it('a entrega manda timeout no fetch: webhook pendurado não segura a avaliação', async () => {
     process.env.ALERT_WEBHOOK_URL = 'https://exemplo.invalid/hook';
     const fetchFalso = jest.fn().mockResolvedValue({ ok: true, status: 200 });
-    (global as any).fetch = fetchFalso;
+    (global).fetch = fetchFalso;
 
     const { registry, service } = montar();
     requisicoes(registry, 10, 0);

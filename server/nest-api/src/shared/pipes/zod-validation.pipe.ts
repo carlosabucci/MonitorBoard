@@ -26,7 +26,7 @@ export function parseInput<T>(schema: ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
 
   if (!result.success) {
-    throw new BadRequestException(mensagensDoZod(result.error as ZodError).join('; '));
+    throw new BadRequestException(mensagensDoZod(result.error).join('; '));
   }
 
   return result.data;
@@ -54,7 +54,7 @@ export class ZodValidationPipe implements PipeTransform {
       // Mensagem única, como o `parseInput` e como o Rust: o app mostra `message`, e uma
       // lista de `campo: motivo` chegava como "a: x,b: y" na tela (item 18 do
       // `docs/contract-divergences.md`).
-      throw new BadRequestException(mensagensDoZod(result.error as ZodError).join('; '));
+      throw new BadRequestException(mensagensDoZod(result.error).join('; '));
     }
 
     return result.data;

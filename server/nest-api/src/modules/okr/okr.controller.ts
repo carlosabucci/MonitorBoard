@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, HttpCode, HttpStatus, Version } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
 import { OkrRespostaDto } from './dto/okr-response.dto';
 import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';
@@ -25,13 +25,13 @@ export class OkrController {
   @Permissions('manage:projects')
   @ApiOperation({ summary: 'Criar OKR' })
   @ApiOkResponse({ type: OkrRespostaDto })
-  create(@Body() body: any) { return this.okrService.create(body); }
+  create(@Body() body: unknown) { return this.okrService.create(body); }
 
   @Patch(':id')
   @Permissions('manage:projects')
   @ApiOperation({ summary: 'Atualizar OKR' })
   @ApiOkResponse({ type: OkrRespostaDto })
-  update(@Param('id') id: string, @Body() body: any) { return this.okrService.update(id, body); }
+  update(@Param('id') id: string, @Body() body: unknown) { return this.okrService.update(id, body); }
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)

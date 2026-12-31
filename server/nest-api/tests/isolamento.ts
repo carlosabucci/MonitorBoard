@@ -26,7 +26,7 @@ export function conectar(): { doArquivo: PrismaClient; doModelo: PrismaClient } 
 }
 
 export function nomeDoBancoEmUso(): string {
-  return new URL(process.env.DATABASE_URL as string).pathname.replace(/^\//, '');
+  return new URL(process.env.DATABASE_URL).pathname.replace(/^\//, '');
 }
 
 export { nomeDoBancoBase };

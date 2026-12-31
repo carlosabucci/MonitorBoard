@@ -25,13 +25,13 @@ export class AnnouncementsController {
   @Permissions('create:announcement')
   @ApiOperation({ summary: 'Publicar comunicado' })
   @ApiOkResponse({ type: ComunicadoRespostaDto })
-  create(@Body() body: any, @CurrentUser('id') uid: string) { return this.announcementsService.create(body, uid); }
+  create(@Body() body: unknown, @CurrentUser('id') uid: string) { return this.announcementsService.create(body, uid); }
 
   @Patch(':id')
   @Permissions('create:announcement')
   @ApiOperation({ summary: 'Editar comunicado' })
   @ApiOkResponse({ type: ComunicadoRespostaDto })
-  update(@Param('id') id: string, @Body() body: any) { return this.announcementsService.update(id, body); }
+  update(@Param('id') id: string, @Body() body: unknown) { return this.announcementsService.update(id, body); }
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)

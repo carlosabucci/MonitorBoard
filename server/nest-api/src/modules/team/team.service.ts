@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
 import { ROLE_META } from '../../shared/constants/permissions';
-import { RoleName } from '../../shared/types/role.types';
 import {
   ComentarioDaPessoa,
   ComentarioDaPessoaSchema,
@@ -29,7 +28,7 @@ export class TeamService {
     });
 
     return users.map(u => {
-      const meta = ROLE_META[u.roleName as RoleName];
+      const meta = ROLE_META[u.roleName];
       return {
         ...u,
         role:       meta?.label   || u.roleName,

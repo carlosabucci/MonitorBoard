@@ -22,19 +22,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
       status = exception.getStatus();
       const response = exception.getResponse();
       if (typeof response === 'object') {
-        message = (response as any).message || exception.message;
-        error   = (response as any).error   || exception.name;
+        const corpo = response as { message?: string | string[]; error?: string };
+        message = corpo.message || exception.message;
+        error   = corpo.error   || exception.name;
       } else {
-        message = response as string;
+        message = response;
       }
     } else if (exception instanceof Error) {
       this.logger.error(`${exception.message}`, exception.stack);
       // Prisma known errors
-      if ((exception as any).code === 'P2002') {
+      const erroComCodigo = exception as Error & { code?: string };
+      if (erroComCodigo.code === 'P2002') {
         status  = HttpStatus.CONFLICT;
         message = 'Registro já existe com estes dados';
         error   = 'Conflict';
-      } else if ((exception as any).code === 'P2025') {
+      } else if (erroComCodigo.code === 'P2025') {
         status  = HttpStatus.NOT_FOUND;
         message = 'Registro não encontrado';
         error   = 'Not Found';
@@ -46,7 +48,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       error,
       message,
       path: req.url,
-      requestId: (req as any).requestId,
+      requestId: (req as Request & { requestId?: string }).requestId,
       timestamp: new Date().toISOString(),
     };
 

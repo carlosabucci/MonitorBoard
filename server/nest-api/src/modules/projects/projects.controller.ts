@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, HttpCode, HttpStatus, Version } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiOkResponse, ApiCreatedResponse, ApiNotFoundResponse } from '@nestjs/swagger';
 import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';
 import { ProjetoRespostaDto } from './dto/project-response.dto';
@@ -26,13 +26,13 @@ export class ProjectsController {
   @Permissions('manage:projects')
   @ApiOperation({ summary: 'Criar projeto' })
   @ApiCreatedResponse({ type: ProjetoRespostaDto })
-  create(@Body() body: any, @CurrentUser('id') uid: string) { return this.projectsService.create(body, uid); }
+  create(@Body() body: unknown, @CurrentUser('id') uid: string) { return this.projectsService.create(body, uid); }
 
   @Patch(':id')
   @Permissions('manage:projects')
   @ApiOperation({ summary: 'Atualizar projeto' })
   @ApiOkResponse({ type: ProjetoRespostaDto })
-  update(@Param('id') id: string, @Body() body: any) { return this.projectsService.update(id, body); }
+  update(@Param('id') id: string, @Body() body: unknown) { return this.projectsService.update(id, body); }
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)

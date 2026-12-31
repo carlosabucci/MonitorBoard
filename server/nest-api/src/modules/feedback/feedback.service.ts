@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
+import { FeedbackStatus } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
@@ -36,7 +37,7 @@ export class FeedbackService {
   }
 
   private async hasWhitelistAccess(userId: string): Promise<boolean> {
-    const access = await (this.prisma as any).feedbackAccess.findUnique({
+    const access = await (this.prisma).feedbackAccess.findUnique({
       where: { userId },
     });
     return !!access;
@@ -59,7 +60,7 @@ export class FeedbackService {
 
   async getAccessList(roleName: string) {
     await this.assertOwner(roleName);
-    return (this.prisma as any).feedbackAccess.findMany({
+    return (this.prisma).feedbackAccess.findMany({
       include: {
         user: {
           select: {
@@ -86,12 +87,12 @@ export class FeedbackService {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('Usuário não encontrado');
 
-    const existing = await (this.prisma as any).feedbackAccess.findUnique({
+    const existing = await (this.prisma).feedbackAccess.findUnique({
       where: { userId },
     });
     if (existing) throw new ConflictException('Usuário já tem acesso');
 
-    return (this.prisma as any).feedbackAccess.create({
+    return (this.prisma).feedbackAccess.create({
       data: { userId, grantedBy },
       include: {
         user: {
@@ -109,11 +110,11 @@ export class FeedbackService {
 
   async revokeAccess(targetUserId: string, roleName: string) {
     await this.assertOwner(roleName);
-    const access = await (this.prisma as any).feedbackAccess.findUnique({
+    const access = await (this.prisma).feedbackAccess.findUnique({
       where: { userId: targetUserId },
     });
     if (!access) throw new NotFoundException('Acesso não encontrado');
-    await (this.prisma as any).feedbackAccess.delete({ where: { userId: targetUserId } });
+    await (this.prisma).feedbackAccess.delete({ where: { userId: targetUserId } });
     return { message: 'Acesso revogado com sucesso' };
   }
 
@@ -121,7 +122,7 @@ export class FeedbackService {
 
   async getFeedback(userId: string, roleName: string) {
     await this.assertAccess(userId, roleName);
-    return (this.prisma as any).feedback.findMany({
+    return (this.prisma).feedback.findMany({
       include: {
         author: {
           select: {
@@ -139,7 +140,7 @@ export class FeedbackService {
   async createFeedback(dto: unknown, authorId: string, roleName: string) {
     await this.assertAccess(authorId, roleName);
     const data = parseInput(CreateFeedbackSchema, dto);
-    return (this.prisma as any).feedback.create({
+    return (this.prisma).feedback.create({
       data: { ...data, authorId },
       include: {
         author: {
@@ -160,20 +161,20 @@ export class FeedbackService {
     if (!validStatuses.includes(status)) {
       throw new ForbiddenException(`Status inválido. Use: ${validStatuses.join(', ')}`);
     }
-    const feedback = await (this.prisma as any).feedback.findUnique({ where: { id } });
+    const feedback = await (this.prisma).feedback.findUnique({ where: { id } });
     if (!feedback) throw new NotFoundException('Feedback não encontrado');
 
-    return (this.prisma as any).feedback.update({
+    return (this.prisma).feedback.update({
       where: { id },
       data: {
-        status,
+        status: status as FeedbackStatus,
         resolvedAt: status === 'resolved' ? new Date() : null,
       },
     });
   }
 
   async deleteFeedback(id: string, requesterId: string, roleName: string) {
-    const feedback = await (this.prisma as any).feedback.findUnique({ where: { id } });
+    const feedback = await (this.prisma).feedback.findUnique({ where: { id } });
     if (!feedback) throw new NotFoundException('Feedback não encontrado');
 
     // Owner pode deletar qualquer; autor pode deletar o próprio se ainda aberto
@@ -185,7 +186,7 @@ export class FeedbackService {
       throw new ForbiddenException('Sem permissão para deletar este feedback');
     }
 
-    await (this.prisma as any).feedback.delete({ where: { id } });
+    await (this.prisma).feedback.delete({ where: { id } });
     return { message: 'Feedback removido' };
   }
 
@@ -193,7 +194,7 @@ export class FeedbackService {
 
   async getUsers(roleName: string) {
     await this.assertOwner(roleName);
-    const accessList = await (this.prisma as any).feedbackAccess.findMany({
+    const accessList = await (this.prisma).feedbackAccess.findMany({
       select: { userId: true },
     });
     const accessIds = new Set(accessList.map((a: any) => a.userId));

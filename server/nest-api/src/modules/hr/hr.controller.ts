@@ -23,7 +23,7 @@ export class HrController {
   @Post('notes')
   @ApiOperation({ summary: '🔒 Criar nota de RH' })
   @ApiOkResponse({ type: NotaDeRhRespostaDto })
-  createNote(@Body() body: any, @CurrentUser('id') uid: string) {
+  createNote(@Body() body: unknown, @CurrentUser('id') uid: string) {
     return this.hrService.createNote(body, uid);
   }
 

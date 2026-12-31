@@ -51,7 +51,7 @@ export class EventsController {
     }
 
     return this.bus.stream$.pipe(
-      map(event => ({ data: JSON.stringify(event) } as MessageEvent)),
+      map(event => ({ data: JSON.stringify(event) })),
     );
   }
 }

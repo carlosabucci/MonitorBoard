@@ -17,6 +17,16 @@ import { TransformInterceptor } from '../src/shared/interceptors/transform.inter
  * é da consulta, não do dado.
  */
 
+/**
+ * O corpo de uma resposta do supertest, com tipo explícito.
+ *
+ * O supertest devolve `any`; ler o corpo por aqui mantém a asserção igual e o tipo
+ * honesto. O teste confere valor, não forma, então `unknown` basta.
+ */
+function corpo(resposta: request.Response): Record<string, unknown> {
+  return resposta.body as Record<string, unknown>;
+}
+
 const EMAIL = process.env.SEED_EMAIL ?? 'rafael@inserth.com';
 const SENHA = process.env.SEED_PASSWORD ?? '';
 
@@ -53,7 +63,7 @@ describe('consultas contra banco real (#842)', () => {
       .send({ email: EMAIL, password: SENHA });
 
     expect(login.status).toBe(200);
-    token = login.body.data.accessToken;
+    token = (corpo(login).data as { accessToken: string }).accessToken;
   });
 
   afterAll(async () => {
@@ -64,7 +74,7 @@ describe('consultas contra banco real (#842)', () => {
     const resposta = await request(app.getHttpServer()).get('/api/v1/stats').set(comToken());
 
     expect(resposta.status).toBe(200);
-    const contadores = resposta.body.data;
+    const contadores = corpo(resposta).data as Record<string, number>;
 
     const usuariosAtivos = await prisma.user.count({ where: { accountStatus: 'active', deletedAt: null } });
     expect(contadores.onlineTotal).toBe(usuariosAtivos);
@@ -78,7 +88,7 @@ describe('consultas contra banco real (#842)', () => {
       .set(comToken());
 
     expect(resposta.status).toBe(200);
-    const { data, meta } = resposta.body.data;
+    const { data, meta } = corpo(resposta).data as { data: Record<string, unknown>[]; meta: Record<string, number> };
 
     expect(meta).toMatchObject({ page: 1, limit: 5 });
     expect(data.length).toBeLessThanOrEqual(5);
@@ -94,8 +104,8 @@ describe('consultas contra banco real (#842)', () => {
     const primeira = await request(app.getHttpServer()).get('/api/v1/tasks?page=1&limit=3').set(comToken());
     const segunda = await request(app.getHttpServer()).get('/api/v1/tasks?page=2&limit=3').set(comToken());
 
-    const idsPrimeira = primeira.body.data.data.map((t: { id: string }) => t.id);
-    const idsSegunda = segunda.body.data.data.map((t: { id: string }) => t.id);
+    const idsPrimeira = (corpo(primeira).data as { data: { id: string }[] }).data.map((t) => t.id);
+    const idsSegunda = (corpo(segunda).data as { data: { id: string }[] }).data.map((t) => t.id);
 
     expect(idsPrimeira.length).toBeGreaterThan(0);
     expect(idsSegunda.filter((id: string) => idsPrimeira.includes(id))).toEqual([]);
@@ -107,7 +117,7 @@ describe('consultas contra banco real (#842)', () => {
       .set(comToken());
 
     expect(resposta.status).toBe(200);
-    const { data, meta } = resposta.body.data;
+    const { data, meta } = corpo(resposta).data as { data: Record<string, unknown>[]; meta: Record<string, number> };
 
     expect(data.every((t: { status: string }) => t.status === 'done')).toBe(true);
 
@@ -119,7 +129,7 @@ describe('consultas contra banco real (#842)', () => {
     const resposta = await request(app.getHttpServer()).get('/api/v1/reports/team').set(comToken());
 
     expect(resposta.status).toBe(200);
-    const desempenho = resposta.body.data;
+    const desempenho = corpo(resposta).data as { tasksDone: number }[];
 
     expect(Array.isArray(desempenho)).toBe(true);
     expect(desempenho.length).toBeGreaterThan(0);
@@ -140,6 +150,6 @@ describe('consultas contra banco real (#842)', () => {
       .set(comToken());
 
     expect(resposta.status).toBe(200);
-    expect(Array.isArray(resposta.body.data)).toBe(true);
+    expect(Array.isArray(corpo(resposta).data)).toBe(true);
   });
 });

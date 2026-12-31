@@ -269,8 +269,8 @@ export class MailService {
         });
         this.logger.log(`[SMTP] Email enviado → ${options.to} | ${options.subject}`);
         return;
-      } catch (smtpErr: any) {
-        this.logger.warn(`[SMTP] Falha ao enviar (${smtpErr.message}) — tentando Resend como fallback`);
+      } catch (smtpErr) {
+        this.logger.warn(`[SMTP] Falha ao enviar (${(smtpErr as Error).message}) — tentando Resend como fallback`);
       }
     }
 
@@ -287,8 +287,8 @@ export class MailService {
         if (error) throw new Error(error.message);
         this.logger.log(`[Resend] Email enviado → ${options.to} | ${options.subject}`);
         return;
-      } catch (resendErr: any) {
-        this.logger.error(`[Resend] Falha ao enviar: ${resendErr.message}`, resendErr.stack);
+      } catch (resendErr) {
+        this.logger.error(`[Resend] Falha ao enviar: ${(resendErr as Error).message}`, (resendErr as Error).stack);
       }
     }
 
@@ -300,7 +300,7 @@ export class MailService {
 
   async sendVerificationCode(to: string, name: string, code: string): Promise<void> {
     const firstName = name.split(' ')[0];
-    const appName   = this.config.get('APP_NAME', 'Inserth LTDA');
+    const appName   = this.config.get<string>('APP_NAME', 'Inserth LTDA');
     const t         = this.theme('blue');
     const html = this.wrap(appName, 'Verificação', `
       ${this.header(appName, t, 'Verifique seu email', 'Código de verificação')}
@@ -318,7 +318,7 @@ export class MailService {
 
   async sendWelcome(to: string, name: string): Promise<void> {
     const firstName = name.split(' ')[0];
-    const appName   = this.config.get('APP_NAME', 'Inserth LTDA');
+    const appName   = this.config.get<string>('APP_NAME', 'Inserth LTDA');
     const t         = this.theme('green');
     const html = this.wrap(appName, 'Bem-vindo', `
       ${this.header(appName, t, `Bem-vindo ao ${appName}`, 'Conta criada com sucesso')}
@@ -335,7 +335,7 @@ export class MailService {
 
   async sendPasswordReset(to: string, name: string, resetUrl: string): Promise<void> {
     const firstName = name.split(' ')[0];
-    const appName   = this.config.get('APP_NAME', 'Inserth LTDA');
+    const appName   = this.config.get<string>('APP_NAME', 'Inserth LTDA');
     const t         = this.theme('amber');
     const html = this.wrap(appName, 'Redefinir Senha', `
       ${this.header(appName, t, 'Redefinição de senha', 'Expira em 1 hora')}
@@ -353,7 +353,7 @@ export class MailService {
 
   async sendPasswordChanged(to: string, name: string, ip: string): Promise<void> {
     const firstName = name.split(' ')[0];
-    const appName   = this.config.get('APP_NAME', 'Inserth LTDA');
+    const appName   = this.config.get<string>('APP_NAME', 'Inserth LTDA');
     const now       = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
     const t         = this.theme('rose');
     const codeStyle = `background:#e8e8ed;border-radius:5px;padding:2px 6px;font-family:'SF Mono','Menlo',Courier,monospace;font-size:12px;`;
@@ -376,7 +376,7 @@ export class MailService {
 
   async send2FAEnabled(to: string, name: string, ip: string): Promise<void> {
     const firstName = name.split(' ')[0];
-    const appName   = this.config.get('APP_NAME', 'Inserth LTDA');
+    const appName   = this.config.get<string>('APP_NAME', 'Inserth LTDA');
     const now       = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
     const t         = this.theme('cyan');
     const codeStyle = `background:#e8e8ed;border-radius:5px;padding:2px 6px;font-family:'SF Mono','Menlo',Courier,monospace;font-size:12px;`;
@@ -400,7 +400,7 @@ export class MailService {
 
   async send2FADisabled(to: string, name: string, ip: string): Promise<void> {
     const firstName = name.split(' ')[0];
-    const appName   = this.config.get('APP_NAME', 'Inserth LTDA');
+    const appName   = this.config.get<string>('APP_NAME', 'Inserth LTDA');
     const now       = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
     const t         = this.theme('orange');
     const codeStyle = `background:#e8e8ed;border-radius:5px;padding:2px 6px;font-family:'SF Mono','Menlo',Courier,monospace;font-size:12px;`;
@@ -424,7 +424,7 @@ export class MailService {
 
   async sendLoginAlert(to: string, name: string, ip: string, userAgent: string): Promise<void> {
     const firstName = name.split(' ')[0];
-    const appName   = this.config.get('APP_NAME', 'Inserth LTDA');
+    const appName   = this.config.get<string>('APP_NAME', 'Inserth LTDA');
     const now       = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
     const t         = this.theme('violet');
     const codeStyle = `background:#e8e8ed;border-radius:5px;padding:2px 6px;font-family:'SF Mono','Menlo',Courier,monospace;font-size:12px;`;
@@ -460,8 +460,8 @@ export class MailService {
         this.activeProvider = 'smtp';
         this.logger.log('✅ [SMTP] Conexão verificada com sucesso');
         return true;
-      } catch (err: any) {
-        this.logger.warn(`⚠️  [SMTP] Falha na verificação: ${err.message} — tentando Resend como fallback`);
+      } catch (err) {
+        this.logger.warn(`⚠️  [SMTP] Falha na verificação: ${(err as Error).message} — tentando Resend como fallback`);
       }
     }
 
@@ -473,8 +473,8 @@ export class MailService {
         this.activeProvider = 'resend';
         this.logger.log('✅ [Resend] Conexão verificada com sucesso (fallback ativo)');
         return true;
-      } catch (err: any) {
-        this.logger.error(`❌ [Resend] Falha na verificação: ${err.message}`);
+      } catch (err) {
+        this.logger.error(`❌ [Resend] Falha na verificação: ${(err as Error).message}`);
       }
     }
 

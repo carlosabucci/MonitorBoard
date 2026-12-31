@@ -24,19 +24,19 @@ export class AnnouncementsService {
     return this.prisma.announcement.findUnique({ where: { id } });
   }
 
-  async create(dto: any, authorId: string) {
+  async create(dto: unknown, authorId: string) {
     const data = parseInput(AnnouncementSchema, dto);
-    const ann  = await this.prisma.announcement.create({ data: { ...data, authorId } as any });
+    const ann  = await this.prisma.announcement.create({ data: { ...data, authorId } });
     await this.prisma.activity.create({
       data: { userId: authorId, text: `publicou o comunicado {${ann.title}}`, boldParts: [ann.title], dotColor: 'var(--orange)' },
     });
     return ann;
   }
 
-  async update(id: string, dto: any) {
+  async update(id: string, dto: unknown) {
     const exists = await this.findOne(id);
     if (!exists) throw new NotFoundException('Comunicado não encontrado');
-    return this.prisma.announcement.update({ where: { id }, data: parseInput(AnnouncementSchema.partial(), dto) as any });
+    return this.prisma.announcement.update({ where: { id }, data: parseInput(AnnouncementSchema.partial(), dto) });
   }
 
   async remove(id: string) {
