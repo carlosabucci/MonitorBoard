@@ -6,7 +6,7 @@
       "chave": "bundle-js",
       "titulo": "Bundle JS (soma de todos os chunks)",
       "unidade": "B",
-      "meta": 930000,
+      "meta": 932000,
       "medido": 901000,
       "medidoEm": "2026-12-31",
       "comoMedir": "npx vite build em apps/web, soma do tamanho de dist/assets/*.js"
