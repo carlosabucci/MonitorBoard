@@ -267,6 +267,9 @@ pub struct KudosViewResponse {
     pub to_id: String,
     /// Mensagem.
     pub message: String,
+    /// Categoria, nula nos kudos anteriores à #1129. O Nest devolve a chave
+    /// sempre, com `null` quando não há — o contrato compara campo a campo.
+    pub categoria: Option<&'static str>,
     /// Quando.
     #[serde(rename = "createdAt")]
     pub created_at: String,
@@ -283,6 +286,10 @@ impl From<&KudosView> for KudosViewResponse {
             giver_id: view.kudos.giver_id.clone(),
             to_id: view.kudos.to_id.clone(),
             message: view.kudos.message.clone(),
+            categoria: view
+                .kudos
+                .categoria
+                .map(monitorboard_domain::CategoriaDeKudo::as_str),
             created_at: iso8601(view.kudos.created_at),
             giver: view.giver.as_ref().map(PersonResponse::name_only),
             receiver: view.receiver.as_ref().map(PersonResponse::name_only),
