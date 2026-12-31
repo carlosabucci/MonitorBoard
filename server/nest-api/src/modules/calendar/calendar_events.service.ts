@@ -76,6 +76,9 @@ const SELECAO_DO_EVENTO = {
 /** A linha que `mapEvent` recebe: exatamente o que a seleção acima devolve. */
 type EventoSelecionado = Prisma.CalendarEventGetPayload<{ select: typeof SELECAO_DO_EVENTO }>;
 
+/** Quem edita e cancela evento dos outros — o mesmo trio do `tasks.service`. */
+const PAPEIS_DE_ADMIN = ['owner', 'admin', 'manager'];
+
 @Injectable()
 export class CalendarEventsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -177,7 +180,7 @@ export class CalendarEventsService {
 
   // ── UPDATE ──────────────────────────────────────────────────────────────────
 
-  async update(id: string, dto: unknown, userId: string) {
+  async update(id: string, dto: unknown, userId: string, roleName: string) {
     // Os campos que o PATCH pode mudar vêm na leitura: é a comparação entre o
     // que está gravado e o que chegou que decide se há aviso a mandar.
     const existing = await this.prisma.calendarEvent.findUnique({
@@ -189,7 +192,8 @@ export class CalendarEventsService {
     });
     if (!existing) throw new NotFoundException('Evento não encontrado');
 
-    const isAdmin = await this.isAdmin(userId);
+    // O papel já vem no JWT: uma query de usuário por escrita era round trip à toa.
+    const isAdmin = PAPEIS_DE_ADMIN.includes(roleName);
     if (existing.creatorId !== userId && !isAdmin)
       throw new ForbiddenException('Sem permissão para editar este evento');
 
@@ -236,7 +240,7 @@ export class CalendarEventsService {
 
   // ── DELETE ──────────────────────────────────────────────────────────────────
 
-  async remove(id: string, userId: string) {
+  async remove(id: string, userId: string, roleName: string) {
     const existing = await this.prisma.calendarEvent.findUnique({
       where: { id },
       select: {
@@ -247,7 +251,8 @@ export class CalendarEventsService {
     });
     if (!existing) throw new NotFoundException('Evento não encontrado');
 
-    const isAdmin = await this.isAdmin(userId);
+    // O papel já vem no JWT: uma query de usuário por escrita era round trip à toa.
+    const isAdmin = PAPEIS_DE_ADMIN.includes(roleName);
     if (existing.creatorId !== userId && !isAdmin)
       throw new ForbiddenException('Sem permissão para remover este evento');
 
@@ -364,14 +369,6 @@ export class CalendarEventsService {
       })),
       skipDuplicates: true,
     });
-  }
-
-  private async isAdmin(userId: string): Promise<boolean> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { roleName: true },
-    });
-    return ['owner', 'admin', 'manager'].includes(user?.roleName ?? '');
   }
 
   private buildNotifBody(

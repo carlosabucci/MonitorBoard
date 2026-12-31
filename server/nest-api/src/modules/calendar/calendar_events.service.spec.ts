@@ -156,14 +156,14 @@ describe('CalendarEventsService', () => {
     const { service, prisma } = montar({ id: 'u2', roleName: 'junior_dev' });
     prisma.calendarEvent.findUnique.mockResolvedValue({ creatorId: 'u1', title: 'Planejamento' });
 
-    await expect(service.update('e1', { title: 'Outro' }, 'u2')).rejects.toBeInstanceOf(
+    await expect(service.update('e1', { title: 'Outro' }, 'u2', 'junior_dev')).rejects.toBeInstanceOf(
       ForbiddenException,
     );
 
     const admin = montar({ id: 'u2', roleName: 'admin' });
     admin.prisma.calendarEvent.findUnique.mockResolvedValue({ creatorId: 'u1', title: 'Planejamento' });
 
-    await expect(admin.service.update('e1', { title: 'Outro' }, 'u2')).resolves.toBeDefined();
+    await expect(admin.service.update('e1', { title: 'Outro' }, 'u2', 'admin')).resolves.toBeDefined();
   });
 
   describe('aviso só quando o evento muda (auditoria)', () => {
@@ -188,6 +188,7 @@ describe('CalendarEventsService', () => {
         'e1',
         { title: 'Planejamento', date: '2027-01-05', time: '10:00', endTime: '11:00', color: 'var(--blue)', type: 'meeting' },
         'u1',
+        'junior_dev',
       );
 
       expect(prisma.calendarEvent.update).not.toHaveBeenCalled();
@@ -200,7 +201,7 @@ describe('CalendarEventsService', () => {
       const { service, prisma } = montar();
       prisma.calendarEvent.findUnique.mockResolvedValue(gravado);
 
-      await service.update('e1', { time: '12:00' }, 'u1');
+      await service.update('e1', { time: '12:00' }, 'u1', 'junior_dev');
 
       expect(prisma.calendarEvent.update).toHaveBeenCalled();
       const avisados = prisma.notification.createMany.mock.calls[0][0].data.map(
@@ -209,12 +210,21 @@ describe('CalendarEventsService', () => {
       expect(avisados).toEqual(['u2']);
     });
 
+    it('o papel vem do JWT: editar não consulta a tabela de usuários', async () => {
+      const { service, prisma } = montar();
+      prisma.calendarEvent.findUnique.mockResolvedValue(gravado);
+
+      await service.update('e1', { time: '12:00' }, 'u1', 'junior_dev');
+
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
     it('o aviso que ainda está no sino é atualizado, não duplicado', async () => {
       const { service, prisma } = montar();
       prisma.calendarEvent.findUnique.mockResolvedValue(gravado);
       prisma.notification.findMany.mockResolvedValue([{ id: 'n1', userId: 'u2' }]);
 
-      await service.update('e1', { time: '12:00' }, 'u1');
+      await service.update('e1', { time: '12:00' }, 'u1', 'junior_dev');
 
       expect(prisma.notification.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: { in: ['n1'] } } }),
@@ -226,8 +236,8 @@ describe('CalendarEventsService', () => {
   it('evento que não existe é 404 em editar e em remover', async () => {
     const { service } = montar();
 
-    await expect(service.update('nada', { title: 'x' }, 'u1')).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.remove('nada', 'u1')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.update('nada', { title: 'x' }, 'u1', 'junior_dev')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.remove('nada', 'u1', 'junior_dev')).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('cancelar limpa os avisos antigos, avisa os outros e faz soft delete', async () => {
@@ -239,7 +249,7 @@ describe('CalendarEventsService', () => {
       notifications: [{ id: 'n1' }],
     });
 
-    await expect(service.remove('e1', 'u1')).resolves.toEqual({
+    await expect(service.remove('e1', 'u1', 'junior_dev')).resolves.toEqual({
       message: 'Evento removido e notificações limpas',
     });
 
@@ -262,7 +272,7 @@ describe('CalendarEventsService', () => {
       notifications: [],
     });
 
-    await expect(service.remove('e1', 'u2')).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.remove('e1', 'u2', 'junior_dev')).rejects.toBeInstanceOf(ForbiddenException);
     expect(tx.notification.deleteMany).not.toHaveBeenCalled();
   });
 });
