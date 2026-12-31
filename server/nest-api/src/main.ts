@@ -234,16 +234,21 @@ async function bootstrap() {
     );
   }
 
-  // ─── SMTP health check ─────────────────────────────────────────────────────
-  const mailService = app.get(MailService);
-  const smtpOk      = await mailService.verifyConnection();
-  if (!smtpOk) logger.warn('⚠️  Conexão SMTP indisponível — emails não serão enviados');
-
   // ─── Start ─────────────────────────────────────────────────────────────────
   await app.listen(port, '0.0.0.0');
 
   logger.log(`🚀 API is running on: http://0.0.0.0:${port}/api/v1`);
-  logger.log(`📧 SMTP: ${smtpOk ? '✅ conectado' : '❌ falhou'}`);
+
+  // ─── SMTP health check ─────────────────────────────────────────────────────
+  // Depois do `listen`, e sem `await` (auditoria S3): com o provedor de e-mail
+  // fora do ar a checagem espera o timeout do nodemailer — até 120 s — e a API
+  // nunca abria a porta (medido: 70 s sem abrir). Provedor de e-mail fora do ar
+  // virava crash loop no k8s e `/health/ready` sem resposta. Agora o boot não
+  // depende do e-mail: o resultado aparece no log quando chega.
+  const mailService = app.get(MailService);
+  void mailService.verifyConnection()
+    .then(ok => logger.log(ok ? '📧 SMTP: ✅ conectado' : '📧 SMTP: ❌ falhou — emails não serão enviados'))
+    .catch(() => logger.warn('⚠️  SMTP: falha ao verificar — emails não serão enviados'));
   
   if (!isProd) {
     logger.log(`📄 Swagger: http://localhost:${port}/api/docs`);
