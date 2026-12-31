@@ -25,6 +25,24 @@ describe('schema de tarefa', () => {
     expect('priority' in update).toBe(false);
   });
 
+  it('texto com & e <> é gravado como veio, sem virar entidade (auditoria A14)', () => {
+    const nova = CreateTaskSchema.parse({
+      title: 'Plano de P&D',
+      description: 'Comparar A < B e C > D',
+      tag: 'P&D',
+      tagClass: 'tag-pd',
+    });
+
+    // Escapar é da renderização, não da escrita: o banco guarda o texto.
+    expect(nova).toMatchObject({
+      title: 'Plano de P&D',
+      description: 'Comparar A < B e C > D',
+      tag: 'P&D',
+      tagClass: 'tag-pd',
+    });
+    expect(UpdateTaskSchema.parse({ title: 'P&D <2027>' })).toEqual({ title: 'P&D <2027>' });
+  });
+
   it('atualização com campo explícito mantém o valor mandado', () => {
     const update = UpdateTaskSchema.parse({ priority: 'high', tag: 'Financeiro' });
 

@@ -5,9 +5,6 @@ import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/p
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
-const sanitizeHtml = (str: string) =>
-  str.replace(/[<&>]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[char] || char));
-
 /**
  * Os campos da tarefa, **sem padrão nenhum**.
  *
@@ -19,10 +16,15 @@ const sanitizeHtml = (str: string) =>
 const camposDaTarefa = {
   // `.trim()` antes do `min(1)`: título só com espaço vira vazio e cai no 400
   // (#1151). Sem isso a tarefa nasce com título em branco, que é dado lixo.
-  title:       z.string().trim().min(1).max(500).transform(sanitizeHtml),
-  description: z.string().max(4000).optional().transform(v => v ? sanitizeHtml(v) : v),
-  tag:         z.string().transform(sanitizeHtml),
-  tagClass:    z.string().transform(sanitizeHtml),
+  //
+  // Nada de escapar `<`, `>` e `&` aqui (auditoria A14): escapar é trabalho da
+  // renderização. Escapando na escrita, "P&D" era gravado como "P&amp;D" e o
+  // React mostrava o texto escapado na tela, porque o app não desescapa em
+  // lugar nenhum. O que já está gravado com entidade fica como está.
+  title:       z.string().trim().min(1).max(500),
+  description: z.string().max(4000).optional(),
+  tag:         z.string(),
+  tagClass:    z.string(),
   priority:    z.enum(['low','medium','high','urgent']),
   assigneeId:  z.string().uuid().optional(),
   projectId:   z.string().uuid().optional(),
