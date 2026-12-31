@@ -3,6 +3,7 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 import { AvisoSchema, MensagemSchema, type Aviso, type Mensagem } from './dto/message.schema';
 import { PrismaService } from '../../config/prisma.module';
+import { EventsBusService } from '../events/events.service';
 
 const SENDER_SELECT = {
   id: true, name: true, initials: true, avatarGradient: true, roleName: true, dept: true,
@@ -19,7 +20,10 @@ type MensagemEnviada = Prisma.MessageGetPayload<{ include: { recipient: { select
 
 @Injectable()
 export class MessagesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsBusService,
+  ) {}
 
   // ── Inbox: mensagens recebidas + broadcasts ───────────────────────────────
   async getInbox(userId: string) {
@@ -89,7 +93,7 @@ export class MessagesService {
     const recipient = await this.prisma.user.findUnique({ where: { id: dto.recipientId } });
     if (!recipient) throw new NotFoundException('Destinatário não encontrado');
 
-    return this.prisma.message.create({
+    const mensagem = await this.prisma.message.create({
       data: {
         senderId,
         recipientId: dto.recipientId,
@@ -102,6 +106,11 @@ export class MessagesService {
         recipient: { select: RECIPIENT_SELECT },
       },
     });
+
+    // Só a caixa de quem recebe muda com a mensagem (ADR 0016).
+    this.events.emit('messages.changed', { usuarios: [dto.recipientId] }, [mensagem.id]);
+
+    return mensagem;
   }
 
   // ── Broadcast (owner/admin) ───────────────────────────────────────────────
@@ -142,34 +151,44 @@ export class MessagesService {
       });
     }
 
+    // Broadcast muda a caixa e a central de todo mundo, menos a do remetente.
+    this.events.emit('messages.changed', { todos: true }, [msg.id]);
+    if (users.length > 0) this.events.emit('notifications.changed', { todos: true });
+
     return msg;
   }
 
   // ── Marcar como lida ──────────────────────────────────────────────────────
   async markRead(id: string, userId: string) {
     await this.findOne(id, userId);
-    return this.prisma.message.update({
+    const mensagem = await this.prisma.message.update({
       where: { id },
       data:  { readAt: new Date() },
     });
+    this.events.emit('messages.changed', { usuarios: [userId] }, [id]);
+    return mensagem;
   }
 
   // ── Toggle star ───────────────────────────────────────────────────────────
   async toggleStar(id: string, userId: string) {
     const msg = await this.findOne(id, userId);
-    return this.prisma.message.update({
+    const mensagem = await this.prisma.message.update({
       where: { id },
       data:  { starredAt: msg.starredAt ? null : new Date() },
     });
+    this.events.emit('messages.changed', { usuarios: [userId] }, [id]);
+    return mensagem;
   }
 
   // ── Arquivar ──────────────────────────────────────────────────────────────
   async archive(id: string, userId: string) {
     await this.findOne(id, userId);
-    return this.prisma.message.update({
+    const mensagem = await this.prisma.message.update({
       where: { id },
       data:  { archivedAt: new Date() },
     });
+    this.events.emit('messages.changed', { usuarios: [userId] }, [id]);
+    return mensagem;
   }
 
   // ── Soft delete ───────────────────────────────────────────────────────────
@@ -180,6 +199,8 @@ export class MessagesService {
     } else {
       await this.prisma.message.update({ where: { id }, data: { deletedAt: new Date() } });
     }
+    this.events.emit('messages.changed', { usuarios: [userId] }, [id]);
+
     return { message: 'Mensagem removida' };
   }
 
