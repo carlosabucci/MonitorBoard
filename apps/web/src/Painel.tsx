@@ -33,6 +33,15 @@ function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" }) {
  */
 
 // tipo que o App usa para montar a lista de tarefas do painel
+/** Concluídas por dia nas duas últimas semanas, da mais antiga para a mais nova (#1034). */
+export type PainelSerie = { atual: number[]; anterior: number[] };
+
+/** Progresso de um projeto, do `GET /projects` (#1034). */
+export type PainelProjeto = { nome: string; pct: number; feitas: number; total: number };
+
+/** Um prazo da lista do painel, tirado das tarefas com `dueDate` (#1034). */
+export type PainelPrazo = { dia: string; mes: string; titulo: string; dono: string };
+
 export type PainelTarefa = {
   id: string;
   titulo: string;
@@ -91,8 +100,10 @@ const dias = Array.from({ length: 7 }, (_, i) =>
 const estaSemana = [5, 8, 7, 11, 9, 6, 16];
 const semanaPassada = [4, 6, 6, 8, 7, 5, 11];
 
-function Grafico() {
-  const larg = 825, alt = 187, max = 20;
+function Grafico({ serie }: { serie?: PainelSerie }) {
+  const atual = serie?.atual ?? estaSemana;
+  const anterior = serie?.anterior ?? semanaPassada;
+  const larg = 825, alt = 187, max = Math.max(20, ...atual, ...anterior);
   const px = (i: number) => 46 + (i / (dias.length - 1)) * (larg - 60);
   const py = (v: number) => alt - 8 - (v / max) * (alt - 26);
   // curva suave (Catmull-Rom -> Bézier): o mockup não tem quinas
@@ -115,9 +126,9 @@ function Grafico() {
           <text x="37" y={py(v) + 3} fontSize="10.5" fill={T.fraco} textAnchor="end">{v}</text>
         </g>
       ))}
-      <path d={linha(semanaPassada)} fill="none" stroke="var(--p-passada, #a1a1aa)" strokeWidth="1.8" strokeDasharray="4 3" strokeLinecap="round" />
-      <path d={linha(estaSemana)} fill="none" stroke={T.verde} strokeWidth="2.2" strokeLinecap="round" />
-      {estaSemana.map((v, i) => <circle key={i} cx={px(i)} cy={py(v)} r="2.6" fill="var(--p-ponto, #fff)" stroke={T.verde} strokeWidth="1.6" />)}
+      <path d={linha(anterior)} fill="none" stroke="var(--p-passada, #a1a1aa)" strokeWidth="1.8" strokeDasharray="4 3" strokeLinecap="round" />
+      <path d={linha(atual)} fill="none" stroke={T.verde} strokeWidth="2.2" strokeLinecap="round" />
+      {atual.map((v, i) => <circle key={i} cx={px(i)} cy={py(v)} r="2.6" fill="var(--p-ponto, #fff)" stroke={T.verde} strokeWidth="1.6" />)}
       {dias.map((d, i) => <text key={d} x={px(i)} y={alt + 11} fontSize="10.5" fill={T.fraco} textAnchor="middle">{d}</text>)}
     </svg>
   );
@@ -201,6 +212,14 @@ export type PainelProps = {
    */
   atividade?: unknown[];
   /** A busca do painel falhou: o aviso entra no lugar do conteúdo (#169). */
+  /** Concluídas por dia: a linha cheia é a semana, a tracejada é a anterior (#1034). */
+  serieConcluidas?: PainelSerie;
+  /** Projetos com progresso (#1034). Sem eles, o bloco diz que não há fonte. */
+  projetosProgresso?: PainelProjeto[];
+  /** Próximos prazos (#1034). */
+  prazosDaApi?: PainelPrazo[];
+  /** Concluídas e atrasadas da semana, calculadas das tarefas carregadas (#1034). */
+  resumoSemana?: { concluidas: number; atrasadas: number };
   falha?: boolean;
   /** Refaz a busca do painel. */
   aoTentarDeNovo?: () => void;
@@ -235,6 +254,10 @@ export function Painel({
   tarefas,
   falha = false,
   aoTentarDeNovo,
+  serieConcluidas,
+  projetosProgresso,
+  prazosDaApi,
+  resumoSemana,
 }: PainelProps) {
   const [atualizando, setAtualizando] = useState(false);
   /**
@@ -267,8 +290,13 @@ export function Painel({
   // TODO(#1034): criadas, concluídas, reabertas e atrasadas da semana ainda não
   // vêm da API. No modo de demonstração fica o número do desenho; fora dele, "—".
   const resumo = [
-    [texto("painel.resumo.criadas"), comFonte("74")], [texto("painel.resumo.concluidas"), comFonte("62")],
-    [texto("painel.resumo.reabertas"), comFonte("3")], [texto("painel.resumo.atrasadas"), comFonte("9")],
+    // Criadas e reabertas não têm fonte: a tarefa não guarda data de criação e
+    // o sistema não registra reabertura (#1034). Concluídas e atrasadas saem
+    // das tarefas carregadas.
+    [texto("painel.resumo.criadas"), comFonte("74")],
+    [texto("painel.resumo.concluidas"), resumoSemana ? String(resumoSemana.concluidas) : comFonte("62")],
+    [texto("painel.resumo.reabertas"), comFonte("3")],
+    [texto("painel.resumo.atrasadas"), resumoSemana ? String(resumoSemana.atrasadas) : comFonte("9")],
     [texto("painel.resumo.horas"), comFonte("1.284 h")],
     [texto("painel.resumo.reunioes"), reunioes === undefined ? comFonte("6") : String(reunioes)],
     [texto("painel.resumo.emAberto"), pendentes === undefined ? comFonte("148") : String(pendentes)],
@@ -369,12 +397,14 @@ export function Painel({
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
               <div style={{ ...rotulo, fontSize: 14 }}>{texto("painel.grafico.titulo")}</div>
-              <div style={{ fontSize: 30, fontWeight: 600, color: T.texto, marginTop: 8, letterSpacing: "-0.02em" }}>{comFonte("62")}</div>
+              <div style={{ fontSize: 30, fontWeight: 600, color: T.texto, marginTop: 8, letterSpacing: "-0.02em" }}>
+                {resumoSemana ? String(resumoSemana.concluidas) : comFonte("62")}
+              </div>
               <div style={{ fontSize: 12.5, color: T.fraco }}>{texto("painel.grafico.nota", undefined, { media: comFonte("8,9") })}</div>
             </div>
             <span style={{ fontSize: 13, color: T.verde }}>{texto("painel.verRelatorio")}</span>
           </div>
-          <Grafico />
+          {serieConcluidas ? <Grafico serie={serieConcluidas} /> : semFonte(<Grafico />)}
           <div style={{ display: "flex", gap: 16, marginTop: 0, fontSize: 12.5, color: T.suave, justifyContent: "center" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <i style={{ width: 8, height: 8, borderRadius: 999, background: T.verde }} /> {texto("painel.legenda.esta")}
@@ -406,19 +436,28 @@ export function Painel({
       <div style={{ ...grade("k3"), minHeight: 326 }}>
         <div style={cartaoPainel}>
           <CardTitulo acao={<span style={{ fontSize: 13, fontWeight: 500, color: T.verde }}>{texto("painel.verTodos")}</span>}>{texto("painel.porProjeto")}</CardTitulo>
-          {semFonte(
+          {projetosProgresso && projetosProgresso.length > 0 ? (
             <ListaComBarra
               variante="projetos"
-              itens={projetos.map(p => ({ nome: p.nome, pct: p.pct, legenda: texto("painel.projeto.legenda", undefined, { feitas: p.feitas, total: p.total }) }))}
-            />,
+              itens={projetosProgresso.map((p) => ({ nome: p.nome, pct: p.pct, legenda: texto("painel.projeto.legenda", undefined, { feitas: p.feitas, total: p.total }) }))}
+            />
+          ) : (
+            semFonte(
+              <ListaComBarra
+                variante="projetos"
+                itens={projetos.map((p) => ({ nome: p.nome, pct: p.pct, legenda: texto("painel.projeto.legenda", undefined, { feitas: p.feitas, total: p.total }) }))}
+              />,
+            )
           )}
         </div>
 
         <div style={cartaoPainel}>
           <CardTitulo>{texto("painel.prazos.titulo")}</CardTitulo>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 11 }}>
-            {!demonstrando ? <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("painel.semFonte")}</span> : null}
-            {demonstrando && prazos.map(p => (
+            {!demonstrando && !(prazosDaApi && prazosDaApi.length > 0) ? (
+              <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("painel.semFonte")}</span>
+            ) : null}
+            {(prazosDaApi && prazosDaApi.length > 0 ? prazosDaApi : demonstrando ? prazos : []).map(p => (
               <div key={p.titulo} style={{ display: "flex", gap: 10 }}>
                 <div style={{
                   width: 34, height: 34, flex: "0 0 34px", border: `1px solid ${T.linha}`, borderRadius: 8,
