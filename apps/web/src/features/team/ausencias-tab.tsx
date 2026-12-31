@@ -11,6 +11,7 @@ import {
   type TipoAusencia,
 } from "../../api";
 import { PedirAusenciaModal } from "./pedir-ausencia-modal";
+import { formatarData } from "../../lib/format";
 
 /**
  * A aba Ausências da Equipe (#957).
@@ -35,10 +36,14 @@ const CHAVE_ESTADO: Record<SituacaoAusencia, ChaveSemVariaveis> = {
   cancelado: "ausencias.estado.cancelado",
 };
 
-/** "2027-01-12" vira "12/01/2027": a data da API é dia, não instante. */
-function comoData(iso: string) {
-  const [ano, mes, dia] = iso.split("-");
-  return `${dia}/${mes}/${ano}`;
+/**
+ * "2027-01-12" vira "12/01/2027" pelo formatador do app.
+ *
+ * A data da API é dia, não instante: o meio-dia UTC garante que o fuso do app
+ * não empurre o dia para a véspera.
+ */
+function dia(iso: string) {
+  return formatarData(`${iso}T12:00:00Z`);
 }
 
 export type AusenciasTabProps = {
@@ -138,7 +143,7 @@ export function AusenciasTab({ membros = [], podeGerir = false, euId }: Ausencia
       comparar: (a: Ausencia, b: Ausencia) => a.startDate.localeCompare(b.startDate),
       render: (a: Ausencia) => (
         <span style={{ color: "var(--mb-text-2)" }}>
-          {comoData(a.startDate)} – {comoData(a.endDate)}
+          {dia(a.startDate)} – {dia(a.endDate)}
         </span>
       ),
     },
