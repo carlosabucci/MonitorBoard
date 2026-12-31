@@ -93,6 +93,28 @@ export default defineConfig(async () => {
       ),
     },
 
+    /**
+     * Os quatro pacotes do casco num chunk só.
+     *
+     * Eles só rodam dentro do Tauri (`platform/updater.ts`), mas hoje são
+     * importados de forma estática: sem esta regra, cada pacote virava um chunk
+     * próprio e o Rollup repetia os auxiliares compartilhados em cada um. Num
+     * chunk só, o principal cai de 402,45 kB para 397,81 kB e o total fica em
+     * 929,0 kB (meta 930,0 kB) — antes eram 927,9 kB com 402,45 kB no maior
+     * chunk. O comportamento não muda: o chunk continua sendo buscado no
+     * carregamento, só deixou de ser o maior.
+     */
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes("node_modules/@tauri-apps/")) return "casco";
+            return undefined;
+          },
+        },
+      },
+    },
+
     // Testes do ui-kit: os arquivos moram ao lado dos componentes, em
     // packages/ui-kit/src, e rodam no mesmo projeto do app (o kit é consumido
     // da fonte pelo alias acima).

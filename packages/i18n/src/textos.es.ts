@@ -1408,4 +1408,8 @@ export const TEXTOS_ES: readonly string[] = [
   "Fijar arriba de la lista",
   "Título y texto son obligatorios.",
   "No se pudo publicar ahora.",
+  "Ej: Revisar los PRs del sprint #15",
+  "Detalles o contexto...",
+  "Resumen",
+  "Agregar tarea",
 ];
