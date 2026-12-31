@@ -142,7 +142,10 @@
    precisa saber que existe tema, ele só usa o token. */
 [data-mb-tema="escuro"] {
   --mb-text: #f4f4f5;
-  --mb-text-2: #b5b5b5;
+  /* Um degrau abaixo do que estava: #b5b5b5 deixava todo texto secundário do
+     escuro mais claro que a referência (`--text-2: #a1a1aa` no app.css do
+     mockup). É o mesmo valor do mockup agora (#365). */
+  --mb-text-2: #a1a1aa;
   --mb-text-3: #8a8a8a;
   --mb-surface: #151517;
   --mb-surface-2: #1a1a1d;
