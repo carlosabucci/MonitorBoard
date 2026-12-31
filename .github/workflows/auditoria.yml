@@ -30,6 +30,7 @@ jobs:
   audit:
     name: Runtime e desenvolvimento
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -61,6 +62,7 @@ jobs:
   rust:
     name: Rust (Cargo.lock)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
