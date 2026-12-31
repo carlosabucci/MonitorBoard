@@ -7,7 +7,18 @@ import type { ReactNode } from "react";
  * cabeçalho da lista da caixa de entrada e em Configurações.
  */
 
-export type OpcaoSegmentado<T extends string> = { valor: T; rotulo: ReactNode };
+export type OpcaoSegmentado<T extends string> = {
+  valor: T;
+  rotulo: ReactNode;
+  /**
+   * Opção que existe mas não pode ser escolhida agora (por falta do dado que
+   * ela precisa). Fica desligada, com o motivo no `title`, em vez de sumir:
+   * opção que aparece e some confunde mais do que opção explicada.
+   */
+  desabilitada?: boolean;
+  /** Motivo de estar desligada, para quem passa o mouse ou usa leitor de tela. */
+  titulo?: string;
+};
 
 export type SegmentadoProps<T extends string> = {
   opcoes: OpcaoSegmentado<T>[];
@@ -42,6 +53,8 @@ export function Segmentado<T extends string>({ opcoes, valor, aoMudar, larguraCh
             type="button"
             role="tab"
             aria-selected={ativo}
+            disabled={o.desabilitada}
+            title={o.titulo}
             onClick={() => aoMudar(o.valor)}
             style={{
               flex: larguraCheia ? 1 : undefined,
@@ -54,7 +67,8 @@ export function Segmentado<T extends string>({ opcoes, valor, aoMudar, larguraCh
               fontFamily: "inherit",
               fontSize: 13.5,
               fontWeight: ativo ? 500 : 400,
-              cursor: "pointer",
+              cursor: o.desabilitada ? "not-allowed" : "pointer",
+              opacity: o.desabilitada ? 0.45 : 1,
               whiteSpace: "nowrap",
             }}
           >

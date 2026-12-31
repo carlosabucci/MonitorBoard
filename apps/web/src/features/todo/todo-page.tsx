@@ -12,6 +12,7 @@ import {
   ListaComBarra,
   Menu,
   Modal,
+  Segmentado,
   Table, grade } from "@monitorboard/ui-kit";
 import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -432,31 +433,27 @@ export function TodoPage({ tarefas = [], aoCriar, aoImportar, aoConcluir, aoReab
             ]}
             gatilho={(props) => <IconButton {...props} rotulo={texto("tarefas.acoes")} icone={<IconeTresPontos />} />}
           />
-          <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
-            {texto("tarefas.nova")}
-          </Button>
           </>
         }
         filtros={
           <>
-            {pilulas.map((p) => (
-              <Button
-                key={p.valor}
-                tamanho="sm"
-                variante={filtro === p.valor ? "primaria" : "secundaria"}
-                disabled={p.valor === "minhas" && (nomeDoUsuario ?? "").trim() === ""}
-                title={
+            {/* A referência usa o segmentado do kit (`.seg` em tasks.html), não
+                botões soltos: é o mesmo controle de Projetos e da caixa de
+                entrada, com trilho cinza e ativa clara. */}
+            <Segmentado
+              rotulo={texto("tarefas.filtros")}
+              valor={filtro}
+              aoMudar={(valor) => setFiltro(valor as Filtro)}
+              opcoes={pilulas.map((p) => ({
+                valor: p.valor as string,
+                rotulo: texto(p.chave),
+                desabilitada: p.valor === "minhas" && (nomeDoUsuario ?? "").trim() === "",
+                titulo:
                   p.valor === "minhas" && (nomeDoUsuario ?? "").trim() === ""
                     ? texto("tarefas.filtro.minhasSemUsuario")
-                    : undefined
-                }
-                onClick={() => {
-                  setFiltro(p.valor);
-                }}
-              >
-                {texto(p.chave)}
-              </Button>
-            ))}
+                    : undefined,
+              }))}
+            />
             <div style={{ width: 300 }}>
               <Field
                 tamanho="sm"
@@ -489,6 +486,11 @@ export function TodoPage({ tarefas = [], aoCriar, aoImportar, aoConcluir, aoReab
               )}
             />
             </div>
+            {/* Na referência a ação primária fecha a linha de filtros, depois
+                de "Filtros" (tasks.html). */}
+            <Button variante="primaria" icone={<IconeMais />} onClick={aoCriar}>
+              {texto("tarefas.nova")}
+            </Button>
           </>
         }
       />
