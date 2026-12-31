@@ -26,6 +26,7 @@ export const TEXTOS_PT = {
   "tarefas.pagina.proxima": "Próxima",
   "tarefas.filtro.todas": "Todas",
   "tarefas.filtro.minhas": "Minhas",
+  "tarefas.filtro.minhasSemUsuario": "Ainda não sabemos quem é você nesta sessão",
   "tarefas.filtro.atrasadas": "Atrasadas",
   "tarefas.filtro.semPrazo": "Sem prazo",
   "tarefas.filtro.todo": "A fazer",

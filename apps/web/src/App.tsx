@@ -2702,6 +2702,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             <Pagina nome={texto("nav.tarefas")} ativa={page === "todo"} visitada={visitadas.has("todo")}>
               <TodoPage
                 tarefas={dadosReaisDoPainel.tarefasTela}
+                // Quem é a pessoa alimenta o filtro "Minhas". Sem esta prop a
+                // pílula acendia e a lista continuava a mesma: era `includes("")`,
+                // que casa com tudo (#41).
+                nomeDoUsuario={user?.name}
                 aoCriar={() => setNovaTarefaAberta(true)}
                 aoImportar={() => setImportarAlvo("tasks")}
                 aoConcluir={handleConcluirTarefa}

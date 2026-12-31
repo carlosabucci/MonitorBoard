@@ -151,7 +151,10 @@ const naoTemPrazo = (t: TarefaItem) =>
  */
 const ehMinha = (t: TarefaItem, nomeDoUsuario: string | undefined) => {
   const meu = (nomeDoUsuario ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  if (!meu) return true;
+  // Sem saber quem é a pessoa, o filtro devolve vazio: pílula acesa com a lista
+  // inteira parece certa e está errada. A pílula também fica desligada, para o
+  // filtro não ser sequer oferecido sem o dado que ele precisa.
+  if (!meu) return false;
   const dono = t.responsavel.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
   return dono === meu;
 };
@@ -448,6 +451,12 @@ export function TodoPage({ tarefas = [], aoCriar, aoImportar, aoConcluir, aoReab
                 key={p.valor}
                 tamanho="sm"
                 variante={filtro === p.valor ? "primaria" : "secundaria"}
+                disabled={p.valor === "minhas" && (nomeDoUsuario ?? "").trim() === ""}
+                title={
+                  p.valor === "minhas" && (nomeDoUsuario ?? "").trim() === ""
+                    ? texto("tarefas.filtro.minhasSemUsuario")
+                    : undefined
+                }
                 onClick={() => {
                   setFiltro(p.valor);
                 }}
