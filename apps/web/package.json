@@ -19,7 +19,9 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "storybook:tipos": "tsc -p tsconfig.storybook.json --noEmit",
-    "test:e2e:real": "playwright test --config playwright.real.config.ts"
+    "test:e2e:real": "playwright test --config playwright.real.config.ts",
+    "test:visual": "playwright test --config playwright.visual.config.ts",
+    "test:visual:atualizar": "playwright test --config playwright.visual.config.ts --update-snapshots"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

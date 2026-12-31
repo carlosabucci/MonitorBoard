@@ -98,6 +98,43 @@ jobs:
             apps/web/test-results
           retention-days: 7
 
+  # Regressão visual das 16 telas (#165): claro e escuro, em 1280 e 1600.
+  # Config própria (`playwright.visual.config.ts`) e baseline versionado ao lado
+  # do spec. Aqui só compara; atualizar baseline é comando explícito, na mão.
+  visual:
+    needs: mudancas
+    if: needs.mudancas.outputs.e2e == 'true'
+    name: Regressão visual (16 telas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/web
+    env:
+      # Fuso fixo: data na tela não pode variar entre a máquina de quem roda e o CI.
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/instalar
+        with:
+          diretorio: apps/web
+      - name: Instalar o Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Comparar com o baseline
+        run: npm run test:visual
+
+      - name: Guardar o diff quando falhar
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: regressao-visual-diff
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
+
   # Login de verdade (#163): API Nest + Postgres semeado, sem demonstração.
   # Fica num job separado do `fluxo` de propósito: este precisa de banco e de
   # tempo de build da API, e não deve atrasar o outro quando só a UI mudou.
