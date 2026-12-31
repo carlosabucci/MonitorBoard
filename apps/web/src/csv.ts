@@ -101,8 +101,10 @@ export async function exportarArquivo<T>(
   colunas: ColunaCsv<T>[],
   linhas: T[],
   data: Date = new Date(),
+  /** Nome pronto, quando a tela tem uma convenção própria (período, versão). */
+  nomePedido?: string,
 ): Promise<string | null> {
-  const nome = nomeDoArquivoCsv(tela, data);
+  const nome = nomePedido ?? nomeDoArquivoCsv(tela, data);
   const conteudo = paraCsv(colunas, linhas);
 
   if (downloadConfiavel()) {

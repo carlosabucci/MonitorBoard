@@ -14,9 +14,15 @@ import { exportarArquivo, type ColunaCsv } from "./csv";
 export function useExportarCsv() {
   const { show } = useToast();
 
-  return async function exportar<T>(tela: string, colunas: ColunaCsv<T>[], linhas: T[]): Promise<void> {
+  return async function exportar<T>(
+    tela: string,
+    colunas: ColunaCsv<T>[],
+    linhas: T[],
+    /** `nome` quando a tela tem convenção própria de nome de arquivo. */
+    opcoes?: { nome?: string },
+  ): Promise<void> {
     try {
-      const caminho = await exportarArquivo(tela, colunas, linhas);
+      const caminho = await exportarArquivo(tela, colunas, linhas, new Date(), opcoes?.nome);
       // `null` é cancelamento no diálogo do sistema: silêncio é a resposta certa.
       if (caminho) {
         // Só o nome do arquivo: o caminho inteiro no toast não cabe nem ajuda.

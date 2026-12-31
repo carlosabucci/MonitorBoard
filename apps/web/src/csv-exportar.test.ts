@@ -55,6 +55,14 @@ describe("exportarArquivo", () => {
     expect(document.body.contains(cliques[0])).toBe(false);
   });
 
+  test("nome pedido pela tela vence a data do dia (#877)", async () => {
+    const { exportarArquivo } = await importar();
+    const caminho = await exportarArquivo("Financeiro", colunas, linhas, new Date(2026, 11, 30), "financeiro-2026-12.csv");
+
+    expect(caminho).toBe("financeiro-2026-12.csv");
+    expect(cliques[0].download).toBe("financeiro-2026-12.csv");
+  });
+
   test("dentro do Tauri quem salva é o Rust, e o caminho é o que ele devolveu", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", {});
     salvarArquivo.mockResolvedValue("/home/carlos/tarefas renomeado.csv");
