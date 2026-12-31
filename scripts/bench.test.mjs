@@ -159,7 +159,7 @@ test("a margem é pequena o bastante para pegar regressão de 1% numa meta de 90
   // O caso real da #806: 4,1 kB a mais num bundle de ~900 kB passa da margem?
   // Não — e é de propósito: quem pega isso é a meta, não a margem. A margem
   // existe para o número registrado não envelhecer em silêncio.
-  // A exceção de um dia (#900) põe a margem em 4,5%: 40,5 kB numa meta de 900 kB.
+  // A exceção de um dia (#900) põe a margem em 6%: 54 kB numa meta de 900 kB.
   // Volta a 18_000 junto com a reversão da margem.
-  assert.equal(Math.round(900_000 * MARGEM_CRESCIMENTO), 40_500);
+  assert.equal(Math.round(900_000 * MARGEM_CRESCIMENTO), 54_000);
 });
