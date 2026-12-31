@@ -3,6 +3,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
+import { EventsBusService } from '../events/events.service';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
@@ -81,7 +82,10 @@ const PAPEIS_DE_ADMIN = ['owner', 'admin', 'manager'];
 
 @Injectable()
 export class CalendarEventsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsBusService,
+  ) {}
 
   private eventSelect = SELECAO_DO_EVENTO;
 
@@ -175,6 +179,11 @@ export class CalendarEventsService {
       },
     }).catch(() => {});
 
+    this.avisarEvento([creatorId, ...targetIds], event.id);
+    if (notifTargets.length > 0) {
+      this.events.emit('notifications.changed', { usuarios: notifTargets }, [event.id]);
+    }
+
     return this.mapEvent(event);
   }
 
@@ -222,7 +231,14 @@ export class CalendarEventsService {
       select: this.eventSelect,
     });
 
-    // Quem editou não recebe aviso do próprio salvamento; quem participa, sim.
+    // O stream avisa a agenda de quem tem o evento — quem editou inclusive, que
+    // pode ter outra aba aberta. O aviso no sino é outra coisa: quem editou não
+    // recebe aviso do próprio salvamento, quem participa sim.
+    this.avisarEvento(
+      [userId, ...updated.attendees.map((a) => a.user.id), existing.creatorId],
+      updated.id,
+    );
+
     const attendeeUserIds = updated.attendees.map((a) => a.user.id).filter((uid) => uid !== userId);
     if (attendeeUserIds.length > 0) {
       await this.sendEventNotifications(attendeeUserIds, {
@@ -290,10 +306,28 @@ export class CalendarEventsService {
       });
     });
 
+    // Depois do commit: avisar antes faria o app rebuscar a agenda velha.
+    this.avisarEvento(
+      [userId, existing.creatorId, ...existing.attendees.map((a) => a.userId)],
+      id,
+    );
+    if (attendeeUserIds.length > 0) {
+      this.events.emit('notifications.changed', { usuarios: attendeeUserIds }, [id]);
+    }
+
     return { message: 'Evento removido e notificações limpas' };
   }
 
   // ── HELPERS ─────────────────────────────────────────────────────────────────
+
+  /**
+   * Publica a mudança para criador e participantes — a mesma audiência que a
+   * leitura usa (`findAll` filtra por criador ou participante). O evento leva só
+   * o id; quem consome rebusca a agenda (ADR 0016).
+   */
+  private avisarEvento(usuarios: string[], eventoId: string): void {
+    this.events.emit('calendar.changed', { usuarios: [...new Set(usuarios)] }, [eventoId]);
+  }
 
   /**
    * Quem participa do evento.

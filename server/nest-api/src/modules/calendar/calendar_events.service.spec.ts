@@ -54,7 +54,7 @@ describe('CalendarEventsService', () => {
       $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
     };
 
-    return { service: new CalendarEventsService(prisma as never), prisma, tx };
+    return { service: new CalendarEventsService(prisma as never, { emit: jest.fn() } as never), prisma, tx };
   }
 
   it('lista só os eventos da pessoa e achata os participantes', async () => {
@@ -274,5 +274,89 @@ describe('CalendarEventsService', () => {
 
     await expect(service.remove('e1', 'u2', 'junior_dev')).rejects.toBeInstanceOf(ForbiddenException);
     expect(tx.notification.deleteMany).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * A agenda publica a mudança para criador e participantes (ADR 0016).
+ *
+ * A audiência tem de ser a mesma da leitura: `findAll` filtra por criador ou
+ * participante, então quem não é nenhum dos dois não pode receber o evento.
+ */
+describe('CalendarEventsService publica a mudança', () => {
+  const U1 = '11111111-1111-4111-8111-111111111111';
+  const U2 = '22222222-2222-4222-8222-222222222222';
+
+  const evento = {
+    id: 'e1',
+    title: 'Planejamento',
+    description: null,
+    date: '2027-01-05',
+    time: '10:00',
+    endTime: '11:00',
+    color: 'var(--blue)',
+    type: 'meeting',
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    creator: { id: U1, name: 'Ana', initials: 'AB' },
+    attendees: [{ user: { id: U2, name: 'Bia', initials: 'BB', avatarGradient: 'g' } }],
+  };
+
+  function montar() {
+    const prisma = {
+      calendarEvent: {
+        findUnique: jest.fn().mockResolvedValue({ creatorId: U1, title: evento.title }),
+        create: jest.fn().mockResolvedValue(evento),
+        update: jest.fn().mockResolvedValue(evento),
+      },
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ name: 'Ana', roleName: 'junior_dev' }),
+        findMany: jest.fn().mockResolvedValue([{ id: U1 }, { id: U2 }]),
+      },
+      notification: {
+        findMany:   jest.fn().mockResolvedValue([]),
+        createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        update:     jest.fn().mockResolvedValue({}),
+      },
+      activity: { create: jest.fn().mockResolvedValue({}) },
+      $transaction: jest.fn((fn: (t: unknown) => unknown) => fn({
+        notification: { deleteMany: jest.fn(), createMany: jest.fn() },
+        calendarEvent: { update: jest.fn() },
+      })),
+    };
+    const events = { emit: jest.fn().mockReturnValue(true) };
+    const service = new CalendarEventsService(prisma as never, events as never);
+    return { prisma, events, service };
+  }
+
+  it('criar avisa criador e participantes, e a central de quem foi avisado', async () => {
+    const m = montar();
+
+    await m.service.create({ title: 'Planejamento', date: '2027-01-05', attendeeIds: [U2] }, U1);
+
+    expect(m.events.emit).toHaveBeenCalledWith(
+      'calendar.changed',
+      { usuarios: [U1, U2] },
+      ['e1'],
+    );
+    expect(m.events.emit).toHaveBeenCalledWith('notifications.changed', { usuarios: [U2] }, ['e1']);
+  });
+
+  it('cancelar avisa criador e participantes depois do commit', async () => {
+    const m = montar();
+    m.prisma.calendarEvent.findUnique.mockResolvedValue({
+      creatorId: U1,
+      title: 'Planejamento',
+      attendees: [{ userId: U2 }],
+      notifications: [],
+    });
+
+    await m.service.remove('e1', U1, 'junior_dev');
+
+    expect(m.events.emit).toHaveBeenCalledWith(
+      'calendar.changed',
+      { usuarios: [U1, U2] },
+      ['e1'],
+    );
   });
 });

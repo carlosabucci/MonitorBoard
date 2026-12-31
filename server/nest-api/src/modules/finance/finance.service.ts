@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type FinanceTransaction } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
+import { EventsBusService } from '../events/events.service';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
@@ -56,7 +57,19 @@ function fmtDate(d: Date) {
 
 @Injectable()
 export class FinanceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsBusService,
+  ) {}
+
+  /**
+   * Financeiro é o único recurso cujo acesso é por permissão, não por cargo: o
+   * evento usa a mesma permissão que o controller exige (ADR 0016), então quem
+   * recebe a mudança é exatamente quem pode abrir a tela.
+   */
+  private avisarFinanceiro(id: string): void {
+    this.events.emit('finance.changed', { permissoes: ['view:finance_reports'] }, [id]);
+  }
 
   // ── OVERVIEW (KPIs + recent transactions + breakdown) ──────────────────────
   async getOverview() {
@@ -143,6 +156,7 @@ export class FinanceService {
         createdById,
       },
     });
+    this.avisarFinanceiro(tx.id);
     return this._formatTx(tx);
   }
 
@@ -156,6 +170,7 @@ export class FinanceService {
       where: { id },
       data:  { ...data, ...(data.date ? { date: data.date } : {}) },
     });
+    this.avisarFinanceiro(tx.id);
     return this._formatTx(tx);
   }
 
@@ -164,6 +179,7 @@ export class FinanceService {
     const existing = await this.prisma.financeTransaction.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Transação não encontrada');
     await this.prisma.financeTransaction.delete({ where: { id } });
+    this.avisarFinanceiro(id);
     return { message: 'Transação removida com sucesso' };
   }
 
