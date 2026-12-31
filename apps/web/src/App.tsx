@@ -2091,6 +2091,20 @@ function quandoDoComunicado(iso: string | null | undefined): string {
     falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.painel,
   );
 
+  /**
+   * A falha que a página desenha — e só quando a casca não está falando.
+   *
+   * O aviso da casca e a faixa da página usam a **mesma frase**
+   * (`comum.apiIndisponivel`), então os dois de pé na mesma tela são dois
+   * `role="status"` com o mesmo texto: o leitor de tela anuncia duas vezes e o
+   * teste de acessibilidade não consegue distinguir um do outro (foi assim que
+   * o `rede-falhando` passou a falhar). Quem fala é o aviso da casca, que tem o
+   * "Tentar de novo" que recarrega as três buscas de uma vez; a página só
+   * repete o recado quando ele não está de pé.
+   */
+  const falhaDaTela = (chave: "painel" | "caixa" | "calendario") =>
+    Boolean(falhasDeFundo[chave]) && !avisoDeFundoVisivel;
+
   return (
     <>
       <style>{`
@@ -2457,7 +2471,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   atividade={dadosReaisDoPainel.atividade}
                   // Falha sem dado: o aviso entra no lugar do conteúdo e o
                   // cabeçalho continua na tela (#169).
-                  falha={Boolean(falhasDeFundo.painel) && !avisoDeFundoVisivel}
+                  falha={falhaDaTela("painel")}
                   aoTentarDeNovo={() => void recarregarPainel()}
                 />
               )}
@@ -2475,7 +2489,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 // preferências são salvas em `/users/me/preferences` (#877).
                 aoConfigurar={() => setPage("settings")}
                 nomeDoUsuario={user?.name}
-                falha={Boolean(falhasDeFundo.caixa)}
+                falha={falhaDaTela("caixa")}
                 aoTentarDeNovo={() => carregarDadosDeFundo()}
               />
             </Pagina>
@@ -2494,7 +2508,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 // Falha sem dado em cache: a tela diz o que aconteceu em vez de
                 // afirmar que não há tarefa (#781). Com dado antigo na tela, a
                 // faixa do topo já avisa e o conteúdo continua visível.
-                falha={Boolean(falhasDeFundo.painel)}
+                falha={falhaDaTela("painel")}
                 aoTentarDeNovo={() => void recarregarPainel()}
               />
             </Pagina>
@@ -2502,7 +2516,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               <NotificationsPage
                 notificacoes={dadosReaisDeListas.notificacoes}
                 aoMarcarTodas={handleMarcarTodasNotificacoes}
-                falha={Boolean(falhasDeFundo.painel)}
+                falha={falhaDaTela("painel")}
                 aoTentarDeNovo={() => void recarregarPainel()}
               />
             </Pagina>
@@ -2511,14 +2525,14 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 mes={dadosReaisDeAgenda.mesAtual}
                 hoje={dadosReaisDeAgenda.hojeIso}
                 eventos={dadosReaisDeAgenda.eventos}
-                falha={Boolean(falhasDeFundo.calendario)}
+                falha={falhaDaTela("calendario")}
                 aoTentarDeNovo={() => carregarDadosDeFundo()}
               />
             </Pagina>
             <Pagina nome={texto("nav.equipe")} ativa={page === "team"} visitada={visitadas.has("team")}>
               <TeamPage
                   membros={dadosReaisDeListas.membros}
-                  falha={Boolean(falhasDeFundo.painel)}
+                  falha={falhaDaTela("painel")}
                   aoTentarDeNovo={() => void recarregarPainel()}
                   tarefas={tasks}
                   projetos={dadosReaisDeListas.projetos}
@@ -2547,7 +2561,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 projetos={dadosReaisDeListas.projetos}
                 destaque={projetoEmDestaque}
                 aoExcluir={handleExcluirProjeto}
-                falha={Boolean(falhasDeFundo.painel)}
+                falha={falhaDaTela("painel")}
                 aoTentarDeNovo={() => void recarregarPainel()}
               />
             </Pagina>
@@ -2559,7 +2573,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                     // O cartão de check-in da referência só aparece com dado: o
                     // sistema ainda não guarda check-in, então em produção ele não
                     // entra. No modo de demonstração vem com os números do mockup.
-                    falha={Boolean(falhasDeFundo.painel)}
+                    falha={falhaDaTela("painel")}
                     aoTentarDeNovo={() => void recarregarPainel()}
                     checkin={
                       mocksAtivos()
@@ -2582,14 +2596,14 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 // A busca da Visão geral é a mesma que alimenta os números de
                 // Relatórios: se ela falhou, esta tela diz isso em vez de
                 // mostrar relatório vazio (#169).
-                falha={Boolean(falhasDeFundo.painel)}
+                falha={falhaDaTela("painel")}
                 aoTentarDeNovo={() => void recarregarPainel()}
               />
             </Pagina>
             <Pagina nome={texto("nav.comunicados")} ativa={page === "announcements"} visitada={visitadas.has("announcements")}>
               <AnnouncementsPage
                 comunicados={dadosReaisDeAgenda.comunicados}
-                falha={Boolean(falhasDeFundo.painel)}
+                falha={falhaDaTela("painel")}
                 aoTentarDeNovo={() => void recarregarPainel()}
               />
             </Pagina>
@@ -2690,7 +2704,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               {(
                   <Gestao
                     membros={dadosReaisDeListas.membros}
-                    falha={Boolean(falhasDeFundo.painel)}
+                    falha={falhaDaTela("painel")}
                     aoTentarDeNovo={() => void recarregarPainel()}
                     convites={dadosReaisDeConvites}
                     // "Abrir" no menu da linha leva para a pessoa, na tela de Equipe (#877).
@@ -2712,7 +2726,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   // cartão dizia "0 resolvidos no mês" mesmo com relato
                   // resolvido em dezembro na própria tela.
                   resolvidosNoMes={dadosReaisDoFeedback.resolvidosNoMes}
-                  falha={Boolean(falhasDeFundo.painel)}
+                  falha={falhaDaTela("painel")}
                   aoTentarDeNovo={() => void recarregarPainel()}
                 />
               )}
