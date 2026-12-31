@@ -20,6 +20,7 @@ import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { useExportarCsv } from "../../use-exportar";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import { IconeTresPontos } from "../../components/icones";
+import { IconeMais } from "../../components/icones";
 /**
  * Projetos — refeita fiel a `docs/design/mockups/projetos.html`.
  *
@@ -130,11 +131,7 @@ const IconeFunil = () => (
   </svg>
 );
 
-const IconeMais = () => (
-  <svg viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
+
 
 type Filtro = "todos" | StatusProjeto;
 

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, Segmentado, grade } from "@monitorboard/ui-kit";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { IconeTresPontos } from "../../components/icones";
 
 /**
  * Notificações — a tela refeita com os primitivos do kit.
@@ -66,13 +67,7 @@ const CHAVE_FILTRO: Record<Filtro, ChaveSemVariaveis> = {
 
 const FILTROS: Filtro[] = ["todas", "naolidas", "mencoes", "atribuidas"];
 
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
-  </svg>
-);
+
 
 /** O check dentro do círculo que a referência põe no "Marcar todas como lidas". */
 const IconeCheckCirculo = () => (

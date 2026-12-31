@@ -3,6 +3,7 @@ import { Button, CabecalhoPagina, Card, IconButton, Menu, Table, grade } from "@
 import { useExportarCsv } from "./use-exportar";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { IconeTresPontosPequeno as IconeTresPontos } from "./components/icones";
 
 /**
  * Pulse — a tela de reconhecimento e saúde da equipe refeita com os primitivos
@@ -141,15 +142,7 @@ function IconeMais() {
   );
 }
 
-function IconeTresPontos() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="5" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="19" cy="12" r="1.6" />
-    </svg>
-  );
-}
+
 
 function IconeCoracao() {
   return (

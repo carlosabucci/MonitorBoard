@@ -9,6 +9,7 @@ import { formatarDataDePrazo, formatarNumero } from "./lib/format";
 import type { DadosRelatorios, ProjetoRelatorio, StatusProjetoRelatorio } from "./relatorios-dados";
 import { mocksAtivos } from "./mocks";
 import { IconeTresPontos } from "./components/icones";
+import { IconeCalendario } from "./components/icones";
 
 /**
  * Relatórios — refeita fiel a `docs/design/mockups/reports.html`.
@@ -108,12 +109,7 @@ const SERIE_CICLO = [2.6, 2.6, 2.4, 2.4, 2.2, 2.2, 2.0, 2.0, 1.8];
 const SERIE_PRAZOS = [1, 1.1, 1.1, 1.3, 1.3, 1.5, 1.5, 1.7, 1.9];
 const SERIE_HORAS = [1.2, 1.4, 1.3, 1.7, 1.9, 1.8, 2.2, 2.4, 2.6];
 
-const IconeCalendario = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="3.7" y="5.5" width="16.6" height="14.8" rx="4.4" />
-    <path d="M8.3 3.5v3.2M15.7 3.5v3.2M3.7 10.6h16.6" />
-  </svg>
-);
+
 
 const IconePessoas = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

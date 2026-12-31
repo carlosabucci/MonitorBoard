@@ -6,6 +6,7 @@ import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import { textoPlural } from "./lib/i18n-plural";
 import { formatarComFormato } from "./lib/format";
 import { IconeTresPontos } from "./components/icones";
+import { IconeMais } from "./components/icones";
 
 /**
  * Texto que só o leitor de tela lê.
@@ -141,11 +142,7 @@ const IconeFiltro = () => (
   </svg>
 );
 
-const IconeMais = () => (
-  <svg viewBox="0 0 12 12" aria-hidden="true">
-    <path d="M6 2v8M2 6h8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
+
 
 /** AAAA-MM-DD a partir de uma data local, sem passar por UTC. */
 const chaveDia = (d: Date) =>

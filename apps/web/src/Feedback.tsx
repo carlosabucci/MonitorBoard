@@ -6,6 +6,7 @@ import "./feedback.css";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { mocksAtivos } from "./mocks";
+import { IconeTresPontosPequeno as IconeTresPontos } from "./components/icones";
 
 /**
  * Feedback — a tela de bugs e sugestões refeita com os primitivos do kit.
@@ -92,15 +93,7 @@ function IconeMais() {
   );
 }
 
-function IconeTresPontos() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="5" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="19" cy="12" r="1.6" />
-    </svg>
-  );
-}
+
 
 /**
  * Conteúdo de demonstração, copiado da referência (`feedback.html`), no mesmo
