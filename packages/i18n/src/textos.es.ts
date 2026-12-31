@@ -859,6 +859,7 @@ export const TEXTOS_ES: readonly string[] = [
   "Saldo",
   "Por cobrar",
   "Nuevo movimiento",
+  "El formulario de registro todavía no existe en esta pantalla.",
   "Acciones de finanzas",
   "Exportar CSV",
   "Exportar hoja",

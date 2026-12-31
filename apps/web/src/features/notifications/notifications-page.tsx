@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Button, CabecalhoPagina, CartaoPainel, IconButton, Menu, Segmentado, grade } from "@monitorboard/ui-kit";
+import { ConteudoDaTela } from "../../components/conteudo-da-tela";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 
 /**
@@ -35,6 +36,9 @@ export type Notificacao = {
 export type NotificacoesProps = {
   notificacoes?: Notificacao[];
   aoMarcarTodas?: () => void;
+  /** A busca da tela falhou: o aviso entra no lugar do conteúdo (#169). */
+  falha?: boolean;
+  aoTentarDeNovo?: () => void;
 };
 
 
@@ -118,7 +122,12 @@ const IconeNotificacao = ({ nome }: { nome?: string }) => {
   );
 };
 
-export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: NotificacoesProps) {
+export function NotificationsPage({
+  notificacoes = [],
+  aoMarcarTodas,
+  falha = false,
+  aoTentarDeNovo,
+}: NotificacoesProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [lidasLocal, setLidasLocal] = useState<Set<string>>(
     () => new Set(notificacoes.filter((n) => n.lida).map((n) => n.id)),
@@ -199,6 +208,8 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
           />
         }
       />
+
+      <ConteudoDaTela falha={falha} vazio={notificacoes.length === 0} aoTentarDeNovo={aoTentarDeNovo}>
 
       <div style={grade("split", "start")}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -351,6 +362,7 @@ export function NotificationsPage({ notificacoes = [], aoMarcarTodas }: Notifica
           </CartaoPainel>
         </div>
       </div>
+      </ConteudoDaTela>
     </div>
   );
 }

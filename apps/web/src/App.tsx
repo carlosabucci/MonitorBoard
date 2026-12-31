@@ -38,7 +38,6 @@ import {
   novidadesNaoVistas,
 } from "./features/atualizacao/novidades";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
-import { EstadoDaTela } from "./components/estado-da-tela";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
 import { Button, Field, logoPreto, logoBranco, useToast, grade } from "@monitorboard/ui-kit";
 
@@ -2602,25 +2601,21 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               />
             </Pagina>
             <Pagina nome={texto("nav.notificacoes")} ativa={page === "notifications"} visitada={visitadas.has("notifications")}>
-              <EstadoDaTela
+              <NotificationsPage
+                notificacoes={dadosReaisDeListas.notificacoes}
+                aoMarcarTodas={handleMarcarTodasNotificacoes}
                 falha={Boolean(falhasDeFundo.painel)}
-                vazio={dadosReaisDeListas.notificacoes.length === 0}
                 aoTentarDeNovo={() => void recarregarPainel()}
-              >
-                <NotificationsPage
-                  notificacoes={dadosReaisDeListas.notificacoes}
-                  aoMarcarTodas={handleMarcarTodasNotificacoes}
-                />
-              </EstadoDaTela>
+              />
             </Pagina>
             <Pagina nome={texto("nav.calendario")} ativa={page === "calendar"} visitada={visitadas.has("calendar")}>
-              <EstadoDaTela
+              <Calendario
+                mes={dadosReaisDeAgenda.mesAtual}
+                hoje={dadosReaisDeAgenda.hojeIso}
+                eventos={dadosReaisDeAgenda.eventos}
                 falha={Boolean(falhasDeFundo.calendario)}
-                vazio={dadosReaisDeAgenda.eventos.length === 0}
                 aoTentarDeNovo={() => carregarDadosDeFundo()}
-              >
-                {<Calendario mes={dadosReaisDeAgenda.mesAtual} hoje={dadosReaisDeAgenda.hojeIso} eventos={dadosReaisDeAgenda.eventos} />}
-              </EstadoDaTela>
+              />
             </Pagina>
             <Pagina nome={texto("nav.equipe")} ativa={page === "team"} visitada={visitadas.has("team")}>
               <TeamPage
@@ -2649,18 +2644,15 @@ function quandoDoComunicado(iso: string | null | undefined): string {
               />
             </Pagina>
             <Pagina nome={texto("nav.okr")} ativa={page === "okr"} visitada={visitadas.has("okr")}>
-              <EstadoDaTela
-                falha={Boolean(falhasDeFundo.painel)}
-                vazio={dadosReaisDeAgenda.objetivos.length === 0}
-                aoTentarDeNovo={() => void recarregarPainel()}
-              >
                 {(
-                  <Okrs
+              <Okrs
                     objetivos={dadosReaisDeAgenda.objetivos}
                     trimestreAtual={dadosReaisDeAgenda.objetivos[0]?.trimestre}
                     // O cartão de check-in da referência só aparece com dado: o
                     // sistema ainda não guarda check-in, então em produção ele não
                     // entra. No modo de demonstração vem com os números do mockup.
+                    falha={Boolean(falhasDeFundo.painel)}
+                    aoTentarDeNovo={() => void recarregarPainel()}
                     checkin={
                       mocksAtivos()
                         ? {
@@ -2672,20 +2664,18 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                         : undefined
                     }
                   />
-                )}
-              </EstadoDaTela>
+              )}
+
             </Pagina>
             <Pagina nome={texto("nav.relatorios")} ativa={page === "reports"} visitada={visitadas.has("reports")}>
               {<Relatorios {...dadosRelatorios} onAbrirQuadro={() => setPage("projects")} />}
             </Pagina>
             <Pagina nome={texto("nav.comunicados")} ativa={page === "announcements"} visitada={visitadas.has("announcements")}>
-              <EstadoDaTela
+              <AnnouncementsPage
+                comunicados={dadosReaisDeAgenda.comunicados}
                 falha={Boolean(falhasDeFundo.painel)}
-                vazio={dadosReaisDeAgenda.comunicados.length === 0}
                 aoTentarDeNovo={() => void recarregarPainel()}
-              >
-                <AnnouncementsPage comunicados={dadosReaisDeAgenda.comunicados} />
-              </EstadoDaTela>
+              />
             </Pagina>
             <Pagina nome={texto("nav.financeiro")} ativa={page === "finances"} visitada={visitadas.has("finances")}>
               {(

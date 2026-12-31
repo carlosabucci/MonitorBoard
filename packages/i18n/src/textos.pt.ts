@@ -864,6 +864,7 @@ export const TEXTOS_PT = {
   "financeiro.kpi.saldo": "Saldo",
   "financeiro.kpi.aReceber": "A receber",
   "financeiro.novoLancamento": "Novo lançamento",
+  "financeiro.novoLancamentoIndisponivel": "O formulário de lançamento ainda não existe nesta tela.",
   "financeiro.acoes": "Ações do financeiro",
   "financeiro.exportarCsv": "Exportar CSV",
   "financeiro.exportarXlsx": "Exportar planilha",
