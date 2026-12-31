@@ -1139,6 +1139,12 @@ export default function App() {
   const [importarAlvo, setImportarAlvo] = useState<AlvoDaImportacao | null>(null);
   // Pessoa que a tela de Equipe abre: vem do "Abrir" da Gestão (#877).
   const [pessoaParaAbrir, setPessoaParaAbrir] = useState<string | undefined>(undefined);
+  /**
+   * Projeto que a tela de Projetos deve evidenciar ao abrir (#827). A tela não
+   * tem visão de projeto individual, então o "Ver projeto" da pessoa leva ao
+   * cartão certo, realçado — antes o id era descartado e a pessoa caía na lista.
+   */
+  const [projetoEmDestaque, setProjetoEmDestaque] = useState<string | undefined>(undefined);
   // Compositor da caixa de entrada (#381).
   const [comporAberto, setComporAberto] = useState(false);
   const [respondendo, setRespondendo] = useState<MensagemInbox | null>(null);
@@ -2757,7 +2763,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   atividades={dadosReaisDeListas.atividadesEquipe}
                   aoConvidar={() => setConviteAberto(true)}
                   aoImportar={() => setImportarAlvo("team")}
-                  aoVerProjeto={() => setPage("projects")}
+                  aoVerProjeto={(id) => {
+                    setProjetoEmDestaque(id);
+                    setPage("projects");
+                  }}
                   // Editar a função de outra pessoa é de quem gerencia a equipe.
                   // A API aceita qualquer autenticado (`PATCH /users/:id`), então o
                   // recorte de cargo mora aqui até a #315 (permissão por ação).
@@ -2768,6 +2777,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             <Pagina nome={texto("nav.projetos")} ativa={page === "projects"} visitada={visitadas.has("projects")}>
               <ProjectsPage
                 projetos={dadosReaisDeListas.projetos}
+                destaque={projetoEmDestaque}
                 aoExcluir={handleExcluirProjeto}
                 falha={Boolean(falhasDeFundo.painel)}
                 aoTentarDeNovo={() => void recarregarPainel()}

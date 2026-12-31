@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Avatar,
   AvatarGroup,
@@ -78,6 +78,12 @@ export type ProjetosProps = {
   aoTentarDeNovo?: () => void;
   /** Excluir projeto. Sem isso, o menu do cartão não oferece a ação. */
   aoExcluir?: (projeto: ProjetoItem) => void | Promise<void>;
+  /**
+   * Projeto a evidenciar ao abrir a tela. É o destino do "Ver projeto" da
+   * página da pessoa (#827): a tela de Projetos não tem visão de projeto
+   * individual, então o cartão certo é realçado e trazido para a vista.
+   */
+  destaque?: string;
 };
 
 const CHAVE_STATUS: Record<StatusProjeto, ChaveSemVariaveis> = {
@@ -138,7 +144,7 @@ type Filtro = "todos" | StatusProjeto;
 /** Esfera do filtro: a empresa inteira ou um responsável. */
 type Escopo = "empresa" | string;
 
-export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false, aoTentarDeNovo }: ProjetosProps) {
+export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false, aoTentarDeNovo, destaque }: ProjetosProps) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   // Quadro/Lista da referência. O quadro mostra os cartões e a tabela, como no
   // mockup; a lista deixa só a tabela.
@@ -147,6 +153,27 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false,
   const [confirmando, setConfirmando] = useState<ProjetoItem | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [realcado, setRealcado] = useState<string | null>(null);
+  const cartoes = useRef(new Map<string, HTMLDivElement>());
+
+  // Chegada pelo "Ver projeto": o filtro da tela pode esconder justamente o
+  // projeto pedido, então ele volta ao padrão antes do realce. Sem isso a
+  // pessoa cairia numa lista sem o projeto e sem saber por quê.
+  useEffect(() => {
+    if (!destaque) return;
+    setFiltro("todos");
+    setEscopo("empresa");
+    setVisao("quadro");
+    setRealcado(destaque);
+    const rolar = window.setTimeout(() => {
+      cartoes.current.get(destaque)?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    }, 0);
+    const apagar = window.setTimeout(() => setRealcado(null), 3200);
+    return () => {
+      window.clearTimeout(rolar);
+      window.clearTimeout(apagar);
+    };
+  }, [destaque]);
 
   async function excluirConfirmado() {
     if (!confirmando || !aoExcluir) return;
@@ -409,8 +436,23 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false,
       ) : visao === "lista" ? null : (
         <div style={grade("k3")}>
           {visiveis.map((p) => (
-            <CartaoPainel
+            <div
               key={p.id}
+              ref={(el) => {
+                if (el) cartoes.current.set(p.id, el);
+                else cartoes.current.delete(p.id);
+              }}
+              data-em-destaque={realcado === p.id ? "true" : undefined}
+              // Realce do "Ver projeto" (#827): o cartão do projeto pedido fica
+              // com o anel do acento por alguns segundos. Não muda o desenho
+              // parado da tela, só o estado de chegada.
+              style={
+                realcado === p.id
+                  ? { borderRadius: 16, outline: "2px solid var(--mb-accent)", outlineOffset: 2, transition: "outline-color .3s" }
+                  : undefined
+              }
+            >
+            <CartaoPainel
               titulo={
                 // A referência põe o selo de situação logo depois do nome do
                 // projeto, não no canto das ações.
@@ -461,6 +503,7 @@ export function ProjectsPage({ projetos = [], aoCriar, aoExcluir, falha = false,
                 <span style={{ fontSize: 12, color: "var(--mb-text-3)", whiteSpace: "nowrap" }}>{p.prazo}</span>
               </div>
             </CartaoPainel>
+            </div>
           ))}
         </div>
       )}
