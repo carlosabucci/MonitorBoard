@@ -3,16 +3,21 @@
 use std::sync::Arc;
 
 use monitorboard_domain::{
-    CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarNotification,
-    CalendarRepository, CalendarStoreError, NewCalendarEvent, RoleName, User,
+    CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarFeed,
+    CalendarNotification, CalendarRepository, CalendarStoreError, NewCalendarEvent, RoleName, User,
 };
 use serde_json::{Map, Value};
+use time::OffsetDateTime;
+use uuid::Uuid;
 
 /// Maior título aceito.
 pub const MAX_TITLE: usize = 300;
 
 /// Maior descrição aceita.
 pub const MAX_DESCRIPTION: usize = 2000;
+
+/// O caminho do feed, usado para montar a URL devolvida ao cliente.
+const FEED: &str = "api/v1/calendar/feed";
 
 /// Cor padrão do evento.
 pub const DEFAULT_COLOR: &str = "var(--blue)";
@@ -35,6 +40,9 @@ pub enum CalendarError {
     /// O banco não respondeu.
     #[error("banco indisponivel: {0}")]
     Store(String),
+    /// O feed não existe ou foi revogado.
+    #[error("Feed não encontrado")]
+    FeedNotFound,
 }
 
 impl From<CalendarStoreError> for CalendarError {
@@ -64,6 +72,64 @@ impl CalendarService {
     /// # Errors
     ///
     /// Returns [`CalendarError::Store`] when the database does not answer.
+    /// Cria (ou rotaciona) o token do feed e devolve a URL completa.
+    ///
+    /// A URL é devolvida **uma vez**, na criação: o banco guarda só o token, então quem
+    /// perder o endereço pede de novo, e o anterior para de valer no mesmo instante.
+    ///
+    /// # Errors
+    ///
+    /// [`CalendarError::Store`] quando o banco não responde.
+    pub async fn feed_url(
+        &self,
+        user_id: &str,
+        base: &str,
+        now: OffsetDateTime,
+    ) -> Result<(CalendarFeed, String), CalendarError> {
+        let token = Uuid::new_v4().simple().to_string();
+        let feed = self.events.create_feed(user_id, &token, now).await?;
+        let url = format!("{}/{}/{}.ics", base.trim_end_matches('/'), FEED, feed.token);
+
+        Ok((feed, url))
+    }
+
+    /// Revoga o feed da pessoa. `false` quando ela não tinha um.
+    ///
+    /// # Errors
+    ///
+    /// [`CalendarError::Store`] quando o banco não responde.
+    pub async fn revoke_feed(
+        &self,
+        user_id: &str,
+        now: OffsetDateTime,
+    ) -> Result<bool, CalendarError> {
+        Ok(self.events.revoke_feed(user_id, now).await?)
+    }
+
+    /// O feed iCalendar do token, com os eventos que a pessoa vê na tela.
+    ///
+    /// # Errors
+    ///
+    /// [`CalendarError::FeedNotFound`] quando o token não existe ou foi revogado, e
+    /// [`CalendarError::Store`] quando o banco não responde.
+    pub async fn feed(&self, token: &str, now: OffsetDateTime) -> Result<String, CalendarError> {
+        let feed = self
+            .events
+            .find_feed(token)
+            .await?
+            .filter(CalendarFeed::vivo)
+            .ok_or(CalendarError::FeedNotFound)?;
+
+        let eventos = self.events.list_for_user(&feed.user_id).await?;
+
+        Ok(crate::ical::calendario(&eventos, now))
+    }
+
+    /// Os eventos de quem chamou, na ordem em que o feed os escreve.
+    ///
+    /// # Errors
+    ///
+    /// [`CalendarError::Store`] quando o banco não responde.
     pub async fn list(&self, user_id: &str) -> Result<Vec<CalendarEvent>, CalendarError> {
         Ok(self.events.list_for_user(user_id).await?)
     }

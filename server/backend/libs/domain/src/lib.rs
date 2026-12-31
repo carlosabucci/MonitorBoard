@@ -51,8 +51,9 @@ pub use audit::{
 };
 pub use build::BuildInfo;
 pub use calendar::{
-    CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarNotification,
-    CalendarParticipant, CalendarPerson, CalendarRepository, CalendarStoreError, NewCalendarEvent,
+    CalendarActivity, CalendarEvent, CalendarEventChange, CalendarEventType, CalendarFeed,
+    CalendarNotification, CalendarParticipant, CalendarPerson, CalendarRepository,
+    CalendarStoreError, NewCalendarEvent,
 };
 pub use document::{
     Document, DocumentAck, DocumentFilter, DocumentKind, DocumentRepository, DocumentScope,

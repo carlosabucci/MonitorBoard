@@ -14,7 +14,7 @@ use monitorboard_auth::{AccessTokens, Authenticator, TokenSettings};
 use monitorboard_calendar::{CalendarService, CalendarState, router};
 use monitorboard_domain::{
     Account, AccountStatus, AuditEntry, CalendarActivity, CalendarEvent, CalendarEventChange,
-    CalendarEventType, CalendarNotification, CalendarParticipant, CalendarPerson,
+    CalendarEventType, CalendarFeed, CalendarNotification, CalendarParticipant, CalendarPerson,
     CalendarRepository, CalendarStoreError, CurrentSession, Invite, LoginHistoryEntry,
     NewCalendarEvent, NewUser, RoleName, User, UserProfile, UserRepository, UserStoreError,
 };
@@ -38,6 +38,7 @@ struct Eventos {
     notificacoes: Mutex<Vec<CalendarNotification>>,
     limpezas: Mutex<Vec<String>>,
     atividades: Mutex<Vec<CalendarActivity>>,
+    feeds: Mutex<Vec<CalendarFeed>>,
 }
 
 impl Eventos {
@@ -86,6 +87,59 @@ impl CalendarRepository for Eventos {
 
     fn active_user_ids(&self) -> Resposta<Vec<String>> {
         Box::pin(async { Ok(vec![DONO.to_owned(), FUNCIONARIA.to_owned()]) })
+    }
+
+    fn create_feed(
+        &self,
+        user_id: &str,
+        token: &str,
+        now: OffsetDateTime,
+    ) -> Resposta<CalendarFeed> {
+        let mut feeds = self.feeds.lock().unwrap();
+
+        for feed in feeds.iter_mut() {
+            if feed.user_id == user_id && feed.revoked_at.is_none() {
+                feed.revoked_at = Some(now);
+            }
+        }
+
+        let feed = CalendarFeed {
+            id: format!("feed-{}", feeds.len() + 1),
+            user_id: user_id.to_owned(),
+            token: token.to_owned(),
+            created_at: now,
+            revoked_at: None,
+        };
+
+        feeds.push(feed.clone());
+
+        Box::pin(async move { Ok(feed) })
+    }
+
+    fn find_feed(&self, token: &str) -> Resposta<Option<CalendarFeed>> {
+        let achado = self
+            .feeds
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|feed| feed.token == token && feed.revoked_at.is_none())
+            .cloned();
+
+        Box::pin(async move { Ok(achado) })
+    }
+
+    fn revoke_feed(&self, user_id: &str, now: OffsetDateTime) -> Resposta<bool> {
+        let mut feeds = self.feeds.lock().unwrap();
+        let mut revogou = false;
+
+        for feed in feeds.iter_mut() {
+            if feed.user_id == user_id && feed.revoked_at.is_none() {
+                feed.revoked_at = Some(now);
+                revogou = true;
+            }
+        }
+
+        Box::pin(async move { Ok(revogou) })
     }
 
     fn create(&self, novo: NewCalendarEvent, now: OffsetDateTime) -> Resposta<CalendarEvent> {
@@ -709,4 +763,173 @@ async fn a_request_without_a_session_is_401() {
     let (status, _) = chamar(app, "GET", "/calendar/events", None, None).await;
 
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+/// Chama a rota e devolve o corpo como texto, com o tipo declarado.
+///
+/// O feed não é JSON: `chamar` devolveria `Null` e não daria para conferir o `.ics`.
+async fn chamar_texto(app: Router, caminho: &str) -> (StatusCode, String, Option<String>) {
+    let request = Request::builder().method("GET").uri(caminho);
+
+    let response = app
+        .oneshot(request.body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let status = response.status();
+    let tipo = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|valor| valor.to_str().ok())
+        .map(str::to_owned);
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+
+    (status, String::from_utf8_lossy(&bytes).into_owned(), tipo)
+}
+
+/// O caminho da URL devolvida na criação, como o cliente assinaria.
+///
+/// A URL traz o prefixo `/api/v1` que o `main` põe ao montar a API; aqui o `Router` é
+/// testado solto, então o prefixo sai. O resto do caminho é o mesmo que o cliente usa.
+fn caminho_da_url(url: &str) -> String {
+    let sem_esquema = url.split_once("://").map_or(url, |(_esquema, resto)| resto);
+    let caminho = sem_esquema
+        .split_once('/')
+        .map_or("/", |(_host, resto)| resto);
+
+    format!("/{caminho}").replace("/api/v1", "")
+}
+
+#[tokio::test]
+async fn the_feed_is_signed_without_a_session_and_carries_the_events() {
+    let (app, tokens) = app(Eventos::com(vec![evento(DONO, &[FUNCIONARIA])]));
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/calendar/feed",
+        None,
+        Some(&token(&tokens, DONO)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let url = body["data"]["url"].as_str().unwrap().to_owned();
+
+    assert!(
+        url.rsplit('.').next() == Some("ics"),
+        "a URL devolvida termina em .ics: {url}"
+    );
+    assert!(url.contains("/calendar/feed/"));
+
+    // Sem cabeçalho de sessão: quem assina é o Google Calendar, não o app.
+    let (status, corpo, tipo) = chamar_texto(app.clone(), &caminho_da_url(&url)).await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(tipo.as_deref(), Some("text/calendar; charset=utf-8"));
+    assert!(corpo.starts_with("BEGIN:VCALENDAR\r\n"));
+    assert!(corpo.ends_with("END:VCALENDAR\r\n"));
+    assert!(corpo.contains(&format!("UID:{EVENTO}@monitorboard")));
+    assert!(corpo.contains("SUMMARY:Reunião semanal"));
+    // Com hora o evento vai no fuso declarado, não em UTC cru.
+    assert!(corpo.contains("DTSTART;TZID=America/Sao_Paulo:20261229T100000"));
+    assert!(corpo.contains("DTEND;TZID=America/Sao_Paulo:20261229T110000"));
+
+    // O token vale para quem é dono dele, e o feed mostra o que a pessoa vê na tela.
+    let (status, corpo, _tipo) = chamar_texto(app, &caminho_da_url(&url)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(corpo.contains("DTSTAMP:"));
+}
+
+#[tokio::test]
+async fn revoking_the_feed_kills_the_address_at_once() {
+    let (app, tokens) = app(Eventos::com(vec![evento(DONO, &[])]));
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/calendar/feed",
+        None,
+        Some(&token(&tokens, DONO)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let caminho = caminho_da_url(body["data"]["url"].as_str().unwrap());
+
+    let (status, _) = chamar(
+        app.clone(),
+        "DELETE",
+        "/calendar/feed",
+        None,
+        Some(&token(&tokens, DONO)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, _corpo, _tipo) = chamar_texto(app.clone(), &caminho).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    // Revogar sem feed vivo é 404, não sucesso silencioso.
+    let (status, _) = chamar(
+        app,
+        "DELETE",
+        "/calendar/feed",
+        None,
+        Some(&token(&tokens, DONO)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn asking_again_rotates_the_token_and_the_old_address_stops_working() {
+    let (app, tokens) = app(Eventos::com(vec![evento(DONO, &[])]));
+    let autorizacao = token(&tokens, DONO);
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/calendar/feed",
+        None,
+        Some(&autorizacao),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let primeiro = caminho_da_url(body["data"]["url"].as_str().unwrap());
+
+    let (status, body) = chamar(
+        app.clone(),
+        "POST",
+        "/calendar/feed",
+        None,
+        Some(&autorizacao),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CREATED);
+    let segundo = caminho_da_url(body["data"]["url"].as_str().unwrap());
+
+    assert_ne!(primeiro, segundo);
+
+    let (status, _corpo, _tipo) = chamar_texto(app.clone(), &primeiro).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (status, _corpo, _tipo) = chamar_texto(app, &segundo).await;
+    assert_eq!(status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_token_that_never_existed_and_a_path_without_ics_are_both_404() {
+    let (app, _tokens) = app(Eventos::com(vec![evento(DONO, &[])]));
+
+    let (status, _corpo, _tipo) = chamar_texto(app.clone(), "/calendar/feed/nao-existe.ics").await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
+    let (status, _corpo, _tipo) = chamar_texto(app, "/calendar/feed/sem-extensao").await;
+
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }

@@ -2,6 +2,7 @@
 
 pub mod dto;
 pub mod http;
+pub mod ical;
 pub mod modules;
 pub mod service;
 
