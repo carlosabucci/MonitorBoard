@@ -2,6 +2,7 @@ import { useState, type ReactElement } from "react";
 import { Button, Field, Modal } from "@monitorboard/ui-kit";
 import { PillPicker } from "../../components/PillPicker";
 import { MemberPicker } from "../../components/MemberPicker";
+import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { createTask, type Task, type TeamMember } from "../../api";
 import { formatarDataDePrazo } from "../../lib/format";
 
@@ -162,7 +163,7 @@ export function NewTaskModal({ open, onClose, onAdd, team }: {
             <Field
               rotulo="Título"
               obrigatorio
-              placeholder="Ex: Revisar PRs do sprint #15"
+              placeholder={texto("tarefas.modal.tituloPlaceholder")}
               value={title}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTitle(e.target.value)}
               onKeyDown={e => e.key === "Enter" && handleAdd()}
@@ -175,7 +176,7 @@ export function NewTaskModal({ open, onClose, onAdd, team }: {
               rotulo="Descrição (opcional)"
               multilinha
               rows={2}
-              placeholder="Detalhes ou contexto..."
+              placeholder={texto("tarefas.modal.descricaoPlaceholder")}
               value={description}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
             />
@@ -225,7 +226,7 @@ export function NewTaskModal({ open, onClose, onAdd, team }: {
               background: "var(--surface-inset)", border: "1px solid var(--divider-subtle)",
               display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center",
             }}>
-              <span style={{ fontSize: 11, color: "var(--text4)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", marginRight: 2 }}>Resumo</span>
+              <span style={{ fontSize: 11, color: "var(--text4)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", marginRight: 2 }}>{texto("tarefas.modal.resumo")}</span>
               <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11.5, fontWeight: 600, padding: "2px 8px", borderRadius: 20, background: tagOption.color + "18", color: tagOption.color }}>
                 {TAG_ICONS[tag]}
                 {tag}
@@ -260,7 +261,7 @@ export function NewTaskModal({ open, onClose, onAdd, team }: {
 
         <div className="modal-foot">
           <Button variante="secundaria" tamanho="sm" onClick={() => { reset(); onClose(); }} disabled={syncStatus === "syncing"}>
-            Cancelar
+            {texto("comum.cancelar")}
           </Button>
           {/* `carregando` do primitivo já desenha o giro e segura a largura do
               rótulo: nada de spinner inline montado na tela. */}
@@ -272,7 +273,7 @@ export function NewTaskModal({ open, onClose, onAdd, team }: {
             carregando={syncStatus === "syncing"}
             icone={<IconeMais />}
           >
-            Adicionar tarefa
+            {texto("tarefas.modal.adicionar")}
           </Button>
         </div>
       </Modal>
