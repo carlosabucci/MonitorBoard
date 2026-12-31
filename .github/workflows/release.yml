@@ -46,6 +46,7 @@ jobs:
   conferir:
     name: Chave de assinatura e versão
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       versao: ${{ steps.versao.outputs.versao }}
       canal: ${{ steps.canal.outputs.canal }}
@@ -137,6 +138,7 @@ jobs:
     name: Build assinado (Windows)
     needs: conferir
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -244,6 +246,7 @@ jobs:
     needs: [conferir, app]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # Release pela metade é pior que release nenhuma: o app instalado vê
       # "versão nova" e não consegue baixar. Este job baixa os assets que a
@@ -294,6 +297,7 @@ jobs:
     # 1.0.0/1.0.1 leem o manifesto da API do Render e não sabem do GitHub.
     if: github.event_name == 'push' && vars.UPDATER_TRANSICAO == '1'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Baixar o latest.json do release
         env:

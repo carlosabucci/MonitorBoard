@@ -38,6 +38,7 @@ jobs:
   imagem:
     name: Trivy na imagem da API e SBOM
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 

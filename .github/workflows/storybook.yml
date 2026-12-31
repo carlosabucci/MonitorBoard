@@ -27,6 +27,7 @@ jobs:
   catalogo:
     name: Catálogo do kit
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/web
@@ -40,7 +41,10 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
 
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: "5"
+          npm_config_fetch_retry_maxtimeout: "60000"
 
       - name: Tipos das stories
         run: npm run storybook:tipos

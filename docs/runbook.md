@@ -45,6 +45,22 @@ espera os `healthcheck` ficarem saudáveis antes de imprimir as URLs.
   `docker compose -f server/compose.yml down -v` para apagar os dados).
 - Os segredos do `.env.example` são de desenvolvimento. Não use em produção.
 
+### `npm ci` que trava (#1030)
+
+`npm ci` parado por minutos, sem mensagem de erro, é rede: o npm fica em `fetch` sem
+prazo até o registry responder, e a auditoria automática é uma segunda ida à rede no
+mesmo passo. Quando acontecer, repita com prazo e sem auditoria:
+
+```bash
+npm ci --no-audit --no-fund --fetch-retries 5 --fetch-retry-maxtimeout 60000
+```
+
+Os mesmos ajustes estão nos workflows (`.github/workflows/*.yml`), junto de
+`timeout-minutes` em cada job: sem isso, um passo travado podia segurar o runner pelo
+teto padrão do GitHub, de seis horas. Instalação saudável leva 10 a 15 s com cache; se
+passar de um minuto, é rede — vale conferir o status do registry antes de suspeitar do
+`package-lock.json`.
+
 ---
 
 ### HTTPS local com domínio único (#835)

@@ -36,6 +36,7 @@ jobs:
   mudancas:
     name: O E2E mudou?
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       e2e: ${{ steps.filtro.outputs.e2e }}
     steps:
@@ -71,6 +72,7 @@ jobs:
     if: needs.mudancas.outputs.e2e == 'true'
     name: Fluxo principal (navegador)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/web
@@ -84,7 +86,10 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
 
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: "5"
+          npm_config_fetch_retry_maxtimeout: "60000"
 
       - name: Instalar o Chromium do Playwright
         run: npx playwright install --with-deps chromium
@@ -110,6 +115,7 @@ jobs:
     if: needs.mudancas.outputs.e2e == 'true'
     name: Login real (API + banco)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -149,7 +155,10 @@ jobs:
 
       - name: Instalar dependências do app
         working-directory: apps/web
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: "5"
+          npm_config_fetch_retry_maxtimeout: "60000"
 
       - name: Instalar o Chromium do Playwright
         working-directory: apps/web
@@ -157,7 +166,10 @@ jobs:
 
       - name: Instalar dependências da API
         working-directory: server/nest-api
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: "5"
+          npm_config_fetch_retry_maxtimeout: "60000"
 
       - name: Preparar o banco
         working-directory: server/nest-api
