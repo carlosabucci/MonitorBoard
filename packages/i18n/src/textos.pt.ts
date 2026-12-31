@@ -200,6 +200,7 @@ export const TEXTOS_PT = {
   "contratacao.nova.escolhaContrato": "Escolha o contrato",
   "contratacao.nova.escolhaMoeda": "Escolha a moeda",
   "contratacao.nova.escolhaPais": "Escolha o país",
+  "contratacao.nova.escolhaPaisPrimeiro": "Escolha o país primeiro",
   "contratacao.nova.escolhaPeriodo": "Escolha o período",
   "contratacao.nova.faixaInvertida": "O valor máximo é menor que o mínimo.",
   "contratacao.nova.linkInvalido": "O link começa com http:// ou https://.",
