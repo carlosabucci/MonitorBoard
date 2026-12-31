@@ -89,3 +89,35 @@ describe("TodoPage — ações", () => {
     expect(tentar).toHaveBeenCalled();
   });
 });
+
+/**
+ * Os filtros combinados (#41, fatia 2).
+ *
+ * Dois defeitos que só aparecem com dado de verdade: "Sem prazo" não mostrava
+ * nada, porque a tela escreve "—" no lugar da data e o filtro exigia texto
+ * vazio; e "Minhas" casava por pedaço do nome, então a Ana via tarefa da
+ * Mariana.
+ */
+describe("TodoPage — filtros", () => {
+  const comPrazo: TarefaItem = { id: "p1", titulo: "Com prazo", projeto: "Aurora", responsavel: "Ana Ribeiro", prazo: "28 dez", prioridade: "alta", status: "todo", semPrazo: false };
+  const semPrazo: TarefaItem = { id: "p2", titulo: "Sem prazo nenhum", projeto: "Cais", responsavel: "Ana Ribeiro", prazo: "—", prioridade: "normal", status: "todo", semPrazo: true };
+  const deOutraPessoa: TarefaItem = { id: "p3", titulo: "Da Mariana", projeto: "Cais", responsavel: "Mariana Alves", prazo: "29 dez", prioridade: "normal", status: "todo", semPrazo: false };
+
+  it("Sem prazo mostra a tarefa sem data, e só ela", async () => {
+    renderTela(<TodoPage tarefas={[comPrazo, semPrazo]} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Sem prazo/ }));
+
+    expect(screen.getByText("Sem prazo nenhum")).toBeInTheDocument();
+    expect(screen.queryByText("Com prazo")).toBeNull();
+  });
+
+  it("Minhas não traz a tarefa de quem tem o meu nome dentro do nome dela", async () => {
+    renderTela(<TodoPage tarefas={[comPrazo, deOutraPessoa]} nomeDoUsuario="Ana Ribeiro" />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Minhas/ }));
+
+    expect(screen.getByText("Com prazo")).toBeInTheDocument();
+    expect(screen.queryByText("Da Mariana")).toBeNull();
+  });
+});

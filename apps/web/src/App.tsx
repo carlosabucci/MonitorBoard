@@ -2224,6 +2224,8 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             ? inicioDoDia(diaDoPrazo(t.dueDate)) < inicioDoDia(hoje)
             : false,
         concluidaEm: t.completedAt ?? null,
+        // O filtro "Sem prazo" olha o campo, não o texto que a tela escreve (#41).
+        semPrazo: !t.dueDate,
       })) as TarefaItem[],
     };
   })();
