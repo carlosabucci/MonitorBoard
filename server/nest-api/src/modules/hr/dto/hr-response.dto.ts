@@ -317,6 +317,48 @@ export class PulseRespostaDto {
   agregados: AgregadosDoPulseDto;
 }
 
+/** Quem moveu o candidato de etapa, resolvido em pessoa. */
+export class AutorDaEtapaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ example: 'Ana Ribeiro' })
+  name: string;
+
+  @ApiProperty({ example: 'AR' })
+  initials: string;
+}
+
+/**
+ * Uma mudança de etapa do candidato (#963).
+ *
+ * O histórico já era gravado a cada `PATCH candidates/:id/stage`; esta é a
+ * leitura dele. `from` é nulo na primeira entrada, quando o candidato nasce na
+ * triagem.
+ */
+export class EventoDeEtapaDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  candidateId: string;
+
+  @ApiProperty({ required: false, example: 'screening', description: 'De onde veio; nulo na entrada inicial.' })
+  from?: string;
+
+  @ApiProperty({ example: 'interview' })
+  to: string;
+
+  @ApiProperty({ type: AutorDaEtapaDto, description: 'Quem moveu.' })
+  by: AutorDaEtapaDto;
+
+  @ApiProperty({ description: 'Quando a mudança aconteceu.' })
+  at: Date;
+
+  @ApiProperty({ required: false, description: 'Observação escrita na hora da mudança.' })
+  note?: string;
+}
+
 /**
  * Candidato de uma vaga (#963).
  *
@@ -372,48 +414,6 @@ export class CandidatoRespostaDto {
 
   @ApiProperty()
   updatedAt: Date;
-}
-
-/** Quem moveu o candidato de etapa, resolvido em pessoa. */
-export class AutorDaEtapaDto {
-  @ApiProperty()
-  id: string;
-
-  @ApiProperty({ example: 'Ana Ribeiro' })
-  name: string;
-
-  @ApiProperty({ example: 'AR' })
-  initials: string;
-}
-
-/**
- * Uma mudança de etapa do candidato (#963).
- *
- * O histórico já era gravado a cada `PATCH candidates/:id/stage`; esta é a
- * leitura dele. `from` é nulo na primeira entrada, quando o candidato nasce na
- * triagem.
- */
-export class EventoDeEtapaDto {
-  @ApiProperty()
-  id: string;
-
-  @ApiProperty()
-  candidateId: string;
-
-  @ApiProperty({ required: false, example: 'screening', description: 'De onde veio; nulo na entrada inicial.' })
-  from?: string;
-
-  @ApiProperty({ example: 'interview' })
-  to: string;
-
-  @ApiProperty({ type: AutorDaEtapaDto, description: 'Quem moveu.' })
-  by: AutorDaEtapaDto;
-
-  @ApiProperty({ description: 'Quando a mudança aconteceu.' })
-  at: Date;
-
-  @ApiProperty({ required: false, description: 'Observação escrita na hora da mudança.' })
-  note?: string;
 }
 
 /** Quem entrevista: pessoa do time, com o mínimo que a tela mostra. */
