@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { texto } from "@monitorboard/i18n";
+import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import {
   ATALHOS_PADRAO,
   PAPEIS,
@@ -24,13 +24,13 @@ import {
  * mostrar o motivo quando o casco recusa.
  */
 
-const ROTULO_DO_PAPEL: Record<Papel, string> = {
+const ROTULO_DO_PAPEL: Record<Papel, ChaveSemVariaveis> = {
   "alternar-janela": "preferencias.atalhos.alternarJanela",
   "nova-tarefa": "preferencias.atalhos.novaTarefa",
   paleta: "preferencias.atalhos.paleta",
 };
 
-const DESCRICAO_DO_PAPEL: Record<Papel, string> = {
+const DESCRICAO_DO_PAPEL: Record<Papel, ChaveSemVariaveis> = {
   "alternar-janela": "preferencias.atalhos.alternarJanelaNota",
   "nova-tarefa": "preferencias.atalhos.novaTarefaNota",
   paleta: "preferencias.atalhos.paletaNota",
