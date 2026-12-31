@@ -12,11 +12,25 @@
  * `MB_MOCKS_AGORA` (ISO 8601), ligada pela config do Playwright visual.
  */
 
+/**
+ * O mínimo que este arquivo usa do processo do Node.
+ *
+ * O pacote de mocks é consumido da fonte pelo app (alias `@monitorboard/mocks`),
+ * e o tsconfig do app não carrega os tipos de Node: escrever `process.env` aqui
+ * compila só enquanto algum `@types/node` chega por dependência de outro pacote.
+ * Tipar o acesso na mão tira essa sorte do caminho — e continua funcionando no
+ * navegador, onde `process` simplesmente não existe.
+ */
+type ProcessoComEnv = { env?: Record<string, string | undefined> };
+
+function instantePedido(): string | undefined {
+  const processo = (globalThis as { process?: ProcessoComEnv }).process;
+  return processo?.env?.MB_MOCKS_AGORA;
+}
+
 /** O "agora" da demonstração: fixo quando `MB_MOCKS_AGORA` está definida. */
 export function agora(): Date {
-  // `process` não existe no pacote que roda no navegador (Storybook e dev sem
-  // o plugin): lá o "agora" é o relógio de verdade, como sempre foi.
-  const fixo = typeof process === "undefined" ? undefined : process.env.MB_MOCKS_AGORA;
+  const fixo = instantePedido();
   if (!fixo) return new Date();
 
   const instante = new Date(fixo);
