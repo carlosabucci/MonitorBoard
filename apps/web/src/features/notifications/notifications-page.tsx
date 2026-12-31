@@ -134,11 +134,20 @@ export function NotificationsPage({
     tarefa: true,
   });
 
+  /**
+   * "Lida" é a marca local da sessão OU o que a API já disse.
+   *
+   * O estado local nascia vazio e só olhava o que a tela marcou, então uma
+   * notificação que já chegava lida do servidor aparecia como não lida — e o
+   * contador do filtro também contava errado (#auditoria).
+   */
+  const estaLida = (n: Notificacao) => lidasLocal.has(n.id) || Boolean(n.lida);
+
   const visiveis = useMemo(() => {
     return notificacoes
       
       .filter((n) => {
-        const lida = lidasLocal.has(n.id);
+        const lida = lidasLocal.has(n.id) || Boolean(n.lida);
         if (filtro === "todas") return true;
         if (filtro === "naolidas") return !lida;
         if (filtro === "mencoes") return Boolean(n.mencao);
@@ -159,7 +168,7 @@ export function NotificationsPage({
     return ordem.map((g) => ({ grupo: g, itens: mapa.get(g)! }));
   }, [visiveis]);
 
-  const naoLidas = notificacoes.filter((n) => !lidasLocal.has(n.id)).length;
+  const naoLidas = notificacoes.filter((n) => !estaLida(n)).length;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 22px 12px 21px" }}>
@@ -254,7 +263,7 @@ export function NotificationsPage({
                     {grupo.toUpperCase()}
                   </span>
                   {itens.map((n) => {
-                    const lida = lidasLocal.has(n.id);
+                    const lida = lidasLocal.has(n.id) || Boolean(n.lida);
                     return (
                       <div
                         key={n.id}
