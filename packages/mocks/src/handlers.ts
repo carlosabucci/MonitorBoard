@@ -70,6 +70,17 @@ let listaEventos = clonar(eventos);
 let listaVagas = clonar(vagas);
 let listaModelos = clonar(modelosDeComunicado);
 let listaComunicadosCriados: Record<string, unknown>[] = [];
+// A lista de convites é estado: criar um convite tem de aparecer na tela (#837).
+let convitesDaLista = clonar(listaDeConvites);
+let conviteSeq = 0;
+
+/** Código no formato `LLLL-NNNN`, determinístico para o teste poder prever. */
+function codigoDeConvite(): string {
+  conviteSeq += 1;
+  const letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const quatro = [0, 1, 2, 3].map((i) => letras[(conviteSeq * (i + 3)) % 26]).join("");
+  return `${quatro}-${String(1000 + conviteSeq).slice(-4)}`;
+}
 let listaComentarios = clonar(comentarios);
 let listaCandidatos = clonar(candidatos);
 let listaAusencias = clonar(ausencias);
@@ -273,7 +284,29 @@ export const handlers = [
   http.get(`${API}/finances/overview`, () => responder(ok(financeiro))),
   // A lista vem antes do `:code` do Nest: aqui é rota fixa, e o mock não tem
   // `GET /invites/:code`, então a ordem só importa para quem ler.
-  http.get(`${API}/invites`, () => responder(ok(listaDeConvites))),
+  http.get(`${API}/invites`, () => responder(ok(convitesDaLista))),
+  /**
+   * Gerar convite (#837): entra no topo da lista, com prazo de 48 horas por
+   * padrão, como o serviço do Nest.
+   */
+  http.post(`${API}/invites`, async ({ request }) => {
+    const corpo = (await request.json().catch(() => ({}))) as { expiresInHours?: number; note?: string };
+    const horas = typeof corpo.expiresInHours === "number" ? corpo.expiresInHours : 48;
+    const agora = new Date();
+    const nota = corpo.note?.trim();
+    const novo = {
+      code: codigoDeConvite(),
+      status: "active" as const,
+      createdAt: agora.toISOString(),
+      expiresAt: new Date(agora.getTime() + horas * 60 * 60 * 1000).toISOString(),
+      note: nota ? nota : null,
+      usedAt: null,
+      createdBy: { id: usuario.id, name: usuario.name, email: usuario.email },
+      usedBy: null,
+    };
+    convitesDaLista = [novo, ...convitesDaLista];
+    return responder(ok(novo, 201));
+  }),
   http.get(`${API}/invites/stats`, () => responder(ok(convites))),
   http.get(`${API}/hr/pulse`, () => responder(ok(pulse))),
 
@@ -1070,6 +1103,8 @@ function mudarMensagem(id: string, campos: Record<string, unknown>) {
 /** Só para os testes: devolve as listas ao estado inicial entre um caso e outro. */
 export function resetarMocks() {
   usuario = { ...usuarioDemo };
+  convitesDaLista = clonar(listaDeConvites);
+  conviteSeq = 0;
   listaTarefas = clonar(tarefas);
   listaMensagens = clonar(mensagens);
   listaProjetos = clonar(projetos);

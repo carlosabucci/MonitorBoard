@@ -630,7 +630,12 @@ export const atividade = [
   { id: "a-006", dotColor: "var(--purple)", text: "Ana entrou no projeto Redesign do app", time: "18h", createdAt: ontemAs(18), user: autorDemo("u-001") },
 ];
 
-export const convites = { total: 12, usados: 7, pendentes: 4, expirados: 1, revogados: 0 };
+/**
+ * Estatísticas dos convites, com as chaves do `InviteStats` do app
+ * (`total, active, used, revoked, expired`). Antes vinham em português, e o
+ * front lia `undefined` em três campos.
+ */
+export const convites = { total: 12, active: 4, used: 7, revoked: 0, expired: 1 };
 
 /**
  * A lista de convites que a Gestão mostra (#837).
