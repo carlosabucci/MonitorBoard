@@ -812,3 +812,10 @@ export const saudeFinanceira = {
   healthScore: Math.round(financeiro.kpis.profitMargin),
   runway: 18,
 };
+
+/** O link público da vaga da demonstração (#966). */
+export const linkPublicoDaVaga = {
+  url: "https://vagas.exemplo.com/v/engenheiro-pleno-4f2a",
+  token: "4f2a9c1d7b",
+  expiresAt: null,
+};

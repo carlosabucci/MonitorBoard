@@ -1472,3 +1472,24 @@ export const feedbackApi = {
   delete: (id: string) =>
     request<{ message: string }>("DELETE", `/feedback/${id}`),
 };
+
+// ─── LINK PÚBLICO DA VAGA ────────────────────────────────────────────────────
+
+/**
+ * O link público de candidatura de uma vaga (#966).
+ *
+ * `url` é o endereço que circula fora do app; `token` fica à mão para a tela
+ * mostrar sem montar a URL de novo. `expiresAt` só vem quando o RH marcou prazo.
+ */
+export interface LinkPublicoDaVaga {
+  url: string;
+  token: string;
+  expiresAt: string | null;
+}
+
+export const linkPublicoApi = {
+  /** Gera (ou devolve) o link da vaga. Vaga fechada invalida o link na leitura. */
+  gerar: (vagaId: string) => request<LinkPublicoDaVaga>("POST", `/hr/hiring/${vagaId}/public-link`),
+  /** Desliga o link: quem tinha o endereço deixa de conseguir se candidatar. */
+  desligar: (vagaId: string) => request<{ message: string }>("DELETE", `/hr/hiring/${vagaId}/public-link`),
+};

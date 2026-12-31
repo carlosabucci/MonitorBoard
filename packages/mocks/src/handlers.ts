@@ -23,6 +23,7 @@ import {
   eventos,
   financeiro,
   folha,
+  linkPublicoDaVaga,
   membros,
   mensagens,
   notificacoes,
@@ -260,6 +261,18 @@ export const handlers = [
   http.get(`${API}/hr/pulse`, () => responder(ok(pulse))),
 
   // ─── Contratação (#472): o quadro lê as vagas e o arrastar grava a etapa ─────
+  /**
+   * Link público da vaga (#966). Gerar devolve o endereço; desligar derruba, e
+   * gerar de novo é um link novo — como o token rotativo do serviço.
+   */
+  http.post(`${API}/hr/hiring/:id/public-link`, ({ params }) => {
+    if (!listaVagas.some((v) => v.id === params.id)) return responder(falha("Vaga não encontrada", 404));
+    return responder(ok(linkPublicoDaVaga, 201));
+  }),
+  http.delete(`${API}/hr/hiring/:id/public-link`, ({ params }) => {
+    if (!listaVagas.some((v) => v.id === params.id)) return responder(falha("Vaga não encontrada", 404));
+    return responder(ok({ message: "Link desligado" }));
+  }),
   http.get(`${API}/hr/hiring`, () => responder(ok(listaVagas))),
   /**
    * Criar vaga (#800, #952): a demonstração grava no próprio array, como o
