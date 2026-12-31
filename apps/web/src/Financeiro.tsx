@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Shimmer, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
-import { formatarMoeda, simboloMoeda } from "./lib/format";
+import { formatarDataDePrazo, formatarMoeda, simboloMoeda } from "./lib/format";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
 
 /**
@@ -88,14 +88,29 @@ const CATEGORIAS_DEMO: CategoriaDespesa[] = [
   { id: "c5", rotulo: "Impostos", valor: 2160 },
 ];
 
-const LANCAMENTOS_DEMO: Lancamento[] = [
-  { id: "l1", data: "28 dez", descricao: "Assinatura Render", categoria: "Infra", tipo: "saida", valor: 1240 },
-  { id: "l2", data: "27 dez", descricao: "Contrato Inserth · mensal", categoria: "Receita", tipo: "entrada", valor: 42000 },
-  { id: "l3", data: "26 dez", descricao: "Figma · 12 assentos", categoria: "Ferramentas", tipo: "saida", valor: 3480 },
-  { id: "l4", data: "24 dez", descricao: "Consultoria de arquitetura", categoria: "Serviços", tipo: "saida", valor: 8900 },
-  { id: "l5", data: "22 dez", descricao: "Contrato Studio Norte", categoria: "Receita", tipo: "entrada", valor: 18400 },
-  { id: "l6", data: "20 dez", descricao: "Folha de dezembro", categoria: "Pessoal", tipo: "saida", valor: 32700 },
+/**
+ * O conteúdo de demonstração com as datas em ISO, como a API manda.
+ *
+ * Antes eram strings prontas ("28 dez"): a demo ficava fora da preferência de
+ * formato de data (#73) e mostrava uma coisa enquanto a tela real mostrava
+ * outra. O texto é montado no render, com o formatador do app.
+ */
+const LANCAMENTOS_DEMO_ISO: Array<Omit<Lancamento, "data"> & { dataIso: string }> = [
+  { id: "l1", dataIso: "2026-12-28", descricao: "Assinatura Render", categoria: "Infra", tipo: "saida", valor: 1240 },
+  { id: "l2", dataIso: "2026-12-27", descricao: "Contrato Inserth · mensal", categoria: "Receita", tipo: "entrada", valor: 42000 },
+  { id: "l3", dataIso: "2026-12-26", descricao: "Figma · 12 assentos", categoria: "Ferramentas", tipo: "saida", valor: 3480 },
+  { id: "l4", dataIso: "2026-12-24", descricao: "Consultoria de arquitetura", categoria: "Serviços", tipo: "saida", valor: 8900 },
+  { id: "l5", dataIso: "2026-12-22", descricao: "Contrato Studio Norte", categoria: "Receita", tipo: "entrada", valor: 18400 },
+  { id: "l6", dataIso: "2026-12-20", descricao: "Folha de dezembro", categoria: "Pessoal", tipo: "saida", valor: 32700 },
 ];
+
+/** A demo com a data já no formato escolhido: chamada no render, não no load. */
+function lancamentosDeDemonstracao(): Lancamento[] {
+  return LANCAMENTOS_DEMO_ISO.map(({ dataIso, ...resto }) => ({
+    ...resto,
+    data: formatarDataDePrazo(new Date(`${dataIso}T12:00:00`), undefined, false),
+  }));
+}
 
 const PESSOAS_DEMO: PessoaCusto[] = [
   { id: "p1", nome: "Marina Prado", cargo: "Design lead", score: 88, salario: 12400, mercado: 13000 },
@@ -179,7 +194,7 @@ export function Financeiro({
   despesa = 51480,
   meses = MESES_DEMO,
   categorias = CATEGORIAS_DEMO,
-  lancamentos = LANCAMENTOS_DEMO,
+  lancamentos: lancamentosRecebidos,
   pessoas = PESSOAS_DEMO,
   metaMargem = 30,
   aoNovoLancamento,
@@ -187,6 +202,9 @@ export function Financeiro({
   aoTentarDeNovo,
 }: FinanceiroProps) {
   const exportar = useExportarCsv();
+  // A demo formata a data no render, com o formato escolhido (#73): string
+  // pronta no módulo ficaria congelada no formato de quando o app abriu.
+  const lancamentos = lancamentosRecebidos ?? lancamentosDeDemonstracao();
   const [secao, setSecao] = useState<Secao>("visao");
 
   // Simulador: salário médio e custos fixos em campos de texto, para aceitar digitação livre.
