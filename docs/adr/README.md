@@ -21,4 +21,5 @@ Formato pronto para copiar: [TEMPLATE.md](TEMPLATE.md).
 - [0013 — proxy local com Caddy e domínio único](0013-proxy-local-caddy.md): HTTPS em dev, app e API na mesma origem.
 - [0014 — S3, SQS e Lambda locais com MiniStack](0014-s3-sqs-lambda-locais.md): endpoint falso só em desenvolvimento.
 - [0015 — Kubernetes como vitrine, não alvo de deploy](0015-kubernetes-como-vitrine.md): kustomize local e modelo de produção, sem cluster.
+- [0016 — SSE como transporte de atualização do app](0016-sse-como-transporte-de-atualizacao.md): stream por app, escopo por cargo, fallback de 60 s.
 Escreva um ADR quando: muda contrato entre app e API, escolhe biblioteca estrutural, define padrão que todas as telas vão seguir, ou decide não fazer algo que já foi pedido.

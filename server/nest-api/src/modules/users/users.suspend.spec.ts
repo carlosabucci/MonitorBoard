@@ -40,6 +40,6 @@ describe('suspender conta', () => {
     expect(prisma.session.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-2' } });
     expect(prisma.auditLog.create).toHaveBeenCalled();
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
-    expect(events.emit).toHaveBeenCalledWith('user.suspended', { userId: 'user-2' });
+    expect(events.emit).toHaveBeenCalledWith('user.changed', { todos: true }, ['user-2']);
   });
 });

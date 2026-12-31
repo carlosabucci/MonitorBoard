@@ -157,7 +157,7 @@ impl AbsenceRepository for AbsenceStore {
                        a."approvedById" AS approved_by_id, a."approvedAt" AS approved_at,
                        a."createdAt" AS created_at, a."updatedAt" AS updated_at
                    FROM "Absence" a
-                   WHERE ($1::text IS NULL OR a."status"::text = $1)
+                   WHERE ($1::text IS NULL OR a."status" = $1::text::"AbsenceStatus")
                      AND ($2::date IS NULL OR a."endDate" >= $2)
                      AND ($3::date IS NULL OR a."startDate" <= $3)
                      AND ($4::text IS NULL OR a."userId" = $4)
