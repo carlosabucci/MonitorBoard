@@ -48,7 +48,7 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         working-directory: server/nest-api
         run: |
-          npm ci
+          npm ci --no-audit --no-fund
           npx prisma generate
           npm test -- --coverage
 

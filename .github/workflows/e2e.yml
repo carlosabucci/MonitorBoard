@@ -79,18 +79,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/instalar
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-
-      - name: Instalar dependências
-        run: npm ci --no-audit --no-fund
-        env:
-          npm_config_fetch_retries: "5"
-          npm_config_fetch_retry_maxtimeout: "60000"
-
+          diretorio: apps/web
       - name: Instalar o Chromium do Playwright
         run: npx playwright install --with-deps chromium
 
@@ -149,27 +140,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/instalar
         with:
-          node-version: 22
-
-      - name: Instalar dependências do app
-        working-directory: apps/web
-        run: npm ci --no-audit --no-fund
-        env:
-          npm_config_fetch_retries: "5"
-          npm_config_fetch_retry_maxtimeout: "60000"
+          diretorio: apps/web
 
       - name: Instalar o Chromium do Playwright
         working-directory: apps/web
         run: npx playwright install --with-deps chromium
 
-      - name: Instalar dependências da API
-        working-directory: server/nest-api
-        run: npm ci --no-audit --no-fund
-        env:
-          npm_config_fetch_retries: "5"
-          npm_config_fetch_retry_maxtimeout: "60000"
+      - uses: ./.github/actions/instalar
+        with:
+          diretorio: server/nest-api
 
       - name: Preparar o banco
         working-directory: server/nest-api
