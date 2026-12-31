@@ -30,8 +30,31 @@ export type Aviso = {
 type PluginDeNotificacao = {
   isPermissionGranted: () => Promise<boolean>;
   requestPermission: () => Promise<"granted" | "denied" | "default">;
-  sendNotification: (opcoes: { title: string; body: string }) => void;
+  sendNotification: (opcoes: { title: string; body: string }) => unknown;
+  /** Opcional: nem toda versão do plugin expõe o evento de clique. */
+  onAction?: (ouvinte: (evento: { notification?: { id?: string } }) => void) => void;
 };
+
+/** Clique pendente por id de notificação: o `onAction` do sistema chama de volta. */
+const acoesPorId = new Map<string, () => void>();
+let ouvinteLigado = false;
+
+function ligarOuvinteDeClique(plugin: PluginDeNotificacao): void {
+  if (ouvinteLigado || typeof plugin.onAction !== "function") return;
+  ouvinteLigado = true;
+  try {
+    plugin.onAction((evento) => {
+      const id = evento?.notification?.id;
+      if (!id) return;
+      const acao = acoesPorId.get(id);
+      if (!acao) return;
+      acoesPorId.delete(id); // um clique, uma navegação
+      acao();
+    });
+  } catch {
+    // Sem ouvinte, a notificação ainda é enviada — só não navega no clique.
+  }
+}
 
 function temCasco(): boolean {
   return Boolean((globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__);
@@ -119,10 +142,14 @@ export async function avisar(
   const plugin = await carregarPlugin();
   if (!plugin) return "indisponivel";
   try {
-    plugin.sendNotification({ title: aviso.titulo, body: aviso.corpo });
-    // `aoClicar` NÃO é chamado aqui: ele é o clique na notificação, e enviar não
-    // é clicar. Quem o liga é o `onAction` do plugin, na fatia que dispara os
-    // avisos (#867, fatia 2).
+    ligarOuvinteDeClique(plugin);
+    const enviada = plugin.sendNotification({ title: aviso.titulo, body: aviso.corpo });
+    // `aoClicar` NÃO é chamado no envio: enviar não é clicar. O id que o plugin
+    // devolve fica guardado, e o `onAction` do sistema chama de volta quando a
+    // pessoa clica na notificação (#867, fatia 2).
+    if (aviso.aoClicar && typeof enviada === "string" && enviada) {
+      acoesPorId.set(enviada, aviso.aoClicar);
+    }
     return "enviada";
   } catch {
     return "indisponivel";
