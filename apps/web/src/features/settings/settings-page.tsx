@@ -896,19 +896,21 @@ export function SettingsPage({
               titulo={texto("preferencias.conta.formatoData")}
               descricao={texto("preferencias.conta.formatoDataNota")}
               direita={
-                // Era um campo de texto que aceitava digitação e descartava: o
-                // formato não ia a lugar nenhum. Agora é escolha de verdade, e a
-                // lista traz só os formatos que o formatador sabe escrever.
-                <Select
-                  rotulo={texto("preferencias.conta.formatoData")}
-                  rotuloOculto
-                  value={formatoDeData}
-                  onChange={(evento) => aoMudarFormatoDeData?.(evento.target.value as FormatoDeData)}
-                  opcoes={FORMATOS_DE_DATA.map((formato) => ({
-                    valor: formato,
-                    rotulo: texto(`preferencias.conta.formatoData.${formato}` as ChaveSemVariaveis),
-                  }))}
-                />
+                // A moldura do `Select` é a do `Field`, mas ele não tem a largura
+                // fixa do `Campo`: sem esta caixa o controle encolhia para o texto
+                // e ficava 39px mais estreito que o fuso horário logo acima.
+                <div style={{ width: 260 }}>
+                  <Select
+                    rotulo={texto("preferencias.conta.formatoData")}
+                    rotuloOculto
+                    value={formatoDeData}
+                    onChange={(evento) => aoMudarFormatoDeData?.(evento.target.value as FormatoDeData)}
+                    opcoes={FORMATOS_DE_DATA.map((formato) => ({
+                      valor: formato,
+                      rotulo: texto(`preferencias.conta.formatoData.${formato}` as ChaveSemVariaveis),
+                    }))}
+                  />
+                </div>
               }
             />
             <Linha
