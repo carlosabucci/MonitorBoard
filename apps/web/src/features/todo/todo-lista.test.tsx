@@ -27,6 +27,7 @@ const TAREFAS: TarefaItem[] = [
     responsavel: i === 0 ? "Ana Ribeiro" : "Bruno Salles",
     projeto: i % 2 === 0 ? "Portal" : "App",
     prazo: `${i + 1} dez`,
+    prioridade: "normal" as const,
     status: "todo" as const,
   })),
   {
@@ -35,6 +36,7 @@ const TAREFAS: TarefaItem[] = [
     responsavel: "Ana Ribeiro",
     projeto: "Portal",
     prazo: "ontem",
+    prioridade: "alta" as const,
     status: "emAndamento" as const,
     atrasada: true,
   },
@@ -44,6 +46,7 @@ const TAREFAS: TarefaItem[] = [
     responsavel: "Carla Dias",
     projeto: "App",
     prazo: "hoje",
+    prioridade: "normal" as const,
     status: "concluida" as const,
     concluidaEm: SEMANA.toISOString(),
   },
