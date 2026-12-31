@@ -11,7 +11,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToastProvider } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { definirFormatoDeData } from "./lib/format";
 
 const exportarArquivo = vi.fn();
 
@@ -53,5 +54,31 @@ describe("Financeiro — exportar planilha", () => {
     expect(linhas[2].descricao).toBe(texto("financeiro.totalDoMes"));
     expect(linhas[2].valor).toBe(42000 - 1240);
     expect(colunas.map((c: { titulo: string }) => c.titulo)).toContain(texto("financeiro.coluna.valor"));
+  });
+});
+
+/**
+ * A demo do Financeiro também segue o formato de data escolhido (#73).
+ *
+ * As datas da demonstração eram strings prontas ("28 dez") no módulo: a tela
+ * real passava a mostrar ISO e a demo continuava em "28 dez", na mesma sessão.
+ */
+describe("Financeiro · formato de data na demonstração (#73)", () => {
+  afterEach(() => {
+    definirFormatoDeData("padrao");
+  });
+
+  const renderTela = () => render(<ToastProvider><Financeiro /></ToastProvider>);
+
+  it("no padrão, a data da demo é a do print", () => {
+    renderTela();
+    expect(screen.getAllByText("28 dez").length).toBeGreaterThan(0);
+  });
+
+  it("com ISO escolhido, a mesma data da demo vira mês-dia", () => {
+    definirFormatoDeData("iso");
+    renderTela();
+    expect(screen.getAllByText("12-28").length).toBeGreaterThan(0);
+    expect(screen.queryByText("28 dez")).toBeNull();
   });
 });
