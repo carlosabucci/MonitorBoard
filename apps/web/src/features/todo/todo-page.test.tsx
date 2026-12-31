@@ -106,7 +106,7 @@ describe("TodoPage — filtros", () => {
   it("Sem prazo mostra a tarefa sem data, e só ela", async () => {
     renderTela(<TodoPage tarefas={[comPrazo, semPrazo]} />);
 
-    await userEvent.click(screen.getByRole("button", { name: /Sem prazo/ }));
+    await userEvent.click(screen.getByRole("tab", { name: /Sem prazo/ }));
 
     expect(screen.getByText("Sem prazo nenhum")).toBeInTheDocument();
     expect(screen.queryByText("Com prazo")).toBeNull();
@@ -115,13 +115,13 @@ describe("TodoPage — filtros", () => {
   it("sem saber quem é a pessoa, a pílula Minhas fica desligada em vez de mostrar tudo", () => {
     renderTela(<TodoPage tarefas={[comPrazo, deOutraPessoa]} />);
 
-    expect(screen.getByRole("button", { name: /Minhas/ })).toBeDisabled();
+    expect(screen.getByRole("tab", { name: /Minhas/ })).toBeDisabled();
   });
 
   it("Minhas não traz a tarefa de quem tem o meu nome dentro do nome dela", async () => {
     renderTela(<TodoPage tarefas={[comPrazo, deOutraPessoa]} nomeDoUsuario="Ana Ribeiro" />);
 
-    await userEvent.click(screen.getByRole("button", { name: /Minhas/ }));
+    await userEvent.click(screen.getByRole("tab", { name: /Minhas/ }));
 
     expect(screen.getByText("Com prazo")).toBeInTheDocument();
     expect(screen.queryByText("Da Mariana")).toBeNull();

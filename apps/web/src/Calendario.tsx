@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu, grade } from "@monitorboard/ui-kit";
+import { Button, Card, CabecalhoFaixa, CartaoPainel, IconButton, Menu, Segmentado, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
 import { idiomaEmUso, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
@@ -387,6 +387,7 @@ export function Calendario({
           </svg>
         }
         titulo={texto("calendario.titulo")}
+        // "na empresa" é o que a referência escreve no resumo (calendar.html).
         meta={texto("calendario.resumo", undefined, { mes: rotuloMesAno, n: eventosDoMes.length })}
         acoes={
           <Menu
@@ -407,11 +408,14 @@ export function Calendario({
             <IconButton rotulo={texto("calendario.proximoMes")} icone={<IconeProximo />} onClick={() => mesVizinho(1)} />
             <span style={{ fontSize: 13, fontWeight: 500, color: "var(--mb-text-2)" }}>{rotuloMesAno}</span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              {(["mes", "semana", "agenda"] as Visao[]).map((v) => (
-                <Button key={v} tamanho="sm" variante={visao === v ? "primaria" : "secundaria"} onClick={() => setVisao(v)}>
-                  {texto(CHAVE_VISAO[v])}
-                </Button>
-              ))}
+              {/* A referência usa o segmentado do kit (`.seg` em calendar.html),
+                  o mesmo de Projetos e da caixa de entrada. */}
+              <Segmentado
+                rotulo={texto("calendario.visoes")}
+                valor={visao}
+                aoMudar={setVisao}
+                opcoes={(["mes", "semana", "agenda"] as Visao[]).map((v) => ({ valor: v, rotulo: texto(CHAVE_VISAO[v]) }))}
+              />
               <Menu
                 rotulo={texto("calendario.filtrar")}
                 itens={TIPOS.map((t) => ({

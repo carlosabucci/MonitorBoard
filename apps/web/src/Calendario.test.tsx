@@ -24,7 +24,7 @@ describe("Calendario — cabeçalho e navegação", () => {
     renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
 
     expect(screen.getByRole("heading", { name: "Calendário" })).toBeInTheDocument();
-    expect(screen.getAllByText("Dezembro 2026 · 1 eventos").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Dezembro 2026 · 1 eventos na empresa").length).toBeGreaterThan(0);
   });
 
   it("as setas da barra andam de mês", async () => {
@@ -76,7 +76,7 @@ describe("Calendario — cabeçalho e navegação", () => {
   it("a semana usa a grade do mês: dias no topo e evento como barra", async () => {
     renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Semana" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Semana" }));
 
     expect(screen.getByText("Dom")).toBeInTheDocument();
     expect(screen.getByText("Sáb")).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe("Calendario — cabeçalho e navegação", () => {
   it("a agenda agrupa os eventos por dia", async () => {
     renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Agenda" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Agenda" }));
 
     expect(screen.getByText("Hoje · 30 de dezembro")).toBeInTheDocument();
     expect(screen.getByText("Revisão do plano")).toBeInTheDocument();
@@ -153,7 +153,7 @@ describe("Calendario — teclado na grade do mês (#170)", () => {
 describe("Calendario — teclado na visão de semana (#170)", () => {
   const montar = async () => {
     const resultado = renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-29" />);
-    await userEvent.click(screen.getByRole("button", { name: "Semana" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Semana" }));
     return resultado;
   };
 
@@ -225,7 +225,7 @@ describe("Calendario — teclado na visão de semana (#170)", () => {
 describe("Calendario — agenda como lista (#170)", () => {
   it("a agenda é uma lista com um item por dia", async () => {
     renderTela(<Calendario mes="2026-12" eventos={eventos} hoje="2026-12-30" />);
-    await userEvent.click(screen.getByRole("button", { name: "Agenda" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Agenda" }));
 
     const lista = screen.getByRole("list", { name: "Agenda" });
     const itens = within(lista).getAllByRole("listitem");
