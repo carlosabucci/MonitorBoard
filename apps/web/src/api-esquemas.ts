@@ -85,6 +85,11 @@ export const esquemaNotificacao = z.object({
   body: z.string(),
   time: z.string(),
   isNew: z.boolean(),
+  // O servidor manda os dois desde sempre; o schema descartava (#867). `type`
+  // diz o assunto e `link` é o caminho do item — é com eles que o clique na
+  // notificação nativa abre a tela certa.
+  type: z.string().nullish(),
+  link: z.string().nullish(),
 });
 
 export type Notification = z.infer<typeof esquemaNotificacao>;
