@@ -74,7 +74,7 @@ function montar(cenario: Cenario = {}) {
     $queryRaw: jest.fn().mockResolvedValue(cenario.porMes ?? []),
     user: { findMany: jest.fn().mockResolvedValue(cenario.usuarios ?? []) },
   };
-  return { service: new FinanceService(prisma as never), prisma };
+  return { service: new FinanceService(prisma as never, { emit: jest.fn() } as never), prisma };
 }
 
 describe('FinanceService', () => {
@@ -448,5 +448,59 @@ describe('FinanceService', () => {
       expect(saude.healthScore).toBeGreaterThanOrEqual(0);
       expect(saude.healthScore).toBeLessThanOrEqual(100);
     });
+  });
+});
+
+/**
+ * O financeiro publica a mudança por permissão (ADR 0016).
+ *
+ * A tela é fechada por `view:finance_reports`; o evento usa a mesma permissão,
+ * então a audiência do stream é exatamente a de quem pode abrir a tela.
+ */
+describe('FinanceService publica a mudança', () => {
+  function montar() {
+    const prisma = {
+      financeTransaction: {
+        findUnique: jest.fn().mockResolvedValue({ id: 't1' }),
+        create: jest.fn().mockResolvedValue(tx()),
+        update: jest.fn().mockResolvedValue(tx()),
+        delete: jest.fn().mockResolvedValue({}),
+      },
+    };
+    const events = { emit: jest.fn().mockReturnValue(true) };
+    const service = new FinanceService(prisma as never, events as never);
+    return { prisma, events, service };
+  }
+
+  const lancamento = {
+    description: 'Assinatura do plano',
+    amount: 1200,
+    type: 'revenue' as const,
+    category: 'Receita',
+    date: '2026-12-05',
+  };
+
+  it('lançamento novo avisa quem tem `view:finance_reports`', async () => {
+    const m = montar();
+
+    await m.service.createTransaction(lancamento, 'u1');
+
+    expect(m.events.emit).toHaveBeenCalledWith(
+      'finance.changed',
+      { permissoes: ['view:finance_reports'] },
+      ['t1'],
+    );
+  });
+
+  it('apagar lançamento também avisa', async () => {
+    const m = montar();
+
+    await m.service.deleteTransaction('t1');
+
+    expect(m.events.emit).toHaveBeenCalledWith(
+      'finance.changed',
+      { permissoes: ['view:finance_reports'] },
+      ['t1'],
+    );
   });
 });

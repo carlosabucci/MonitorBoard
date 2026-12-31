@@ -1417,4 +1417,5 @@ export const TEXTOS_PT = {
   "tarefas.modal.descricaoPlaceholder": "Detalhes ou contexto...",
   "tarefas.modal.resumo": "Resumo",
   "tarefas.modal.adicionar": "Adicionar tarefa",
+  "preferencias.conta.fotoNaoEnviada": "A foto ficou salva neste navegador, mas não foi possível enviar para o servidor.",
 } as const;

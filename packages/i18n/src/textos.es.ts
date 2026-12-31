@@ -1412,4 +1412,5 @@ export const TEXTOS_ES: readonly string[] = [
   "Detalles o contexto...",
   "Resumen",
   "Agregar tarea",
+  "La foto quedó guardada en este navegador, pero no se pudo enviar al servidor.",
 ];

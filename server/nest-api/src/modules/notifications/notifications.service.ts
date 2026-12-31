@@ -1,9 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../config/prisma.module';
+import { EventsBusService } from '../events/events.service';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsBusService,
+  ) {}
 
   async findAll(userId: string) {
     const notifs = await this.prisma.notification.findMany({
@@ -23,10 +27,13 @@ export class NotificationsService {
   }
 
   async markRead(id: string, userId: string) {
-    return this.prisma.notification.updateMany({
+    const resultado = await this.prisma.notification.updateMany({
       where: { id, userId },
       data: { readAt: new Date(), isNew: false },
     });
+    // Só quem lê precisa saber: o contador é por usuário (ADR 0016).
+    this.events.emit('notifications.changed', { usuarios: [userId] }, [id]);
+    return resultado;
   }
 
   async markAllRead(userId: string) {
@@ -34,11 +41,15 @@ export class NotificationsService {
       where: { userId, readAt: null },
       data: { readAt: new Date(), isNew: false },
     });
+    this.events.emit('notifications.changed', { usuarios: [userId] });
     return { message: 'Todas as notificações marcadas como lidas' };
   }
 
   async create(userId: string, data: { title: string; body: string; type?: any; icon?: string; iconBg?: string; iconColor?: string }) {
-    return this.prisma.notification.create({ data: { userId, ...data } });
+    const notificacao = await this.prisma.notification.create({ data: { userId, ...data } });
+    // Todo aviso nasce aqui: é o ponto único de quem recebe notificação nova.
+    this.events.emit('notifications.changed', { usuarios: [userId] }, [notificacao.id]);
+    return notificacao;
   }
 
   private formatTime(date: Date): string {
