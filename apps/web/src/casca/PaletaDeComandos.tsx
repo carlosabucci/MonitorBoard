@@ -27,7 +27,7 @@ const SAIDA_MS = 140;
  * do campo, que é como leitor de tela anuncia a opção sem tirar o foco do lugar
  * onde se digita.
  *
- * O desenho e o movimento vêm do beUI (MIT, ver NOTICE-beui.md): painel que
+ * O desenho e o movimento vêm do beUI (MIT, ver docs/NOTICE-beui.md): painel que
  * desce 8px e aparece em 180ms, realce que desliza entre as linhas em 150ms,
  * cabeçalho com ícone de busca e rodapé com as teclas. O realce é uma única
  * peça posicionada por medida, não uma `layoutId` do motion — o app não carrega
@@ -288,7 +288,7 @@ export function PaletaDeComandos({
             {texto("casca.paleta.escolher")}
           </span>
           <span className="paleta-dica paleta-dica-fim">
-            <kbd className="paleta-tecla">Esc</kbd>
+            <kbd className="paleta-tecla">{texto("casca.paleta.teclaEsc")}</kbd>
             {texto("casca.paleta.fechar")}
           </span>
         </div>

@@ -54,6 +54,8 @@ const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "contratacao.contrato.w2",
   "contratacao.contrato.1099",
   "contratacao.contrato.c2c",
+  // A tecla Esc se chama Esc nos três idiomas.
+  "casca.paleta.teclaEsc",
 ]);
 
 /**

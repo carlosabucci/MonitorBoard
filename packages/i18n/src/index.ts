@@ -1389,6 +1389,8 @@ const TEXTOS = {
   "casca.paleta.mover": { pt: "Mover", en: "Move", es: "Mover" },
   "casca.paleta.escolher": { pt: "Escolher", en: "Select", es: "Elegir" },
   "casca.paleta.fechar": { pt: "Fechar", en: "Close", es: "Cerrar" },
+  // A tecla do teclado: a mesma palavra nos três idiomas.
+  "casca.paleta.teclaEsc": { pt: "Esc", en: "Esc", es: "Esc" },
   // Importação de CSV (#871)
   "importar.titulo": { pt: "Importar CSV", en: "Import CSV", es: "Importar CSV" },
   "importar.ajuda": { pt: "Escolha o arquivo .csv. A primeira linha precisa ser o cabeçalho.", en: "Pick the .csv file. The first row must be the header.", es: "Elige el archivo .csv. La primera fila debe ser el encabezado." },
