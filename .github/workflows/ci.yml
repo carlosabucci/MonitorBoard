@@ -1,5 +1,11 @@
 name: CI
 
+# O gatilho NÃO usa `paths`/`paths-ignore`: com filtro de gatilho, o check não
+# aparece nas PRs que não tocam nesta área, e um check obrigatório que não
+# aparece deixa o PR travado esperando para sempre (#216). Aqui o workflow roda
+# sempre, e um job barato decide se o resto roda — o check aparece como
+# "skipped", que a proteção de branch aceita. Mesmo desenho do `e2e.yml`.
+
 on:
   push:
     branches: [main]
@@ -12,7 +18,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mudancas:
+    name: O código mudou?
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      codigo: ${{ steps.filtro.outputs.codigo }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Precisa do histórico para comparar com a base do PR.
+          fetch-depth: 0
+
+      - name: Filtrar PR que só mexe em documentação
+        id: filtro
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CABECA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          # Push sem base (primeiro commit do branch, ou histórico reescrito):
+          # roda, porque não dá para saber o que mudou.
+          if [ -z "${BASE:-}" ] || [ "${BASE}" = "0000000000000000000000000000000000000000" ]; then
+            echo "sem base para comparar: roda"
+            echo "codigo=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # O filtro é por exclusão: só não roda quando TODO arquivo é doc.
+          # `LICENSE` não é doc: mudar a licença tem de rodar o gate dela.
+          MUDADOS=$(git diff --name-only "$BASE" "$CABECA")
+          # Diff vazio não é PR de doc: sem saber o que mudou, roda.
+          if [ -z "$MUDADOS" ]; then
+            echo "diff vazio: roda"
+            echo "codigo=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          FORA_DOC=$(echo "$MUDADOS" | grep -vE '^(docs/|.*\.md$|\.github/ISSUE_TEMPLATE/)' | grep -v '^$' || true)
+          echo "arquivos fora de doc:"
+          echo "${FORA_DOC:-nenhum}"
+          if [ -n "$FORA_DOC" ]; then
+            echo "codigo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "codigo=false" >> "$GITHUB_OUTPUT"
+          fi
   app:
+    needs: mudancas
+    if: needs.mudancas.outputs.codigo == 'true'
     name: App (React + Tauri)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -46,6 +97,8 @@ jobs:
           TZ: America/Sao_Paulo
 
   api:
+    needs: mudancas
+    if: needs.mudancas.outputs.codigo == 'true'
     name: API (NestJS + Prisma)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -102,6 +155,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   api-banco:
+    needs: mudancas
+    if: needs.mudancas.outputs.codigo == 'true'
     name: API contra banco (integração)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -163,6 +218,8 @@ jobs:
         run: npm run test:db
 
   licenca:
+    needs: mudancas
+    if: needs.mudancas.outputs.codigo == 'true'
     name: Licença
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -179,6 +236,8 @@ jobs:
         run: node scripts/check-license.mjs
 
   migracoes:
+    needs: mudancas
+    if: needs.mudancas.outputs.codigo == 'true'
     name: Migrações (schema x banco)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -216,6 +275,8 @@ jobs:
           --exit-code
 
   versao:
+    needs: mudancas
+    if: needs.mudancas.outputs.codigo == 'true'
     name: Versão única
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -230,6 +291,8 @@ jobs:
       - name: Os arquivos dizem a mesma versão (#875)
         run: npm run check:versao
   manifestos:
+    needs: mudancas
+    if: needs.mudancas.outputs.codigo == 'true'
     name: Manifestos (kustomize)
     runs-on: ubuntu-latest
     timeout-minutes: 10
