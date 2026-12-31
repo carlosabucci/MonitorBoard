@@ -49,7 +49,7 @@ export function hoje(data = new Date()) {
  * disso é mudança de verdade, e o `1000` do `Math.max` evita que um bundle
  * pequeno reprove por causa de 3 bytes.
  */
-export const MARGEM_CRESCIMENTO = 0.02;
+export const MARGEM_CRESCIMENTO = 0.04;
 
 /** `1,2 kB` → `1200`; `"não medido"` → `null`. Inverso do `formatarBytes`. */
 export function bytesDeTexto(texto) {
