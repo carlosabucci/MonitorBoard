@@ -26,10 +26,21 @@ vi.mock("./platform/http", () => ({
 
 const api = await import("./api");
 
-/** Um dia no formato que a API manda ("YYYY-MM-DD..."). */
+/**
+ * Um dia no formato que a API manda ("YYYY-MM-DD...").
+ *
+ * A conta é a mesma que o app faz para montar a série (`buildTaskChartFromList`
+ * e o gráfico de mensagens): dia do calendário **local**, com a meia-noite
+ * local zerada, e só então o formato. Sem o `setHours`, o helper formatava o
+ * instante atual em UTC e o teste ficava três horas por dia uma data à frente
+ * do que a tela produz — das 21h à meia-noite em São Paulo, a suíte ficava
+ * vermelha na máquina de quem estava trabalhando, e verde no CI, que roda em
+ * UTC. Foi assim que este teste passou a falhar sem ninguém ter mexido nele.
+ */
 function dia(offset: number): string {
   const d = new Date();
   d.setDate(d.getDate() + offset);
+  d.setHours(0, 0, 0, 0);
   return d.toISOString().slice(0, 10);
 }
 
