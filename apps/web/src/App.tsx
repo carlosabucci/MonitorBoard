@@ -39,7 +39,7 @@ import {
 } from "./features/atualizacao/novidades";
 import { EstadoIndisponivel } from "./components/estado-indisponivel";
 import { mensagemDoAviso } from "./components/mensagem-do-aviso";
-import { Button, Field, logoPreto, logoBranco, useToast, grade } from "@monitorboard/ui-kit";
+import { Button, logoPreto, logoBranco, useToast, grade } from "@monitorboard/ui-kit";
 
 
 
@@ -74,8 +74,6 @@ const AuthScreen = lazy(() => import("./AuthScreen").then((m) => ({ default: m.A
 
 import { useAtalhoDaPaleta } from "./casca/use-atalho-da-paleta";
 import type { Comando } from "./casca/comandos";
-import { PillPicker } from "./components/PillPicker";
-import { MemberPicker } from "./components/MemberPicker";
 import { focarTelaQuandoMontar } from "./a11y/foco-tela";
 import type { PainelProjeto, PainelPrazo, PainelTarefa } from "./Painel";
 import type { TarefaItem } from "./features/todo/todo-page";
@@ -115,10 +113,6 @@ import { texto, type Idioma } from "@monitorboard/i18n";
  * de escuro também pinta o kit.
  */
 
-/** Mensagem de erro para o aviso: `unknown` porque qualquer coisa pode ser lançada. */
-function mensagemDeErro(erro: unknown, padrao: string): string {
-  return erro instanceof Error && erro.message ? erro.message : padrao;
-}
 
 /**
  * Uma tela do casco. Só a ativa é montada (#39): com as 16 montadas juntas,
@@ -559,40 +553,7 @@ function Icon({ name, size = 15, sw = 1.5, filled = false }: { name: string; siz
 }
 
 
-// ─── MODAL BASE ───────────────────────────────────────────────────────────────
-function Modal({ open, onClose, title, children, maxWidth = 500 }: {
-  open: boolean; onClose: () => void; title: string;
-  children: React.ReactNode; maxWidth?: number;
-}) {
-  useEffect(() => {
-    const fn = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    if (open) document.addEventListener("keydown", fn);
-    return () => document.removeEventListener("keydown", fn);
-  }, [open, onClose]);
-  if (!open) return null;
-  return (
-    <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal-box" style={{ maxWidth }}>
-        <div className="modal-head">
-          <div className="modal-title">{title}</div>
-          <div className="modal-close" onClick={onClose}><Icon name="x" size={13} sw={2} /></div>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 // ─── NOVA TAREFA MODAL ────────────────────────────────────────────────────────
-// Ícones SVG inline para categorias (sem emojis)
-const TAG_ICONS: Record<string, React.ReactElement> = {
-  Dev:     <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>,
-  Design:  <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>,
-  Urgente: <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
-  Reunião: <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>,
-  Mkt:     <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m3 11 19-9-9 19-2-8-8-2z"/></svg>,
-  Geral:   <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>,
-};
 
 // ─── EDITAR PERFIL MODAL ──────────────────────────────────────────────────────
 // ─── SEGURANÇA MODAL ──────────────────────────────────────────────────────────
@@ -1532,7 +1493,10 @@ export default function App() {
   if (!sessionChecked) return <SplashLoader />;
   if (!authed || !user || !stats) {
     return (
-      <Suspense fallback={null}>
+      {/* O `AuthScreen` é a tela inteira de quem não tem sessão: aqui o
+          fallback não pode ser vazio, senão o primeiro paint é uma página em
+          branco. O splash é o mesmo que já cobre a checagem de sessão. */}
+      <Suspense fallback={<SplashLoader />}>
         <AuthScreen onLogin={handleLogin} dark={dark} onToggleDark={() => setDark((v) => !v)} />
       </Suspense>
     );
