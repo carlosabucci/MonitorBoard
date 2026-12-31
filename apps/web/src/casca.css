@@ -145,6 +145,14 @@ button, input, select, textarea { font-family: inherit; }
   transition: opacity 120ms linear;
 }
 
+/* 1px do mockup (#365): o primeiro item da navegação caía 1px abaixo da
+   referência — medido no mesmo x, item em 148 no app e 147 no mockup, com o
+   passo entre itens já igual (33px nos dois). O vão que sobra é o de baixo da
+   busca, então é ele que fecha o 1px. */
+.sidebar-top .nav-group:first-of-type {
+  margin-top: -1px;
+}
+
 .sidebar.sidebar-recolhida {
   width: 64px;
   flex: 0 0 64px;
