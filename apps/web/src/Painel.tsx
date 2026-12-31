@@ -247,7 +247,7 @@ export function Painel({
   /** O bloco que só tem dado do desenho: no modo real, diz que não há fonte. */
   const semFonte = (listaDemo: React.ReactNode) =>
     demonstrando ? listaDemo : (
-      <div style={{ fontSize: 12.5, color: "var(--mb-text-3)", padding: "10px 0" }}>{texto("contratacao.semFonte")}</div>
+      <div style={{ fontSize: 12.5, color: "var(--mb-text-3)", padding: "10px 0" }}>{texto("painel.semFonte")}</div>
     );
 
   // O botão mostra o que está acontecendo: desabilita enquanto a busca roda e
@@ -417,7 +417,7 @@ export function Painel({
         <div style={cartaoPainel}>
           <CardTitulo>{texto("painel.prazos.titulo")}</CardTitulo>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 11 }}>
-            {!demonstrando ? <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("contratacao.semFonte")}</span> : null}
+            {!demonstrando ? <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("painel.semFonte")}</span> : null}
             {demonstrando && prazos.map(p => (
               <div key={p.titulo} style={{ display: "flex", gap: 10 }}>
                 <div style={{
@@ -445,7 +445,7 @@ export function Painel({
             </span>
           </div>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 10 }}>
-            {!demonstrando ? <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("contratacao.semFonte")}</span> : null}
+            {!demonstrando ? <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("painel.semFonte")}</span> : null}
             {demonstrando && equipe.map(p => (
               <div key={p.nome} style={{ display: "flex", alignItems: "center", gap: 9 }}>
                 <div style={{

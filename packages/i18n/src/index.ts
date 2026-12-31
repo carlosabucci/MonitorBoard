@@ -295,7 +295,6 @@ const TEXTOS = {
   "contratacao.etapa.proposta": { pt: "Proposta", en: "Offer", es: "Oferta" },
   "contratacao.etapa.contratado": { pt: "Contratado", en: "Hired", es: "Contratado" },
   "contratacao.colunaVazia": { pt: "Nenhum candidato nesta etapa", en: "No candidate at this stage", es: "Ningún candidato en esta etapa" },
-  "contratacao.semFonte": { pt: "sem fonte de dado no sistema", en: "no data source in the system", es: "sin fuente de datos en el sistema" },
 
   // Recrutamento
   "recrutamento.kpi.gap": { pt: "Gap", en: "Gap", es: "Brecha" },
@@ -1190,6 +1189,8 @@ const TEXTOS = {
   "painel.coluna.status": { pt: "Status", en: "Status", es: "Estado" },
   "painel.carga.titulo": { pt: "Carga da equipe", en: "Team workload", es: "Carga del equipo" },
   "painel.carga.nota": { pt: "esta semana", en: "this week", es: "esta semana" },
+  // O bloco que só tem dado do desenho: fora da demonstração ele diz que não há fonte (#169, #1034).
+  "painel.semFonte": { pt: "sem fonte de dado no sistema", en: "no data source in the system", es: "sin fuente de datos en el sistema" },
   "painel.carga.legenda": { pt: "{n} tarefas", en: "{n} tasks", es: "{n} tareas" },
   "painel.status.emAndamento": { pt: "Em andamento", en: "In progress", es: "En curso" },
   "painel.status.atrasada": { pt: "Atrasada", en: "Overdue", es: "Atrasada" },
