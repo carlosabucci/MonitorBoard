@@ -166,7 +166,7 @@ docker run --rm -p 3000:3000 --env-file server/nest-api/.env.local monitorboard-
 ```
 
 A imagem é multi-stage (`node:20-alpine`), roda como usuário `nestjs` (uid 1001), expõe 3000 e sobe com
-`node dist/main`.
+`node dist/src/main.js`.
 
 ### 1.4 Deploy
 
