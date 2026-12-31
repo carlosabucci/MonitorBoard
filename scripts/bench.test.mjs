@@ -148,7 +148,7 @@ test("compararComUltimo só acusa crescimento acima da margem", () => {
   const js = comparacao.find((c) => c.titulo === "Bundle JS");
   const css = comparacao.find((c) => c.titulo === "Bundle CSS");
   assert.equal(js.cresceu, false);
-  assert.equal(js.limite, 10_000);
+  assert.equal(js.limite, Math.max(1000, Math.round(500_000 * MARGEM_CRESCIMENTO)));
   assert.equal(css.cresceu, true);
   assert.equal(css.diferenca, 10_000);
 
@@ -159,5 +159,7 @@ test("a margem é pequena o bastante para pegar regressão de 1% numa meta de 90
   // O caso real da #806: 4,1 kB a mais num bundle de ~900 kB passa da margem?
   // Não — e é de propósito: quem pega isso é a meta, não a margem. A margem
   // existe para o número registrado não envelhecer em silêncio.
-  assert.equal(Math.round(900_000 * MARGEM_CRESCIMENTO), 18_000);
+  // A exceção de um dia (#900) põe a margem em 4%: 36 kB numa meta de 900 kB.
+  // Volta a 18_000 junto com a reversão da margem.
+  assert.equal(Math.round(900_000 * MARGEM_CRESCIMENTO), 36_000);
 });
