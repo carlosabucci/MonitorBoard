@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { CalendarEventsService } from './calendar_events.service';
 
 /**
@@ -60,13 +60,66 @@ describe('CalendarEventsService', () => {
 
     expect(prisma.calendarEvent.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { deletedAt: null, OR: [{ creatorId: 'u2' }, { attendees: { some: { userId: 'u2' } } }] },
+        where: expect.objectContaining({
+          deletedAt: null,
+          OR: [{ creatorId: 'u2' }, { attendees: { some: { userId: 'u2' } } }],
+        }),
       }),
     );
     expect(lista[0].attendees).toEqual([
       { id: 'u1', name: 'Ana', initials: 'AB', avatarGradient: 'g' },
       { id: 'u2', name: 'Bia', initials: 'BB', avatarGradient: 'g' },
     ]);
+  });
+
+  describe('janela de datas (auditoria P5)', () => {
+    const data = (ano: number, mes: number, dia: number) =>
+      new Date(Date.UTC(ano, mes, dia)).toISOString().slice(0, 10);
+
+    it('sem janela, o padrão é o mês atual com um mês de folga para cada lado', async () => {
+      const { service, prisma } = montar();
+      const hoje = new Date();
+      const ano = hoje.getFullYear();
+      const mes = hoje.getMonth();
+
+      await service.findAll('u1');
+
+      const consulta = prisma.calendarEvent.findMany.mock.calls[0][0];
+      expect(consulta.where.date).toEqual({
+        gte: data(ano, mes - 1, 1),
+        lte: data(ano, mes + 2, 0),
+      });
+      // Teto de segurança: a leitura nunca volta sem `take`.
+      expect(consulta.take).toBe(500);
+    });
+
+    it('a janela pedida vai direto para o filtro de data', async () => {
+      const { service, prisma } = montar();
+
+      await service.findAll('u1', { from: '2027-01-01', to: '2027-03-31' });
+
+      expect(prisma.calendarEvent.findMany.mock.calls[0][0].where.date).toEqual({
+        gte: '2027-01-01',
+        lte: '2027-03-31',
+      });
+    });
+
+    it('data fora do formato é 400, não um filtro silencioso', async () => {
+      const { service, prisma } = montar();
+
+      await expect(service.findAll('u1', { from: '01/01/2027' })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(prisma.calendarEvent.findMany).not.toHaveBeenCalled();
+    });
+
+    it('janela invertida é 400', async () => {
+      const { service } = montar();
+
+      await expect(
+        service.findAll('u1', { from: '2027-03-31', to: '2027-01-01' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
   });
 
   it('sem lista de convidados, convida todo mundo e não notifica o criador', async () => {
