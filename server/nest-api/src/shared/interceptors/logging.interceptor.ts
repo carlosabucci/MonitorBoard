@@ -1,7 +1,8 @@
 import { Injectable, NestInterceptor, ExecutionContext, CallHandler, Logger } from '@nestjs/common';
+import { SSE_METADATA } from '@nestjs/common/constants';
 import type { Request, Response } from 'express';
 import { Observable } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { finalize, tap } from 'rxjs/operators';
 import { currentRequestId } from '../context/request-context';
 
 /** Extrai o IP real do cliente com a seguinte prioridade:
@@ -31,25 +32,53 @@ function idDaRequisicao(): string {
   return id ? ` [rid:${id.slice(0, 8)}]` : '';
 }
 
+/**
+ * O caminho, sem a query string.
+ *
+ * A query carrega token de SSE e filtro de busca; ela não tem lugar no log. O
+ * `?token=` saiu da rota de eventos (ADR 0016), mas o log não depende de ninguém
+ * lembrar disso.
+ */
+function caminhoSemQuery(req: RequisicaoComUsuario): string {
+  const caminho = req.path || req.url || '';
+  const semQuery = caminho.split('?')[0];
+  return semQuery;
+}
+
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
   private readonly logger = new Logger('HTTP');
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const req = context.switchToHttp().getRequest<RequisicaoComUsuario>();
-    const { method, url } = req;
-    const ip    = extractIp(req);
-    const start = Date.now();
+    const { method } = req;
+    const url    = caminhoSemQuery(req);
+    const ip     = extractIp(req);
+    const start  = Date.now();
 
     // Ignora logs de ficheiros estáticos do Swagger para limpar o terminal
     if (url.includes('/api/docs')) return next.handle();
+
+    const userId = req.user?.id ? ` [uid:${req.user.id.slice(0, 8)}]` : '';
+
+    // SSE não é requisição com resposta: é conexão aberta. Logar por emissão
+    // (`tap` em `next`) escrevia uma linha por evento, para sempre — o canal é
+    // de mudanças contínuas, não de uma resposta (ADR 0016).
+    if (Reflect.getMetadata(SSE_METADATA, context.getHandler())) {
+      this.logger.log(`[SSE] ${method} ${url} aberto${userId}${idDaRequisicao()} - IP: ${ip}`);
+      return next.handle().pipe(
+        finalize(() => {
+          const ms = Date.now() - start;
+          this.logger.log(`[SSE] ${method} ${url} encerrado após ${ms}ms${userId}${idDaRequisicao()}`);
+        }),
+      );
+    }
 
     return next.handle().pipe(
       tap({
         next: () => {
           const res    = context.switchToHttp().getResponse<Response>();
           const ms     = Date.now() - start;
-          const userId = req.user?.id ? ` [uid:${req.user.id.slice(0, 8)}]` : '';
           this.logger.log(`[${method}] ${url} ${res.statusCode} - ${ms}ms${userId}${idDaRequisicao()} - IP: ${ip}`);
         },
         error: (err: unknown) => {
