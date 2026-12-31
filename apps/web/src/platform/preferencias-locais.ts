@@ -14,6 +14,8 @@ export const CHAVE_IDIOMA = "inserth:idioma";
 export const CHAVE_TEMA = "inserth:tema";
 /** Modo silencioso das notificações do sistema (#867). */
 export const CHAVE_SILENCIO = "inserth:notificacoes-silenciosas";
+/** Formato de data escolhido em Configurações (`padrao`, `curto`, `longo`, `iso`). */
+export const CHAVE_FORMATO_DATA = "inserth:formato-de-data";
 
 /** Idioma do primeiro render: o guardado, se for um dos três que o app tem. */
 export function idiomaSalvo(): Idioma {
@@ -72,5 +74,26 @@ export function guardarSilencio(ligado: boolean): void {
     localStorage.setItem(CHAVE_SILENCIO, ligado ? "1" : "0");
   } catch {
     // Sem armazenamento, o silêncio vale só nesta sessão — e não pode derrubar a tela.
+  }
+}
+
+/**
+ * Formato de data do primeiro render: o guardado, se for um dos que o app sabe
+ * escrever. Sem nada guardado, o app fica no padrão e nenhum print muda.
+ */
+export function formatoDeDataSalvo(): string | null {
+  try {
+    return localStorage.getItem(CHAVE_FORMATO_DATA);
+  } catch {
+    return null;
+  }
+}
+
+/** Grava o formato de data aplicado. */
+export function guardarFormatoDeData(formato: string): void {
+  try {
+    localStorage.setItem(CHAVE_FORMATO_DATA, formato);
+  } catch {
+    // sem armazenamento, a próxima abertura volta ao padrão
   }
 }

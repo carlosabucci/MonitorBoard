@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   _tamanhoDoCache,
+  definirFormatoDeData,
   definirIdiomaAtivo,
   formatarComFormato,
   formatarData,
+  formatarDataDePrazo,
   formatarDataHora,
   formatarHora,
   formatarIntervalo,
@@ -13,6 +15,7 @@ import {
   formatarPercentual,
   formatarPeriodoDoTrimestre,
   formatarRelativo,
+  formatoDeDataEmUso,
   simboloMoeda,
 } from "./lib/format";
 
@@ -198,5 +201,45 @@ describe("formatarPeriodoDoTrimestre", () => {
 
   it("devolve o valor cru quando não é trimestre", () => {
     expect(formatarPeriodoDoTrimestre("anual", "pt")).toBe("anual");
+  });
+});
+
+/**
+ * Formato de data escolhido em Configurações (#73).
+ *
+ * O padrão é "o de sempre": `formatarData` continua numérico e o prazo continua
+ * por extenso, então nenhuma tela muda de print enquanto ninguém escolher. Os
+ * três formatos explícitos valem para as duas famílias de data.
+ */
+describe("formato de data escolhido", () => {
+  afterEach(() => {
+    definirFormatoDeData("padrao");
+  });
+
+  it("no padrão, a data curta é numérica e o prazo é por extenso", () => {
+    expect(formatarData("2026-12-28T12:00:00-03:00", "pt")).toBe("28/12/2026");
+    expect(formatarDataDePrazo("2026-12-28T12:00:00-03:00", "pt")).toBe("28 dez 2026");
+  });
+
+  it("longo escreve a data curta por extenso", () => {
+    definirFormatoDeData("longo");
+    expect(normal(formatarData("2026-12-28T12:00:00-03:00", "pt"))).toBe("28 dez 2026");
+  });
+
+  it("curto escreve o prazo em números", () => {
+    definirFormatoDeData("curto");
+    expect(formatarDataDePrazo("2026-12-28T12:00:00-03:00", "pt")).toBe("28/12/2026");
+  });
+
+  it("iso escreve ano-mês-dia, e sem ano fica mês-dia", () => {
+    definirFormatoDeData("iso");
+    expect(formatarData("2026-12-28T12:00:00-03:00", "pt")).toBe("2026-12-28");
+    expect(formatarDataDePrazo("2026-12-28T12:00:00-03:00", "pt", false)).toBe("12-28");
+  });
+
+  it("formato desconhecido volta ao padrão em vez de quebrar a data", () => {
+    definirFormatoDeData("aa" as never);
+    expect(formatoDeDataEmUso()).toBe("padrao");
+    expect(formatarData("2026-12-28T12:00:00-03:00", "pt")).toBe("28/12/2026");
   });
 });

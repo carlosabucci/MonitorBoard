@@ -223,3 +223,36 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("button", { name: "Excluir" })).toBeDisabled();
   });
 });
+
+/**
+ * Formato de data (#73). A linha existia como campo de texto com valor fixo:
+ * aceitava digitação e descartava. Agora é escolha, e a lista traz só o que o
+ * formatador sabe escrever.
+ */
+describe("SettingsPage · formato de data", () => {
+  it("escolher um formato avisa quem grava a preferência", async () => {
+    const mudar = vi.fn();
+    render(<SettingsPage formatoDeData="padrao" aoMudarFormatoDeData={mudar} />);
+
+    await userEvent.selectOptions(screen.getByLabelText("Formato de data"), "longo");
+
+    expect(mudar).toHaveBeenCalledWith("longo");
+  });
+
+  it("a lista só oferece formato que o formatador escreve", () => {
+    render(<SettingsPage />);
+
+    const opcoes = within(screen.getByLabelText("Formato de data")).getAllByRole("option");
+    expect(opcoes.map((o) => o.getAttribute("value"))).toEqual(["padrao", "curto", "longo", "iso"]);
+  });
+
+  it("Salvar leva o formato escolhido junto das outras preferências", async () => {
+    const salvar = vi.fn();
+    render(<SettingsPage aoSalvar={salvar} formatoDeData="iso" />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Salvar/ }));
+
+    await waitFor(() => expect(salvar).toHaveBeenCalledTimes(1));
+    expect(salvar.mock.calls[0][0]).toMatchObject({ formatoDeData: "iso" });
+  });
+});

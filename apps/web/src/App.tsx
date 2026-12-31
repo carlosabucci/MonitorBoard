@@ -85,11 +85,11 @@ import type { Comunicado } from "./features/announcements/announcements-page";
 import type { PreferenciasSalvas } from "./features/settings/settings-page";
 import type { Convite } from "./Gestao";
 import type { Relato, AcessoFeedback } from "./Feedback";
-import { definirIdiomaAtivo, formatarComFormato, formatarRelativo, mesAno } from "./lib/format";
+import { definirFormatoDeData, definirIdiomaAtivo, formatarComFormato, formatarRelativo, formatoDeDataValido, mesAno, type FormatoDeData } from "./lib/format";
 import { carregarIdioma, idiomaCarregado } from "@monitorboard/i18n";
 import { prazoDoProjeto } from "./lib/prazo";
 import { mocksAtivos } from "./mocks";
-import { guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
+import { formatoDeDataSalvo, guardarFormatoDeData, guardarIdioma, guardarTema, idiomaSalvo, temaSalvo } from "./platform/preferencias-locais";
 import { texto, type Idioma } from "@monitorboard/i18n";
 
 
@@ -977,6 +977,12 @@ export default function App() {
   // Idioma da interface: chega da preferência salva e vale para texto e formato
   // de data/número. Antes só o texto tinha idioma, e a data saía sempre em pt-BR.
   const [idioma, setIdioma]     = useState<Idioma>(idiomaSalvo);
+  // Formato de data: mesma ideia do idioma. O padrão é "o de sempre", então
+  // nenhuma tela muda de print até alguém escolher outro em Configurações.
+  const [formatoDeData, setFormatoDeData] = useState<FormatoDeData>(() => {
+    const guardado = formatoDeDataSalvo();
+    return formatoDeDataValido(guardado) ? guardado : "padrao";
+  });
 
   // Antes de renderizar: o dicionário lê este valor nas 551 chamadas de texto()
   // que não passam idioma. Num efeito seria tarde — o efeito roda depois do
@@ -986,6 +992,7 @@ export default function App() {
   // idioma não está na memória, o texto sai em português. Meio idioma na tela
   // seria pior do que o padrão.
   definirIdiomaAtivo(idiomaCarregado(idioma) ? idioma : "pt");
+  definirFormatoDeData(formatoDeData);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   /**
    * Telas já abertas pelo menos uma vez (#39). A tela carrega na primeira
@@ -1161,6 +1168,25 @@ export default function App() {
     // Cópia local: a próxima abertura já sai no idioma certo, antes da API.
     guardarIdioma(idioma);
   }, [idioma]);
+
+  useEffect(() => {
+    // Cópia local do formato de data: a próxima abertura já sai no formato certo.
+    guardarFormatoDeData(formatoDeData);
+  }, [formatoDeData]);
+
+  /**
+   * Troca o formato de data em Configurações (#73).
+   *
+   * Três coisas de uma vez: o estado (que já re-renderiza as datas porque o
+   * formatador é lido a cada chamada), o formatador ativo e a preferência na
+   * API. Falha da API não desfaz a escolha: a cópia local guarda, e a próxima
+   * abertura mostra o mesmo formato.
+   */
+  const handleMudarFormatoDeData = useCallback((formato: FormatoDeData) => {
+    setFormatoDeData(formato);
+    definirFormatoDeData(formato);
+    void preferencesApi.update({ dateFormat: formato }).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     guardarTema(dark);
@@ -1613,6 +1639,11 @@ export default function App() {
     // O idioma só entra se o dicionário dele estiver na memória: a tela já pede
     // ao escolher, mas quem responde pode ser outro idioma guardado na conta.
     setIdioma((await carregarIdioma(prefs.idioma)) ? prefs.idioma : idioma);
+    // O formato de data vem na mesma preferência; valor desconhecido cai no padrão.
+    if (formatoDeDataValido(prefs.formatoDeData)) {
+      setFormatoDeData(prefs.formatoDeData);
+      definirFormatoDeData(prefs.formatoDeData);
+    }
     // O tema também. Antes só o idioma era aplicado: quem escolhia "Claro" em
     // Configurações continuava no escuro até recarregar o app, porque o estado
     // `dark` só era lido das preferências na abertura. "Automático" segue o
@@ -1624,6 +1655,7 @@ export default function App() {
           window.matchMedia("(prefers-color-scheme: dark)").matches),
     );
     await preferencesApi.update({
+      dateFormat: formatoDeData,
       dark: prefs.tema === "escuro",
       lang: prefs.idioma,
       compact: prefs.densidade === "compacta",
@@ -1691,6 +1723,14 @@ export default function App() {
         // tela de Configurações é quem grava `dark`. Ausente quer dizer "nunca
         // escolheu", e aí vale o padrão do app (escuro), não um padrão do servidor.
         if (typeof preferences?.dark === "boolean") setDark(preferences.dark);
+
+        // Formato de data: só entra quando existe e é um dos que o app sabe
+        // escrever. Ausente quer dizer "nunca escolheu", e aí vale o padrão.
+        const formato = preferences?.dateFormat;
+        if (formatoDeDataValido(formato)) {
+          setFormatoDeData(formato);
+          definirFormatoDeData(formato);
+        }
       })
       .catch(() => undefined);
     return () => {
@@ -2874,6 +2914,8 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             <Pagina nome={texto("nav.configuracoes")} ativa={page === "settings"} visitada={visitadas.has("settings")}>
               <SettingsPage
                   idioma={idioma}
+                  formatoDeData={formatoDeData}
+                  aoMudarFormatoDeData={handleMudarFormatoDeData}
                   aoSair={handleLogout}
                   foto={avatarPhoto}
                   aoTrocarFoto={handleAvatarPhoto}
