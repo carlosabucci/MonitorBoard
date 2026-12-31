@@ -1,5 +1,6 @@
 import type { PulseData } from "./api";
-import { CATEGORIAS, type CategoriaMes, type CategoriaKudos, type Kudos, type TopReconhecido } from "./Pulse";
+import type { CategoriaMes, Kudos, TopReconhecido } from "./Pulse";
+import { CATEGORIAS, type CategoriaKudos } from "./pulse-categorias";
 import { formatarComFormato } from "./lib/format";
 
 /**

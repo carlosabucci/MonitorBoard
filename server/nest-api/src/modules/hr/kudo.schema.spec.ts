@@ -16,8 +16,9 @@ describe('categoria do kudo (#1129)', () => {
 
   it('aceita as seis categorias da lista', () => {
     for (const categoria of CATEGORIAS_DE_KUDO) {
-      const resultado = KudoSchema.safeParse({ ...kudo, categoria });
-      expect(resultado.success, categoria).toBe(true);
+      // O `expect` do Jest não aceita mensagem: o nome da categoria vai no valor
+      // comparado, senão a falha não diz qual das seis quebrou.
+      expect({ categoria, ok: KudoSchema.safeParse({ ...kudo, categoria }).success }).toEqual({ categoria, ok: true });
     }
   });
 
