@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { texto } from "@monitorboard/i18n";
 import { EstadoIndisponivel } from "./estado-indisponivel";
+import { AvisoDaCasca } from "./aviso-da-casca";
+
 
 export type ConteudoDaTelaProps = {
   /** A busca daquela tela falhou. */
@@ -32,6 +34,8 @@ export type ConteudoDaTelaProps = {
  * última busca tinha falhado.
  */
 export function ConteudoDaTela({ falha, vazio, aoTentarDeNovo, children }: ConteudoDaTelaProps) {
+  const cascaFalando = useContext(AvisoDaCasca);
+
   if (!falha) return <>{children}</>;
 
   const tentar = aoTentarDeNovo ?? (() => undefined);
@@ -43,6 +47,11 @@ export function ConteudoDaTela({ falha, vazio, aoTentarDeNovo, children }: Conte
       </div>
     );
   }
+
+  // A casca já avisou: a faixa cala para não dizer a mesma frase duas vezes.
+  // O caso `vazio` acima não entra aqui — ali a tela não tem dado nenhum, e o
+  // aviso dela é o único que diz que aquela tela não carregou.
+  if (cascaFalando) return <>{children}</>;
 
   // Falha com dado na mão: o conteúdo continua, e a faixa diz que ele pode
   // estar desatualizado. O texto é o de "não carregou tudo", não o de "esta

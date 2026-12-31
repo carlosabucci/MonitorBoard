@@ -93,6 +93,28 @@ export default defineConfig(async () => {
       ),
     },
 
+    /**
+     * Os quatro pacotes do casco num chunk só.
+     *
+     * Eles só rodam dentro do Tauri (`platform/updater.ts`), mas hoje são
+     * importados de forma estática: sem esta regra, cada pacote virava um chunk
+     * próprio e o Rollup repetia os auxiliares compartilhados em cada um. Num
+     * chunk só, o principal cai de 402,45 kB para 397,81 kB e o total fica em
+     * 929,0 kB (meta 930,0 kB) — antes eram 927,9 kB com 402,45 kB no maior
+     * chunk. O comportamento não muda: o chunk continua sendo buscado no
+     * carregamento, só deixou de ser o maior.
+     */
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes("node_modules/@tauri-apps/")) return "casco";
+            return undefined;
+          },
+        },
+      },
+    },
+
     // Testes do ui-kit: os arquivos moram ao lado dos componentes, em
     // packages/ui-kit/src, e rodam no mesmo projeto do app (o kit é consumido
     // da fonte pelo alias acima).
@@ -107,6 +129,15 @@ export default defineConfig(async () => {
         "../../packages/api-client/src/**/*.test.ts",
       ],
       restoreMocks: true,
+
+      // `vmThreads` em vez do pool padrão (forks): medido nesta máquina, a
+      // suíte inteira caiu de 103,5 s (CI, forks) para 60,1 s, e o custo de
+      // "environment" caiu de 39% para 3% do tempo — o jsdom deixa de ser
+      // recriado em processo novo a cada arquivo. A cobertura não muda: os
+      // mesmos 72,47/69,02/71,35/75,37% medidos em `src/features/settings` nos
+      // dois pools. O que o pool não traz são os Web Streams do Node, e por
+      // isso o setup os instala (o MSW precisa deles no import).
+      pool: "vmThreads",
 
       // Gate de cobertura da #168, na rampa: o piso anda um ponto abaixo do
       // medido, e cada leva de teste sobe o piso junto. O alvo de 80% é da #790,

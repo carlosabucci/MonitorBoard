@@ -44,9 +44,9 @@ const LISTAR_TODOS: &str = r#"SELECT
         ), '[]'::json) AS members,
         (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id") AS task_count,
         (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id"
-            AND t."status"::text = 'done') AS tasks_done,
+            AND t."status" = 'done'::"TaskStatus") AS tasks_done,
         (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id"
-            AND t."status"::text = 'review') AS tasks_review
+            AND t."status" = 'review'::"TaskStatus") AS tasks_review
     FROM "Project" p
     WHERE p."deletedAt" IS NULL
     ORDER BY p."updatedAt" DESC"#;
@@ -80,9 +80,9 @@ const BUSCAR: &str = r#"SELECT
         ), '[]'::json) AS members,
         (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id") AS task_count,
         (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id"
-            AND t."status"::text = 'done') AS tasks_done,
+            AND t."status" = 'done'::"TaskStatus") AS tasks_done,
         (SELECT count(*) FROM "Task" t WHERE t."projectId" = p."id"
-            AND t."status"::text = 'review') AS tasks_review
+            AND t."status" = 'review'::"TaskStatus") AS tasks_review
     FROM "Project" p
     WHERE p."id" = $1 AND p."deletedAt" IS NULL"#;
 

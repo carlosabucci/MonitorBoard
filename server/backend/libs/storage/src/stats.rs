@@ -26,7 +26,7 @@ const PAINEL: &str = r#"SELECT
         (SELECT count(*) FROM "Task" t
           WHERE t."deletedAt" IS NULL
             AND (t."assigneeId" = $1 OR t."creatorId" = $1)
-            AND t."status"::text IN ('todo', 'in_progress', 'review')) AS todo_pending,
+            AND t."status" IN ('todo'::"TaskStatus", 'in_progress'::"TaskStatus", 'review'::"TaskStatus")) AS todo_pending,
         (SELECT count(*) FROM "Notification" n
           WHERE n."userId" = $1 AND n."readAt" IS NULL) AS notifications,
         (SELECT count(*) FROM "User" u
