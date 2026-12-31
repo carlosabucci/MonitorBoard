@@ -22,6 +22,22 @@ const projetos: ProjetoItem[] = [
 /** As telas usam `useToast`, que precisa do provider do kit. */
 const renderTela = (ui: ReactElement) => render(<ToastProvider>{ui}</ToastProvider>);
 
+describe("ProjectsPage — chegada pelo \"Ver projeto\" (#827)", () => {
+  it("realça o cartão do projeto pedido", () => {
+    renderTela(<ProjectsPage projetos={projetos} destaque="p2" />);
+
+    // O cartão do p2 fica marcado; o do p1 não.
+    const cartao = document.querySelector('[data-em-destaque="true"]');
+    expect(cartao).not.toBeNull();
+    expect(within(cartao as HTMLElement).getByText("App de campo")).toBeInTheDocument();
+  });
+
+  it("sem destaque, nenhum cartão fica marcado", () => {
+    renderTela(<ProjectsPage projetos={projetos} />);
+    expect(document.querySelector('[data-em-destaque="true"]')).toBeNull();
+  });
+});
+
 describe("ProjectsPage — excluir", () => {
   it("excluir passa pela confirmação e chama a ação com o projeto certo", async () => {
     const excluir = vi.fn().mockResolvedValue(undefined);
