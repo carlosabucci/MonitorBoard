@@ -31,4 +31,7 @@ EXPOSE 3000
 
 ENV NODE_ENV=production
 
-CMD ["node", "dist/main"]
+# O build gera `dist/src/main.js`, e não `dist/main.js`: o `tsconfig.build.json`
+# inclui `prisma/seed.ts`, então o `rootDir` inferido é a raiz do pacote. Com
+# `dist/main` o container morria em `MODULE_NOT_FOUND` no start (auditoria D1).
+CMD ["node", "dist/src/main.js"]

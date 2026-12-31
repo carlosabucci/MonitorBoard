@@ -197,7 +197,7 @@ docker compose up --build      # api + postgres + redis
 ```
 
 O `Dockerfile` é multi-stage (build com `npm ci`, runtime enxuto, usuário sem privilégio) e roda como
-`node dist/main`.
+`node dist/src/main.js`.
 
 ## Reset de senha (administrativo)
 
