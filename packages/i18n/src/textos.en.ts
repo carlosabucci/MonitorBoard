@@ -195,6 +195,7 @@ export const TEXTOS_EN: readonly string[] = [
   "Choose the contract",
   "Choose the currency",
   "Choose the country",
+  "Choose the country first",
   "Choose the period",
   "The maximum is lower than the minimum.",
   "The link starts with http:// or https://.",

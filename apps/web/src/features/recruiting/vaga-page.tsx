@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, CartaoPainel, IconButton, Menu, CabecalhoPagina } from "@monitorboard/ui-kit";
+import { Button, CartaoPainel, ConteudoDaPagina, Menu } from "@monitorboard/ui-kit";
 import { NovoCandidatoModal } from "./novo-candidato-modal";
 import { MarcarEntrevistaModal, type DadosDaEntrevista } from "./marcar-entrevista-modal";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -123,33 +123,46 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
   const porEtapa = (etapa: EtapaVaga) => candidatos.filter((c) => c.stage === etapa);
 
   return (
-    <div style={{ padding: "0 22px 12px 21px" }}>
+    <ConteudoDaPagina detalhe gap={0}>
+      {/* Cabeçalho do `detalhe.html`, o mesmo da página da pessoa: botão redondo
+          de voltar (34x34), a migalha "Contratação" ao lado e a ação à direita. */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-        <IconButton
-          rotulo={texto("vaga.voltar")}
+        <button
+          type="button"
           onClick={aoVoltar}
-          icone={
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-          }
-        />
+          aria-label={texto("vaga.voltar")}
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: "50%",
+            border: "1px solid var(--mb-border)",
+            background: "var(--mb-surface)",
+            color: "var(--mb-text)",
+            display: "grid",
+            placeItems: "center",
+            cursor: "pointer",
+            padding: 0,
+          }}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
         <span style={{ fontSize: 14, color: "var(--mb-text-2)" }}>{texto("nav.contratacao")}</span>
-      </div>
-
-      <CabecalhoPagina
-        acoes={
+        <span style={{ marginLeft: "auto" }}>
           <Button variante="primaria" onClick={() => setNovoAberto(true)}>
             {texto("candidato.novo.titulo")}
           </Button>
-        }
-        titulo={vaga.title}
-        subtitulo={`${vaga.dept} · ${rotuloDaEtapa(vaga.stage)} · ${texto(
-          "vaga.candidatos",
-          undefined,
-          { n: candidatos.length },
-        )}`}
-      />
+        </span>
+      </div>
+
+      {/* `.det-title` da referência é um `h1` de 28px/600. */}
+      <h1 style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.022em", margin: "0 0 18px" }}>{vaga.title}</h1>
+
+      <div style={{ fontSize: 13.5, color: "var(--mb-text-2)", marginBottom: 26 }}>
+        {vaga.dept} · {rotuloDaEtapa(vaga.stage)} ·{" "}
+        {texto("vaga.candidatos", undefined, { n: candidatos.length })}
+      </div>
 
       <ConteudoDaTela falha={falha} vazio={!carregando && candidatos.length === 0} aoTentarDeNovo={() => void carregar()}>
         {/* O anúncio da vaga (#952): o que o cartão do quadro só mostra em
@@ -333,6 +346,6 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
           setEscolhido(criado.id);
         }}
       />
-    </div>
+    </ConteudoDaPagina>
   );
 }

@@ -374,7 +374,7 @@ export function NovaVagaModal({ aberto, aoFechar, aoCriar }: NovaVagaModalProps)
           <Select
             rotulo={texto("contratacao.nova.campoContrato")}
             obrigatorio
-            vazio={pais ? texto("contratacao.nova.escolhaContrato") : texto("contratacao.nova.escolhaPais")}
+            vazio={pais ? texto("contratacao.nova.escolhaContrato") : texto("contratacao.nova.escolhaPaisPrimeiro")}
             value={contrato}
             onChange={(e) => {
               setContrato(e.target.value);
