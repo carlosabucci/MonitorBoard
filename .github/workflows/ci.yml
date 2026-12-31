@@ -15,6 +15,7 @@ jobs:
   app:
     name: App (React + Tauri)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/web
@@ -26,7 +27,10 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: "5"
+          npm_config_fetch_retry_maxtimeout: "60000"
       - name: Lint
         run: npm run lint
       - name: Texto de interface fora do dicionário
@@ -44,6 +48,7 @@ jobs:
   api:
     name: API (NestJS + Prisma)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: server/nest-api
@@ -55,7 +60,10 @@ jobs:
           cache: npm
           cache-dependency-path: server/nest-api/package-lock.json
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: "5"
+          npm_config_fetch_retry_maxtimeout: "60000"
       - name: Gerar client do Prisma
         run: npx prisma generate
       - name: Lint (relatório, não gate)
@@ -103,6 +111,7 @@ jobs:
   api-banco:
     name: API contra banco (integração)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: server/nest-api
@@ -143,7 +152,10 @@ jobs:
           cache: npm
           cache-dependency-path: server/nest-api/package-lock.json
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: "5"
+          npm_config_fetch_retry_maxtimeout: "60000"
       - name: Gerar client do Prisma
         run: npx prisma generate
       - name: Aplicar as migrations no banco do job
@@ -167,6 +179,7 @@ jobs:
   licenca:
     name: Licença
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -178,6 +191,7 @@ jobs:
   migracoes:
     name: Migrações (schema x banco)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: server/nest-api
@@ -205,7 +219,10 @@ jobs:
           cache: npm
           cache-dependency-path: server/nest-api/package-lock.json
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: "5"
+          npm_config_fetch_retry_maxtimeout: "60000"
       - name: As migrations aplicam num banco vazio
         run: npx prisma migrate deploy
       - name: O schema não tem mudança sem migration (drift)
@@ -218,6 +235,7 @@ jobs:
   versao:
     name: Versão única
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -231,6 +249,7 @@ jobs:
   manifestos:
     name: Manifestos (kustomize)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       # `kubectl kustomize` é o kustomize embutido: os manifestos são validados

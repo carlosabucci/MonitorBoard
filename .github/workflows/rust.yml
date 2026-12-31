@@ -24,6 +24,7 @@ jobs:
   mudancas:
     name: A API mudou?
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       api: ${{ steps.filtro.outputs.api }}
     steps:
@@ -59,6 +60,7 @@ jobs:
     if: needs.mudancas.outputs.api == 'true'
     name: API (Rust + axum)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: server/backend

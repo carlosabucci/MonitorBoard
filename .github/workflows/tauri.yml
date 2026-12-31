@@ -32,6 +32,7 @@ jobs:
   mudancas:
     name: O crate mudou?
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       crate: ${{ steps.filtro.outputs.crate }}
     steps:
@@ -75,6 +76,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/desktop

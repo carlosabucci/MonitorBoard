@@ -33,6 +33,7 @@ jobs:
   api:
     name: Metas da API (p95, erro e memória)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -72,7 +73,10 @@ jobs:
 
       - name: Instalar dependências da API
         working-directory: server/nest-api
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: "5"
+          npm_config_fetch_retry_maxtimeout: "60000"
 
       - name: Preparar o banco
         working-directory: server/nest-api
@@ -136,6 +140,7 @@ jobs:
   metas:
     name: Metas de tamanho
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -147,7 +152,10 @@ jobs:
 
       - name: Instalar dependências do app
         working-directory: apps/web
-        run: npm ci
+        run: npm ci --no-audit --no-fund
+        env:
+          npm_config_fetch_retries: "5"
+          npm_config_fetch_retry_maxtimeout: "60000"
 
       - name: Testes do medidor
         run: node --test scripts/bench.test.mjs
