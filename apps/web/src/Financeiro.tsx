@@ -449,9 +449,7 @@ export function Financeiro({
             {texto("financeiro.semAcesso")}
           </p>
         ) : estado === "falha" ? (
-          <ConteudoDaTela falha vazio aoTentarDeNovo={aoTentarDeNovo}>
-            <span />
-          </ConteudoDaTela>
+          <ConteudoDaTela falha vazio aoTentarDeNovo={aoTentarDeNovo} />
         ) : (
           <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
             <span className="mb-oculto">{texto("comum.carregando")}</span>

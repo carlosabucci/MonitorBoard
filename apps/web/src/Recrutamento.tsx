@@ -307,9 +307,7 @@ export function Recrutamento({
           {texto("comum.carregando")}
         </p>
       ) : estado === "falha" ? (
-        <ConteudoDaTela falha vazio aoTentarDeNovo={aoTentarDeNovo}>
-          <span />
-        </ConteudoDaTela>
+        <ConteudoDaTela falha vazio aoTentarDeNovo={aoTentarDeNovo} />
       ) : (
         <>
       <div style={grade("k4")}>

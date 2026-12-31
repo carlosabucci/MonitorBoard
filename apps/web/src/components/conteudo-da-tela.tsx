@@ -9,7 +9,12 @@ export type ConteudoDaTelaProps = {
   vazio: boolean;
   /** Quem recarrega a busca daquela tela. */
   aoTentarDeNovo?: () => void;
-  children: ReactNode;
+  /**
+   * O conteúdo normal da tela. Opcional porque, quando a busca falhou, não há
+   * conteúdo para passar: a falha é o conteúdo. Antes cada chamador entregava
+   * um `<span />` vazio só para satisfazer o tipo.
+   */
+  children?: ReactNode;
 };
 
 /**
