@@ -111,19 +111,37 @@ export class HrService {
    * para a lista de candidatos, #963), mas o contrato com o app não muda: ele
    * continua lendo `candidates`. A tradução fica aqui, num lugar só.
    */
-  private comoVagaDaApi<T extends { candidateCount: number }>(vaga: T) {
+  private comoVagaDaApi<T extends { candidateCount: number; _count?: { candidates: number } }>(vaga: T) {
     // O campo é renomeado **no lugar**: espalhar e acrescentar no fim mudaria a
     // ordem das chaves, e o contrato compara o corpo serializado das duas APIs.
     const saida: Record<string, unknown> = {};
     for (const [chave, valor] of Object.entries(vaga)) {
-      saida[chave === 'candidateCount' ? 'candidates' : chave] = valor;
+      // `_count` é detalhe da consulta, não campo da API.
+      if (chave === '_count') continue;
+      // A contagem que o app mostra é a da lista de candidatos (#963); a coluna
+      // `candidateCount` é o contador antigo e só serve de reserva.
+      saida[chave === 'candidateCount' ? 'candidates' : chave] = chave === 'candidateCount'
+        ? (vaga._count?.candidates ?? valor)
+        : valor;
     }
     return saida;
   }
 
   async getHiringRoles() {
-    const vagas = await this.prisma.hiringRole.findMany({ orderBy: { createdAt: 'desc' } });
+    const vagas = await this.prisma.hiringRole.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: { _count: { select: { candidates: true } } },
+    });
     return vagas.map(vaga => this.comoVagaDaApi(vaga));
+  }
+
+  /** A vaga como a API devolve, com a contagem real de candidatos (#963). */
+  private async vagaComContagem(id: string) {
+    const vaga = await this.prisma.hiringRole.findUnique({
+      where: { id },
+      include: { _count: { select: { candidates: true } } },
+    });
+    return vaga ? this.comoVagaDaApi(vaga) : null;
   }
 
   async createHiringRole(dto: any) {
@@ -135,7 +153,7 @@ export class HrService {
         deadline: data.deadline ? new Date(data.deadline) : undefined,
       } as any,
     });
-    return this.comoVagaDaApi(vaga);
+    return (await this.vagaComContagem(vaga.id)) ?? this.comoVagaDaApi(vaga);
   }
 
   async updateHiringRole(id: string, dto: any) {
@@ -151,7 +169,7 @@ export class HrService {
         where: { id },
         data: { ...data, ...(candidates === undefined ? {} : { candidateCount: candidates }) } as any,
       });
-      return this.comoVagaDaApi(vaga);
+      return (await this.vagaComContagem(vaga.id)) ?? this.comoVagaDaApi(vaga);
     } catch (erro) {
       // Corrida: outra requisição apagou a vaga entre a checagem e o update. O P2025 não
       // chega ao filtro que o traduz, então a tradução para 404 fica aqui.

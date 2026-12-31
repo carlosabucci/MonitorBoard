@@ -34,7 +34,7 @@ const NOTA: &str = r#"SELECT "id" AS id, "subjectId" AS subject_id, "authorId" A
 
 /// As vagas, da mais recente para a mais antiga.
 const VAGAS: &str = r#"SELECT "id" AS id, "title" AS title, "dept" AS dept, "stage"::text AS stage,
-        "candidateCount" AS candidates, "deadline" AS deadline, "urgency" AS urgency,
+        (SELECT COUNT(*)::int FROM "Candidate" c WHERE c."hiringRoleId" = "HiringRole"."id") AS candidates, "deadline" AS deadline, "urgency" AS urgency,
         "urgencyColor" AS urgency_color, "open" AS open,
         "linkVaga" AS link_vaga, "pais" AS pais, "regiao" AS regiao,
         "tipoContrato" AS tipo_contrato, "modeloTrabalho" AS modelo_trabalho,
@@ -47,7 +47,7 @@ const VAGAS: &str = r#"SELECT "id" AS id, "title" AS title, "dept" AS dept, "sta
 
 /// Uma vaga pelo id.
 const VAGA: &str = r#"SELECT "id" AS id, "title" AS title, "dept" AS dept, "stage"::text AS stage,
-        "candidateCount" AS candidates, "deadline" AS deadline, "urgency" AS urgency,
+        (SELECT COUNT(*)::int FROM "Candidate" c WHERE c."hiringRoleId" = "HiringRole"."id") AS candidates, "deadline" AS deadline, "urgency" AS urgency,
         "urgencyColor" AS urgency_color, "open" AS open,
         "linkVaga" AS link_vaga, "pais" AS pais, "regiao" AS regiao,
         "tipoContrato" AS tipo_contrato, "modeloTrabalho" AS modelo_trabalho,
