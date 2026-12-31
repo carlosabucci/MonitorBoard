@@ -1294,4 +1294,6 @@ export const TEXTOS_PT = {
   "candidato.origem.outro": "Outro",
   "vaga.etapa.tecnica": "Técnica",
   "vaga.etapa.recusado": "Recusado",
+  "preferencias.notificacoes.silencio": "Silenciar as notificações do sistema",
+  "preferencias.notificacoes.silencioNota": "nada aparece fora do app; a central continua guardando tudo",
 } as const;
