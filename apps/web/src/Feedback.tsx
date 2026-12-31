@@ -268,7 +268,13 @@ export function Feedback({
         titulo={texto("feedback.titulo")}
         subtitulo={
           <>
-            {texto("feedback.resumoMes", undefined, { abertos, resolvidos: resolvidosNoMes })}
+            {texto("feedback.resumoMes", undefined, {
+              abertos,
+              resolvidos: resolvidosNoMes,
+              // O rótulo vai já flexionado: com um item só, "1 itens abertos"
+              // era o mesmo erro que "1 agendados" nos Comunicados.
+              rotulo: texto(abertos === 1 ? "feedback.rotulo.itemAberto" : "feedback.rotulo.itensAbertos"),
+            })}
             {demonstracao ? ` · ${texto("feedback.demo")}` : ""}
           </>
         }

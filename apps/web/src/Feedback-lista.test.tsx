@@ -146,7 +146,29 @@ describe("Feedback — números", () => {
     montar();
 
     expect(
-      screen.getByText(texto("feedback.resumoMes", undefined, { abertos: 3, resolvidos: 9 })),
+      screen.getByText(
+        texto("feedback.resumoMes", undefined, {
+          abertos: 3,
+          resolvidos: 9,
+          rotulo: texto("feedback.rotulo.itensAbertos"),
+        }),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("com um relato aberto só, o resumo diz \"1 item aberto\"", () => {
+    // A concordância do cabeçalho é o que ninguém olha: com um item só,
+    // "1 itens abertos" passava batido pelo teste que usava 3.
+    montar({ relatos: [RELATOS[0]], resolvidosNoMes: 1 });
+
+    expect(
+      screen.getByText(
+        texto("feedback.resumoMes", undefined, {
+          abertos: 1,
+          resolvidos: 1,
+          rotulo: texto("feedback.rotulo.itemAberto"),
+        }),
+      ),
     ).toBeInTheDocument();
   });
 
