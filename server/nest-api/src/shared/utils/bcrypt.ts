@@ -1,4 +1,8 @@
-import * as bcrypt from 'bcryptjs';
+// `bcrypt` nativo, e não `bcryptjs`: o hash em JS puro segura o event loop por
+// ~260 ms medidos e a API inteira espera — um login congela as outras rotas
+// (auditoria P1/S1). O nativo roda no thread pool do libuv. O formato do hash é
+// o mesmo (`$2b$`), então o que já está gravado continua válido.
+import * as bcrypt from 'bcrypt';
 
 export async function hashPassword(password: string, rounds = 12): Promise<string> {
   return bcrypt.hash(password, rounds);
