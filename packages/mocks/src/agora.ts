@@ -11,9 +11,19 @@
  * referência muda sozinha à meia-noite do mesmo jeito. Quem fixa é a variável
  * `MB_MOCKS_AGORA` (ISO 8601), ligada pela config do Playwright visual.
  */
-const fixo = typeof process === "undefined" ? undefined : process.env.MB_MOCKS_AGORA;
 
 /** O "agora" da demonstração: fixo quando `MB_MOCKS_AGORA` está definida. */
 export function agora(): Date {
-  return fixo ? new Date(fixo) : new Date();
+  // `process` não existe no pacote que roda no navegador (Storybook e dev sem
+  // o plugin): lá o "agora" é o relógio de verdade, como sempre foi.
+  const fixo = typeof process === "undefined" ? undefined : process.env.MB_MOCKS_AGORA;
+  if (!fixo) return new Date();
+
+  const instante = new Date(fixo);
+  // Variável torta não pode virar `Invalid Date` no meio de uma tela: falha
+  // alto, no carregamento, com o valor na mensagem.
+  if (Number.isNaN(instante.getTime())) {
+    throw new Error(`MB_MOCKS_AGORA inválida: ${fixo}`);
+  }
+  return instante;
 }
