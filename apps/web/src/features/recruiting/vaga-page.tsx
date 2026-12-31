@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, CartaoPainel, ConteudoDaPagina, Menu } from "@monitorboard/ui-kit";
+import { LinkPublicoDaVaga } from "./link-publico-da-vaga";
 import { NovoCandidatoModal } from "./novo-candidato-modal";
 import { MarcarEntrevistaModal, type DadosDaEntrevista } from "./marcar-entrevista-modal";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -258,6 +259,12 @@ export function VagaPage({ vaga, aoVoltar, pessoas = [] }: VagaPageProps) {
             </CartaoPainel>
           );
         })()}
+
+        {/* Link público (#966): a configuração mora dentro da vaga, onde quem
+            divulga já está. Sem login, quem tem o endereço se candidata. */}
+        <CartaoPainel titulo={texto("vaga.link.titulo")}>
+          <LinkPublicoDaVaga vagaId={vaga.id} />
+        </CartaoPainel>
 
         {/* Pipeline: uma coluna por etapa, na ordem do processo. */}
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${ETAPAS.length}, minmax(0, 1fr))`, gap: 12, marginTop: 4 }}>

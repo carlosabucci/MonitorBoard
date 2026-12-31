@@ -64,6 +64,8 @@ const ROTAS: { metodo: string; caminho: string; corpo?: unknown }[] = [
   { metodo: "POST", caminho: "/auth/2fa/disable", corpo: { token: "123456" } },
   { metodo: "POST", caminho: "/auth/2fa/verify", corpo: { token: "123456" } },
   { metodo: "DELETE", caminho: "/auth/sessions/s-001" },
+  { metodo: "POST", caminho: "/hr/hiring/v-001/public-link" },
+  { metodo: "DELETE", caminho: "/hr/hiring/v-001/public-link" },
   { metodo: "GET", caminho: "/hr/hiring/v-001/candidates" },
   { metodo: "POST", caminho: "/hr/hiring/v-001/candidates", corpo: { name: "Nina Castro", email: "nina@exemplo.com" } },
   { metodo: "PATCH", caminho: "/hr/candidates/cd-001/stage", corpo: { stage: "technical" } },
