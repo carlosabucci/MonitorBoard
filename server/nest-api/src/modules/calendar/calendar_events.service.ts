@@ -80,7 +80,7 @@ export class CalendarEventsService {
         attendees: {
           create: targetIds.map(uid => ({ userId: uid })),
         },
-      } as any,
+      },
       select: this.eventSelect,
     });
 
@@ -89,7 +89,7 @@ export class CalendarEventsService {
     await this.sendEventNotifications(notifTargets, {
       eventId: event.id,
       title: `📅 Novo evento: ${event.title}`,
-      body: this.buildNotifBody(event as any, creatorName, 'created'),
+      body: this.buildNotifBody(event, creatorName, 'created'),
       icon: '📅',
       iconBg: 'rgba(0,113,227,0.12)',
       iconColor: 'var(--blue)',
@@ -122,11 +122,11 @@ export class CalendarEventsService {
       throw new ForbiddenException('Sem permissão para editar este evento');
 
     const data = parseInput(UpdateEventSchema, dto);
-    const { attendeeIds, ...rest } = data as any;
+    const { attendeeIds, ...rest } = data;
 
     const updated = await this.prisma.calendarEvent.update({
       where: { id },
-      data: { ...rest } as any,
+      data: { ...rest },
       select: this.eventSelect,
     });
 
@@ -184,7 +184,7 @@ export class CalendarEventsService {
             iconBg: 'rgba(255,59,48,0.10)',
             iconColor: 'var(--red)',
             calendarEventId: id,
-            type: 'calendar' as any,
+            type: 'calendar',
             isNew: true,
           })),
           skipDuplicates: true,
@@ -193,7 +193,7 @@ export class CalendarEventsService {
 
       await tx.calendarEvent.update({
         where: { id },
-        data: { deletedAt: new Date() } as any,
+        data: { deletedAt: new Date() },
       });
     });
 
@@ -209,7 +209,7 @@ export class CalendarEventsService {
     }
     // Notify all active users
     const users = await this.prisma.user.findMany({
-      where: { deletedAt: null } as any,
+      where: { deletedAt: null },
       select: { id: true },
     });
     return users.map((u: { id: string }) => u.id);
@@ -236,7 +236,7 @@ export class CalendarEventsService {
         iconBg: payload.iconBg,
         iconColor: payload.iconColor,
         calendarEventId: payload.eventId,
-        type: 'calendar' as any,
+        type: 'calendar',
         isNew: true,
       })),
       skipDuplicates: true,

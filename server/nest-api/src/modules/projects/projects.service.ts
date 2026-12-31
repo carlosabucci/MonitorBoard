@@ -168,7 +168,7 @@ export class ProjectsService {
         members: memberIds?.length
           ? { create: [{ userId: creatorId, role: 'owner' }, ...memberIds.filter(id => id !== creatorId).map(id => ({ userId: id, role: 'member' }))] }
           : { create: [{ userId: creatorId, role: 'owner' }] },
-      } as any,
+      },
       select: this.projectSelect,
     });
     await this.prisma.activity.create({
@@ -180,10 +180,10 @@ export class ProjectsService {
   async update(id: string, dto: any) {
     await this.findOne(id);
     const data = parseInput(UpdateProjectSchema, dto);
-    const { memberIds, ...rest } = data as any;
+    const { memberIds, ...rest } = data;
     return this.prisma.project.update({
       where: { id },
-      data: { ...rest, deadline: rest.deadline ? new Date(rest.deadline) : undefined } as any,
+      data: { ...rest, deadline: rest.deadline ? new Date(rest.deadline) : undefined },
       select: this.projectSelect,
     });
   }

@@ -1,10 +1,11 @@
+import type { PrismaService } from '../../config/prisma.module';
 import { HealthService } from './health.service';
 
 type Mocks = ReturnType<typeof montar>;
 
 function montar() {
   const prisma = { $queryRaw: jest.fn() };
-  const service = new HealthService(prisma as any);
+  const service = new HealthService(prisma as unknown as PrismaService);
   return { prisma, service };
 }
 

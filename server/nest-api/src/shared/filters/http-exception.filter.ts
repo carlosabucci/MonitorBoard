@@ -20,14 +20,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     // Extrai apenas a string da mensagem, ignorando o resto
     const message = typeof exceptionResponse === 'object' 
-      ? (exceptionResponse as any).message || JSON.stringify(exceptionResponse)
+      ? (exceptionResponse as { message?: string }).message || JSON.stringify(exceptionResponse)
       : exceptionResponse;
 
     // Retorno ultra enxuto, com o id da requisição: sem ele o erro que o app mostra
     // não tem como ser encontrado no log.
     response.status(status).json({
       message: message, // Retorna APENAS a mensagem
-      requestId: (request as any).requestId,
+      requestId: (request as { requestId?: string }).requestId,
     });
   }
 }

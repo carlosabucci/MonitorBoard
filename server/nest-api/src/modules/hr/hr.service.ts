@@ -78,7 +78,7 @@ export class HrService {
     const data = parseInput(HrNoteSchema, dto);
     const user = await this.prisma.user.findUnique({ where: { id: data.subjectId } });
     if (!user) throw new NotFoundException('Usuário não encontrado');
-    return this.prisma.hrNote.create({ data: { ...data, authorId } as any });
+    return this.prisma.hrNote.create({ data: { ...data, authorId } });
   }
 
   async deleteNote(id: string, requesterId: string) {
@@ -151,7 +151,7 @@ export class HrService {
         ...data,
         candidateCount: candidates,
         deadline: data.deadline ? new Date(data.deadline) : undefined,
-      } as any,
+      },
     });
     return (await this.vagaComContagem(vaga.id)) ?? this.comoVagaDaApi(vaga);
   }
@@ -167,13 +167,13 @@ export class HrService {
     try {
       const vaga = await this.prisma.hiringRole.update({
         where: { id },
-        data: { ...data, ...(candidates === undefined ? {} : { candidateCount: candidates }) } as any,
+        data: { ...data, ...(candidates === undefined ? {} : { candidateCount: candidates }) },
       });
       return (await this.vagaComContagem(vaga.id)) ?? this.comoVagaDaApi(vaga);
     } catch (erro) {
       // Corrida: outra requisição apagou a vaga entre a checagem e o update. O P2025 não
       // chega ao filtro que o traduz, então a tradução para 404 fica aqui.
-      if ((erro as any)?.code === 'P2025') throw new NotFoundException('Vaga não encontrada');
+      if ((erro)?.code === 'P2025') throw new NotFoundException('Vaga não encontrada');
       throw erro;
     }
   }
@@ -238,7 +238,7 @@ export class HrService {
       });
     } catch (erro) {
       // Unicidade por vaga e e-mail. A mensagem diz o que fazer, não o que o banco reclamou.
-      if ((erro as any)?.code === 'P2002') {
+      if ((erro)?.code === 'P2002') {
         throw new ConflictException('Este e-mail já está candidatado a esta vaga');
       }
       throw erro;

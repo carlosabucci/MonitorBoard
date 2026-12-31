@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
 import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/paginate';
 import { z } from 'zod';
@@ -65,11 +66,16 @@ export class TasksService {
     });
     const creatorName = creatorUser?.name ?? 'Alguém';
 
+    // `title` é obrigatório no banco e opcional no schema de entrada: o cast
+    // mantém o comportamento de antes (o Prisma recusa no banco). Ver #1143.
+    const dadosDaTarefa = {
+      ...data,
+      creatorId,
+      dueDate: data.dueDate ? new Date(data.dueDate) : undefined,
+    } as unknown as Prisma.TaskUncheckedCreateInput;
+
     const task = await this.prisma.task.create({
-      data: {
-        ...data, creatorId,
-        dueDate: data.dueDate ? new Date(data.dueDate) : undefined,
-      } as any,
+      data: dadosDaTarefa,
       select: this.taskSelect,
     });
 
@@ -107,7 +113,7 @@ export class TasksService {
         ...rest,
         completedAt: rest.status === 'done' ? new Date() : (rest.status ? null : undefined),
         ...(dueDate !== undefined && { dueDate: dueDate ? new Date(dueDate) : null }),
-      } as any,
+      },
       select: this.taskSelect,
     });
     return this.mapTask(updated);
@@ -124,9 +130,12 @@ export class TasksService {
 
     // Verifica se o modelo Prisma tem o campo deletedAt (soft-delete)
     // Se não tiver, cai direto no hard-delete para garantir que persiste no banco.
+    const dmmf = (this.prisma as unknown as {
+      _dmmf?: { modelMap?: Record<string, { fields?: { name: string }[] }> };
+    })._dmmf;
     const modelFields = Object.keys(
-      (this.prisma as any)._dmmf?.modelMap?.Task?.fields?.reduce((acc: any, f: any) => {
-        acc[f.name] = true; return acc;
+      dmmf?.modelMap?.Task?.fields?.reduce<Record<string, true>>((acc, campo) => {
+        acc[campo.name] = true; return acc;
       }, {}) ?? {}
     );
     const hasSoftDelete = modelFields.length === 0 || modelFields.includes('deletedAt');
@@ -134,7 +143,7 @@ export class TasksService {
     if (hasSoftDelete) {
       await this.prisma.task.update({
         where: { id },
-        data: { deletedAt: new Date() } as any,
+        data: { deletedAt: new Date() },
       });
     } else {
       await this.prisma.task.delete({ where: { id } });

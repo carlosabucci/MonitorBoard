@@ -1,6 +1,7 @@
 import {
   Injectable, NotFoundException, ForbiddenException, ConflictException, BadRequestException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
 import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/paginate';
 import { RoleName } from '../../shared/types/role.types';
@@ -71,21 +72,22 @@ export class UsersService {
 
   async update(id: string, dto: any, actorId: string, ip: string) {
     await this.findOne(id);
-    const data = parseInput(UpdateUserSchema, dto);
-    if (data.name) {
+    const dados = parseInput(UpdateUserSchema, dto);
+    const data: Prisma.UserUpdateInput = { ...dados };
+    if (typeof data.name === 'string') {
       const p = data.name.trim().split(' ');
-      (data as any).initials = p.length >= 2
+      data.initials = p.length >= 2
         ? (p[0][0] + p[p.length - 1][0]).toUpperCase()
         : data.name.slice(0, 2).toUpperCase();
     }
     const updated = await this.prisma.user.update({ where: { id }, data, select: this.selectPublic });
     await this.prisma.auditLog.create({
-      data: { userId: actorId, action: 'user_update', resource: 'users', resourceId: id, ipAddress: ip, newValue: data },
+      data: { userId: actorId, action: 'user_update', resource: 'users', resourceId: id, ipAddress: ip, newValue: data as unknown as Prisma.InputJsonValue },
     });
     this.events.emit('user.updated', {
       userId:         updated.id,
       name:           updated.name,
-      initials:       (updated as any).initials ?? '',
+      initials:       updated.initials ?? '',
       dept:           updated.dept,
       avatarGradient: updated.avatarGradient,
       avatarUrl:      updated.avatarUrl ?? null,
@@ -126,7 +128,7 @@ export class UsersService {
       userId:        updated.id,
       roleName:      updated.roleName,
       name:          updated.name,
-      initials:      (updated as any).initials ?? '',
+      initials:      (updated).initials ?? '',
       dept:          updated.dept,
       avatarGradient:updated.avatarGradient,
     });

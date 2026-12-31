@@ -78,8 +78,8 @@ export class FinanceService {
       transactions: txs.slice(0, 20).map(t => this._formatTx(t)),
       byCategory: Object.entries(byCategory).map(([category, val]) => ({
         category,
-        val: Math.round(val as number),
-        pct: expenses > 0 ? Math.round(((val as number) / expenses) * 100) : 0,
+        val: Math.round(val),
+        pct: expenses > 0 ? Math.round(((val) / expenses) * 100) : 0,
       })).sort((a, b) => b.val - a.val),
     };
   }
@@ -127,7 +127,7 @@ export class FinanceService {
         ...data,
         date: data.date ?? new Date(),
         createdById,
-      } as any,
+      },
     });
     return this._formatTx(tx);
   }
@@ -140,7 +140,7 @@ export class FinanceService {
     const data = parseInput(TransactionSchema.partial(), dto);
     const tx = await this.prisma.financeTransaction.update({
       where: { id },
-      data:  { ...data, ...(data.date ? { date: data.date } : {}) } as any,
+      data:  { ...data, ...(data.date ? { date: data.date } : {}) },
     });
     return this._formatTx(tx);
   }

@@ -29,7 +29,7 @@ export class TeamService {
     });
 
     return users.map(u => {
-      const meta = ROLE_META[u.roleName as RoleName];
+      const meta = ROLE_META[u.roleName];
       return {
         ...u,
         role:       meta?.label   || u.roleName,

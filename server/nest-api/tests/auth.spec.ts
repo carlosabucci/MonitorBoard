@@ -78,7 +78,7 @@ describe('Auth contra banco real (#842)', () => {
   it('grava a sessão no banco: o login passa pelo Postgres, não por um mock', async () => {
     const usuario = await prisma.user.findUnique({ where: { email: EMAIL } });
 
-    const sessoes = await prisma.session.count({ where: { userId: usuario!.id } });
+    const sessoes = await prisma.session.count({ where: { userId: usuario.id } });
     expect(sessoes).toBeGreaterThan(0);
 
     const atualizado = await prisma.user.findUnique({ where: { email: EMAIL } });

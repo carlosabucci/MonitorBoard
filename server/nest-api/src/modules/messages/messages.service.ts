@@ -128,7 +128,7 @@ export class MessagesService {
           userId:    u.id,
           title:     `📢 ${assunto}`,
           body:      dto.body.slice(0, 200),
-          type:      'system' as any,
+          type:      'system',
           icon:      'zap',
           iconBg:    'var(--orange-tint)',
           iconColor: 'var(--orange)',

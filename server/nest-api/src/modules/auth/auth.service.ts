@@ -154,7 +154,7 @@ export class AuthService {
         failedLoginCount:   0,
         failedLoginResetAt: null,
         lastFailedLoginAt:  null,
-      } as any,
+      },
     }).catch(() => null);
   }
 
@@ -167,7 +167,7 @@ export class AuthService {
     const masterCode = this.config.get<string>('COMPANY_INVITE_CODE');
     const isMaster   = masterCode && code === masterCode.trim().toUpperCase();
 
-    const invite = isMaster ? null : await this.prisma.inviteCode.findUnique({ where: { code } }) as any;
+    const invite = isMaster ? null : await this.prisma.inviteCode.findUnique({ where: { code } });
 
     if (!isMaster) {
       if (!invite)                       throw new BadRequestException('Código de convite inválido');
@@ -260,7 +260,7 @@ export class AuthService {
 
     const invite = isMaster2
       ? null
-      : await this.prisma.inviteCode.findUnique({ where: { code: payload.inviteCode } }) as any;
+      : await this.prisma.inviteCode.findUnique({ where: { code: payload.inviteCode } });
 
     if (!isMaster2 && (!invite || invite.usedAt || invite.revokedAt || invite.expiresAt < new Date())) {
       throw new BadRequestException('Código de convite não está mais disponível. Solicite um novo.');
@@ -352,7 +352,7 @@ export class AuthService {
   }
 
   private sendLoginAlertIfNeeded(user: any, ip: string, userAgent: string): void {
-    const lastIp = (user as any).lastLoginIp;
+    const lastIp = (user).lastLoginIp;
     if (!lastIp || lastIp !== ip) {
       this.mail.sendLoginAlert(user.email, user.name, ip, userAgent)
         .catch(err => this.logger.warn(`Falha ao enviar alerta de login: ${err.message}`));
@@ -371,7 +371,7 @@ export class AuthService {
     try {
       const payload = this.jwt.verify(token, {
         secret: this.config.getOrThrow('JWT_SECRET'),
-      }) as any;
+      });
       if (payload.step !== '2fa') throw new UnauthorizedException('Token inválido para este endpoint');
       if (!payload.sub)           throw new UnauthorizedException('Token sem identificador de usuário');
       return payload.sub as string;
@@ -528,7 +528,7 @@ export class AuthService {
         data:  { lastUsedAt: new Date() },
       });
 
-      return { accessToken: this.signAccess(user.id, user.email, user.roleName as string, sessao.id) };
+      return { accessToken: this.signAccess(user.id, user.email, user.roleName, sessao.id) };
     }
 
     // Token emitido antes da sessão por dispositivo: confere na coluna única, uma vez,
@@ -549,7 +549,7 @@ export class AuthService {
       throw new UnauthorizedException('Sessão expirada. Faça login novamente.');
     }
 
-    const access = this.signAccess(user.id, user.email, user.roleName as string, payload.jti);
+    const access = this.signAccess(user.id, user.email, user.roleName, payload.jti);
     return { accessToken: access };
   }
 
@@ -718,7 +718,7 @@ export class AuthService {
       data:  { twoFactorSecret: guardado, twoFactorEnabled: false },
     });
 
-    const qrCode = await QRCode.toDataURL(secret.otpauth_url!);
+    const qrCode = await QRCode.toDataURL(secret.otpauth_url);
     return { secret: secret.base32, qrCode };
   }
 
@@ -756,7 +756,7 @@ export class AuthService {
     if (!user?.twoFactorEnabled) throw new BadRequestException('2FA não está ativo');
 
     const valid = speakeasy.totp.verify({
-      secret: this.abrirSegredoGuardado(user.twoFactorSecret!), encoding: 'base32', token: dto.token, window: 1,
+      secret: this.abrirSegredoGuardado(user.twoFactorSecret), encoding: 'base32', token: dto.token, window: 1,
     });
     if (!valid) throw new UnauthorizedException('Código 2FA inválido');
 

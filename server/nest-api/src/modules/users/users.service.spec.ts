@@ -1,4 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import type { PrismaService } from '../../config/prisma.module';
+import type { EventsBusService } from '../events/events.service';
 import { UsersService } from './users.service';
 
 type Mocks = ReturnType<typeof montar>;
@@ -13,7 +15,7 @@ function montar() {
     auditLog: { create: jest.fn() },
   };
   const events = { emit: jest.fn() };
-  const service = new UsersService(prisma as any, events as any);
+  const service = new UsersService(prisma as unknown as PrismaService, events as unknown as EventsBusService);
   return { prisma, events, service };
 }
 
