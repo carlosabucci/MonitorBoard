@@ -68,11 +68,98 @@ function paraData(valor: string | number | Date): Date {
   return valor instanceof Date ? valor : new Date(valor);
 }
 
-/** Data curta: `28/12/2026`, `12/28/2026`, `28/12/2026`. */
+/**
+ * Os formatos de data que o app sabe escrever.
+ *
+ * `padrao` não é um formato: é "o de sempre", o que cada lugar já escrevia antes
+ * de a preferência existir — `28/12/2026` na data curta e `28 dez 2026` no
+ * prazo. É o valor inicial justamente para nenhum print mudar sozinho.
+ *
+ * - `curto`: `28/12/2026` (no inglês, `12/28/2026` — quem manda é o idioma)
+ * - `longo`: `28 dez 2026`, o jeito que o mockup escreve prazo
+ * - `iso`: `2026-12-28`, para quem lê log ou exporta
+ */
+export type FormatoDeData = "padrao" | "curto" | "longo" | "iso";
+
+export const FORMATOS_DE_DATA: FormatoDeData[] = ["padrao", "curto", "longo", "iso"];
+
+export const FORMATO_DE_DATA_PADRAO: FormatoDeData = "padrao";
+
+let formatoDeDataAtivo: FormatoDeData = FORMATO_DE_DATA_PADRAO;
+
+/** Diz se o valor é um dos formatos que o formatador realmente sabe escrever. */
+export function formatoDeDataValido(valor: unknown): valor is FormatoDeData {
+  return valor === "padrao" || valor === "curto" || valor === "longo" || valor === "iso";
+}
+
+/**
+ * O formato que está valendo.
+ *
+ * Igual ao idioma: a tela não recebe formato por prop. Quem sabe a preferência
+ * salva é o app, que avisa aqui quando carrega ou quando a pessoa troca em
+ * Configurações. Valor desconhecido cai no padrão em vez de quebrar a data.
+ */
+export function definirFormatoDeData(formato: FormatoDeData): void {
+  formatoDeDataAtivo = formatoDeDataValido(formato) ? formato : FORMATO_DE_DATA_PADRAO;
+}
+
+export function formatoDeDataEmUso(): FormatoDeData {
+  return formatoDeDataAtivo;
+}
+
+/**
+ * A data como o formato escolhido escreve.
+ *
+ * O `iso` é montado à mão a partir das partes no fuso pedido: `toISOString`
+ * converte para UTC e, perto da meia-noite, devolveria o dia anterior.
+ */
+function escreverData(d: Date, idioma: Idioma, fuso: string, comAno: boolean, papel: "data" | "prazo"): string {
+  // "padrão" resolve para o que aquele lugar já escrevia: a data curta era
+  // numérica e o prazo era por extenso.
+  const formato = formatoDeDataAtivo === "padrao" ? (papel === "prazo" ? "longo" : "curto") : formatoDeDataAtivo;
+
+  if (formato === "iso") {
+    const partes = dataFormatter(idioma, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: fuso }).formatToParts(d);
+    const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? "";
+    const ano = valor("year");
+    const mes = valor("month");
+    const dia = valor("day");
+    return comAno ? `${ano}-${mes}-${dia}` : `${mes}-${dia}`;
+  }
+
+  if (formato === "longo") {
+    // Mesmo recorte do `prazoDoProjeto`: o ponto da abreviação sai e o "de" do
+    // pt-BR também, porque a referência escreve "28 dez 2026".
+    return formatarComFormato(
+      d,
+      { day: "numeric", month: "short", ...(comAno ? { year: "numeric" as const } : {}), timeZone: fuso },
+      idioma,
+    )
+      .replace(".", "")
+      .replace(/ de /g, " ");
+  }
+
+  return dataFormatter(idioma, { day: "2-digit", month: "2-digit", ...(comAno ? { year: "numeric" as const } : {}), timeZone: fuso }).format(d);
+}
+
+/** Data curta: `28/12/2026`, `12/28/2026`, `28/12/2026` — ou o formato escolhido. */
 export function formatarData(valor: string | number | Date, idioma: Idioma = idiomaEmUso(), fuso: string = FUSO_PADRAO): string {
   const d = paraData(valor);
   if (Number.isNaN(d.getTime())) return "—";
-  return dataFormatter(idioma, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: fuso }).format(d);
+  return escreverData(d, idioma, fuso, true, "data");
+}
+
+/**
+ * Data de prazo, no formato escolhido: `28/12/2026`, `28 dez 2026` ou `2026-12-28`.
+ *
+ * Existe para a preferência de formato alcançar o prazo, que é onde a referência
+ * mostra a data escrita por extenso. Sem ano, a tabela fica com `28/12`, `28 dez`
+ * ou `12-28`.
+ */
+export function formatarDataDePrazo(valor: string | number | Date, idioma: Idioma = idiomaEmUso(), comAno = true, fuso: string = FUSO_PADRAO): string {
+  const d = paraData(valor);
+  if (Number.isNaN(d.getTime())) return "—";
+  return escreverData(d, idioma, fuso, comAno, "prazo");
 }
 
 /** Data e hora: `28/12/2026 14:30`. */

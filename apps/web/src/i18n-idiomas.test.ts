@@ -35,6 +35,9 @@ const MESMA_PALAVRA_EM_INGLES = new Set<ChaveTexto>([
   "recrutamento.coluna.gap",
   "pulse.kpi.enps",
   "pulse.titulo",
+  // O exemplo do formato ISO é a mesma data escrita do mesmo jeito nos três
+  // idiomas: é o formato que não muda com idioma, e é por isso que existe.
+  "preferencias.conta.formatoData.iso",
   "pulse.coluna.kudos",
   "feedback.titulo",
   "feedback.kpi.bugs",

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
-import { Button, CabecalhoPagina, Field, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
+import { Button, CabecalhoPagina, Field, PilulaFiltro, Segmentado, Select } from "@monitorboard/ui-kit";
 import "./configuracoes.css";
 import { carregarIdioma, idiomaCarregado, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { FORMATOS_DE_DATA, FORMATO_DE_DATA_PADRAO, type FormatoDeData } from "../../lib/format";
 import { AtalhosSecao } from "./atalhos-secao";
 import { EditProfileModal } from "./edit-profile-modal";
 import { ChangePasswordModal, type TrocaDeSenha } from "./change-password-modal";
@@ -62,6 +63,8 @@ export type PreferenciasSalvas = {
   tema: Tema;
   densidade: Densidade;
   idioma: Idioma;
+  /** Formato de data escolhido (#73): `padrao`, `curto`, `longo` ou `iso`. */
+  formatoDeData: FormatoDeData;
   notificacoes: { push: boolean; email: boolean; tarefas: boolean; equipe: boolean; comunicados: boolean };
   compartilharDados: boolean;
   analytics: boolean;
@@ -86,6 +89,10 @@ export type PreferenciasProps = {
   tema?: Tema;
   densidade?: Densidade;
   idioma?: Idioma;
+  /** Formato de data salvo (`padrao`, `curto`, `longo`, `iso`). */
+  formatoDeData?: FormatoDeData;
+  /** Quem grava o formato escolhido: a preferência e o formatador do app. */
+  aoMudarFormatoDeData?: (formato: FormatoDeData) => void;
   doisFatores?: boolean;
   sessoes?: number;
   notificacoes?: { push: boolean; email: boolean; tarefas: boolean; equipe: boolean; comunicados: boolean };
@@ -461,6 +468,8 @@ export function SettingsPage({
   tema: temaInicial = "claro",
   densidade: densidadeInicial = "confortavel",
   idioma: idiomaInicial = "pt",
+  formatoDeData = FORMATO_DE_DATA_PADRAO,
+  aoMudarFormatoDeData,
   doisFatores = true,
   sessoes = 3,
   notificacoes: notificacoesIniciais = { push: true, email: true, tarefas: true, equipe: false, comunicados: true },
@@ -614,7 +623,7 @@ export function SettingsPage({
     setSalvando(true);
     setErroSalvar(null);
     try {
-      await aoSalvar({ tema, densidade, idioma, notificacoes, compartilharDados: compartilhar, analytics });
+      await aoSalvar({ tema, densidade, idioma, formatoDeData, notificacoes, compartilharDados: compartilhar, analytics });
       setSalvo(true);
       if (timerDoSalvo.current !== null) window.clearTimeout(timerDoSalvo.current);
       timerDoSalvo.current = window.setTimeout(() => setSalvo(false), 2000);
@@ -886,7 +895,21 @@ export function SettingsPage({
               colunaFixa
               titulo={texto("preferencias.conta.formatoData")}
               descricao={texto("preferencias.conta.formatoDataNota")}
-              direita={<Campo rotulo={texto("preferencias.conta.formatoData")} valor="28 dez 2026" aoMudar={() => undefined} />}
+              direita={
+                // Era um campo de texto que aceitava digitação e descartava: o
+                // formato não ia a lugar nenhum. Agora é escolha de verdade, e a
+                // lista traz só os formatos que o formatador sabe escrever.
+                <Select
+                  rotulo={texto("preferencias.conta.formatoData")}
+                  rotuloOculto
+                  value={formatoDeData}
+                  onChange={(evento) => aoMudarFormatoDeData?.(evento.target.value as FormatoDeData)}
+                  opcoes={FORMATOS_DE_DATA.map((formato) => ({
+                    valor: formato,
+                    rotulo: texto(`preferencias.conta.formatoData.${formato}` as ChaveSemVariaveis),
+                  }))}
+                />
+              }
             />
             <Linha
               colunaFixa
