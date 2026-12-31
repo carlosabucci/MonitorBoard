@@ -19,6 +19,13 @@ name: E2E (Playwright)
 on:
   pull_request:
     branches: [main]
+    # Os mesmos caminhos do push. Sem filtro aqui, toda PR pagava o E2E inteiro
+    # (396 s de runner medidos numa PR de três arquivos de teste).
+    paths:
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'server/nest-api/**'
+      - '.github/workflows/e2e.yml'
   push:
     branches: [main]
     paths:

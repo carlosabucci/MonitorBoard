@@ -5,6 +5,15 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    # PR só de documentação não roda build, testes nem banco: nada do que este
+    # workflow confere é afetado por um `.md`. O filtro é por exclusão de
+    # propósito — qualquer arquivo que não seja doc continua rodando tudo.
+    # `LICENSE` fica de fora do filtro de propósito: mudar o arquivo da licença
+    # tem de rodar o gate da licença.
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 
 concurrency:

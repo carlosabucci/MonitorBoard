@@ -14,6 +14,11 @@ on:
       - '.github/workflows/rust.yml'
   pull_request:
     branches: [main]
+    # O job compila e testa `server/backend`: PR que não toca no crate não
+    # precisa pagá-lo.
+    paths:
+      - 'server/backend/**'
+      - '.github/workflows/rust.yml'
   workflow_dispatch:
 
 concurrency:

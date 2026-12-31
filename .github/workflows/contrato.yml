@@ -27,6 +27,12 @@ on:
       - '.github/workflows/contrato.yml'
   pull_request:
     branches: [main]
+    # O contrato compara as respostas do Nest com as do Rust: só esses dois
+    # lados podem mudá-lo.
+    paths:
+      - 'server/backend/**'
+      - 'server/nest-api/**'
+      - '.github/workflows/contrato.yml'
   workflow_dispatch:
 
 concurrency:
