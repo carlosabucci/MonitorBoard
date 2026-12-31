@@ -107,3 +107,45 @@ describe("Recrutamento · convidar recrutador (#877)", () => {
     expect(within(menu).getByRole("menuitem", { name: "Convidar recrutador" })).toBeDisabled();
   });
 });
+
+/**
+ * A busca do quadro falhando (#169).
+ *
+ * Antes, quando a API não respondia, a tela inteira virava uma frase solta: sem
+ * título, sem pílula, sem ⋯ — a pessoa perdia a referência de onde estava. O
+ * cabeçalho agora fica, e o que troca é o conteúdo. Nos estados sem resposta,
+ * o resumo e as pílulas saem: "0 candidatos" seria mentira, e "não sei" é
+ * outra coisa.
+ */
+describe("Recrutamento · a busca do quadro falhou (#169)", () => {
+  it("com falha, o aviso entra no lugar do quadro e o cabeçalho fica", () => {
+    renderTela(<Recrutamento estado="falha" />);
+
+    expect(screen.getByRole("heading", { name: "Contratação" })).toBeInTheDocument();
+    expect(screen.getByText("Não foi possível carregar esta tela agora.")).toBeInTheDocument();
+    expect(screen.queryByText(/Nenhum candidato|Sem candidato/i)).not.toBeInTheDocument();
+  });
+
+  it("Tentar de novo refaz a busca do quadro", async () => {
+    const tentar = vi.fn();
+    renderTela(<Recrutamento estado="falha" aoTentarDeNovo={tentar} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    expect(tentar).toHaveBeenCalledTimes(1);
+  });
+
+  it("carregando diz que está carregando, em vez de mostrar quadro vazio", () => {
+    renderTela(<Recrutamento estado="carregando" />);
+
+    expect(screen.getByText("Carregando…")).toBeInTheDocument();
+    expect(screen.queryByText(/Nenhum candidato|Sem candidato/i)).not.toBeInTheDocument();
+  });
+
+  it("sem acesso mostra o motivo, sem o quadro", () => {
+    renderTela(<Recrutamento estado="sem_acesso" />);
+
+    expect(screen.getByText("Seu cargo não tem acesso ao RH.")).toBeInTheDocument();
+    expect(screen.queryByText(/Nenhum candidato|Sem candidato/i)).not.toBeInTheDocument();
+  });
+});

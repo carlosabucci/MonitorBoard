@@ -1,5 +1,6 @@
 import { Button, IconButton, Menu, CartaoNumero, CabecalhoPagina, PilulaFiltro, ColunaKanban, CartaoKanban, grade } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "./use-exportar";
+import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { mocksAtivos } from "./mocks";
 import { useState } from "react";
@@ -68,7 +69,16 @@ export type RecrutamentoProps = {
    * arrastável.
    */
   aoAbrirVaga?: (id: string) => void;
+  /**
+   * Em que ponto a busca do quadro está (#169). Com a API fora do ar a tela
+   * não pode sumir: o cabeçalho é o que diz onde a pessoa está.
+   */
+  estado?: EstadoDoQuadro;
+  /** Quem refaz a busca do quadro. */
+  aoTentarDeNovo?: () => void;
 };
+
+export type EstadoDoQuadro = "carregando" | "pronto" | "falha" | "sem_acesso";
 
 /**
  * Conteúdo de demonstração, copiado da referência (`contratacao.html`), igual ao
@@ -190,7 +200,12 @@ export function Recrutamento({
   vagasSalvando = [],
   aoCriarVaga,
   aoConvidarRecrutador,
+  estado = "pronto",
+  aoTentarDeNovo,
 }: RecrutamentoProps) {
+  // Só com a busca respondida os números do cabeçalho existem: nos outros
+  // estados o resumo e as pílulas contariam zero, que é diferente de "não sei".
+  const pronto = estado === "pronto";
   const exportar = useExportarCsv();
   const [novaVagaAberta, setNovaVagaAberta] = useState(false);
   // Demonstração só no modo de demonstração do dev server: sem API e sem
@@ -243,10 +258,12 @@ export function Recrutamento({
       <CabecalhoPagina
         titulo={texto("contratacao.titulo")}
         subtitulo={
-          <>
-            {texto("contratacao.resumo", undefined, { processo: emProcesso, vagas })}
-            {demonstracao ? " · dados de demonstração" : ""}
-          </>
+          pronto ? (
+            <>
+              {texto("contratacao.resumo", undefined, { processo: emProcesso, vagas })}
+              {demonstracao ? " · dados de demonstração" : ""}
+            </>
+          ) : undefined
         }
         acoes={
           <>
@@ -272,13 +289,29 @@ export function Recrutamento({
           </>
         }
         filtros={
-          <>
-            <PilulaFiltro icone={<IconeVaga />}>{texto("contratacao.vagas", undefined, { n: vagas })}</PilulaFiltro>
-            <PilulaFiltro icone={<IconePessoas />}>{texto("contratacao.recrutadores")}</PilulaFiltro>
-          </>
+          pronto ? (
+            <>
+              <PilulaFiltro icone={<IconeVaga />}>{texto("contratacao.vagas", undefined, { n: vagas })}</PilulaFiltro>
+              <PilulaFiltro icone={<IconePessoas />}>{texto("contratacao.recrutadores")}</PilulaFiltro>
+            </>
+          ) : undefined
         }
       />
 
+      {estado === "sem_acesso" ? (
+        <p role="status" style={{ margin: 0, fontSize: 13, color: "var(--mb-text-2)" }}>
+          {texto("contratacao.semAcesso")}
+        </p>
+      ) : estado === "carregando" ? (
+        <p role="status" aria-busy="true" style={{ margin: 0, fontSize: 13, color: "var(--mb-text-3)" }}>
+          {texto("comum.carregando")}
+        </p>
+      ) : estado === "falha" ? (
+        <ConteudoDaTela falha vazio aoTentarDeNovo={aoTentarDeNovo}>
+          <span />
+        </ConteudoDaTela>
+      ) : (
+        <>
       <div style={grade("k4")}>
         <CartaoNumero titulo={texto("contratacao.candidatosAtivos")} valor={String(candidatosAtivos)} variacao={demonstracao ? "serie" : "padrao"} serie={demonstracao ? SERIE_CANDIDATOS : undefined} corFaisca={CINZA} />
         <CartaoNumero titulo={texto("contratacao.emEntrevista")} valor={String(emEntrevista)} variacao={demonstracao ? "serie" : "padrao"} serie={demonstracao ? SERIE_ENTREVISTA : undefined} corFaisca={CINZA} />
@@ -327,6 +360,8 @@ export function Recrutamento({
           );
         })}
       </div>
+        </>
+      )}
 
       {aoCriarVaga ? (
         <NovaVagaModal aberto={novaVagaAberta} aoFechar={() => setNovaVagaAberta(false)} aoCriar={aoCriarVaga} />
