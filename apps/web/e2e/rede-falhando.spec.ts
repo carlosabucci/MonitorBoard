@@ -62,9 +62,12 @@ test.describe("rede falhando", () => {
 
     await expect(page.getByRole("heading", { name: "Feedback" })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("button", { name: /Novo item/ })).toBeVisible();
-    // O Painel continua montado em segundo plano e tem o próprio aviso, então o
-    // texto aparece mais de uma vez; o teste pega o primeiro em vez de exigir um só.
-    await expect(page.getByText(/Não foi possível carregar esta tela agora/).first()).toBeVisible();
+    // O Painel continua montado em segundo plano e tem o próprio aviso (escondido),
+    // então o texto resolve para mais de um elemento. O que interessa é o visível:
+    // é o do Feedback, dentro da tela que acabou de abrir.
+    await expect(
+      page.getByText(/Não foi possível carregar esta tela agora/).filter({ visible: true }).first(),
+    ).toBeVisible();
   });
 
   test("500 no Pulse não derruba a tela: o ciclo é de demonstração e ela diz isso", async ({ page }) => {
