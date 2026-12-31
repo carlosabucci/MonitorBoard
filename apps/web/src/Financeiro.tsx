@@ -6,7 +6,7 @@ import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { formatarDataDePrazo, formatarMoeda, simboloMoeda } from "./lib/format";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
-
+import { IconeTresPontos } from "./components/icones";
 /**
  * Financeiro — a tela financeira refeita com os primitivos do kit.
  *
@@ -137,14 +137,6 @@ const VERDE = "var(--mb-accent)";
 const CINZA = "#8a8a8a";
 
 const brl = (valor: number) => formatarMoeda(valor);
-
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
-  </svg>
-);
 
 const IconeCalendario = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

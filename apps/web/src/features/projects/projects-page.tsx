@@ -19,7 +19,7 @@ import type { Coluna, MenuItem } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { useExportarCsv } from "../../use-exportar";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
-
+import { IconeTresPontos } from "../../components/icones";
 /**
  * Projetos — refeita fiel a `docs/design/mockups/projetos.html`.
  *
@@ -114,14 +114,6 @@ const COR_BARRA: Record<StatusProjeto, string> = {
   pausado: "var(--p-fraco, var(--mb-text-3))",
   concluido: "var(--p-fraco, var(--mb-text-3))",
 };
-
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
-  </svg>
-);
 
 const IconeEmpresa = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

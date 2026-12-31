@@ -6,6 +6,7 @@ import { mocksAtivos } from "./mocks";
 import { useState } from "react";
 import { NovaVagaModal } from "./features/recruiting/nova-vaga-modal";
 import type { NovaVaga } from "./api";
+import { IconeTresPontos } from "./components/icones";
 
 
 /**
@@ -161,14 +162,6 @@ const CHAVE_ETAPA: Record<Etapa, ChaveSemVariaveis> = {
   proposta: "contratacao.etapa.proposta",
   contratado: "contratacao.etapa.contratado",
 };
-
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
-  </svg>
-);
 
 const IconePessoaMais = () => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" width="14" height="14">

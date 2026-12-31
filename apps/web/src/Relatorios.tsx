@@ -8,6 +8,7 @@ import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { formatarDataDePrazo, formatarNumero } from "./lib/format";
 import type { DadosRelatorios, ProjetoRelatorio, StatusProjetoRelatorio } from "./relatorios-dados";
 import { mocksAtivos } from "./mocks";
+import { IconeTresPontos } from "./components/icones";
 
 /**
  * Relatórios — refeita fiel a `docs/design/mockups/reports.html`.
@@ -20,14 +21,6 @@ import { mocksAtivos } from "./mocks";
  *   a tela mostra "—" com "indisponível" e a nota de que falta fonte. Nenhum
  *   número é inventado para preencher cartão.
  */
-
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
-  </svg>
-);
 
 const IconeDownload = () => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">

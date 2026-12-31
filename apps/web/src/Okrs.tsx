@@ -14,6 +14,7 @@ import { useExportarCsv } from "./use-exportar";
 import { formatarPeriodoDoTrimestre } from "./lib/format";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { IconeTresPontos } from "./components/icones";
 
 /**
  * OKR — refeita fiel a `docs/design/mockups/okr.html`.
@@ -112,14 +113,6 @@ const IconeEmpresa = () => (
     <path d="M3.9 19.5c0-2.8 2.6-4.7 5.8-4.7s5.8 1.9 5.8 4.7" />
     <path d="M16.2 5.6a3.4 3.4 0 0 1 0 6.5" />
     <path d="M17.6 15.1c1.7.6 2.8 1.9 2.8 3.9" />
-  </svg>
-);
-
-const IconeTresPontos = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="19" cy="12" r="1.7" />
   </svg>
 );
 
