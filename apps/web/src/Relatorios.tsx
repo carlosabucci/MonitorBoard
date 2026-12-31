@@ -5,7 +5,7 @@ import { ConteudoDaTela } from "./components/conteudo-da-tela";
 
 import type { Coluna } from "@monitorboard/ui-kit";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
-import { formatarComFormato, formatarNumero } from "./lib/format";
+import { formatarDataDePrazo, formatarNumero } from "./lib/format";
 import type { DadosRelatorios, ProjetoRelatorio, StatusProjetoRelatorio } from "./relatorios-dados";
 import { mocksAtivos } from "./mocks";
 
@@ -250,9 +250,7 @@ export function Relatorios({ onAbrirQuadro, falha = false, aoTentarDeNovo, ...pr
       // O mockup escreve "28 dez", não a data ISO: a coluna é curta de propósito.
       render: (l) => (
         <span style={{ color: "var(--mb-text-2)" }}>
-          {formatarComFormato(new Date(`${l.prazo}T12:00:00`), { day: "numeric", month: "short" })
-            .replace(".", "")
-            .replace(" de ", " ")}
+          {formatarDataDePrazo(new Date(`${l.prazo}T12:00:00`), undefined, false)}
         </span>
       ),
     },
