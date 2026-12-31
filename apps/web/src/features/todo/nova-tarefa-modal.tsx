@@ -41,6 +41,9 @@ const PRIORIDADES: { chave: PrioridadeTarefa; rotulo: "prioridade.alta" | "prior
 ];
 const ETIQUETAS = ["design", "dev", "produto", "pesquisa", "bug"] as const;
 
+/** O rodapé do `Modal` fica fora do `<form>`: o botão se liga a ele por `id`. */
+const ID_DO_FORMULARIO = "mb-nova-tarefa";
+
 export function NovaTarefaModal({ aberto, aoFechar, aoCriar, projetos = [], equipe = [] }: NovaTarefaModalProps) {
   const [titulo, setTitulo] = useState("");
   const [descricao, setDescricao] = useState("");
@@ -69,6 +72,9 @@ export function NovaTarefaModal({ aberto, aoFechar, aoCriar, projetos = [], equi
   };
 
   const criar = async () => {
+    // Enter agora envia o formulário: sem esta guarda, um segundo Enter com a
+    // gravação no ar criaria a tarefa duas vezes.
+    if (salvando) return;
     if (!titulo.trim()) {
       setErro(texto("tarefas.nova.semTitulo"));
       return;
@@ -102,16 +108,20 @@ export function NovaTarefaModal({ aberto, aoFechar, aoCriar, projetos = [], equi
       tamanho="md"
       acoes={
         <>
-          <Button variante="fantasma" onClick={fechar}>
+          <Button type="button" variante="fantasma" onClick={fechar}>
             {texto("tarefas.cancelar")}
           </Button>
-          <Button variante="primaria" onClick={() => void criar()} carregando={salvando}>
+          {/* `type="submit"` + `form`: o rodapé do Modal fica fora do
+              `<form>`, e sem um botão de submit associado o Enter não envia
+              nada (a especificação só envia sozinha com um único campo). */}
+          <Button type="submit" form={ID_DO_FORMULARIO} variante="primaria" carregando={salvando}>
             {texto("tarefas.criar")}
           </Button>
         </>
       }
     >
       <form
+        id={ID_DO_FORMULARIO}
         style={{ display: "flex", flexDirection: "column", gap: 12 }}
         onSubmit={(e) => {
           e.preventDefault();
