@@ -45,7 +45,11 @@ describe('CalendarEventsService', () => {
         findUnique: jest.fn().mockResolvedValue(usuario),
         findMany: jest.fn().mockResolvedValue([{ id: 'u1' }, { id: 'u2' }, { id: 'u3' }]),
       },
-      notification: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      notification: {
+        createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany:   jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       activity: { create: jest.fn().mockResolvedValue({}) },
       $transaction: jest.fn((fn: (t: unknown) => unknown) => fn(tx)),
     };
@@ -164,6 +168,63 @@ describe('CalendarEventsService', () => {
     admin.prisma.calendarEvent.findUnique.mockResolvedValue({ creatorId: 'u1', title: 'Planejamento' });
 
     await expect(admin.service.update('e1', { title: 'Outro' }, 'u2')).resolves.toBeDefined();
+  });
+
+  describe('aviso só quando o evento muda (auditoria)', () => {
+    const gravado = {
+      creatorId: 'u1',
+      title: 'Planejamento',
+      description: null,
+      date: '2027-01-05',
+      time: '10:00',
+      endTime: '11:00',
+      color: 'var(--blue)',
+      type: 'meeting',
+    };
+
+    it('PATCH com os mesmos valores não escreve nem notifica ninguém', async () => {
+      const { service, prisma } = montar();
+      prisma.calendarEvent.findUnique
+        .mockResolvedValueOnce(gravado)   // leitura da comparação
+        .mockResolvedValueOnce(evento);   // leitura do evento para a resposta
+
+      const salvo = await service.update(
+        'e1',
+        { title: 'Planejamento', date: '2027-01-05', time: '10:00', endTime: '11:00', color: 'var(--blue)', type: 'meeting' },
+        'u1',
+      );
+
+      expect(prisma.calendarEvent.update).not.toHaveBeenCalled();
+      expect(prisma.notification.createMany).not.toHaveBeenCalled();
+      expect(prisma.notification.updateMany).not.toHaveBeenCalled();
+      expect(salvo.id).toBe('e1');
+    });
+
+    it('PATCH com mudança real avisa os participantes, menos quem editou', async () => {
+      const { service, prisma } = montar();
+      prisma.calendarEvent.findUnique.mockResolvedValue(gravado);
+
+      await service.update('e1', { time: '12:00' }, 'u1');
+
+      expect(prisma.calendarEvent.update).toHaveBeenCalled();
+      const avisados = prisma.notification.createMany.mock.calls[0][0].data.map(
+        (n: { userId: string }) => n.userId,
+      );
+      expect(avisados).toEqual(['u2']);
+    });
+
+    it('o aviso que ainda está no sino é atualizado, não duplicado', async () => {
+      const { service, prisma } = montar();
+      prisma.calendarEvent.findUnique.mockResolvedValue(gravado);
+      prisma.notification.findMany.mockResolvedValue([{ id: 'n1', userId: 'u2' }]);
+
+      await service.update('e1', { time: '12:00' }, 'u1');
+
+      expect(prisma.notification.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: { in: ['n1'] } } }),
+      );
+      expect(prisma.notification.createMany).not.toHaveBeenCalled();
+    });
   });
 
   it('evento que não existe é 404 em editar e em remover', async () => {
