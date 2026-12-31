@@ -270,8 +270,8 @@ export function Painel({
     [texto("painel.resumo.criadas"), comFonte("74")], [texto("painel.resumo.concluidas"), comFonte("62")],
     [texto("painel.resumo.reabertas"), comFonte("3")], [texto("painel.resumo.atrasadas"), comFonte("9")],
     [texto("painel.resumo.horas"), comFonte("1.284 h")],
-    [texto("painel.resumo.reunioes"), reunioes === undefined ? "6" : String(reunioes)],
-    [texto("painel.resumo.emAberto"), pendentes === undefined ? "148" : String(pendentes)],
+    [texto("painel.resumo.reunioes"), reunioes === undefined ? comFonte("6") : String(reunioes)],
+    [texto("painel.resumo.emAberto"), pendentes === undefined ? comFonte("148") : String(pendentes)],
   ];
 
   /**
@@ -351,13 +351,13 @@ export function Painel({
       <ConteudoDaTela falha={falha} vazio={semDado} aoTentarDeNovo={aoTentarDeNovo}>
       {/* quatro números */}
       <div style={grade("k4")}>
-        <CartaoNumero titulo={texto("painel.kpi.abertas")} valor={pendentes === undefined ? "148" : String(pendentes)} forma="abertas" />
+        <CartaoNumero titulo={texto("painel.kpi.abertas")} valor={pendentes === undefined ? comFonte("148") : String(pendentes)} forma="abertas" />
         {/* Sem fonte na API: no modo de demonstração fica o número do desenho,
             fora dele o cartão diz que não há dado (#169, #1034). */}
         <CartaoNumero titulo={texto("painel.kpi.concluidasSemana")} valor={comFonte("62")} forma="concluidas" />
         <CartaoNumero
           titulo={texto("painel.kpi.projetos")}
-          valor={projetosAbertos === undefined ? "12" : String(projetosAbertos)}
+          valor={projetosAbertos === undefined ? comFonte("12") : String(projetosAbertos)}
           forma="projetos"
         />
         <CartaoNumero titulo={texto("painel.kpi.horas")} valor={comFonte("1.284 h")} forma="horas" />
@@ -440,7 +440,9 @@ export function Painel({
         <div style={cartaoPainel}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
             <span style={{ fontSize: 14, fontWeight: 600, color: T.texto, letterSpacing: "-0.005em" }}>{texto("painel.equipe.titulo")}</span>
-            <span style={{ fontSize: 12, color: T.fraco }}>{texto("painel.equipe.online", undefined, { n: 5, total: 8 })}</span>
+            <span style={{ fontSize: 12, color: T.fraco }}>
+              {demonstrando ? texto("painel.equipe.online", undefined, { n: 5, total: 8 }) : "—"}
+            </span>
           </div>
           <div style={{ marginTop: 15, display: "flex", flexDirection: "column", gap: 10 }}>
             {!demonstrando ? <span style={{ fontSize: 12.5, color: "var(--mb-text-3)" }}>{texto("contratacao.semFonte")}</span> : null}

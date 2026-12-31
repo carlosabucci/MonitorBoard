@@ -76,6 +76,11 @@ describe("Painel: número sem fonte", () => {
     // Os dois cartões sem fonte não mostram número nenhum.
     expect(screen.queryByText("62")).not.toBeInTheDocument();
     expect(screen.queryByText("1.284 h")).not.toBeInTheDocument();
+    // Os números de `stats` também não podem cair no valor do desenho quando a
+    // API não respondeu: sem `stats`, o cartão e a linha dizem que não há dado.
+    expect(screen.queryByText("148")).not.toBeInTheDocument();
+    expect(screen.queryByText("12")).not.toBeInTheDocument();
+    expect(screen.queryByText("6")).not.toBeInTheDocument();
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 
