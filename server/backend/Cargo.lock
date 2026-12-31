@@ -1678,6 +1678,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "monitorboard-objects"
+version = "0.1.0"
+dependencies = [
+ "sha2 0.10.9",
+ "thiserror",
+ "time",
+]
+
+[[package]]
 name = "monitorboard-observability"
 version = "0.1.0"
 dependencies = [

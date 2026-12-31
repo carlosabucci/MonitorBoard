@@ -1,0 +1,16 @@
+[package]
+name = "monitorboard-objects"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license-file.workspace = true
+description = "Balde de objetos S3-compatível: configuração por ambiente e URL assinada"
+
+[dependencies]
+sha2.workspace = true
+thiserror.workspace = true
+time.workspace = true
+
+[lints]
+workspace = true

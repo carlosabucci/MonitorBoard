@@ -5,6 +5,7 @@ import { CardTitulo, ListaComBarra, TabelaGrade } from "@monitorboard/ui-kit";
 import { IconeMais, IconeAtualizar } from "./ui/icones";
 import { texto } from "@monitorboard/i18n";
 import { formatarComFormato, formatarIntervalo } from "./lib/format";
+import { ConteudoDaTela } from "./components/conteudo-da-tela";
 
 // glifos miúdos do cabeçalho
 function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" }) {
@@ -23,7 +24,11 @@ function Icon({ nome }: { nome: "calendario" | "pessoas" | "filtro" }) {
  * lado, a linha de projetos/prazos/equipe e, embaixo, as tarefas recentes com a
  * carga da equipe.
  *
- * Os números são de demonstração enquanto a tela não é ligada na API.
+ * O que a API entrega chega por prop e é o que a tela mostra. O que ela ainda
+ * não entrega — horas da semana, série do gráfico, carga por pessoa, prazos e a
+ * lista de projetos com progresso — continua com o número do desenho e está
+ * marcado com TODO: número de exemplo só fica onde ainda não há dado, nunca no
+ * lugar de um dado que existe.
  */
 
 // tipo que o App usa para montar a lista de tarefas do painel
@@ -118,6 +123,8 @@ function Grafico() {
 }
 
 
+// TODO(#169): a lista de projetos com progresso não vem da API (o App manda só a
+// contagem de projetos abertos, que já alimenta o cartão de número).
 const projetos = [
   { nome: "Redesign do app", pct: 82, feitas: 24, total: 29 },
   { nome: "API em Rust", pct: 46, feitas: 11, total: 24 },
@@ -125,6 +132,7 @@ const projetos = [
   { nome: "Financeiro 2.0", pct: 34, feitas: 7, total: 21 },
 ];
 
+// TODO(#169): prazos e donos não vêm da API.
 const prazos = [
   { dia: "28", mes: "DEZ", titulo: "Entrega do redesign", dono: "Redesign do app · Ana Ribeiro" },
   { dia: "30", mes: "DEZ", titulo: "Revisão de arquitetura", dono: "API em Rust · Diego Prado" },
@@ -132,6 +140,7 @@ const prazos = [
   { dia: "05", mes: "JAN", titulo: "Kickoff do trimestre", dono: "OKR · Rafael Lima" },
 ];
 
+// TODO(#169): pessoas, papel e presença não vêm da API para esta tela.
 const equipe = [
   { ini: "AR", nome: "Ana Ribeiro", papel: "Design", estado: "online" },
   { ini: "BS", nome: "Bruno Salles", papel: "Engenharia", estado: "online" },
@@ -158,6 +167,7 @@ const recentes = [
   { feito: false, titulo: "Testar i18n em espanhol", projeto: "Redesign do app", ini: "MA", dono: "Marina Alves", prazo: "2027-01-02", status: "A fazer" },
 ];
 
+// TODO(#169): carga por pessoa não vem da API.
 const carga = [
   { nome: "Ana Ribeiro", pct: 88, tarefas: 9 },
   { nome: "Diego Prado", pct: 72, tarefas: 7 },
@@ -167,14 +177,64 @@ const carga = [
 
 
 
-/** O que o cabeçalho precisa do app: recarregar a tela e abrir o modal de tarefa. */
+/** O que o App entrega ao painel: as buscas do boot e as duas ações do cabeçalho. */
 export type PainelProps = {
   aoAtualizar?: () => void | Promise<unknown>;
   aoNovaTarefa?: () => void;
-  [chave: string]: unknown;
+  /** Primeiro nome de quem está logado. */
+  nome?: string;
+  /** Tarefas abertas e pendentes (`stats.todoPending`). */
+  pendentes?: number;
+  /** Mensagens não lidas (`stats.inboxUnread`). */
+  naoLidas?: number;
+  /** Reuniões do dia (`stats.meetings`). */
+  reunioes?: number;
+  /** Projetos abertos (`stats.openProjects`). */
+  projetos?: number;
+  /** As tarefas abertas que a tabela de recentes mostra. */
+  tarefas?: PainelTarefa[];
+  /**
+   * Feed de atividade do time. O desenho aprovado não tem bloco de atividade,
+   * então a prop é aceita e não renderizada — TODO(#169): usar quando a tela
+   * ganhar o bloco, em vez de deixar o App passando dado que ninguém lê.
+   */
+  atividade?: unknown[];
+  /** A busca do painel falhou: o aviso entra no lugar do conteúdo (#169). */
+  falha?: boolean;
+  /** Refaz a busca do painel. */
+  aoTentarDeNovo?: () => void;
 };
 
-export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
+/** Iniciais de um nome, para o avatar redondo da tabela. */
+function iniciaisDe(nome: string): string {
+  return nome
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+/**
+ * O prazo como a tabela mostra: data ISO vira "28 dez" no idioma ativo; o que
+ * já vem pronto da API ("hoje", "amanhã") é mostrado como veio.
+ */
+function prazoDaTarefa(prazo?: string): string {
+  if (!prazo) return "—";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return prazo;
+  return formatarComFormato(`${prazo}T12:00:00`, { day: "2-digit", month: "short" });
+}
+
+export function Painel({
+  aoAtualizar,
+  aoNovaTarefa,
+  pendentes,
+  reunioes,
+  projetos: projetosAbertos,
+  tarefas,
+  falha = false,
+  aoTentarDeNovo,
+}: PainelProps) {
   const [atualizando, setAtualizando] = useState(false);
 
   // O botão mostra o que está acontecendo: desabilita enquanto a busca roda e
@@ -191,12 +251,39 @@ export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
   // A semana da referência, em data de verdade: o literal "Dez 21 – 27, 2026"
   // aparecia assim também em inglês e espanhol.
   const [periodo] = useState(() => formatarIntervalo("2026-12-21T12:00:00", "2026-12-27T12:00:00"));
+  // TODO(#169): criadas, concluídas, reabertas e atrasadas da semana não estão
+  // no que o App busca — os números abaixo são os do desenho.
   const resumo = [
     [texto("painel.resumo.criadas"), "74"], [texto("painel.resumo.concluidas"), "62"],
     [texto("painel.resumo.reabertas"), "3"], [texto("painel.resumo.atrasadas"), "9"],
-    [texto("painel.resumo.horas"), "1.284 h"], [texto("painel.resumo.reunioes"), "6"],
-    [texto("painel.resumo.emAberto"), "148"],
+    // TODO(#169): horas da semana não vêm da API.
+    [texto("painel.resumo.horas"), "1.284 h"],
+    [texto("painel.resumo.reunioes"), reunioes === undefined ? "6" : String(reunioes)],
+    [texto("painel.resumo.emAberto"), pendentes === undefined ? "148" : String(pendentes)],
   ];
+
+  /**
+   * As tarefas da tabela de recentes: as da API quando existem, as do desenho
+   * enquanto não existirem. `feito` sai do status, e o prazo aceita os dois
+   * formatos (ISO da API e "hoje"/"amanhã").
+   */
+  const recentesDaApi = (tarefas ?? []).map((t) => ({
+    feito: t.status === "Concluída",
+    titulo: t.titulo,
+    projeto: t.projeto ?? "—",
+    ini: t.iniciais ?? iniciaisDe(t.responsavel ?? ""),
+    dono: t.responsavel ?? "—",
+    prazo: t.prazo ?? "",
+    status: t.status,
+  }));
+  const linhasRecentes = recentesDaApi.length > 0 ? recentesDaApi : recentes;
+
+  /**
+   * Nada chegou da API: é o caso em que a falha vira o conteúdo da tela. Com
+   * qualquer número na mão, a tela continua mostrando o que tem e a faixa do
+   * topo avisa (#169).
+   */
+  const semDado = (tarefas?.length ?? 0) === 0 && (projetosAbertos ?? 0) === 0 && (pendentes ?? 0) === 0;
   return (
     <div style={{ margin: "0", padding: "0 22px 12px 21px", display: "flex", flexDirection: "column", gap: 13 }}>
       {/* cabeçalho: no mockup ele é separado do resto por uma linha de ponta a ponta */}
@@ -247,11 +334,19 @@ export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
         }
       />
 
+      {/* O aviso de falha entra no lugar do conteúdo: título, período e as duas
+          ações do cabeçalho continuam na tela (#169). */}
+      <ConteudoDaTela falha={falha} vazio={semDado} aoTentarDeNovo={aoTentarDeNovo}>
       {/* quatro números */}
       <div style={grade("k4")}>
-        <CartaoNumero titulo={texto("painel.kpi.abertas")} valor="148" forma="abertas" />
+        <CartaoNumero titulo={texto("painel.kpi.abertas")} valor={pendentes === undefined ? "148" : String(pendentes)} forma="abertas" />
+        {/* TODO(#169): concluídas da semana e horas não vêm da API. */}
         <CartaoNumero titulo={texto("painel.kpi.concluidasSemana")} valor="62" forma="concluidas" />
-        <CartaoNumero titulo={texto("painel.kpi.projetos")} valor="12" forma="projetos" />
+        <CartaoNumero
+          titulo={texto("painel.kpi.projetos")}
+          valor={projetosAbertos === undefined ? "12" : String(projetosAbertos)}
+          forma="projetos"
+        />
         <CartaoNumero titulo={texto("painel.kpi.horas")} valor="1.284 h" forma="horas" />
       </div>
 
@@ -360,8 +455,8 @@ export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
             <TabelaGrade
               larguras="1.95fr 1.14fr 1.18fr 0.52fr 1.18fr 18px"
               colunas={[texto("painel.coluna.tarefa"), texto("painel.coluna.projeto"), texto("painel.coluna.responsavel"), texto("painel.coluna.prazo"), texto("painel.coluna.status"), ""]}
-              corLinha={(i) => (recentes[i].feito ? T.fraco : T.texto)}
-              linhas={recentes.map((t) => (<>
+              corLinha={(i) => (linhasRecentes[i].feito ? T.fraco : T.texto)}
+              linhas={linhasRecentes.map((t) => (<>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: t.feito ? "line-through" : "none" }}>
                   <i style={{
                     width: 15, height: 15, borderRadius: 4, flex: "0 0 auto",
@@ -382,7 +477,7 @@ export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
                   <i style={{ width: 22, height: 22, borderRadius: 999, background: "var(--p-avatar, #f4f4f5)", color: "var(--p-avatar-texto, #55555b)", fontSize: 10, fontStyle: "normal", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 600 }}>{t.ini}</i>
                   {t.dono}
                 </span>
-                <span style={{ color: T.suave, fontSize: 13.5 }}>{formatarComFormato(`${t.prazo}T12:00:00`, { day: "2-digit", month: "short" })}</span>
+                <span style={{ color: T.suave, fontSize: 13.5 }}>{prazoDaTarefa(t.prazo)}</span>
                 <span style={{
                   display: "inline-flex", alignItems: "center", gap: 6, height: 20,
                   fontSize: 13, fontWeight: 500, padding: "0 8px", borderRadius: 8, justifySelf: "start",
@@ -414,6 +509,7 @@ export function Painel({ aoAtualizar, aoNovaTarefa }: PainelProps) {
           />
         </aside>
       </div>
+      </ConteudoDaTela>
     </div>
   );
 }
