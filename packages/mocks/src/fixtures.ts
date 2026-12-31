@@ -630,7 +630,62 @@ export const atividade = [
   { id: "a-006", dotColor: "var(--purple)", text: "Ana entrou no projeto Redesign do app", time: "18h", createdAt: ontemAs(18), user: autorDemo("u-001") },
 ];
 
-export const convites = { total: 12, usados: 7, pendentes: 4, expirados: 1, revogados: 0 };
+/**
+ * Estatísticas dos convites, com as chaves do `InviteStats` do app
+ * (`total, active, used, revoked, expired`). Antes vinham em português, e o
+ * front lia `undefined` em três campos.
+ */
+export const convites = { total: 12, active: 4, used: 7, revoked: 0, expired: 1 };
+
+/**
+ * A lista de convites que a Gestão mostra (#837).
+ *
+ * O `GET /invites` existia no Nest e não no mock: em modo demonstração a tela
+ * chamava e levava 404 no console. O formato é o do `ConviteRespostaDto`, com o
+ * status já resolvido.
+ */
+export const listaDeConvites = [
+  {
+    code: "ABCD-1234",
+    status: "active",
+    expiresAt: "2027-01-02T12:00:00.000Z",
+    usedAt: null,
+    note: "Convite do time de design",
+    createdAt: "2026-12-31T12:00:00.000Z",
+    createdBy: { id: "u-001", name: "Ana Ribeiro", email: "ana@exemplo.com" },
+    usedBy: null,
+  },
+  {
+    code: "EFGH-5678",
+    status: "active",
+    expiresAt: "2027-01-02T12:00:00.000Z",
+    usedAt: null,
+    note: null,
+    createdAt: "2026-12-31T09:30:00.000Z",
+    createdBy: { id: "u-001", name: "Ana Ribeiro", email: "ana@exemplo.com" },
+    usedBy: null,
+  },
+  {
+    code: "IJKL-9012",
+    status: "used",
+    expiresAt: "2026-12-30T12:00:00.000Z",
+    usedAt: "2026-12-29T15:10:00.000Z",
+    note: "Pessoa desenvolvedora",
+    createdAt: "2026-12-28T12:00:00.000Z",
+    createdBy: { id: "u-002", name: "Bruno Salles", email: "bruno@exemplo.com" },
+    usedBy: { id: "u-014", name: "Carla Nunes", email: "carla@exemplo.com" },
+  },
+  {
+    code: "MNOP-3456",
+    status: "expired",
+    expiresAt: "2026-12-20T12:00:00.000Z",
+    usedAt: null,
+    note: null,
+    createdAt: "2026-12-18T12:00:00.000Z",
+    createdBy: { id: "u-002", name: "Bruno Salles", email: "bruno@exemplo.com" },
+    usedBy: null,
+  },
+];
 
 /**
  * As vagas do processo seletivo, nas seis etapas do servidor (#472).

@@ -26,6 +26,9 @@ function chamar(metodo: string, caminho: string, corpo?: unknown) {
 }
 
 const ROTAS: { metodo: string; caminho: string; corpo?: unknown }[] = [
+  { metodo: "GET", caminho: "/invites" },
+  { metodo: "POST", caminho: "/invites", corpo: { expiresInHours: 24, note: "Convite de teste" } },
+  { metodo: "GET", caminho: "/invites/stats" },
   { metodo: "GET", caminho: "/messages/chart?days=7" },
   { metodo: "POST", caminho: "/messages/broadcast", corpo: { subject: "Aviso", body: "Reunião às 15h" } },
   { metodo: "POST", caminho: "/messages/m-001/forward", corpo: { recipientId: "u-002" } },
@@ -121,6 +124,16 @@ describe("as ações mudam o estado, não fingem sucesso", () => {
     await chamar("DELETE", "/messages/trash");
     const permanente = await chamar("DELETE", "/messages/m-002/permanent");
     expect(permanente.status).toBe(404);
+  });
+
+  it("convite criado aparece na lista, com prazo e nota", async () => {
+    const criado = await (await chamar("POST", "/invites", { expiresInHours: 24, note: "  Convite do time  " })).json();
+    expect(criado.data.code).toMatch(/^[A-Z]{4}-\d{4}$/);
+    expect(criado.data.note).toBe("Convite do time");
+    expect(criado.data.status).toBe("active");
+
+    const lista = await (await chamar("GET", "/invites")).json();
+    expect(lista.data.map((c: { code: string }) => c.code)).toContain(criado.data.code);
   });
 
   it("projeto criado aparece na lista", async () => {

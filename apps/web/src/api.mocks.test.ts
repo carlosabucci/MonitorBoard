@@ -81,7 +81,7 @@ describe("api.ts sobre os mocks", () => {
   });
 
   it("convites devolve as estatísticas", async () => {
-    await expect(invitesApi.stats()).resolves.toMatchObject({ total: 12, usados: 7 });
+    await expect(invitesApi.stats()).resolves.toMatchObject({ total: 12, active: 4, used: 7 });
   });
 
   it("revogar sessão específica é rota coberta (o pacote cobre os 59 endpoints do api.ts)", async () => {
