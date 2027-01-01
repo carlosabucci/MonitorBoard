@@ -316,12 +316,14 @@ export const handlers = [
   }),
 
   // ─── Caixa de entrada e notificações ─────────────────────────────────────────
-  // A lista leva a prévia de 120 letras, como a API (#1253): a tela desenha a
-  // linha com ela e busca o corpo só quando a conversa abre.
+  // A lista leva a prévia de 120 letras e NÃO leva o corpo, como a API (#1253):
+  // a tela desenha a linha com a prévia e busca o corpo em `GET /messages/:id`
+  // quando a conversa abre. Se o mock continuasse mandando o corpo, a
+  // demonstração nunca exercitaria esse caminho.
   http.get(`${API}/messages/inbox`, () =>
     responder(ok(listaMensagens
       .filter((m) => !m.deleted && !m.archived)
-      .map((m) => ({ ...m, preview: previa(m.body) })))),
+      .map(({ body, ...resto }) => ({ ...resto, preview: previa(body) })))),
   ),
   http.get(`${API}/messages/sent`, () => responder(ok([]))),
   http.get(`${API}/messages/unread-count`, () => responder(ok({ count: listaMensagens.filter((m) => m.unread && !m.deleted && !m.archived).length }))),
