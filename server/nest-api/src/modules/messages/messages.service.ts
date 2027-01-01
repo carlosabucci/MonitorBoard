@@ -3,7 +3,14 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 import { AvisoSchema, MensagemSchema, type Aviso, type Mensagem } from './dto/message.schema';
 import { PrismaService } from '../../config/prisma.module';
+import { getPaginationOptions } from '../../shared/utils/paginate';
 import { EventsBusService } from '../events/events.service';
+
+/** Quantas mensagens a caixa devolve por página quando o cliente não pede nada. */
+const LIMITE_DA_CAIXA = 100;
+
+/** Quantas letras do corpo vão no `preview` da lista. */
+const PREVIEW = 120;
 
 const SENDER_SELECT = {
   id: true, name: true, initials: true, avatarGradient: true, roleName: true, dept: true,
@@ -26,7 +33,17 @@ export class MessagesService {
   ) {}
 
   // ── Inbox: mensagens recebidas + broadcasts ───────────────────────────────
-  async getInbox(userId: string) {
+  /**
+   * A caixa de entrada, paginada.
+   *
+   * Antes era `take: 100` fixo: quem tinha 140 mensagens via 100 e não sabia que
+   * faltavam 40 (auditoria A17). Agora o cliente pede `page`/`limit`, e o padrão
+   * continua 100 para a tela atual não mudar de comportamento antes de aprender
+   * a paginar.
+   */
+  async getInbox(userId: string, page = 1, limit = LIMITE_DA_CAIXA) {
+    const { skip, limit: take } = getPaginationOptions({ page, limit });
+
     const messages = await this.prisma.message.findMany({
       where: {
         OR: [
@@ -38,7 +55,8 @@ export class MessagesService {
       },
       include: { sender: { select: SENDER_SELECT } },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      skip,
+      take,
     });
 
     return messages.map(m => this.formatInbox(m));
@@ -210,6 +228,9 @@ export class MessagesService {
       id:          m.id,
       subject:     m.subject,
       body:        m.body,
+      // O primeiro pedaço do corpo, para a lista desenhar sem carregar o texto
+      // inteiro de cada mensagem. O corpo completo fica no `GET /messages/:id`.
+      preview:     this.preview(m.body),
       isBroadcast: m.isBroadcast,
       unread:      !m.readAt,
       starred:     !!m.starredAt,
@@ -245,6 +266,12 @@ export class MessagesService {
         avatarGradient: m.recipient.avatarGradient,
       } : null,
     };
+  }
+
+  /** As primeiras 120 letras do corpo, em uma linha só, para a lista. */
+  private preview(body: string): string {
+    const linha = body.replace(/\s+/g, ' ').trim();
+    return linha.length > PREVIEW ? `${linha.slice(0, PREVIEW)}…` : linha;
   }
 
   private formatTime(date: Date): string {
