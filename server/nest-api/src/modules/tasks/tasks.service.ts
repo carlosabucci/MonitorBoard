@@ -7,9 +7,6 @@ import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 import { EventsBusService } from '../events/events.service';
 import type { RoleName } from '../../shared/types/role.types';
 
-const sanitizeHtml = (str: string) =>
-  str.replace(/[<&>]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[char] || char));
-
 /**
  * Os campos da tarefa, **sem padrão nenhum**.
  *
@@ -21,10 +18,15 @@ const sanitizeHtml = (str: string) =>
 const camposDaTarefa = {
   // `.trim()` antes do `min(1)`: título só com espaço vira vazio e cai no 400
   // (#1151). Sem isso a tarefa nasce com título em branco, que é dado lixo.
-  title:       z.string().trim().min(1).max(500).transform(sanitizeHtml),
-  description: z.string().max(4000).optional().transform(v => v ? sanitizeHtml(v) : v),
-  tag:         z.string().transform(sanitizeHtml),
-  tagClass:    z.string().transform(sanitizeHtml),
+  //
+  // Nada de escapar `<`, `>` e `&` aqui (auditoria A14): escapar é trabalho da
+  // renderização. Escapando na escrita, "P&D" era gravado como "P&amp;D" e o
+  // React mostrava o texto escapado na tela, porque o app não desescapa em
+  // lugar nenhum. O que já está gravado com entidade fica como está.
+  title:       z.string().trim().min(1).max(500),
+  description: z.string().max(4000).optional(),
+  tag:         z.string(),
+  tagClass:    z.string(),
   priority:    z.enum(['low','medium','high','urgent']),
   assigneeId:  z.string().uuid().optional(),
   projectId:   z.string().uuid().optional(),
@@ -99,10 +101,9 @@ export class TasksService {
     const creatorName = creatorUser?.name ?? 'Alguém';
 
     // `title` é obrigatório no schema (`CreateTaskSchema`) e no banco: o corpo sem
-    // ele já morre em 400 no `parseInput`, antes daqui. Este `if` parece morto, mas
-    // não é: no Zod 4 todo campo com `.transform` sai com a chave opcional no tipo,
-    // então é aqui que a garantia do schema vira garantia do compilador — sem cast
-    // que esconderia a checagem (#1148).
+    // ele já morre em 400 no `parseInput`, antes daqui. A checagem continua aqui
+    // como rede do compilador: se alguém devolver um `.transform` ao campo, no Zod 4
+    // a chave volta a sair opcional no tipo e é este `if` que segura o 400 (#1148).
     const { title } = data;
     if (title === undefined) {
       throw new BadRequestException('title: Required');

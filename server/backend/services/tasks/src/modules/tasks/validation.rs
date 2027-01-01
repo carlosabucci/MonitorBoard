@@ -7,7 +7,7 @@
 
 use monitorboard_domain::{
     DEFAULT_TAG, DEFAULT_TAG_CLASS, TaskChanges, TaskDraft, TaskInputError, TaskPriority,
-    TaskStatus, sanitize, uuid_like,
+    TaskStatus, uuid_like,
 };
 use serde_json::{Map, Value};
 use time::OffsetDateTime;
@@ -55,10 +55,10 @@ pub fn draft(body: &Value) -> Result<TaskDraft, TaskInputError> {
     let tag_class = string(object, "tagClass")?.unwrap_or_else(|| DEFAULT_TAG_CLASS.to_owned());
 
     let draft = TaskDraft {
-        title: sanitize(&title),
-        description: description.map(|text| sanitize(&text)),
-        tag: sanitize(&tag),
-        tag_class: sanitize(&tag_class),
+        title,
+        description,
+        tag,
+        tag_class,
         priority: priority(object)?.unwrap_or(TaskPriority::Medium),
         assignee_id: uuid(object, "assigneeId")?,
         project_id: uuid(object, "projectId")?,
@@ -80,10 +80,10 @@ pub fn changes(body: &Value) -> Result<TaskChanges, TaskInputError> {
     reject_unknown(object, &UPDATE_KEYS)?;
 
     let changes = TaskChanges {
-        title: string(object, "title")?.map(|text| sanitize(&text)),
-        description: string(object, "description")?.map(|text| sanitize(&text)),
-        tag: string(object, "tag")?.map(|text| sanitize(&text)),
-        tag_class: string(object, "tagClass")?.map(|text| sanitize(&text)),
+        title: string(object, "title")?,
+        description: string(object, "description")?,
+        tag: string(object, "tag")?,
+        tag_class: string(object, "tagClass")?,
         priority: priority(object)?,
         assignee_id: uuid(object, "assigneeId")?,
         project_id: uuid(object, "projectId")?,
@@ -217,10 +217,13 @@ mod tests {
     use super::{changes, draft};
 
     #[test]
-    fn fills_the_defaults_and_sanitizes() {
+    fn fills_the_defaults_and_keeps_the_text_as_it_came() {
         let draft = draft(&json!({ "title": "a <b> & c" })).unwrap();
 
-        assert_eq!(draft.title, "a &lt;b&gt; &amp; c");
+        assert_eq!(
+            draft.title, "a <b> & c",
+            "o texto vai como veio: quem escapa é a renderização"
+        );
         assert_eq!(draft.tag, "Geral");
         assert_eq!(draft.tag_class, "tag-default");
         assert_eq!(draft.priority, TaskPriority::Medium);
@@ -243,7 +246,7 @@ mod tests {
         }))
         .unwrap();
 
-        assert_eq!(draft.description.as_deref(), Some("linha &lt;1&gt;"));
+        assert_eq!(draft.description.as_deref(), Some("linha <1>"));
         assert_eq!(draft.tag, "Bug");
         assert_eq!(draft.tag_class, "tag-red");
         assert_eq!(draft.priority, TaskPriority::Urgent);
