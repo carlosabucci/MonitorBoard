@@ -788,6 +788,11 @@ export default function App() {
     onlineTotal: 14, meetings: 2, teamOnline: 3, openProjects: 4,
   } as Stats);
   const [_inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
+  /**
+   * A caixa já respondeu alguma vez? A lista deixou de vir no login (#1206),
+   * então a tela precisa saber que o vazio de agora é espera, não ausência.
+   */
+  const [caixaCarregada, setCaixaCarregada] = useState(false);
   const [tasks, setTasks]             = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   /**
@@ -834,6 +839,8 @@ export default function App() {
    * o aviso logo depois de o "Tentar de novo" ter dado certo.
    */
   const geracaoDeFundo = useRef(0);
+  /** A mesma ideia para a lista da caixa, que tem rodada própria (#1206). */
+  const geracaoDaCaixa = useRef(0);
   // IDs marcados como lidos localmente (sincronizado entre PageNotification e badges)
   const [readNotifIds, setReadNotifIds] = useState<Set<string>>(new Set());
   const [team, setTeam]               = useState<TeamMember[]>([]);
@@ -1012,12 +1019,16 @@ export default function App() {
   }, []);
 
   // ── Restaurar sessão salva ("Lembrar de mim") ────────────────────────────
-  /** Carrega (ou recarrega) as buscas de fundo e registra o que falhou. */
-  const carregarDadosDeFundo = useCallback(() => {
-    const geracao = ++geracaoDeFundo.current;
-    const atual = () => geracao === geracaoDeFundo.current;
+  /**
+   * A lista da caixa é do grupo `inbox` do auto-sync (#1206): sai do login e é
+   * buscada quando a tela abre. A falha continua registrada no aviso de fundo
+   * (#169) — é ele que diz que a caixa não carregou.
+   */
+  const buscarListaDaCaixa = useCallback(() => {
+    const geracao = ++geracaoDaCaixa.current;
+    const atual = () => geracao === geracaoDaCaixa.current;
 
-    messagesApi
+    return messagesApi
       .getInbox()
       .then((msgs) => {
         if (!atual()) return;
@@ -1026,7 +1037,16 @@ export default function App() {
       })
       .catch((e) => {
         if (atual()) setFalhasDeFundo((f) => ({ ...f, caixa: tipoDoErro(e) }));
+      })
+      .finally(() => {
+        if (atual()) setCaixaCarregada(true);
       });
+  }, []);
+
+  /** Carrega (ou recarrega) as buscas de fundo da casca e registra o que falhou. */
+  const carregarDadosDeFundo = useCallback(() => {
+    const geracao = ++geracaoDeFundo.current;
+    const atual = () => geracao === geracaoDeFundo.current;
 
     fetchCalendarEvents()
       .then((evs) => {
@@ -1110,6 +1130,7 @@ export default function App() {
     setActivity,
     setOkrs,
     setAnnouncements,
+    buscarInbox:     buscarListaDaCaixa,
     setRoleName,
     setRole,
     ROLE_META,
@@ -1257,6 +1278,9 @@ export default function App() {
     TokenStore.clearTokens();
     TokenStore.setRememberMe(false);
     setAuthed(false); setUser(null); setStats(null); setPage("overview");
+    // A caixa agora carrega na visita (#1206), não no login: sem este reset a
+    // lista e o "já carregou" sobreviveriam à troca de conta.
+    setInboxMessages([]); setCaixaCarregada(false);
   };
 
   /** Concluir e reabrir tarefa: `PATCH /tasks/:id` com `done`; a resposta manda no estado. */
@@ -2505,9 +2529,15 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   }
                   aoTentarDeNovo={() => {
                     // `recarregarPainel` repovoa as telas por `handleLogin`, que já
-                    // refaz calendário e caixa: chamar os dois buscaria duas vezes.
-                    if (falhasDeFundo.painel) void recarregarPainel();
-                    else carregarDadosDeFundo();
+                    // refaz o calendário: chamar os dois buscaria duas vezes.
+                    if (falhasDeFundo.painel) {
+                      void recarregarPainel();
+                      return;
+                    }
+                    carregarDadosDeFundo();
+                    // A caixa tem rodada própria (#1206): sem esta linha o aviso
+                    // dela ficaria aceso até a próxima visita à tela.
+                    if (falhasDeFundo.caixa) void buscarListaDaCaixa();
                   }}
                 />
               </div>
@@ -2540,6 +2570,9 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   com título, pílulas e "Nova mensagem" continua na tela. */}
               <InboxPage
                 mensagens={dadosReaisDoInbox}
+                // Enquanto a primeira busca não volta, a lista fica em branco em
+                // vez de afirmar que não há conversa nenhuma (#1206).
+                carregando={!caixaCarregada}
                 aoEscrever={() => setComporAberto(true)}
                 aoResponder={(m) => setRespondendo(m)}
                 aoEncaminhar={(m) => setEncaminhando(m)}
@@ -2549,7 +2582,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 aoConfigurar={() => setPage("settings")}
                 nomeDoUsuario={user?.name}
                 falha={Boolean(falhasDeFundo.caixa)}
-                aoTentarDeNovo={() => carregarDadosDeFundo()}
+                aoTentarDeNovo={() => void buscarListaDaCaixa()}
               />
             </Pagina>
             <Pagina nome={texto("nav.tarefas")} ativa={page === "todo"} visitada={visitadas.has("todo")}>
