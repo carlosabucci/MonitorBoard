@@ -32,6 +32,7 @@ import { UpdatesModule } from './modules/updates/updates.module';
 import { HealthModule } from './modules/health/health.module';
 import { ObservabilityModule } from './modules/observability/observability.module';
 import { ShutdownModule } from './shared/lifecycle/shutdown.module';
+import { TtlThrottlerStorage } from './shared/throttler/ttl-throttler.storage';
 
 
 @Module({
@@ -45,12 +46,18 @@ import { ShutdownModule } from './shared/lifecycle/shutdown.module';
     // que os `@Throttle({ default: ... })` dos controllers usam. Com outro nome,
     // os limites por rota não casavam com nada e o login caía no limite global
     // de 100/min em vez dos 5/15min dele.
-    ThrottlerModule.forRoot([
-      {
-        ttl: parseInt(process.env.THROTTLE_TTL || '60000'),
-        limit: parseInt(process.env.THROTTLE_LIMIT || '100'),
-      },
-    ]),
+    ThrottlerModule.forRoot({
+      // Storage próprio, com janela por chave e varredura periódica: o storage
+      // de fábrica agenda um `setTimeout` por request e guarda toda chave para
+      // sempre (auditoria S5). Os limites abaixo não mudam.
+      storage: new TtlThrottlerStorage(),
+      throttlers: [
+        {
+          ttl: parseInt(process.env.THROTTLE_TTL || '60000'),
+          limit: parseInt(process.env.THROTTLE_LIMIT || '100'),
+        },
+      ],
+    }),
     ScheduleModule.forRoot(),
     PrismaModule,
     AuthModule,

@@ -172,7 +172,7 @@ describe("Menu", () => {
       rect({ left: 170, right: 200, top: 100, bottom: 132 }),
       rect({ width: 236, height: 200 }),
     );
-    const { container } = render(
+    render(
       <Menu
         rotulo="Ações"
         itens={[{ rotulo: "Editar", onSelect: vi.fn() }]}
@@ -185,7 +185,7 @@ describe("Menu", () => {
       />,
     );
     await waitFor(() =>
-      expect(container.querySelector(".mb-menu")?.className).toContain("mb-menu--esquerda"),
+      expect(document.querySelector(".mb-menu")?.className).toContain("mb-menu--esquerda"),
     );
   });
 
@@ -194,7 +194,7 @@ describe("Menu", () => {
       rect({ left: 900, right: 1000, top: 700, bottom: 732 }),
       rect({ width: 236, height: 200 }),
     );
-    const { container } = render(
+    render(
       <Menu
         rotulo="Ações"
         itens={[{ rotulo: "Editar", onSelect: vi.fn() }]}
@@ -207,7 +207,7 @@ describe("Menu", () => {
       />,
     );
     await waitFor(() =>
-      expect(container.querySelector(".mb-menu")?.className).toContain("mb-menu--acima"),
+      expect(document.querySelector(".mb-menu")?.className).toContain("mb-menu--acima"),
     );
   });
 
@@ -216,7 +216,7 @@ describe("Menu", () => {
       rect({ left: 900, right: 1000, top: 100, bottom: 132 }),
       rect({ width: 236, height: 200 }),
     );
-    const { container } = render(
+    render(
       <Menu
         rotulo="Ações"
         itens={[{ rotulo: "Editar", onSelect: vi.fn() }]}
@@ -231,14 +231,14 @@ describe("Menu", () => {
       />,
     );
     await waitFor(() => {
-      const classes = container.querySelector(".mb-menu")?.className ?? "";
+      const classes = document.querySelector(".mb-menu")?.className ?? "";
       expect(classes).toContain("mb-menu--acima");
       expect(classes).toContain("mb-menu--esquerda");
     });
   });
 
   it("sem violação séria de axe com o menu aberto", async () => {
-    const { container } = render(
+    render(
       <Menu
         rotulo="Ações"
         itens={[
@@ -254,7 +254,8 @@ describe("Menu", () => {
         abertoInicial
       />,
     );
-    const resultado = await axe.run(container);
+    // O painel vive num portal, no `body`: o que a axe precisa olhar é o documento.
+    const resultado = await axe.run(document.body);
     const serias = resultado.violations.filter(
       (v) => v.impact === "serious" || v.impact === "critical",
     );

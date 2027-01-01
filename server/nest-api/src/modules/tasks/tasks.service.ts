@@ -4,9 +4,8 @@ import { PrismaService } from '../../config/prisma.module';
 import { getPaginationOptions, buildPaginatedResult } from '../../shared/utils/paginate';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
-
-const sanitizeHtml = (str: string) =>
-  str.replace(/[<&>]/g, char => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[char] || char));
+import { EventsBusService } from '../events/events.service';
+import type { RoleName } from '../../shared/types/role.types';
 
 /**
  * Os campos da tarefa, **sem padrão nenhum**.
@@ -19,10 +18,15 @@ const sanitizeHtml = (str: string) =>
 const camposDaTarefa = {
   // `.trim()` antes do `min(1)`: título só com espaço vira vazio e cai no 400
   // (#1151). Sem isso a tarefa nasce com título em branco, que é dado lixo.
-  title:       z.string().trim().min(1).max(500).transform(sanitizeHtml),
-  description: z.string().max(4000).optional().transform(v => v ? sanitizeHtml(v) : v),
-  tag:         z.string().transform(sanitizeHtml),
-  tagClass:    z.string().transform(sanitizeHtml),
+  //
+  // Nada de escapar `<`, `>` e `&` aqui (auditoria A14): escapar é trabalho da
+  // renderização. Escapando na escrita, "P&D" era gravado como "P&amp;D" e o
+  // React mostrava o texto escapado na tela, porque o app não desescapa em
+  // lugar nenhum. O que já está gravado com entidade fica como está.
+  title:       z.string().trim().min(1).max(500),
+  description: z.string().max(4000).optional(),
+  tag:         z.string(),
+  tagClass:    z.string(),
   priority:    z.enum(['low','medium','high','urgent']),
   assigneeId:  z.string().uuid().optional(),
   projectId:   z.string().uuid().optional(),
@@ -52,18 +56,24 @@ const SELECAO_DA_TAREFA = {
   project:  { select: { id: true, name: true } },
 } as const;
 
+/** Os cargos que enxergam todas as tarefas — a mesma lista que o `where` de leitura usa. */
+const CARGOS_QUE_VEM_TUDO: RoleName[] = ['owner', 'admin', 'manager'];
+
 /** A linha que `mapTask` recebe: exatamente o que a seleção acima devolve. */
 type TarefaSelecionada = Prisma.TaskGetPayload<{ select: typeof SELECAO_DA_TAREFA }>;
 
 @Injectable()
 export class TasksService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsBusService,
+  ) {}
 
   private taskSelect = SELECAO_DA_TAREFA;
 
   async findAll(userId: string, roleName: string, page = 1, limit = 20, filter?: string) {
     const { skip } = getPaginationOptions({ page, limit });
-    const isAdmin  = ['owner','admin','manager'].includes(roleName);
+    const isAdmin  = CARGOS_QUE_VEM_TUDO.includes(roleName as RoleName);
     const safeLimit = Math.min(limit, 100);
 
     const where: Prisma.TaskWhereInput = { deletedAt: null };
@@ -91,10 +101,9 @@ export class TasksService {
     const creatorName = creatorUser?.name ?? 'Alguém';
 
     // `title` é obrigatório no schema (`CreateTaskSchema`) e no banco: o corpo sem
-    // ele já morre em 400 no `parseInput`, antes daqui. Este `if` parece morto, mas
-    // não é: no Zod 4 todo campo com `.transform` sai com a chave opcional no tipo,
-    // então é aqui que a garantia do schema vira garantia do compilador — sem cast
-    // que esconderia a checagem (#1148).
+    // ele já morre em 400 no `parseInput`, antes daqui. A checagem continua aqui
+    // como rede do compilador: se alguém devolver um `.transform` ao campo, no Zod 4
+    // a chave volta a sair opcional no tipo e é este `if` que segura o 400 (#1148).
     const { title } = data;
     if (title === undefined) {
       throw new BadRequestException('title: Required');
@@ -121,6 +130,8 @@ export class TasksService {
       },
     }).catch(() => {});
 
+    this.avisarTarefa(task);
+
     return this.mapTask(task);
   }
 
@@ -130,7 +141,7 @@ export class TasksService {
     });
     if (!task) throw new NotFoundException('Tarefa não encontrada');
 
-    const isAdmin = ['owner','admin','manager'].includes(roleName);
+    const isAdmin = CARGOS_QUE_VEM_TUDO.includes(roleName as RoleName);
     const isOwner = task.creatorId === userId || task.assigneeId === userId;
     if (!isAdmin && !isOwner) throw new ForbiddenException('Sem permissão para editar esta tarefa');
 
@@ -151,16 +162,20 @@ export class TasksService {
       },
       select: this.taskSelect,
     });
+
+    // Quem era responsável antes também precisa saber: a tarefa saiu da lista dele.
+    this.avisarTarefa(updated, [task.creatorId, task.assigneeId].filter((id): id is string => Boolean(id)));
+
     return this.mapTask(updated);
   }
 
   async remove(id: string, userId: string, roleName: string) {
     const task = await this.prisma.task.findUnique({
-      where: { id }, select: { creatorId: true },
+      where: { id }, select: { creatorId: true, assigneeId: true },
     });
     if (!task) throw new NotFoundException('Tarefa não encontrada');
 
-    const isAdmin = ['owner','admin','manager'].includes(roleName);
+    const isAdmin = CARGOS_QUE_VEM_TUDO.includes(roleName as RoleName);
     if (!isAdmin && task.creatorId !== userId) throw new ForbiddenException('Sem permissão');
 
     // Verifica se o modelo Prisma tem o campo deletedAt (soft-delete)
@@ -184,11 +199,39 @@ export class TasksService {
       await this.prisma.task.delete({ where: { id } });
     }
 
+    this.events.emit(
+      'tasks.changed',
+      {
+        usuarios: [task.creatorId, task.assigneeId].filter((id): id is string => Boolean(id)),
+        cargos: CARGOS_QUE_VEM_TUDO,
+      },
+      [id],
+    );
+
     return { message: 'Tarefa removida' };
   }
 
+  /**
+   * Publica a mudança para quem pode ver a tarefa: o criador, o responsável, os
+   * cargos que enxergam todas (ADR 0016). O evento leva só o id — o app rebusca
+   * o grupo afetado em vez de confiar no payload.
+   */
+  private avisarTarefa(
+    tarefa: { id: string; creator: { id: string }; assignee: { id: string } | null },
+    usuariosAnteriores: string[] = [],
+  ): void {
+    const usuarios = new Set<string>([tarefa.creator.id, ...usuariosAnteriores]);
+    if (tarefa.assignee) usuarios.add(tarefa.assignee.id);
+
+    this.events.emit(
+      'tasks.changed',
+      { usuarios: [...usuarios], cargos: CARGOS_QUE_VEM_TUDO },
+      [tarefa.id],
+    );
+  }
+
   async getStats(userId: string, roleName: string) {
-    const isAdmin = ['owner','admin','manager'].includes(roleName);
+    const isAdmin = CARGOS_QUE_VEM_TUDO.includes(roleName as RoleName);
     const where: Prisma.TaskWhereInput = isAdmin
       ? { deletedAt: null }
       : { deletedAt: null, OR: [{ assigneeId: userId }, { creatorId: userId }] };

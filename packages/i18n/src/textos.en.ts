@@ -736,7 +736,7 @@ export const TEXTOS_EN: readonly string[] = [
   "Unread",
   "Mentions",
   "Assigned",
-  "This week",
+  "In this period",
   "Channels",
   "on",
   "daily digest",
@@ -1256,7 +1256,6 @@ export const TEXTOS_EN: readonly string[] = [
   "All set! Signing you in…",
   "Checking session",
   "Loading stats",
-  "Fetching messages",
   "Loading tasks",
   "Loading notifications",
   "Fetching team",
@@ -1412,4 +1411,5 @@ export const TEXTOS_EN: readonly string[] = [
   "Details or context...",
   "Summary",
   "Add task",
+  "The photo was saved in this browser, but it could not be sent to the server.",
 ];

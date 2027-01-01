@@ -7,6 +7,13 @@
  *
  * Regra: nada aqui chama a API. São objetos puros; quem monta resposta é o
  * `handlers.ts`.
+ *
+ * Atenção ao mexer num fixture: estes dados são o que a regressão visual
+ * fotografa nas 16 telas. Um convite a mais, um número diferente, e o diff de
+ * imagem aparece no CI como se fosse regressão de tela — quando é só dado novo.
+ * Quem muda fixture roda `npm --prefix apps/web run test:visual` e, se o diff for
+ * só o dado, atualiza a baseline na mesma PR (o passo a passo está no
+ * CONTRIBUTING, em "Testes").
  */
 
 import { agora as instanteAgora } from "./agora";

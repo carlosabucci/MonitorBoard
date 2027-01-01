@@ -39,6 +39,11 @@ export type MensagemInbox = {
 export type InboxProps = {
   mensagens?: MensagemInbox[];
   pastaInicial?: PastaInbox;
+  /**
+   * A lista ainda não chegou: a caixa fica em branco em vez de dizer que não
+   * há conversa nenhuma (#1206).
+   */
+  carregando?: boolean;
   /** A busca da tela falhou: o aviso entra no lugar da caixa (#169). */
   falha?: boolean;
   /** Refaz a busca da tela. Sem ele, o aviso aparece sem o botão. */
@@ -127,6 +132,7 @@ export function InboxPage({
   aoMarcarTodasLidas,
   aoConfigurar,
   nomeDoUsuario,
+  carregando = false,
   falha = false,
   aoTentarDeNovo,
 }: InboxProps) {
@@ -206,7 +212,9 @@ export function InboxPage({
           </svg>
         }
         titulo={texto("inbox.titulo")}
-        meta={texto("inbox.resumoConversas", undefined, { naoLidas, conversas: mensagens.length })}
+        // Com a lista a caminho, a contagem de agora seria zero — e zero aqui é
+        // uma afirmação, não uma espera (#1206).
+        meta={carregando ? undefined : texto("inbox.resumoConversas", undefined, { naoLidas, conversas: mensagens.length })}
         acoes={
           <>
             <Menu
@@ -301,9 +309,11 @@ export function InboxPage({
             </div>
             <div style={{ display: "flex", flexDirection: "column", overflowY: "auto", minHeight: 0 }}>
               {daPasta.length === 0 ? (
-                <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
-                  {texto("inbox.vazio")}
-                </div>
+                carregando ? null : (
+                  <div style={{ padding: "24px 0", textAlign: "center", fontSize: 13, color: "var(--mb-text-3)" }}>
+                    {texto("inbox.vazio")}
+                  </div>
+                )
               ) : (
                 daPasta.map((m) => {
                   const ativa = selecionada?.id === m.id;

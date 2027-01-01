@@ -3,7 +3,7 @@ import { useExportarCsv } from "./use-exportar";
 import { useMemo, useState } from "react";
 import { Button, Card, Field, IconButton, Menu, Shimmer, Table, CartaoNumero, CartaoPainel, CabecalhoPagina, PilulaFiltro, GraficoLinhas } from "@monitorboard/ui-kit";
 import type { Coluna } from "@monitorboard/ui-kit";
-import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
+import { idiomaEmUso, texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
 import { formatarDataDePrazo, formatarMoeda, simboloMoeda } from "./lib/format";
 import { ConteudoDaTela } from "./components/conteudo-da-tela";
 import { IconeTresPontos } from "./components/icones";
@@ -79,6 +79,14 @@ export type PessoaCusto = {
 export type FinanceiroProps = {
   receita?: number;
   despesa?: number;
+  /**
+   * As quatro listas da tela.
+   *
+   * O padrão é vazio, não fixture (#831): quem abre a tela recebe os dados de
+   * `montarFinanceiro` e, sem eles, o componente mostra o estado de
+   * carregamento. As fixtures de demonstração moraram para `financeiro-demo.ts`,
+   * importado só por teste e pelo catálogo de desenvolvimento.
+   */
   meses?: MesFinanceiro[];
   categorias?: CategoriaDespesa[];
   lancamentos?: Lancamento[];
@@ -94,45 +102,6 @@ export type FinanceiroProps = {
   estado?: "carregando" | "pronto" | "falha" | "sem_acesso";
   aoTentarDeNovo?: () => void;
 };
-
-const MESES_DEMO: MesFinanceiro[] = [
-  { rotulo: "Jul", receita: 62000, despesa: 40200 },
-  { rotulo: "Ago", receita: 64200, despesa: 41100 },
-  { rotulo: "Set", receita: 66800, despesa: 42300 },
-  { rotulo: "Out", receita: 70400, despesa: 44200 },
-  { rotulo: "Nov", receita: 77600, despesa: 47100 },
-  { rotulo: "Dez", receita: 84200, despesa: 51480 },
-];
-
-const CATEGORIAS_DEMO: CategoriaDespesa[] = [
-  { id: "c1", rotulo: "Pessoal", valor: 32700 },
-  { id: "c2", rotulo: "Ferramentas", valor: 8860 },
-  { id: "c3", rotulo: "Infra", valor: 4520 },
-  { id: "c4", rotulo: "Marketing", valor: 3400 },
-  { id: "c5", rotulo: "Impostos", valor: 2160 },
-];
-
-/**
- * O conteúdo de demonstração, com as datas em ISO como a API manda.
- *
- * Antes eram strings prontas ("28 dez"): a demo ficava fora da preferência de
- * formato de data (#73). Quem formata é a célula, no render.
- */
-const LANCAMENTOS_DEMO: Lancamento[] = [
-  { id: "l1", data: "2026-12-28", descricao: "Assinatura Render", categoria: "Infra", tipo: "saida", valor: 1240 },
-  { id: "l2", data: "2026-12-27", descricao: "Contrato Inserth · mensal", categoria: "Receita", tipo: "entrada", valor: 42000 },
-  { id: "l3", data: "2026-12-26", descricao: "Figma · 12 assentos", categoria: "Ferramentas", tipo: "saida", valor: 3480 },
-  { id: "l4", data: "2026-12-24", descricao: "Consultoria de arquitetura", categoria: "Serviços", tipo: "saida", valor: 8900 },
-  { id: "l5", data: "2026-12-22", descricao: "Contrato Studio Norte", categoria: "Receita", tipo: "entrada", valor: 18400 },
-  { id: "l6", data: "2026-12-20", descricao: "Folha de dezembro", categoria: "Pessoal", tipo: "saida", valor: 32700 },
-];
-
-const PESSOAS_DEMO: PessoaCusto[] = [
-  { id: "p1", nome: "Marina Prado", cargo: "Design lead", score: 88, salario: 12400, mercado: 13000 },
-  { id: "p2", nome: "Rafael Nunes", cargo: "Eng. sênior", score: 92, salario: 15800, mercado: 15200 },
-  { id: "p3", nome: "Bia Ferraz", cargo: "Produto", score: 84, salario: 11600, mercado: 10400 },
-  { id: "p4", nome: "Lucas Campos", cargo: "Eng. pleno", score: 76, salario: 8900, mercado: 9600 },
-];
 
 const VERDE = "var(--mb-accent)";
 const CINZA = "#8a8a8a";
@@ -192,13 +161,22 @@ const situacao = (p: PessoaCusto) => {
   return { cor: VERDE, chave: "financeiro.situacao.justo" as ChaveSemVariaveis };
 };
 
+/**
+ * Sem dado de demonstração neste arquivo (#831).
+ *
+ * As quatro listas eram `default` de prop e vinham no chunk de produção por
+ * causa disso, mesmo sem nunca serem usadas: quem abre a tela recebe os dados
+ * de `montarFinanceiro` e, enquanto não recebe, o componente mostra o estado de
+ * carregamento. As fixtures moraram em `financeiro-demo.ts`, que só teste e o
+ * catálogo de desenvolvimento importam.
+ */
 export function Financeiro({
   receita = 84200,
   despesa = 51480,
-  meses = MESES_DEMO,
-  categorias = CATEGORIAS_DEMO,
-  lancamentos = LANCAMENTOS_DEMO,
-  pessoas = PESSOAS_DEMO,
+  meses = [],
+  categorias = [],
+  lancamentos = [],
+  pessoas = [],
   metaMargem = 30,
   aoNovoLancamento,
   estado = "pronto",
@@ -236,7 +214,11 @@ export function Financeiro({
     return { porHora, porDia: porHora * 8, mes: porHora * horas };
   }, [custoHora, horasMes, metaMargem]);
 
-  const colunasLancamentos: Coluna<Lancamento>[] = [
+  // As colunas dependem só do texto traduzido: recriar o array a cada
+  // render faz a Table comparar tudo de novo sem necessidade.
+  const idioma = idiomaEmUso();
+
+  const colunasLancamentos: Coluna<Lancamento>[] = useMemo(() => [
     {
       chave: "data",
       titulo: texto("financeiro.coluna.data"),
@@ -298,9 +280,13 @@ export function Financeiro({
         );
       },
     },
-  ];
+    // `texto()` lê o idioma por dentro, então o linter não vê a dependência.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sem ela o título congela.
+  ], [idioma]);
 
-  const colunasPessoas: Coluna<PessoaCusto>[] = [
+  // As colunas dependem só do texto traduzido: recriar o array a cada
+  // render faz a Table comparar tudo de novo sem necessidade.
+  const colunasPessoas: Coluna<PessoaCusto>[] = useMemo(() => [
     {
       chave: "nome",
       titulo: texto("financeiro.coluna.pessoa"),
@@ -357,7 +343,9 @@ export function Financeiro({
         );
       },
     },
-  ];
+    // `texto()` lê o idioma por dentro, então o linter não vê a dependência.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sem ela o título congela.
+  ], [idioma]);
 
 
   // O arquivo leva os lançamentos como estão na tela, com tipo e status.

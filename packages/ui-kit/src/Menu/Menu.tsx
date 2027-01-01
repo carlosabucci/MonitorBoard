@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   type ReactNode,
   useCallback,
@@ -50,6 +51,7 @@ export type MenuProps = {
 };
 
 type Posicao = { vertical: "baixo" | "cima"; horizontal: "inicio" | "fim" };
+type Coordenadas = { top: number; left: number };
 
 const MARGEM = 8;
 const LARGURA_MINIMA = 236;
@@ -80,6 +82,11 @@ export function Menu({
   const painelRef = useRef<HTMLDivElement>(null);
   const [indice, setIndice] = useState(0);
   const [posicao, setPosicao] = useState<Posicao>({ vertical: "baixo", horizontal: "fim" });
+  /**
+   * Onde o painel fica na janela. `null` até a primeira medição, que roda antes
+   * do primeiro paint (`useLayoutEffect`), então ninguém vê o menu no canto.
+   */
+  const [coordenadas, setCoordenadas] = useState<Coordenadas | null>(null);
 
   const fechar = useCallback(() => {
     setAberto(false);
@@ -144,12 +151,28 @@ export function Menu({
         horizontal = cabeAFim ? "fim" : cabeAoInicio ? "inicio" : "fim";
       }
 
+      const topo = vertical === "baixo" ? caixaGatilho.bottom + MARGEM : caixaGatilho.top - MARGEM - altura;
+      const esquerdaBruta =
+        horizontal === "fim" ? caixaGatilho.right - largura : caixaGatilho.left;
+      const esquerda = Math.min(
+        Math.max(MARGEM, esquerdaBruta),
+        Math.max(MARGEM, larguraJanela - MARGEM - largura),
+      );
+
       setPosicao({ vertical, horizontal });
+      setCoordenadas({ top: Math.max(MARGEM, topo), left: esquerda });
     };
 
     medir();
     window.addEventListener("resize", medir);
-    return () => window.removeEventListener("resize", medir);
+    // O menu agora vive no `body`, então não anda junto com a rolagem do
+    // conteúdo: quem rola é quem precisa remedir. Em captura, porque a rolagem
+    // que importa aqui é a de dentro da tabela, não só a da janela.
+    window.addEventListener("scroll", medir, true);
+    return () => {
+      window.removeEventListener("resize", medir);
+      window.removeEventListener("scroll", medir, true);
+    };
   }, [aberto, lado, alinhamento]);
 
   const focaveis = itens.filter((item): item is Item => !ehSeparador(item) && !item.desabilitado);
@@ -199,11 +222,20 @@ export function Menu({
         "aria-controls": id,
         ref: gatilhoRef,
       })}
-      {aberto ? (
+      {aberto && typeof document !== "undefined"
+        ? createPortal(
         <div
           id={id}
           ref={painelRef}
           className={classes}
+          style={{
+            position: "fixed",
+            top: coordenadas?.top ?? 0,
+            left: coordenadas?.left ?? 0,
+            right: "auto",
+            bottom: "auto",
+            visibility: coordenadas ? "visible" : "hidden",
+          }}
           role="menu"
           aria-label={rotulo}
           onKeyDown={aoTeclarPainel}
@@ -244,8 +276,10 @@ export function Menu({
               </button>
             ),
           )}
-        </div>
-      ) : null}
+        </div>,
+          document.body,
+        )
+        : null}
     </div>
   );
 }

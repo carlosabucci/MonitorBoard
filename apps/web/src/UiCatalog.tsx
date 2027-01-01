@@ -7,6 +7,7 @@ import { ProjectsPage } from "./features/projects/projects-page";
 import { Relatorios } from "./Relatorios";
 import type { DadosRelatorios } from "./relatorios-dados";
 import { Financeiro } from "./Financeiro";
+import { CATEGORIAS_DEMO, LANCAMENTOS_DEMO, MESES_DEMO, PESSOAS_DEMO } from "./financeiro-demo";
 import { Calendario } from "./Calendario";
 import { InboxPage } from "./features/inbox/inbox-page";
 import { NotificationsPage } from "./features/notifications/notifications-page";
@@ -212,7 +213,7 @@ export function UiCatalog() {
   if (hash.includes("tela=tarefas")) return <Previa><TodoPage /></Previa>;
   if (hash.includes("tela=projetos")) return <Previa><ProjectsPage /></Previa>;
   if (hash.includes("tela=relatorios")) return <Previa><Relatorios {...RELATORIOS_CATALOGO} /></Previa>;
-  if (hash.includes("tela=financeiro")) return <Previa><Financeiro /></Previa>;
+  if (hash.includes("tela=financeiro")) return <Previa><Financeiro meses={MESES_DEMO} categorias={CATEGORIAS_DEMO} lancamentos={LANCAMENTOS_DEMO} pessoas={PESSOAS_DEMO} /></Previa>;
   if (hash.includes("tela=calendario")) return <Previa><Calendario /></Previa>;
   if (hash.includes("tela=inbox")) return <Previa><InboxPage /></Previa>;
   if (hash.includes("tela=notificacoes")) return <Previa><NotificationsPage /></Previa>;
