@@ -1152,7 +1152,10 @@ export default function App() {
       if (vivo) setSerieDoGrafico(serieDeDuasSemanas(dias));
     });
     return () => { vivo = false; };
-  }, [authed]);
+    // `tasks` está aqui porque concluir uma tarefa muda o gráfico: sem isso a
+    // série só se mexeria ao recarregar. O estado de tarefas só troca de
+    // identidade quando o conteúdo muda (`setIfChanged`), então não é busca à toa.
+  }, [authed, tasks]);
 
   useAutoSync({
     enabled:         authed,
