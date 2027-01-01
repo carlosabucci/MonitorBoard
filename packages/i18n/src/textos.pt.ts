@@ -1261,7 +1261,6 @@ export const TEXTOS_PT = {
   "entrada.sucesso.tudoPronto": "Tudo pronto! Entrando agora…",
   "entrada.carregando.sessao": "Verificando sessão",
   "entrada.carregando.estatisticas": "Carregando estatísticas",
-  "entrada.carregando.mensagens": "Buscando mensagens",
   "entrada.carregando.tarefas": "Carregando tarefas",
   "entrada.carregando.notificacoes": "Carregando notificações",
   "entrada.carregando.equipe": "Buscando equipe",

@@ -8,7 +8,7 @@ import {
 import "./App.css";
 import "./casca.css";
 import {
-  type User, type Message, type Task, type Notification,
+  type User, type Task, type Notification,
   type TeamMember, type Activity, type Project, type OKR,
   type Announcement, type Stats, type CalendarEvent, type InboxMessage,
   createTask, fetchCalendarEvents, messagesApi, toggleTask, deleteTask,
@@ -19,7 +19,7 @@ import {
   type ApiSession,
   type ApiErrorKind,
   financeApi, feedbackApi, hiringApi, projectsApi, markAllNotificationsRead, tentarApi,
-  statsBruto, mensagensBrutas, tarefasBrutas, notificacoesBrutas, equipeBruta, atividadeBruta,
+  statsBruto, tarefasBrutas, notificacoesBrutas, equipeBruta, atividadeBruta,
   projetosBrutos,
   type Feedback, type FeedbackAccessUser,
   type NovaVaga,
@@ -614,7 +614,6 @@ function Spinner({ sm }: { sm?: boolean }) {
 export interface PreloadedData {
   user:          User;
   stats:         Stats;
-  messages:      Message[];
   tasks:         Task[];
   notifications: Notification[];
   team:          TeamMember[];
@@ -676,9 +675,8 @@ async function buscarDadosDoPainel(): Promise<{ dados: DadosDoPainel; falha: Api
   // `okrs` e `announcements` saíram daqui: só as telas de OKR e Comunicados
   // mostram esses dados, e elas carregam na visita (PAGE_NEEDS). Buscar os
   // dois antes do primeiro clique era requisição que ninguém via.
-  const [stats, messages, tasks, notifications, team, activity, projects] = await Promise.all([
+  const [stats, tasks, notifications, team, activity, projects] = await Promise.all([
     buscar(statsBruto, { inbox: 0, inboxUnread: 0, todo: 0, todoPending: 0, notifications: 0, onlineNow: 0, onlineTotal: 0, meetings: 0, teamOnline: 0, openProjects: 0 } as Stats),
-    buscar(mensagensBrutas, [] as Message[]),
     buscar(() => tarefasBrutas(), [] as Task[]),
     buscar(notificacoesBrutas, [] as Notification[]),
     buscar(equipeBruta, [] as TeamMember[]),
@@ -690,7 +688,6 @@ async function buscarDadosDoPainel(): Promise<{ dados: DadosDoPainel; falha: Api
   return {
     dados: {
       stats,
-      messages,
       tasks,
       notifications,
       team,
@@ -1074,14 +1071,13 @@ export default function App() {
           // Precarregar todos os dados do painel em paralelo
           const { dados, falha } = await buscarDadosDoPainel();
           setFalhasDeFundo((f) => ({ ...f, painel: falha }));
-          const { stats, messages, tasks, notifications, team, activity, projects, okrs, announcements } = dados;
+          const { stats, tasks, notifications, team, activity, projects, okrs, announcements } = dados;
           // `projects`, `okrs` e `announcements` já vêm tipados da camada de API (#43)
           // com a forma que as telas novas usam. `PreloadedData` ainda fala a forma
           // antiga, das telas que vão sair do repositório — o cast morre com elas.
           handleLogin({
             user: userData,
             stats: stats as Stats,
-            messages: messages ?? [],
             tasks: tasks ?? [],
             notifications: notifications ?? [],
             team: team ?? [],

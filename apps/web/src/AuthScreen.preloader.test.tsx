@@ -15,7 +15,6 @@ import { texto } from "@monitorboard/i18n";
 const buscadores = {
   fetchCurrentUser: vi.fn(),
   fetchStats: vi.fn(),
-  fetchMessages: vi.fn(),
   fetchTasks: vi.fn(),
   fetchNotifications: vi.fn(),
   fetchTeam: vi.fn(),
@@ -31,7 +30,6 @@ vi.mock("./api", async (importOriginal) => {
     ...real,
     fetchCurrentUser: () => buscadores.fetchCurrentUser(),
     fetchStats: () => buscadores.fetchStats(),
-    fetchMessages: () => buscadores.fetchMessages(),
     fetchTasks: () => buscadores.fetchTasks(),
     fetchNotifications: () => buscadores.fetchNotifications(),
     fetchTeam: () => buscadores.fetchTeam(),
@@ -47,7 +45,6 @@ const { AuthSuccessPreloader } = await import("./AuthScreen");
 function tudoResponde() {
   buscadores.fetchCurrentUser.mockResolvedValue({ id: "u-1", name: "Ana Ribeiro" });
   buscadores.fetchStats.mockResolvedValue({});
-  buscadores.fetchMessages.mockResolvedValue([]);
   buscadores.fetchTasks.mockResolvedValue([]);
   buscadores.fetchNotifications.mockResolvedValue([]);
   buscadores.fetchTeam.mockResolvedValue([]);
@@ -69,7 +66,7 @@ describe("AuthSuccessPreloader", () => {
     render(<AuthSuccessPreloader onReady={pronto} />);
 
     await waitFor(() => expect(pronto).toHaveBeenCalledTimes(1));
-    expect(pronto.mock.calls[0][0]).toMatchObject({ user: { id: "u-1" }, messages: [], tasks: [] });
+    expect(pronto.mock.calls[0][0]).toMatchObject({ user: { id: "u-1" }, tasks: [] });
   });
 
   it("busca que falha mostra o aviso em vez de ficar em Preparando…", async () => {
