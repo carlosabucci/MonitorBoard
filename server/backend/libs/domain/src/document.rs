@@ -250,6 +250,23 @@ pub trait DocumentRepository: Send + Sync {
         id: &str,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<DocumentAck>, DocumentStoreError>> + Send + '_>>;
 
+    /// Os ids, entre estes, em que a pessoa ainda não aceitou a versão corrente.
+    ///
+    /// É o que a listagem com `pendentes=true` usa no lugar de carregar todos os
+    /// aceites de todos os documentos.
+    fn pending_ids(
+        &self,
+        user_id: &str,
+        document_ids: &[String],
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, DocumentStoreError>> + Send + '_>>;
+
+    /// Se há pedido de aceite para a pessoa na versão corrente do documento.
+    fn has_request(
+        &self,
+        document_id: &str,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, DocumentStoreError>> + Send + '_>>;
+
     /// Os documentos em que a pessoa tem pedido de aceite, de qualquer versão.
     ///
     /// É o que faz a política da empresa aparecer para quem não é RH: o documento não

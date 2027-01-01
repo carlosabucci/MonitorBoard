@@ -101,8 +101,9 @@ pub use project::{
     ProjectStoreError, ProjectUser,
 };
 pub use pulse::{
-    NewPulseCycle, NewPulseQuestion, PulseCycle, PulseCycleCounts, PulseCycleQuestion,
-    PulseCycleRepository, PulseCycleScore, PulseCycleStatus, PulseCycleStoreError,
+    NewPulseCycle, NewPulseQuestion, PulseCountsByCycle, PulseCycle, PulseCycleCounts,
+    PulseCycleQuestion, PulseCycleRepository, PulseCycleScore, PulseCycleStatus,
+    PulseCycleStoreError, PulseScoresByCycle,
 };
 pub use report::{
     ReportMessage, ReportRepository, ReportStoreError, ReportSurvey, ReportTask, ReportTransaction,
