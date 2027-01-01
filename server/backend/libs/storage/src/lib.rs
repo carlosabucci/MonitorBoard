@@ -44,7 +44,7 @@ pub use messages::MessageStore;
 pub use notifications::NotificationStore;
 pub use okr::OkrStore;
 pub use people::PeopleStore;
-pub use postgres::{Database, MigrateError};
+pub use postgres::{Database, MigrateError, PoolSettings};
 pub use projects::ProjectStore;
 pub use pulse::PulseCycleStore;
 pub use reports::ReportStore;

@@ -40,7 +40,8 @@ use monitorboard_storage::{
     AbsenceStore, ActivityStore, AnnouncementStore, AnnouncementTemplateStore, ApprovalStore,
     AttachmentStore, AuditStore, CalendarStore, Database, DocumentStore, FeedbackStore,
     FinanceStore, HrStore, InviteStore, MessageStore, NotificationStore, OkrStore, PeopleStore,
-    ProjectStore, PulseCycleStore, ReportStore, StatsStore, TaskStore, TeamStore, UserStore,
+    PoolSettings, ProjectStore, PulseCycleStore, ReportStore, StatsStore, TaskStore, TeamStore,
+    UserStore,
 };
 use monitorboard_system::{Draining, ProcessInfo, SystemService};
 use monitorboard_tasks::TasksService;
@@ -175,7 +176,9 @@ async fn storage(migrate: bool) -> Storage {
         };
     };
 
-    match Database::connect(&url).await {
+    let settings = PoolSettings::do_ambiente(&|nome| std::env::var(nome).ok());
+
+    match Database::connect_with(&url, settings).await {
         Ok(database) => match apply_migrations(&database, migrate).await {
             Ok(()) => montar_sobre_o_banco(database),
             Err(error) => {
