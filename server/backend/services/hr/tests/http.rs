@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
@@ -19,9 +20,9 @@ use monitorboard_domain::{
     HiringRoleChange, HrAudit, HrNote, HrNoteView, HrPerson, HrRepository, HrStoreError, Invite,
     KudoDoMes, Kudos, KudosView, LoginHistoryEntry, NewAbsence, NewAttachment, NewCandidate,
     NewDocument, NewHiringRole, NewHrNote, NewPulseCycle, NewUser, PublicOpening, PublicRole,
-    PulseCycle, PulseCycleCounts, PulseCycleQuestion, PulseCycleRepository, PulseCycleScore,
-    PulseCycleStatus, PulseCycleStoreError, PulseSurvey, Purpose, RoleName, User, UserProfile,
-    UserRepository, UserStoreError,
+    PulseCountsByCycle, PulseCycle, PulseCycleCounts, PulseCycleQuestion, PulseCycleRepository,
+    PulseCycleScore, PulseCycleStatus, PulseCycleStoreError, PulseScoresByCycle, PulseSurvey,
+    Purpose, RoleName, User, UserProfile, UserRepository, UserStoreError,
 };
 use monitorboard_hr::{
     AbsencesService, DocumentsService, HrService, HrState, PublicLinkService, PulseCyclesService,
@@ -792,6 +793,38 @@ impl DocumentRepository for Docs {
             .collect();
 
         Box::pin(async move { Ok(aceites) })
+    }
+
+    fn pending_ids(&self, user_id: &str, document_ids: &[String]) -> RespostaDoc<Vec<String>> {
+        let documentos = self.documentos.lock().unwrap().clone();
+        let aceites = self.aceites.lock().unwrap().clone();
+
+        let ids: Vec<String> = aceites
+            .iter()
+            .filter(|aceite| aceite.user_id == user_id && aceite.pendente())
+            .filter(|aceite| {
+                documentos.iter().any(|documento| {
+                    documento.id == aceite.document_id && documento.version == aceite.version
+                })
+            })
+            .filter(|aceite| document_ids.contains(&aceite.document_id))
+            .map(|aceite| aceite.document_id.clone())
+            .collect();
+
+        Box::pin(async move { Ok(ids) })
+    }
+
+    fn has_request(&self, document_id: &str, user_id: &str) -> RespostaDoc<bool> {
+        let documentos = self.documentos.lock().unwrap().clone();
+        let existe = self.aceites.lock().unwrap().iter().any(|aceite| {
+            aceite.document_id == document_id
+                && aceite.user_id == user_id
+                && documentos.iter().any(|documento| {
+                    documento.id == aceite.document_id && documento.version == aceite.version
+                })
+        });
+
+        Box::pin(async move { Ok(existe) })
     }
 
     fn list_for_user(&self, user_id: &str) -> RespostaDoc<Vec<Document>> {
@@ -2111,6 +2144,63 @@ impl PulseCycleRepository for Ciclos {
             .collect();
 
         Box::pin(async move { Ok(perguntas) })
+    }
+
+    fn counts_many(&self, cycle_ids: &[String]) -> RespostaCiclo<PulseCountsByCycle> {
+        let ids = cycle_ids.to_vec();
+        let convidados = self.convidados.lock().unwrap().clone();
+        let respostas = self.respostas.lock().unwrap().clone();
+
+        Box::pin(async move {
+            let mut mapa = HashMap::new();
+            for id in &ids {
+                let guests = convidados.iter().filter(|(ciclo, _)| ciclo == id).count();
+
+                let mut respondentes: Vec<String> = respostas
+                    .iter()
+                    .filter(|(ciclo, _, _, _)| ciclo == id)
+                    .map(|(_, _, pessoa, _)| pessoa.clone())
+                    .collect();
+                respondentes.sort();
+                respondentes.dedup();
+
+                mapa.insert(
+                    id.clone(),
+                    PulseCycleCounts {
+                        guests: i64::try_from(guests).unwrap_or(0),
+                        respondents: i64::try_from(respondentes.len()).unwrap_or(0),
+                    },
+                );
+            }
+            Ok(mapa)
+        })
+    }
+
+    fn scores_many(&self, cycle_ids: &[String]) -> RespostaCiclo<PulseScoresByCycle> {
+        let ids = cycle_ids.to_vec();
+        let perguntas = self.perguntas.lock().unwrap().clone();
+        let respostas = self.respostas.lock().unwrap().clone();
+
+        Box::pin(async move {
+            let mut mapa: HashMap<String, Vec<PulseCycleScore>> = HashMap::new();
+            for id in &ids {
+                let mut notas = Vec::new();
+                for (ciclo, pergunta, _pessoa, nota) in &respostas {
+                    if ciclo != id {
+                        continue;
+                    }
+                    if let Some(pergunta) = perguntas.iter().find(|achada| achada.id == *pergunta) {
+                        notas.push(PulseCycleScore {
+                            position: pergunta.position,
+                            score: *nota,
+                            max_score: pergunta.max_score,
+                        });
+                    }
+                }
+                mapa.insert(id.clone(), notas);
+            }
+            Ok(mapa)
+        })
     }
 
     fn counts(&self, cycle_id: &str) -> RespostaCiclo<PulseCycleCounts> {

@@ -4,6 +4,7 @@
 //! foram feitas, com que escala, para quem, e o que cada pessoa respondeu. É o que
 //! permite comparar dois ciclos sem comparar coisas diferentes.
 
+use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 
@@ -140,6 +141,12 @@ pub struct PulseCycleCounts {
     pub respondents: i64,
 }
 
+/// Os números de cada ciclo, por id do ciclo.
+pub type PulseCountsByCycle = HashMap<String, PulseCycleCounts>;
+
+/// As notas de cada ciclo, por id do ciclo.
+pub type PulseScoresByCycle = HashMap<String, Vec<PulseCycleScore>>;
+
 /// Falha do store de ciclos.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PulseCycleStoreError {
@@ -192,6 +199,21 @@ pub trait PulseCycleRepository: Send + Sync {
         &self,
         cycle_id: &str,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<PulseCycleScore>, PulseCycleStoreError>> + Send + '_>>;
+
+    /// Quantos convidados e quantas pessoas responderam, por ciclo, numa consulta só.
+    ///
+    /// Existe para a listagem não pagar duas idas ao banco por ciclo; o mapa é a chave
+    /// que o serviço já tem em mãos.
+    fn counts_many(
+        &self,
+        cycle_ids: &[String],
+    ) -> Pin<Box<dyn Future<Output = Result<PulseCountsByCycle, PulseCycleStoreError>> + Send + '_>>;
+
+    /// As notas de cada ciclo, por pergunta, sem identificar quem respondeu.
+    fn scores_many(
+        &self,
+        cycle_ids: &[String],
+    ) -> Pin<Box<dyn Future<Output = Result<PulseScoresByCycle, PulseCycleStoreError>> + Send + '_>>;
 
     /// Se a pessoa foi convidada para o ciclo.
     fn is_guest(

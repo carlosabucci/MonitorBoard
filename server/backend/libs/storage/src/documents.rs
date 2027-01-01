@@ -403,6 +403,57 @@ impl DocumentRepository for DocumentStore {
         })
     }
 
+    fn pending_ids(
+        &self,
+        user_id: &str,
+        document_ids: &[String],
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, DocumentStoreError>> + Send + '_>> {
+        let user_id = user_id.to_owned();
+        let document_ids = document_ids.to_vec();
+
+        Box::pin(async move {
+            let ids: Vec<(String,)> = sqlx::query_as(
+                r#"SELECT DISTINCT a."documentId"
+                   FROM "DocumentAck" a
+                   JOIN "Document" d ON d."id" = a."documentId" AND d."version" = a."version"
+                   WHERE a."userId" = $1 AND a."ackedAt" IS NULL AND a."documentId" = ANY($2)"#,
+            )
+            .bind(&user_id)
+            .bind(&document_ids)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(|erro| unavailable(&erro))?;
+
+            Ok(ids.into_iter().map(|(id,)| id).collect())
+        })
+    }
+
+    fn has_request(
+        &self,
+        document_id: &str,
+        user_id: &str,
+    ) -> Pin<Box<dyn Future<Output = Result<bool, DocumentStoreError>> + Send + '_>> {
+        let document_id = document_id.to_owned();
+        let user_id = user_id.to_owned();
+
+        Box::pin(async move {
+            let (existe,): (bool,) = sqlx::query_as(
+                r#"SELECT EXISTS (
+                       SELECT 1 FROM "DocumentAck" a
+                       JOIN "Document" d ON d."id" = a."documentId" AND d."version" = a."version"
+                       WHERE a."documentId" = $1 AND a."userId" = $2
+                   )"#,
+            )
+            .bind(&document_id)
+            .bind(&user_id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(|erro| unavailable(&erro))?;
+
+            Ok(existe)
+        })
+    }
+
     fn list_for_user(
         &self,
         user_id: &str,

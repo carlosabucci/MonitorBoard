@@ -182,23 +182,21 @@ impl DocumentsService {
 
         // O pedido de aceite vence o filtro: quem pede "pendentes" quer só o que falta ler.
         if pendentes {
-            let mut faltando = Vec::new();
+            let ids: Vec<String> = vistos
+                .iter()
+                .map(|documento| documento.id.clone())
+                .collect();
+            let faltando: std::collections::HashSet<String> = self
+                .documentos
+                .pending_ids(&quem.id, &ids)
+                .await?
+                .into_iter()
+                .collect();
 
-            for documento in vistos {
-                let pendente = self
-                    .documentos
-                    .acks(&documento.id)
-                    .await?
-                    .into_iter()
-                    .find(|aceite| aceite.user_id == quem.id && aceite.version == documento.version)
-                    .is_some_and(|aceite| aceite.pendente());
-
-                if pendente {
-                    faltando.push(documento);
-                }
-            }
-
-            return Ok(faltando);
+            return Ok(vistos
+                .into_iter()
+                .filter(|documento| faltando.contains(&documento.id))
+                .collect());
         }
 
         Ok(vistos)
@@ -495,12 +493,7 @@ impl DocumentsService {
         documento: &Document,
         user_id: &str,
     ) -> Result<bool, DocumentsError> {
-        Ok(self
-            .documentos
-            .acks(&documento.id)
-            .await?
-            .into_iter()
-            .any(|aceite| aceite.user_id == user_id && aceite.version == documento.version))
+        Ok(self.documentos.has_request(&documento.id, user_id).await?)
     }
 }
 

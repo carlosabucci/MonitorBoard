@@ -154,13 +154,23 @@ impl PulseCyclesService {
     ///
     /// [`PulseError::Unavailable`] quando o banco não responde.
     pub async fn list(&self) -> Result<Vec<PulseCycleSummary>, PulseError> {
-        let mut resumos = Vec::new();
+        let ciclos = self.ciclos.list().await?;
+        let ids: Vec<String> = ciclos.iter().map(|ciclo| ciclo.id.clone()).collect();
 
-        for ciclo in self.ciclos.list().await? {
-            resumos.push(self.resumo(ciclo).await?);
-        }
+        // Três consultas fixas, independente do número de ciclos: a lista, os números
+        // de todos e as notas de todos.
+        let mut numeros = self.ciclos.counts_many(&ids).await?;
+        let mut notas = self.ciclos.scores_many(&ids).await?;
 
-        Ok(resumos)
+        Ok(ciclos
+            .into_iter()
+            .map(|ciclo| {
+                let counts = numeros.remove(&ciclo.id).unwrap_or_default();
+                let scores = notas.remove(&ciclo.id).unwrap_or_default();
+
+                resumo_com(ciclo, counts, &scores)
+            })
+            .collect())
     }
 
     /// Um ciclo com os números dele.
@@ -280,12 +290,7 @@ impl PulseCyclesService {
         let counts = self.ciclos.counts(&ciclo.id).await?;
         let notas = self.ciclos.scores(&ciclo.id).await?;
 
-        Ok(PulseCycleSummary {
-            enps: enps(&notas),
-            average: media_geral(&notas),
-            cycle: ciclo,
-            counts,
-        })
+        Ok(resumo_com(ciclo, counts, &notas))
     }
 
     /// As perguntas de um ciclo com a nota de cada uma.
@@ -507,4 +512,18 @@ fn data(objeto: &Map<String, Value>, campo: &str) -> Result<Option<OffsetDateTim
         .map_err(|_erro| PulseError::Invalid("Data invalida"))?;
 
     Ok(Some(dia.midnight().assume_utc()))
+}
+
+/// Monta o resumo de um ciclo com os números e as notas já em mãos.
+fn resumo_com(
+    ciclo: PulseCycle,
+    counts: PulseCycleCounts,
+    notas: &[PulseCycleScore],
+) -> PulseCycleSummary {
+    PulseCycleSummary {
+        enps: enps(notas),
+        average: media_geral(notas),
+        cycle: ciclo,
+        counts,
+    }
 }

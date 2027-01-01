@@ -1,11 +1,13 @@
 //! Ciclos de pulse no Postgres (#1073).
 
+use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    NewPulseCycle, PulseCycle, PulseCycleCounts, PulseCycleQuestion, PulseCycleRepository,
-    PulseCycleScore, PulseCycleStatus, PulseCycleStoreError,
+    NewPulseCycle, PulseCountsByCycle, PulseCycle, PulseCycleCounts, PulseCycleQuestion,
+    PulseCycleRepository, PulseCycleScore, PulseCycleStatus, PulseCycleStoreError,
+    PulseScoresByCycle,
 };
 use sqlx::FromRow;
 use sqlx::postgres::PgPool;
@@ -308,6 +310,91 @@ impl PulseCycleRepository for PulseCycleStore {
                     max_score,
                 })
                 .collect())
+        })
+    }
+
+    fn counts_many(
+        &self,
+        cycle_ids: &[String],
+    ) -> Pin<Box<dyn Future<Output = Result<PulseCountsByCycle, PulseCycleStoreError>> + Send + '_>>
+    {
+        let cycle_ids = cycle_ids.to_vec();
+
+        Box::pin(async move {
+            // Uma consulta para todos os ciclos: dois agregados por ciclo, sem laço.
+            let linhas: Vec<(String, i64, i64)> = sqlx::query_as(
+                r#"SELECT c."id" AS cycle_id,
+                          COALESCE(g.guests, 0) AS guests,
+                          COALESCE(a.respondents, 0) AS respondents
+                   FROM "PulseCycle" c
+                   LEFT JOIN (
+                       SELECT "cycleId", count(*) AS guests
+                       FROM "PulseCycleGuest"
+                       WHERE "cycleId" = ANY($1)
+                       GROUP BY "cycleId"
+                   ) g ON g."cycleId" = c."id"
+                   LEFT JOIN (
+                       SELECT "cycleId", count(DISTINCT "userId") AS respondents
+                       FROM "PulseCycleAnswer"
+                       WHERE "cycleId" = ANY($1)
+                       GROUP BY "cycleId"
+                   ) a ON a."cycleId" = c."id"
+                   WHERE c."id" = ANY($1)"#,
+            )
+            .bind(&cycle_ids)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(|erro| unavailable(&erro))?;
+
+            Ok(linhas
+                .into_iter()
+                .map(|(cycle_id, guests, respondents)| {
+                    (
+                        cycle_id,
+                        PulseCycleCounts {
+                            guests,
+                            respondents,
+                        },
+                    )
+                })
+                .collect())
+        })
+    }
+
+    fn scores_many(
+        &self,
+        cycle_ids: &[String],
+    ) -> Pin<Box<dyn Future<Output = Result<PulseScoresByCycle, PulseCycleStoreError>> + Send + '_>>
+    {
+        let cycle_ids = cycle_ids.to_vec();
+
+        Box::pin(async move {
+            // Só a nota e a posição saem daqui: quem respondeu fica no banco.
+            let linhas: Vec<(String, i32, i32, i32)> = sqlx::query_as(
+                r#"SELECT a."cycleId" AS cycle_id, q."position", a."score", q."maxScore"
+                   FROM "PulseCycleAnswer" a
+                   JOIN "PulseCycleQuestion" q ON q."id" = a."questionId"
+                   WHERE a."cycleId" = ANY($1)
+                   ORDER BY a."cycleId" ASC, q."position" ASC"#,
+            )
+            .bind(&cycle_ids)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(|erro| unavailable(&erro))?;
+
+            let mut por_ciclo: HashMap<String, Vec<PulseCycleScore>> = HashMap::new();
+            for (cycle_id, position, score, max_score) in linhas {
+                por_ciclo
+                    .entry(cycle_id)
+                    .or_default()
+                    .push(PulseCycleScore {
+                        position,
+                        score,
+                        max_score,
+                    });
+            }
+
+            Ok(por_ciclo)
         })
     }
 
