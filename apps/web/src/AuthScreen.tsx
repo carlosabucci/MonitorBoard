@@ -13,7 +13,7 @@ import { Shimmer, logoPreto, logoBranco } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
 import {
   authApi, ApiError, TokenStore,
-  fetchCurrentUser, fetchStats, fetchMessages, fetchTasks,
+  fetchCurrentUser, fetchStats, fetchTasks,
   fetchNotifications, fetchTeam, fetchActivity, fetchProjects,
   fetchOKRs, fetchAnnouncements,
 } from "./api";
@@ -61,7 +61,6 @@ function Icon({ name, size = 15, sw = 1.5 }: { name: string; size?: number; sw?:
 const LOAD_STEPS = [
   { label: "entrada.carregando.sessao",       key: "user"          },
   { label: "entrada.carregando.estatisticas", key: "stats"         },
-  { label: "entrada.carregando.mensagens",    key: "messages"      },
   { label: "entrada.carregando.tarefas",      key: "tasks"         },
   { label: "entrada.carregando.notificacoes", key: "notifications" },
   { label: "entrada.carregando.equipe",       key: "team"          },
@@ -101,11 +100,10 @@ export function AuthSuccessPreloader({
       };
 
       try {
-      const [user, stats, messages, tasks, notifications, team, activity, projects, okrs, announcements] =
+      const [user, stats, tasks, notifications, team, activity, projects, okrs, announcements] =
         await Promise.all([
           fetchCurrentUser().then(r  => { mark("user");          return r; }),
           fetchStats().then(r         => { mark("stats");         return r; }),
-          fetchMessages().then(r      => { mark("messages");      return r; }),
           fetchTasks().then(r         => { mark("tasks");         return r; }),
           fetchNotifications().then(r => { mark("notifications"); return r; }),
           fetchTeam().then(r          => { mark("team");          return r; }),
@@ -119,7 +117,6 @@ export function AuthSuccessPreloader({
         onReady({ 
           user: user!, 
           stats: stats!, 
-          messages: messages ?? [], 
           tasks: tasks ?? [], 
           notifications: notifications ?? [], 
           team: team ?? [], 

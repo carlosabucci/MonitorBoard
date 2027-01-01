@@ -14,10 +14,10 @@ describe("AuthSuccessPreloader", () => {
     const { container } = render(<AuthSuccessPreloader onReady={() => {}} />);
 
     const passos = container.querySelectorAll(".auth-preload-step");
-    expect(passos.length).toBe(10);
+    expect(passos.length).toBe(9);
 
-    // A área de status é a lista de etapas, não cada barra: dez barras
-    // anunciando "carregando" seriam dez regiões para o leitor de tela (#791).
+    // A área de status é a lista de etapas, não cada barra: nove barras
+    // anunciando "carregando" seriam nove regiões para o leitor de tela (#791).
     const barras = container.querySelectorAll(".mb-shimmer");
     expect(barras.length).toBeGreaterThan(0);
     for (const barra of barras) expect(barra).toHaveAttribute("aria-hidden", "true");
