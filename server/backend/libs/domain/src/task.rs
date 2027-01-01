@@ -235,6 +235,17 @@ pub struct TaskStats {
     pub urgent: i64,
 }
 
+/// Um dia do gráfico de tarefas: quantas nasceram e quantas foram concluídas.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TaskChartDay {
+    /// O dia, em `AAAA-MM-DD`.
+    pub date: String,
+    /// Tarefas criadas no dia.
+    pub created: i64,
+    /// Tarefas concluídas no dia.
+    pub completed: i64,
+}
+
 /// Uma página da listagem: as linhas e o total que casa com o filtro.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskPage {

@@ -11,9 +11,9 @@ use monitorboard_http::pagination::Paginated;
 
 use serde_json::Value;
 
-use crate::dto::{RemovedResponse, TaskResponse, TaskStatsResponse};
+use crate::dto::{RemovedResponse, TaskChartResponse, TaskResponse, TaskStatsResponse};
 use crate::identity;
-use crate::modules::tasks::dto::ListRequest;
+use crate::modules::tasks::dto::{ChartRequest, ListRequest};
 use crate::service::TasksService;
 
 /// Routes of the service, ready to be nested under `/api/v1`.
@@ -21,6 +21,7 @@ pub fn router(service: TasksService) -> Router {
     Router::new()
         .route("/tasks", get(list).post(create_task))
         .route("/tasks/stats", get(stats))
+        .route("/tasks/chart", get(chart))
         .route("/tasks/{id}", patch(update_task).delete(remove_task))
         .with_state(service)
 }
@@ -44,6 +45,19 @@ async fn stats(
     let actor = identity::actor(&headers)?;
 
     Ok(ApiResponse::new(service.stats(&actor).await?))
+}
+
+async fn chart(
+    State(service): State<TasksService>,
+    headers: HeaderMap,
+    query: Result<Query<ChartRequest>, QueryRejection>,
+) -> Result<ApiResponse<Vec<TaskChartResponse>>, ApiError> {
+    let actor = identity::actor(&headers)?;
+    let Query(request) = query.map_err(|_| invalid_query())?;
+
+    Ok(ApiResponse::new(
+        service.chart(&actor, request.days.as_deref()).await?,
+    ))
 }
 
 async fn create_task(

@@ -10,7 +10,7 @@ use monitorboard_http::pagination::{Page, Paginated};
 use serde_json::Value;
 use time::OffsetDateTime;
 
-use super::dto::{RemovedResponse, TaskResponse};
+use super::dto::{RemovedResponse, TaskChartResponse, TaskResponse};
 use super::validation;
 
 /// Answers `GET /api/v1/tasks` with the page the actor can see.
@@ -43,6 +43,47 @@ pub async fn list(
     let tasks = found.tasks.iter().map(TaskResponse::from).collect();
 
     Ok(Paginated::new(tasks, page, found.total))
+}
+
+/// Quantos dias o gráfico cobre quando a query não diz.
+const CHART_DAYS_DEFAULT: i64 = 7;
+
+/// Teto do gráfico: acima disso o Nest corta, em vez de recusar.
+const CHART_DAYS_MAX: i64 = 30;
+
+/// Answers `GET /api/v1/tasks/chart` with the daily series the actor can see.
+///
+/// # Errors
+///
+/// Returns `400` for a `days` that is not an integer or is below 1, and `500` when
+/// the repository fails.
+pub async fn chart(
+    repository: &dyn TaskRepository,
+    actor: &Actor,
+    days: Option<&str>,
+) -> Result<Vec<TaskChartResponse>, ApiError> {
+    // O Nest faz `Math.min(inteiro(days, 'days', 7, 1), 30)`: texto inválido e zero
+    // são erro do cliente, e acima do teto ele corta em silêncio.
+    let days = match integer(days, "days")? {
+        None => CHART_DAYS_DEFAULT,
+        Some(valor) if valor < 1 => {
+            return Err(ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "days precisa ser no mínimo 1",
+            ));
+        }
+        Some(valor) => valor.min(CHART_DAYS_MAX),
+    };
+
+    let linhas = repository
+        .chart(
+            TaskScope::for_actor(actor),
+            i32::try_from(days).unwrap_or(i32::try_from(CHART_DAYS_MAX).unwrap_or(30)),
+        )
+        .await
+        .map_err(|error| store_failure(&error))?;
+
+    Ok(linhas.into_iter().map(TaskChartResponse::from).collect())
 }
 
 /// Reads a query parameter that has to be an integer; absent and empty mean "default".

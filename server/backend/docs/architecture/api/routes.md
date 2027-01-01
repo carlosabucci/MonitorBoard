@@ -11,6 +11,7 @@ Prefixo `/api/v1`. Envelope de sucesso e corpo de erro iguais aos do NestJS.
 | GET | `/api/v1/health/ready` | `{status, timestamp, checks: {database: {status, latencyMs}}}`; `503` quando o banco não responde, quando não há banco (`detail: "banco não configurado"`) ou quando o processo está desligando (`detail: "desligando"`) |
 | GET | `/api/v1/tasks?page&limit&filter` | `{success, timestamp, data: {data: Task[], meta: {total, page, limit, totalPages, hasNext, hasPrev}}}` |
 | GET | `/api/v1/tasks/stats` | `{success, timestamp, data: {total, pending, done, urgent}}` |
+| GET | `/api/v1/tasks/chart?days` | `{success, timestamp, data: [{day, date, created, completed}]}`; `days` de 1 a 30 (padrão 7, acima do teto corta em 30), série do `CURRENT_DATE` do banco, mesmo recorte por cargo da listagem |
 | POST | `/api/v1/tasks` | `{success, timestamp, data: Task}`, `200` como o Nest |
 | PATCH | `/api/v1/tasks/:id` | `{success, timestamp, data: Task}`; `403` sem permissão, `404` inexistente, `400` id que não é UUID |
 | DELETE | `/api/v1/tasks/:id` | `{success, timestamp, data: {message: "Tarefa removida"}}` |

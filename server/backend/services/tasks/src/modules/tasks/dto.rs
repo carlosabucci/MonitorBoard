@@ -1,5 +1,6 @@
 //! Body of the listing route: the query string it reads and the task it answers.
 
+use monitorboard_domain::TaskChartDay;
 use serde::{Deserialize, Serialize};
 
 /// Query string of `GET /api/v1/tasks`.
@@ -14,6 +15,65 @@ pub struct ListRequest {
     pub limit: Option<String>,
     /// `pending`, `done`, or anything else for every task.
     pub filter: Option<String>,
+}
+
+/// Query string of `GET /api/v1/tasks/chart`.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ChartRequest {
+    /// How many days the series covers, 1 to 30; absent means 7.
+    pub days: Option<String>,
+}
+
+/// One day of the task chart.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TaskChartResponse {
+    /// pt-BR label of the weekday, as the app draws it on the axis.
+    pub day: String,
+    /// The day, `YYYY-MM-DD`.
+    pub date: String,
+    /// Tasks created that day.
+    pub created: i64,
+    /// Tasks completed that day.
+    pub completed: i64,
+}
+
+impl From<TaskChartDay> for TaskChartResponse {
+    fn from(dia: TaskChartDay) -> Self {
+        Self {
+            day: rotulo_do_dia(&dia.date),
+            date: dia.date,
+            created: dia.created,
+            completed: dia.completed,
+        }
+    }
+}
+
+/// Os rótulos do eixo, na ordem do `getUTCDay()` do app: domingo primeiro.
+const ROTULOS_DA_SEMANA: [&str; 7] = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+/// Rótulo pt-BR do dia da semana de uma data `AAAA-MM-DD`.
+///
+/// A data vem do `to_char` do banco, então o formato é sempre o mesmo; o que não
+/// for data devolve rótulo vazio em vez de estourar.
+fn rotulo_do_dia(date: &str) -> String {
+    let mut partes = date.split('-');
+    let ano = partes.next().and_then(|parte| parte.parse::<i32>().ok());
+    let mes = partes
+        .next()
+        .and_then(|parte| parte.parse::<u8>().ok())
+        .and_then(|mes| time::Month::try_from(mes).ok());
+    let dia = partes.next().and_then(|parte| parte.parse::<u8>().ok());
+
+    let Some((ano, mes, dia)) = ano.zip(mes).zip(dia).map(|((a, m), d)| (a, m, d)) else {
+        return String::new();
+    };
+
+    match time::Date::from_calendar_date(ano, mes, dia) {
+        Ok(calendario) => ROTULOS_DA_SEMANA
+            [usize::from(calendario.weekday().number_days_from_sunday())]
+        .to_owned(),
+        Err(_) => String::new(),
+    }
 }
 
 /// One task in the answer.

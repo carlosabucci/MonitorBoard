@@ -290,6 +290,62 @@ async function main() {
     await chamar(RUST, 'GET', '/tasks/stats', { sub: FUNCIONARIA }),
   );
 
+  console.log('\nGráfico de tarefas');
+  // A série vem do `CURRENT_DATE` do banco, e as duas APIs leem o mesmo banco: o que
+  // comparar é a janela, o recorte por cargo e os rótulos do eixo.
+  const graficoNoNest = await chamar(NEST, 'GET', '/tasks/chart');
+  const graficoNoRust = await chamar(RUST, 'GET', '/tasks/chart');
+  comparar('GET /tasks/chart (status)', graficoNoNest.status, graficoNoRust.status);
+  comparar(
+    'GET /tasks/chart (série de 7 dias)',
+    semTimestamp(graficoNoNest.json),
+    semTimestamp(graficoNoRust.json),
+  );
+
+  const grafico14NoNest = await chamar(NEST, 'GET', '/tasks/chart?days=14');
+  const grafico14NoRust = await chamar(RUST, 'GET', '/tasks/chart?days=14');
+  comparar(
+    'GET /tasks/chart?days=14',
+    semTimestamp(grafico14NoNest.json),
+    semTimestamp(grafico14NoRust.json),
+  );
+
+  const graficoCortadoNoNest = await chamar(NEST, 'GET', '/tasks/chart?days=99');
+  const graficoCortadoNoRust = await chamar(RUST, 'GET', '/tasks/chart?days=99');
+  comparar(
+    'GET /tasks/chart?days=99 (teto de 30)',
+    semTimestamp(graficoCortadoNoNest.json),
+    semTimestamp(graficoCortadoNoRust.json),
+  );
+
+  const graficoDaFuncionariaNoNest = await chamar(NEST, 'GET', '/tasks/chart', {
+    sub: FUNCIONARIA,
+  });
+  const graficoDaFuncionariaNoRust = await chamar(RUST, 'GET', '/tasks/chart', {
+    sub: FUNCIONARIA,
+  });
+  comparar(
+    'GET /tasks/chart como employee (recorte)',
+    semTimestamp(graficoDaFuncionariaNoNest.json),
+    semTimestamp(graficoDaFuncionariaNoRust.json),
+  );
+
+  const graficoInvalidoNoNest = await chamar(NEST, 'GET', '/tasks/chart?days=abc');
+  const graficoInvalidoNoRust = await chamar(RUST, 'GET', '/tasks/chart?days=abc');
+  comparar(
+    'GET /tasks/chart?days=abc (status)',
+    graficoInvalidoNoNest.status,
+    graficoInvalidoNoRust.status,
+  );
+
+  const graficoZeroNoNest = await chamar(NEST, 'GET', '/tasks/chart?days=0');
+  const graficoZeroNoRust = await chamar(RUST, 'GET', '/tasks/chart?days=0');
+  comparar(
+    'GET /tasks/chart?days=0 (status)',
+    graficoZeroNoNest.status,
+    graficoZeroNoRust.status,
+  );
+
   console.log('\nEscrita');
   const corpo = {
     title: 'Tarefa do contrato <com html>',

@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use axum::http::StatusCode;
 use monitorboard_domain::{
-    Actor, Task, TaskActivity, TaskDraft, TaskPage, TaskPriority, TaskQuery, TaskRepository,
-    TaskScope, TaskStats, TaskStatus, TaskStoreError, TaskUpdate, TaskUser,
+    Actor, Task, TaskActivity, TaskChartDay, TaskDraft, TaskPage, TaskPriority, TaskQuery,
+    TaskRepository, TaskScope, TaskStats, TaskStatus, TaskStoreError, TaskUpdate, TaskUser,
 };
 use time::OffsetDateTime;
 use time::macros::datetime;
@@ -81,6 +81,14 @@ impl TaskRepository for FakeStore {
         *self.seen.lock().unwrap() = Some(scope);
         let answer = self.answer.clone();
         Box::pin(async move { answer })
+    }
+
+    fn chart(
+        &self,
+        _scope: TaskScope,
+        _days: i32,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<TaskChartDay>, TaskStoreError>> + Send + '_>> {
+        Box::pin(async move { Ok(vec![]) })
     }
 
     fn find(
