@@ -230,3 +230,38 @@ test("busca de fundo que falha aparece no aviso e o Tentar de novo recupera", as
   await aviso.getByRole("button", { name: "Tentar de novo" }).click();
   await expect(aviso).toBeHidden({ timeout: 20_000 });
 });
+
+/**
+ * O mesmo aviso não pode aparecer duas vezes em tela nenhuma.
+ *
+ * A casca e a página desenham a **mesma frase** (`comum.apiIndisponivel`)
+ * quando uma busca de fundo falha. Na Visão geral a #1233 fez a página calar
+ * quando a casca está falando; a Caixa de entrada ficou de fora e o teste não
+ * cobria — dois `role="status"` com o mesmo texto quebram o strict mode do
+ * Playwright e, no leitor de tela, a frase é anunciada duas vezes.
+ */
+test("o aviso de falha de fundo é um só em cada tela", async ({ page }) => {
+  const responder = (rota: Route) =>
+    rota.fulfill({ status: 500, contentType: "application/json", body: '{"message":"erro"}' });
+
+  await page.route("**/messages/inbox*", responder);
+  await page.route("**/calendar/events*", responder);
+
+  await page.goto("/");
+  const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
+  await expect(navegacao).toBeVisible({ timeout: 30_000 });
+
+  const aviso = page.getByRole("status").filter({ hasText: /Não foi possível carregar tudo agora/ });
+  await expect(aviso).toHaveCount(1, { timeout: 20_000 });
+
+  // A Caixa de entrada é a tela que recebia a falha da própria busca e repetia
+  // o recado: aqui é onde o segundo aviso aparecia.
+  await navegacao.getByRole("button", { name: /^Caixa de entrada/ }).click();
+  await expect(page.locator(".page.active h1")).toHaveText("Caixa de entrada", { timeout: 20_000 });
+  await expect(aviso).toHaveCount(1, { timeout: 20_000 });
+
+  // E continua um só nas outras telas que leem a mesma falha de fundo.
+  await navegacao.getByRole("button", { name: /^Visão geral/ }).click();
+  await expect(page.locator(".page.active h1")).toHaveText("Visão geral", { timeout: 20_000 });
+  await expect(aviso).toHaveCount(1, { timeout: 20_000 });
+});

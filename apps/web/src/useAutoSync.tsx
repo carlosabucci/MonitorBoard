@@ -1,25 +1,32 @@
 /**
  * useAutoSync.tsx
  * ─────────────────────────────────────────────────────────────────────────────
- * Hook de sincronização inteligente — orientado a eventos + polling suave.
+ * Sincronização do app — por evento, com poll como saída de emergência.
  *
- * Estratégia:
+ * Estratégia (ADR 0016):
  *  • Fetch imediato ao navegar para uma página (só os dados que ela precisa)
- *  • Polling leve a cada POLL_MS (60s) para detectar mudanças externas
- *  • Comparação por hash antes de setar state → zero re-renders desnecessários
+ *  • Stream de eventos da API (`/events`) invalidando **só** os grupos afetados
+ *  • Grupo que não está na tela fica "sujo" e é buscado na próxima navegação
+ *  • Sem stream: poll de 60 s. Com stream: um poll de segurança de 5 min
+ *  • Reconexão ressincroniza a página: evento perdido não deixa dado velho
  *  • Pausa ao ir para background, retoma com sync imediata ao voltar
- *  • Bug de toast de cargo CORRIGIDO: ref é semeada com o valor real do login
+ *
+ * Antes disto era um poll de 8 s puxando a lista inteira de cada grupo: 13,5
+ * requisições por minuto por cliente (auditoria P8), com o `quickHash` olhando
+ * só os primeiros 4.000 caracteres do JSON (auditoria A3).
  *
  * Página → dados buscados ao navegar:
  *   overview      → stats + activity + tasks
- *   inbox         → messages + stats
+ *   inbox         → stats + inbox
  *   todo          → tasks + stats
  *   notifications → notifications
  *   team / hiring / pulse / management → team
  *   *             → stats (sempre, é leve)
  */
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
+import { gruposDoEvento, type GrupoDeDados } from "./lib/eventos-grupos";
+import { abrirEventos } from "./platform/eventos";
 import {
   fetchCurrentUser,
   fetchStats,
@@ -27,17 +34,25 @@ import {
   fetchTeam,
   fetchTasks,
   fetchActivity,
+  fetchOKRs,
+  fetchAnnouncements,
   type User,
   type Stats,
   type Notification,
   type TeamMember,
   type Task,
   type Activity,
+  type OKR,
+  type Announcement,
   TokenStore,
 } from "./api";
 
 // ─── Configuração ─────────────────────────────────────────────────────────────
-const POLL_MS = 8_000; // polling de fundo: 8s (sincronização rápida)
+/** Sem stream de pé, o poll é a saída de emergência — 60 s, não os 8 s de antes. */
+const POLL_DE_FALLBACK_MS = 60_000;
+
+/** Com o stream de pé, um poll raro limita a defasagem se um evento se perder. */
+const POLL_DE_SEGURANCA_MS = 5 * 60_000;
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 type RoleName =
@@ -55,20 +70,20 @@ type Page =
   | "team" | "projects" | "okr" | "reports" | "announcements"
   | "settings" | "finances" | "hiring" | "pulse" | "management" | "feedback";
 
-type DataGroup = "user" | "stats" | "notifications" | "team" | "tasks" | "activity";
+type DataGroup = GrupoDeDados;
 
 // O que cada página precisa carregar ao ser navegada
 const PAGE_NEEDS: Record<Page, DataGroup[]> = {
   overview:      ["stats", "tasks", "activity"],
-  inbox:         ["stats"],
+  inbox:         ["stats", "inbox"],
   todo:          ["tasks", "stats"],
   notifications: ["notifications"],
   calendar:      ["stats"],
   team:          ["team"],
   projects:      ["stats"],
-  okr:           ["stats"],
+  okr:           ["okrs", "stats"],
   reports:       ["stats"],
-  announcements: ["stats"],
+  announcements: ["announcements", "stats"],
   settings:      [],
   finances:      ["stats"],
   hiring:        ["team"],
@@ -86,7 +101,14 @@ export interface UseAutoSyncOptions {
   setNotifications:  React.Dispatch<React.SetStateAction<Notification[]>>;
   setTeam:           React.Dispatch<React.SetStateAction<TeamMember[]>>;
   setTasks:          React.Dispatch<React.SetStateAction<Task[]>>;
+  setOkrs:           React.Dispatch<React.SetStateAction<OKR[]>>;
+  setAnnouncements:  React.Dispatch<React.SetStateAction<Announcement[]>>;
   setActivity:       React.Dispatch<React.SetStateAction<Activity[]>>;
+  /**
+   * Busca a lista da caixa. Mora fora do hook porque a falha dela alimenta o
+   * aviso de fundo da casca (#169), que é do App (#1206).
+   */
+  buscarInbox:       () => Promise<void>;
 
   setRoleName: React.Dispatch<React.SetStateAction<RoleName>>;
   setRole:     React.Dispatch<React.SetStateAction<Role>>;
@@ -102,15 +124,25 @@ export interface UseAutoSyncOptions {
   onRoleChange?: (prev: RoleName, next: RoleName) => void;
 }
 
-// ─── Utilitário: hash rápido para comparação ─────────────────────────────────
-function quickHash(v: unknown): string {
-  const s = JSON.stringify(v) ?? "";
-  let h = 0;
-  const max = Math.min(s.length, 4000);
-  for (let i = 0; i < max; i++) {
-    h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+// ─── Revisão: "isto mudou?" sem hashear a lista inteira ─────────────────────
+/**
+ * A marca de revisão de um grupo: `id` + `updatedAt` de cada item.
+ *
+ * Substitui o `quickHash`, que só olhava os primeiros 4.000 caracteres do JSON
+ * (auditoria A3): mudança no fim da lista dava o mesmo hash e a tela ficava
+ * velha em silêncio. Aqui a comparação é sobre dois campos por item, e o custo
+ * é do tamanho da lista, não do tamanho do JSON.
+ */
+function revisao(v: unknown): string {
+  if (Array.isArray(v)) {
+    return v
+      .map((item) => {
+        const o = item as { id?: string; updatedAt?: string };
+        return `${o.id ?? ""}:${o.updatedAt ?? ""}`;
+      })
+      .join("|");
   }
-  return String(h);
+  return JSON.stringify(v);
 }
 
 /** Só chama o setter se o valor realmente mudou */
@@ -119,7 +151,7 @@ function setIfChanged<T>(
   next: T,
   hashRef: React.MutableRefObject<string>,
 ) {
-  const h = quickHash(next);
+  const h = revisao(next);
   if (h === hashRef.current) return;
   hashRef.current = h;
   (setter as React.Dispatch<React.SetStateAction<T>>)(next);
@@ -131,18 +163,22 @@ export function useAutoSync({
   page,
   setUser, setStats, setNotifications,
   setTeam, setTasks, setActivity,
+  setOkrs, setAnnouncements,
+  buscarInbox,
   setRoleName, setRole,
   ROLE_META,
   initialRoleName,
   onRoleChange,
 }: UseAutoSyncOptions) {
 
-  // Hashes para detecção de mudança (não causam re-render)
+  // Revisões para detecção de mudança (não causam re-render)
   const hashStats       = useRef("");
   const hashNotifs      = useRef("");
   const hashTeam        = useRef("");
   const hashTasks       = useRef("");
   const hashActivity    = useRef("");
+  const hashOkrs        = useRef("");
+  const hashAnnouncements = useRef("");
 
   // Ref do cargo atual — semeada com o valor REAL do login para evitar toast falso
   const roleNameRef = useRef<RoleName>(initialRoleName);
@@ -203,7 +239,25 @@ export function useAutoSync({
     if (a) setIfChanged(setActivity, a, hashActivity);
   }, [setActivity]);
 
+  const syncOkrs = useCallback(async () => {
+    if (!TokenStore.isLoggedIn()) return;
+    const o = await fetchOKRs();
+    // A tela fala a forma antiga; o cast morre junto com ela (#43).
+    if (o) setIfChanged(setOkrs, o as unknown as OKR[], hashOkrs);
+  }, [setOkrs]);
+
+  const syncAnnouncements = useCallback(async () => {
+    if (!TokenStore.isLoggedIn()) return;
+    const a = await fetchAnnouncements();
+    if (a) setIfChanged(setAnnouncements, a as unknown as Announcement[], hashAnnouncements);
+  }, [setAnnouncements]);
+
   // Mapa grupo → função
+  const syncInbox = useCallback(async () => {
+    if (!TokenStore.isLoggedIn()) return;
+    await buscarInbox();
+  }, [buscarInbox]);
+
   const groupFnRef = useRef<Record<DataGroup, () => Promise<void>>>({
     user:          syncUser,
     stats:         syncStats,
@@ -211,6 +265,9 @@ export function useAutoSync({
     team:          syncTeam,
     tasks:         syncTasks,
     activity:      syncActivity,
+    okrs:          syncOkrs,
+    announcements: syncAnnouncements,
+    inbox:         syncInbox,
   });
   // Atualiza as funções no ref quando elas mudam (sem precisar de dependências extras)
   useEffect(() => {
@@ -218,13 +275,25 @@ export function useAutoSync({
       user: syncUser, stats: syncStats,
       notifications: syncNotifications, team: syncTeam,
       tasks: syncTasks, activity: syncActivity,
+      okrs: syncOkrs, announcements: syncAnnouncements,
+      inbox: syncInbox,
     };
-  }, [syncUser, syncStats, syncNotifications, syncTeam, syncTasks, syncActivity]);
+  }, [syncUser, syncStats, syncNotifications, syncTeam, syncTasks, syncActivity, syncOkrs, syncAnnouncements, syncInbox]);
 
   const syncGroups = useCallback(async (groups: DataGroup[]) => {
     if (!TokenStore.isLoggedIn()) return;
     await Promise.allSettled(groups.map(g => groupFnRef.current[g]()));
   }, []);
+
+  // ── Página atual, para o evento saber o que a tela mostra ────────────────
+  const pageRef = useRef<Page>(page);
+  useEffect(() => { pageRef.current = page; }, [page]);
+
+  /** Grupos que mudaram fora da tela aberta: buscados na próxima navegação. */
+  const sujos = useRef<Set<DataGroup>>(new Set());
+
+  /** O stream está de pé? Decide entre viver de evento e viver de poll. */
+  const [conectado, setConectado] = useState(false);
 
   // ── Efeito 1: Fetch ao navegar ────────────────────────────────────────────
   const prevPageRef = useRef<Page | null>(null);
@@ -238,13 +307,44 @@ export function useAutoSync({
     const needs = PAGE_NEEDS[page] ?? [];
     if (needs.length === 0) return;
 
+    // A navegação já busca o que precisa: o que estava sujo deixa de estar.
+    for (const grupo of needs) sujos.current.delete(grupo);
     syncGroups(needs);
   }, [enabled, page, syncGroups]);
 
-  // ── Efeito 2: Polling de fundo (60s) ─────────────────────────────────────
+  // ── Efeito 2: Stream de eventos ───────────────────────────────────────────
   useEffect(() => {
     if (!enabled) return;
 
+    const stream = abrirEventos({
+      onEvento: (evento) => {
+        const grupos = gruposDoEvento(evento.tipo);
+        if (grupos.length === 0) return;
+
+        const needs = PAGE_NEEDS[pageRef.current] ?? [];
+        const agora = grupos.filter((grupo) => needs.includes(grupo));
+        for (const grupo of grupos) {
+          if (!agora.includes(grupo)) sujos.current.add(grupo);
+        }
+
+        // Só o que a tela mostra: baixar o resto agora seria o poll de antes.
+        if (agora.length > 0) void syncGroups(agora);
+      },
+      onEstado: (estado) => {
+        setConectado(estado === "conectado");
+        // (Re)conexão ressincroniza a página: evento perdido não deixa dado velho.
+        if (estado === "conectado") void syncGroups(PAGE_NEEDS[pageRef.current] ?? []);
+      },
+    });
+
+    return () => stream.fechar();
+  }, [enabled, syncGroups]);
+
+  // ── Efeito 3: Poll de emergência (ou de segurança) ────────────────────────
+  useEffect(() => {
+    if (!enabled) return;
+
+    const intervalo = conectado ? POLL_DE_SEGURANCA_MS : POLL_DE_FALLBACK_MS;
     let timer = 0;
     let paused = false;
 
@@ -252,11 +352,11 @@ export function useAutoSync({
       // user sempre — cargo pode mudar externamente
       syncUser();
       // Dados da página atual
-      const needs = PAGE_NEEDS[page] ?? [];
+      const needs = PAGE_NEEDS[pageRef.current] ?? [];
       if (needs.length > 0) syncGroups(needs);
     };
 
-    const startPolling = () => { timer = window.setInterval(poll, POLL_MS); };
+    const startPolling = () => { timer = window.setInterval(poll, intervalo); };
     const stopPolling  = () => { clearInterval(timer); };
 
     const handleVisibility = () => {
@@ -274,7 +374,7 @@ export function useAutoSync({
     startPolling();
     document.addEventListener("visibilitychange", handleVisibility);
     return () => { stopPolling(); document.removeEventListener("visibilitychange", handleVisibility); };
-  }, [enabled, page, syncUser, syncGroups]);
+  }, [enabled, conectado, syncUser, syncGroups]);
 
   // ── API pública ───────────────────────────────────────────────────────────
   return {
@@ -282,5 +382,7 @@ export function useAutoSync({
     refresh: useCallback((groups: DataGroup[]) => syncGroups(groups), [syncGroups]),
     /** Refresh total — use com parcimônia */
     refreshAll: useCallback(() => syncGroups(["user","stats","notifications","team","tasks","activity"]), [syncGroups]),
+    /** O stream está de pé? A faixa de aviso usa isto. */
+    conectado,
   };
 }

@@ -29,7 +29,7 @@ const LISTAR: &str = r#"SELECT a."id"         AS id,
 FROM "AuditLog" a
 LEFT JOIN "User" u ON u."id" = a."userId"
 WHERE ($1::text IS NULL OR a."userId" = $1)
-  AND ($2::text IS NULL OR a."action"::text = $2)
+  AND ($2::text IS NULL OR a."action" = $2::text::"AuditAction")
 ORDER BY a."createdAt" DESC
 LIMIT $3 OFFSET $4"#;
 
@@ -37,14 +37,15 @@ LIMIT $3 OFFSET $4"#;
 const CONTAR: &str = r#"SELECT count(*)
 FROM "AuditLog" a
 WHERE ($1::text IS NULL OR a."userId" = $1)
-  AND ($2::text IS NULL OR a."action"::text = $2)"#;
+  AND ($2::text IS NULL OR a."action" = $2::text::"AuditAction")"#;
 
 /// As quatro contagens do resumo.
 const RESUMO: &str = r#"SELECT count(*) AS total,
-       count(*) FILTER (WHERE a."action"::text = 'login') AS logins,
-       count(*) FILTER (WHERE a."action"::text = 'role_change') AS role_changes,
+       count(*) FILTER (WHERE a."action" = 'login'::"AuditAction") AS logins,
+       count(*) FILTER (WHERE a."action" = 'role_change'::"AuditAction") AS role_changes,
        count(*) FILTER (
-           WHERE a."action"::text IN ('finance_view', 'hr_view', 'user_delete', 'user_suspend')
+           WHERE a."action" IN ('finance_view'::"AuditAction", 'hr_view'::"AuditAction",
+               'user_delete'::"AuditAction", 'user_suspend'::"AuditAction")
        ) AS sensitive
 FROM "AuditLog" a
 WHERE a."createdAt" >= $1"#;

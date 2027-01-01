@@ -8,7 +8,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { act, type ReactElement } from "react";
+import { type ReactElement } from "react";
 import { ToastProvider } from "@monitorboard/ui-kit";
 import { texto } from "@monitorboard/i18n";
 import { describe, expect, it, vi } from "vitest";
@@ -32,23 +32,25 @@ describe("ProjectsPage — chegada pelo \"Ver projeto\" (#827)", () => {
     expect(within(cartao as HTMLElement).getByText("App de campo")).toBeInTheDocument();
   });
 
-  it("clicar de novo no mesmo projeto realça outra vez", () => {
+  it("clicar de novo no mesmo projeto realça outra vez", async () => {
     // O id sozinho não muda, então o efeito não rodaria: é o contador do
     // pedido (`vez`) que faz o mesmo projeto voltar a ser realçado.
-    vi.useFakeTimers();
-    const { rerender } = renderTela(<ProjectsPage projetos={projetos} destaque={{ id: "p2", vez: 1 }} />);
-    act(() => {
-      vi.advanceTimersByTime(4000);
-    });
-    expect(document.querySelector('[data-em-destaque="true"]')).toBeNull();
+    // Duração curta com timers reais: com timers falsos o `setRealcado(null)`
+    // disparava fora do `act` e o React avisava "not configured to support
+    // act(...)" a cada execução.
+    const { rerender } = renderTela(
+      <ProjectsPage projetos={projetos} destaque={{ id: "p2", vez: 1 }} duracaoDoDestaqueMs={80} />,
+    );
+    expect(document.querySelector('[data-em-destaque="true"]')).not.toBeNull();
+
+    await waitFor(() => expect(document.querySelector('[data-em-destaque="true"]')).toBeNull());
 
     rerender(
       <ToastProvider>
-        <ProjectsPage projetos={projetos} destaque={{ id: "p2", vez: 2 }} />
+        <ProjectsPage projetos={projetos} destaque={{ id: "p2", vez: 2 }} duracaoDoDestaqueMs={80} />
       </ToastProvider>,
     );
     expect(document.querySelector('[data-em-destaque="true"]')).not.toBeNull();
-    vi.useRealTimers();
   });
 
   it("sem destaque, nenhum cartão fica marcado", () => {

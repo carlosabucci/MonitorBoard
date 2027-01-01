@@ -12,7 +12,15 @@ type BaseProps = {
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "checked" | "onChange" | "id">;
 
 export type CheckboxProps = BaseProps;
-export type RadioProps = BaseProps;
+
+/**
+ * Opção de escolha única.
+ *
+ * `name` é obrigatório porque é ele que faz duas opções serem **a mesma**
+ * escolha: sem nome, cada radio é um grupo de um, as setas não navegam entre
+ * elas e o leitor de tela anuncia cada uma como se fosse independente.
+ */
+export type RadioProps = BaseProps & { name: string };
 
 /**
  * Caixa de seleção e opção de escolha única, com o desenho do kit (#871).

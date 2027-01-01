@@ -23,8 +23,8 @@ const PEDIDOS: &str = r#"SELECT a."id" AS id, a."kind"::text AS kind,
         u."id" AS requester_id, u."name" AS requester_name, u."initials" AS requester_initials
     FROM "Approval" a
     LEFT JOIN "User" u ON u."id" = a."requestedById"
-    WHERE ($1::text IS NULL OR a."kind"::text = $1)
-      AND ($2::text IS NULL OR a."decision"::text = $2)
+    WHERE ($1::text IS NULL OR a."kind" = $1::text::"ApprovalKind")
+      AND ($2::text IS NULL OR a."decision" = $2::text::"ApprovalDecision")
       AND ($3::text IS NULL OR a."requestedById" = $3)
     ORDER BY a."createdAt" DESC
     LIMIT $4"#;

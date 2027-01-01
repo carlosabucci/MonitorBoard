@@ -23,7 +23,6 @@ const verificar2FA = vi.fn();
 const buscadores = {
   fetchCurrentUser: vi.fn(),
   fetchStats: vi.fn(),
-  fetchMessages: vi.fn(),
   fetchTasks: vi.fn(),
   fetchNotifications: vi.fn(),
   fetchTeam: vi.fn(),
@@ -46,7 +45,6 @@ vi.mock("./api", async (importOriginal) => {
     },
     fetchCurrentUser: () => buscadores.fetchCurrentUser(),
     fetchStats: () => buscadores.fetchStats(),
-    fetchMessages: () => buscadores.fetchMessages(),
     fetchTasks: () => buscadores.fetchTasks(),
     fetchNotifications: () => buscadores.fetchNotifications(),
     fetchTeam: () => buscadores.fetchTeam(),

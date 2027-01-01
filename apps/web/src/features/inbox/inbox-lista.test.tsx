@@ -147,6 +147,22 @@ describe("Caixa de entrada — pastas", () => {
     expect(screen.getAllByText("Diego Sato").length).toBeGreaterThan(0);
   });
 
+  /**
+   * A lista saiu do login (#1206): a tela abre antes de a busca voltar. Nesse
+   * intervalo ela não pode afirmar que não há conversa nenhuma.
+   */
+  it("com a lista ainda a caminho não diz que a pasta está vazia", () => {
+    renderTela(<InboxPage mensagens={[]} carregando />);
+
+    expect(screen.queryByText(texto("inbox.vazio"))).not.toBeInTheDocument();
+  });
+
+  it("sem carregando, caixa sem conversa diz que está vazia", () => {
+    renderTela(<InboxPage mensagens={[]} />);
+
+    expect(screen.getByText(texto("inbox.vazio"))).toBeInTheDocument();
+  });
+
   it("pasta sem nenhuma conversa diz que está vazia", async () => {
     montar();
     await abrirMenuDasCaixas();

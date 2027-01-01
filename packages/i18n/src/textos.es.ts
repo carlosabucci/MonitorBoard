@@ -736,7 +736,7 @@ export const TEXTOS_ES: readonly string[] = [
   "No leídas",
   "Menciones",
   "Asignadas",
-  "Esta semana",
+  "En el período",
   "Canales",
   "activo",
   "resumen diario",
@@ -1256,7 +1256,6 @@ export const TEXTOS_ES: readonly string[] = [
   "¡Todo listo! Entrando ahora…",
   "Verificando sesión",
   "Cargando estadísticas",
-  "Buscando mensajes",
   "Cargando tareas",
   "Cargando notificaciones",
   "Buscando equipo",
@@ -1412,4 +1411,5 @@ export const TEXTOS_ES: readonly string[] = [
   "Detalles o contexto...",
   "Resumen",
   "Agregar tarea",
+  "La foto quedó guardada en este navegador, pero no se pudo enviar al servidor.",
 ];

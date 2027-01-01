@@ -688,9 +688,18 @@ export interface CreateCalendarEventPayload {
 // ─── CALENDAR API ─────────────────────────────────────────────────────────────
 
 export const calendarApi = {
-  /** Lista eventos do calendário visíveis ao usuário atual */
-  getAll: (): Promise<CalendarEvent[]> =>
-    request<CalendarEvent[]>("GET", "/calendar/events"),
+  /**
+   * Lista os eventos do calendário na janela pedida.
+   *
+   * Sem `from`/`to` a API devolve o mês atual com um mês de folga para cada
+   * lado; a tela do calendário manda a janela do mês que está mostrando, para
+   * a navegação de mês não ficar limitada ao padrão do servidor.
+   */
+  getAll: (janela?: { from: string; to: string }): Promise<CalendarEvent[]> =>
+    request<CalendarEvent[]>(
+      "GET",
+      janela ? `/calendar/events?from=${janela.from}&to=${janela.to}` : "/calendar/events",
+    ),
 
   /** Cria novo evento — envia notificações para todos (ou attendeeIds) */
   create: (payload: CreateCalendarEventPayload): Promise<CalendarEvent> =>
@@ -709,8 +718,8 @@ export const calendarApi = {
     request<{ message: string }>("DELETE", `/calendar/events/${id}`),
 };
 
-export async function fetchCalendarEvents(): Promise<CalendarEvent[]> {
-  const eventos = await tryApi(() => calendarApi.getAll());
+export async function fetchCalendarEvents(janela?: { from: string; to: string }): Promise<CalendarEvent[]> {
+  const eventos = await tryApi(() => calendarApi.getAll(janela));
   // `undefined` é o "a API não respondeu" do tryApi. Devolver [] aqui escondia
   // a falha: a tela ficava sem evento nenhum e sem dizer que a busca falhou
   // (#169). Quem chama decide o que fazer com o erro.
