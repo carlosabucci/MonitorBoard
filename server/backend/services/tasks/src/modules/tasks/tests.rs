@@ -6,15 +6,16 @@ use std::sync::{Arc, Mutex};
 
 use axum::http::StatusCode;
 use monitorboard_domain::{
-    Actor, Task, TaskActivity, TaskDraft, TaskFilter, TaskPage, TaskPriority, TaskQuery,
-    TaskRepository, TaskScope, TaskStats, TaskStatus, TaskStoreError, TaskUpdate, TaskUser,
+    Actor, Task, TaskActivity, TaskChartDay, TaskDraft, TaskFilter, TaskPage, TaskPriority,
+    TaskQuery, TaskRepository, TaskScope, TaskStats, TaskStatus, TaskStoreError, TaskUpdate,
+    TaskUser,
 };
 use serde_json::json;
 use time::OffsetDateTime;
 use time::macros::datetime;
 
 use super::dto::ListRequest;
-use super::flows::{create, list, remove, update};
+use super::flows::{chart, create, list, remove, update};
 
 /// O que o teste quer conferir do que chegou ao repositório.
 #[derive(Debug, Clone, Default)]
@@ -24,6 +25,7 @@ struct Seen {
     update: Option<TaskUpdate>,
     removed: Option<String>,
     activities: Vec<TaskActivity>,
+    chart: Option<(TaskScope, i32)>,
 }
 
 /// Repository that records what it received and answers what the test set up.
@@ -32,6 +34,7 @@ struct FakeStore {
     page: Result<TaskPage, TaskStoreError>,
     task: Option<Task>,
     deleted: bool,
+    chart_rows: Vec<TaskChartDay>,
 }
 
 impl FakeStore {
@@ -41,6 +44,20 @@ impl FakeStore {
             page: Ok(TaskPage { tasks, total }),
             task: Some(task()),
             deleted: true,
+            chart_rows: Vec::new(),
+        })
+    }
+
+    fn with_chart(linhas: Vec<TaskChartDay>) -> Arc<Self> {
+        Arc::new(Self {
+            seen: Mutex::new(Seen::default()),
+            page: Ok(TaskPage {
+                tasks: vec![],
+                total: 0,
+            }),
+            task: Some(task()),
+            deleted: true,
+            chart_rows: linhas,
         })
     }
 
@@ -50,6 +67,7 @@ impl FakeStore {
             page: Err(error.clone()),
             task: None,
             deleted: false,
+            chart_rows: Vec::new(),
         })
     }
 
@@ -105,6 +123,16 @@ impl TaskRepository for FakeStore {
                 urgent: 0,
             })
         })
+    }
+
+    fn chart(
+        &self,
+        scope: TaskScope,
+        days: i32,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<TaskChartDay>, TaskStoreError>> + Send + '_>> {
+        self.seen.lock().unwrap().chart = Some((scope, days));
+        let linhas = self.chart_rows.clone();
+        Box::pin(async move { Ok(linhas) })
     }
 
     fn find(
@@ -372,6 +400,56 @@ async fn an_id_that_is_not_a_uuid_is_a_400() {
 }
 
 #[tokio::test]
+async fn chart_defaults_to_seven_days_and_labels_the_weekday() {
+    let store = FakeStore::with_chart(vec![
+        TaskChartDay {
+            date: "2027-01-03".to_owned(),
+            created: 2,
+            completed: 1,
+        },
+        TaskChartDay {
+            date: "2027-01-04".to_owned(),
+            created: 0,
+            completed: 3,
+        },
+    ]);
+    let actor = Actor::new("u-1", "owner");
+
+    let serie = chart(store.as_ref(), &actor, None).await.unwrap();
+
+    assert_eq!(serie[0].day, "Dom");
+    assert_eq!(serie[1].day, "Seg");
+    assert_eq!(serie[0].created, 2);
+    assert_eq!(serie[1].completed, 3);
+    assert_eq!(store.seen().chart.unwrap().1, 7);
+}
+
+#[tokio::test]
+async fn chart_caps_the_window_at_thirty_days() {
+    let store = FakeStore::with_chart(vec![]);
+    let actor = Actor::new("u-1", "owner");
+
+    chart(store.as_ref(), &actor, Some("99")).await.unwrap();
+
+    assert_eq!(store.seen().chart.unwrap().1, 30);
+}
+
+#[tokio::test]
+async fn chart_refuses_days_that_is_not_an_integer_or_is_below_one() {
+    let store = FakeStore::with_chart(vec![]);
+    let actor = Actor::new("u-1", "owner");
+
+    let texto = chart(store.as_ref(), &actor, Some("abc"))
+        .await
+        .unwrap_err();
+    assert_eq!(texto.status(), StatusCode::BAD_REQUEST);
+
+    let zero = chart(store.as_ref(), &actor, Some("0")).await.unwrap_err();
+    assert_eq!(zero.status(), StatusCode::BAD_REQUEST);
+    assert!(store.seen().chart.is_none());
+}
+
+#[tokio::test]
 async fn remove_by_the_creator_soft_deletes_and_answers_the_message() {
     let store = FakeStore::with(vec![], 0);
     let actor = Actor::new("u-1", "employee");
@@ -405,6 +483,7 @@ async fn a_task_that_disappears_between_the_check_and_the_delete_is_a_404() {
         }),
         task: Some(task()),
         deleted: false,
+        chart_rows: Vec::new(),
     });
     let actor = Actor::new("u-1", "employee");
 

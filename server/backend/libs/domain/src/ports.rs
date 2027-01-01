@@ -6,7 +6,7 @@ use std::pin::Pin;
 use time::OffsetDateTime;
 
 use crate::actor::TaskScope;
-use crate::task::{Task, TaskActivity, TaskPage, TaskQuery, TaskStats};
+use crate::task::{Task, TaskActivity, TaskChartDay, TaskPage, TaskQuery, TaskStats};
 use crate::task_input::{TaskDraft, TaskUpdate};
 
 /// Failure while delivering a message.
@@ -64,6 +64,13 @@ pub trait TaskRepository: Send + Sync {
         &self,
         scope: TaskScope,
     ) -> Pin<Box<dyn Future<Output = Result<TaskStats, TaskStoreError>> + Send + '_>>;
+
+    /// Daily counts of the tasks the scope sees, one entry per day, oldest first.
+    fn chart(
+        &self,
+        scope: TaskScope,
+        days: i32,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<TaskChartDay>, TaskStoreError>> + Send + '_>>;
 
     /// One task by id, removed or not: the write routes need it to authorize.
     fn find(
