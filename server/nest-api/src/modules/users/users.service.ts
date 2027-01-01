@@ -83,14 +83,9 @@ export class UsersService {
     await this.prisma.auditLog.create({
       data: { userId: actorId, action: 'user_update', resource: 'users', resourceId: id, ipAddress: ip, newValue: data as unknown as Prisma.InputJsonValue },
     });
-    this.events.emit('user.updated', {
-      userId:         updated.id,
-      name:           updated.name,
-      initials:       updated.initials ?? '',
-      dept:           updated.dept,
-      avatarGradient: updated.avatarGradient,
-      avatarUrl:      updated.avatarUrl ?? null,
-    });
+    // Um tipo por recurso (ADR 0016): quem consome rebusca o que precisa em vez
+    // de confiar no payload, então nome e avatar não viajam no frame.
+    this.events.emit('user.changed', { todos: true }, [updated.id]);
     return updated;
   }
 
@@ -123,14 +118,7 @@ export class UsersService {
       },
     });
 
-    this.events.emit('user.role_changed', {
-      userId:        updated.id,
-      roleName:      updated.roleName,
-      name:          updated.name,
-      initials:      (updated).initials ?? '',
-      dept:          updated.dept,
-      avatarGradient:updated.avatarGradient,
-    });
+    this.events.emit('user.changed', { todos: true }, [updated.id]);
 
     return updated;
   }
@@ -154,7 +142,7 @@ export class UsersService {
         data: { userId: actorId, action: 'user_suspend', resource: 'users', resourceId: id, ipAddress: ip },
       }),
     ]);
-    this.events.emit('user.suspended', { userId: id });
+    this.events.emit('user.changed', { todos: true }, [id]);
     return user;
   }
 
@@ -168,7 +156,7 @@ export class UsersService {
     await this.prisma.auditLog.create({
       data: { userId: actorId, action: 'user_update', resource: 'users', resourceId: id, ipAddress: ip, metadata: { restored: true } },
     });
-    this.events.emit('user.restored', { userId: id, accountStatus: 'active' });
+    this.events.emit('user.changed', { todos: true }, [id]);
     return user;
   }
 
@@ -183,7 +171,7 @@ export class UsersService {
     await this.prisma.auditLog.create({
       data: { userId: actorId, action: 'user_delete', resource: 'users', resourceId: id, ipAddress: ip },
     });
-    this.events.emit('user.deleted', { userId: id });
+    this.events.emit('user.changed', { todos: true }, [id]);
     return { message: 'Usuário removido' };
   }
 
@@ -236,7 +224,7 @@ export class UsersService {
       },
     });
 
-    this.events.emit('user.deleted', { userId });
+    this.events.emit('user.changed', { todos: true }, [userId]);
 
     return { message: 'Conta removida' };
   }

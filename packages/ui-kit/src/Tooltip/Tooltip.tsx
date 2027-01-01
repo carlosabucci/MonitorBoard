@@ -1,7 +1,11 @@
 import {
   type CSSProperties,
   cloneElement,
+  type MouseEvent as ReactMouseEvent,
+  type FocusEvent as ReactFocusEvent,
   type ReactElement,
+  type Ref,
+  type MutableRefObject,
   useEffect,
   useId,
   useLayoutEffect,
@@ -22,6 +26,32 @@ export type TooltipProps = {
 };
 
 type Posicao = { top: number; left: number; seta: number };
+
+/** Os eventos e o ref que o alvo já tinha antes do tooltip se pendurar nele. */
+type PropsDoAlvo = {
+  ref?: Ref<HTMLElement>;
+  onMouseEnter?: (e: ReactMouseEvent<HTMLElement>) => void;
+  onMouseLeave?: (e: ReactMouseEvent<HTMLElement>) => void;
+  onFocus?: (e: ReactFocusEvent<HTMLElement>) => void;
+  onBlur?: (e: ReactFocusEvent<HTMLElement>) => void;
+};
+
+/**
+ * Junta o ref do filho com o nosso.
+ *
+ * O `cloneElement` abaixo devolvia um `ref` só dele, e com isso o ref de quem
+ * usa o tooltip sumia. Aceita callback e objeto, que é o que chega de
+ * `forwardRef` e de `useRef`.
+ */
+function juntarRefs<T>(...refs: Array<Ref<T> | undefined>): (valor: T | null) => void {
+  return (valor) => {
+    for (const ref of refs) {
+      if (!ref) continue;
+      if (typeof ref === "function") ref(valor);
+      else (ref as MutableRefObject<T | null>).current = valor;
+    }
+  };
+}
 
 /** Folga entre o alvo e o balão — é onde a seta mora. */
 const OFFSET = 6;
@@ -128,15 +158,32 @@ export function Tooltip({ label, side = "top", delay = 400, children }: TooltipP
       : { position: "fixed", top: 0, left: 0, visibility: "hidden" }
   ) as CSSProperties;
 
+  // Os handlers e o ref do filho são chamados junto com os nossos: antes o
+  // tooltip os substituía, e quem passava um `onMouseEnter` ou um `ref` no
+  // alvo perdia os dois sem aviso.
+  const doFilho = children.props as PropsDoAlvo;
+
   const alvo = cloneElement(children, {
     "aria-describedby": aberto ? id : children.props["aria-describedby"],
-    ref: (el: HTMLElement | null) => {
+    ref: juntarRefs<HTMLElement>(doFilho.ref, (el) => {
       alvoRef.current = el;
+    }),
+    onMouseEnter: (e: ReactMouseEvent<HTMLElement>) => {
+      doFilho.onMouseEnter?.(e);
+      abrir(true);
     },
-    onMouseEnter: () => abrir(true),
-    onMouseLeave: () => fechar(),
-    onFocus: () => abrir(false),
-    onBlur: () => fechar(),
+    onMouseLeave: (e: ReactMouseEvent<HTMLElement>) => {
+      doFilho.onMouseLeave?.(e);
+      fechar();
+    },
+    onFocus: (e: ReactFocusEvent<HTMLElement>) => {
+      doFilho.onFocus?.(e);
+      abrir(false);
+    },
+    onBlur: (e: ReactFocusEvent<HTMLElement>) => {
+      doFilho.onBlur?.(e);
+      fechar();
+    },
   } as Record<string, unknown>);
 
   return (

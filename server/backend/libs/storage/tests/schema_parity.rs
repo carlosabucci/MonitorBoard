@@ -371,6 +371,7 @@ const EXPECTED_ENUMS: &[(&str, &[&str])] = &[
 
 /// Indices esperados, pelo nome que o Prisma gera.
 const EXPECTED_INDEXES: &[&str] = &[
+    "Activity_createdAt_idx",
     "Activity_userId_idx",
     "Announcement_createdAt_idx",
     "CalendarEventAttendee_eventId_userId_key",
@@ -407,6 +408,8 @@ const EXPECTED_INDEXES: &[&str] = &[
     "ProjectMember_userId_idx",
     "PulseSurvey_week_year_key",
     "Task_assigneeId_idx",
+    "Task_creatorId_idx",
+    "Task_projectId_status_idx",
     "User_accountStatus_idx",
     "User_email_key",
     "User_roleName_idx",

@@ -115,9 +115,14 @@ pub enum MessageStoreError {
 /// Port: mensagens. O adapter vive na borda.
 pub trait MessageRepository: Send + Sync {
     /// A caixa de entrada: as diretas para a pessoa e os avisos dos outros.
+    ///
+    /// `limit` e `offset` são a janela da página; a caixa era um teto fixo de 100 e quem
+    /// tinha mais mensagens não sabia que faltavam (#1223).
     fn inbox(
         &self,
         user_id: &str,
+        limit: i64,
+        offset: i64,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<MessageView>, MessageStoreError>> + Send + '_>>;
 
     /// As enviadas pela pessoa, menos as que ela apagou da própria caixa.

@@ -10,6 +10,9 @@ use monitorboard_domain::{MessageRepository, MessageStoreError, MessageView, New
 use serde_json::{Map, Value};
 use time::OffsetDateTime;
 
+/// Quantas mensagens a caixa devolve por página quando o cliente não pede nada.
+pub const LIMITE_DA_CAIXA: i64 = 100;
+
 /// Falha no módulo, com a mensagem que o Nest responde no mesmo caso.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum MessageError {
@@ -70,8 +73,15 @@ impl MessageService {
         &self,
         user_id: &str,
         now: OffsetDateTime,
+        page: i64,
+        limit: i64,
     ) -> Result<Vec<InboxView>, MessageError> {
-        let linhas = self.repo.inbox(user_id).await?;
+        // O teto é da caixa, como o `getPaginationOptions` do Nest: pedir 500 devolve 100,
+        // não erro, porque a tela atual pede o padrão e quem pedir mais só recebe o teto.
+        let limit = limit.clamp(1, LIMITE_DA_CAIXA);
+        let offset = (page.max(1) - 1) * limit;
+
+        let linhas = self.repo.inbox(user_id, limit, offset).await?;
 
         Ok(linhas
             .into_iter()

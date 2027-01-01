@@ -741,7 +741,7 @@ export const TEXTOS_PT = {
   "notificacoes.filtro.naoLidas": "Não lidas",
   "notificacoes.filtro.mencoes": "Menções",
   "notificacoes.filtro.atribuidas": "Atribuidas",
-  "notificacoes.resumo.semana": "Esta semana",
+  "notificacoes.resumo.periodo": "No período",
   "notificacoes.canais": "Canais",
   "notificacoes.canal.ligado": "ligado",
   "notificacoes.canal.resumo": "resumo diário",
@@ -1261,7 +1261,6 @@ export const TEXTOS_PT = {
   "entrada.sucesso.tudoPronto": "Tudo pronto! Entrando agora…",
   "entrada.carregando.sessao": "Verificando sessão",
   "entrada.carregando.estatisticas": "Carregando estatísticas",
-  "entrada.carregando.mensagens": "Buscando mensagens",
   "entrada.carregando.tarefas": "Carregando tarefas",
   "entrada.carregando.notificacoes": "Carregando notificações",
   "entrada.carregando.equipe": "Buscando equipe",
@@ -1417,4 +1416,5 @@ export const TEXTOS_PT = {
   "tarefas.modal.descricaoPlaceholder": "Detalhes ou contexto...",
   "tarefas.modal.resumo": "Resumo",
   "tarefas.modal.adicionar": "Adicionar tarefa",
+  "preferencias.conta.fotoNaoEnviada": "A foto ficou salva neste navegador, mas não foi possível enviar para o servidor.",
 } as const;

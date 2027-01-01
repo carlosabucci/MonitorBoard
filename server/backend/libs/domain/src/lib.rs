@@ -117,7 +117,7 @@ pub use task::{
 };
 pub use task_input::{
     CompletedAtChange, DEFAULT_TAG, DEFAULT_TAG_CLASS, TaskChanges, TaskDraft, TaskInputError,
-    TaskUpdate, sanitize, uuid_like,
+    TaskUpdate, uuid_like,
 };
 pub use team::{
     CommentAuthor, NewPersonComment, PersonComment, Presence, TeamMember, TeamRepository,

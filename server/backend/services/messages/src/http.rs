@@ -1,19 +1,22 @@
 //! Rotas de mensagem: caixa de entrada, enviadas, envio, broadcast e estado da linha.
 
 use axum::Router;
-use axum::extract::rejection::JsonRejection;
+use axum::extract::Query;
+use axum::extract::rejection::{JsonRejection, QueryRejection};
 use axum::extract::{FromRef, Json, Path, State};
+use axum::http::StatusCode;
 use axum::routing::{get, patch, post};
 use monitorboard_auth::{Authenticator, Requirement};
 use monitorboard_domain::Permission;
 use monitorboard_http::auth::{CurrentUser, require};
 use monitorboard_http::envelope::{ApiResponse, Created};
 use monitorboard_http::error::ApiError;
+use serde::Deserialize;
 use serde_json::Value;
 use time::OffsetDateTime;
 
 use crate::dto::{InboxResponse, MessageDetailResponse, MessageResponse, SentResponse};
-use crate::service::{MessageError, MessageService};
+use crate::service::{LIMITE_DA_CAIXA, MessageError, MessageService};
 
 /// O estado das rotas: as regras e quem lê o token.
 #[derive(Clone)]
@@ -65,20 +68,65 @@ fn aviso_para_todos() -> Requirement {
     Requirement::permissions([Permission::ManageUsers])
 }
 
+/// `page` e `limit` da caixa, como o controller do Nest os lê.
+#[derive(Debug, Deserialize)]
+struct InboxQuery {
+    /// Página pedida, começando em 1.
+    page: Option<String>,
+    /// Quantas linhas por página.
+    limit: Option<String>,
+}
+
 async fn inbox(
     State(service): State<MessageService>,
     CurrentUser(user): CurrentUser,
+    query: Result<Query<InboxQuery>, QueryRejection>,
 ) -> Result<ApiResponse<Vec<InboxResponse>>, ApiError> {
     require(&user, &Requirement::none())?;
 
+    let query = query
+        .map_err(|_error| ApiError::new(StatusCode::BAD_REQUEST, "requisição inválida"))?
+        .0;
+    let page = inteiro(query.page.as_deref(), "page", 1, 1)?;
+    let limit = inteiro(query.limit.as_deref(), "limit", LIMITE_DA_CAIXA, 1)?;
+
     let linhas = service
-        .inbox(&user.id, OffsetDateTime::now_utc())
+        .inbox(&user.id, OffsetDateTime::now_utc(), page, limit)
         .await
         .map_err(|erro| messages_error(&erro))?;
 
     Ok(ApiResponse::new(
         linhas.iter().map(InboxResponse::from).collect::<Vec<_>>(),
     ))
+}
+
+/// Lê um parâmetro que precisa ser inteiro, com a frase do `inteiro()` do Nest.
+///
+/// Ausente ou vazio usa o padrão; texto que não é inteiro é `400`; número abaixo do
+/// mínimo também, porque `page=0` e `page=-1` são erro do cliente (#702), não a
+/// primeira página.
+fn inteiro(raw: Option<&str>, nome: &str, padrao: i64, minimo: i64) -> Result<i64, ApiError> {
+    let bruto = raw.unwrap_or("").trim();
+
+    if bruto.is_empty() {
+        return Ok(padrao);
+    }
+
+    let numero = bruto.parse::<i64>().map_err(|_error| {
+        ApiError::new(
+            StatusCode::BAD_REQUEST,
+            format!("{nome} precisa ser um número inteiro"),
+        )
+    })?;
+
+    if numero < minimo {
+        return Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            format!("{nome} precisa ser no mínimo {minimo}"),
+        ));
+    }
+
+    Ok(numero)
 }
 
 async fn sent(

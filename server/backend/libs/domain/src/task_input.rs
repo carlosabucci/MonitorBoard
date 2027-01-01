@@ -2,28 +2,12 @@
 //! regras que decidem o estado final, sem conhecer JSON nem banco.
 //!
 //! O formato do corpo (nomes de campo, chave desconhecida) é assunto da borda; aqui
-//! ficam os limites, a sanitização e a decisão de `status`/`completedAt`.
+//! ficam os limites e a decisão de `status`/`completedAt`. O texto entra como veio: quem
+//! escapa HTML é a renderização, não o banco (#1219).
 
 use time::OffsetDateTime;
 
 use crate::task::{TaskPriority, TaskStatus};
-
-/// Caracteres que o app escapa antes de guardar, como o `sanitizeHtml` do Nest.
-#[must_use]
-pub fn sanitize(raw: &str) -> String {
-    let mut clean = String::with_capacity(raw.len());
-
-    for character in raw.chars() {
-        match character {
-            '<' => clean.push_str("&lt;"),
-            '>' => clean.push_str("&gt;"),
-            '&' => clean.push_str("&amp;"),
-            other => clean.push(other),
-        }
-    }
-
-    clean
-}
 
 /// Limite de caracteres do título.
 pub const TITLE_MAX: usize = 500;
@@ -34,7 +18,7 @@ pub const DEFAULT_TAG: &str = "Geral";
 /// Classe da etiqueta que o banco usa quando o corpo não manda uma.
 pub const DEFAULT_TAG_CLASS: &str = "tag-default";
 
-/// O que o corpo de um `POST /tasks` traz, já sanitizado.
+/// O que o corpo de um `POST /tasks` traz.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskDraft {
     /// Título, obrigatório.
@@ -261,9 +245,7 @@ mod tests {
 
     use time::macros::datetime;
 
-    use super::{
-        CompletedAtChange, DESCRIPTION_MAX, TITLE_MAX, TaskChanges, TaskDraft, sanitize, uuid_like,
-    };
+    use super::{CompletedAtChange, DESCRIPTION_MAX, TITLE_MAX, TaskChanges, TaskDraft, uuid_like};
     use crate::task::{TaskPriority, TaskStatus};
 
     fn draft() -> TaskDraft {
@@ -277,15 +259,6 @@ mod tests {
             project_id: None,
             due_date: None,
         }
-    }
-
-    #[test]
-    fn sanitizes_the_three_characters_the_nest_escapes() {
-        assert_eq!(
-            sanitize("a < b & c > d"),
-            "a &lt; b &amp; c &gt; d".to_owned()
-        );
-        assert_eq!(sanitize("sem nada"), "sem nada");
     }
 
     #[test]

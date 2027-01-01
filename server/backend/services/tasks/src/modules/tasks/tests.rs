@@ -274,7 +274,7 @@ async fn create_fills_the_defaults_and_logs_the_activity() {
 
     let seen = store.seen();
     let draft = seen.draft.unwrap();
-    assert_eq!(draft.title, "Revisar &lt;contrato&gt;");
+    assert_eq!(draft.title, "Revisar <contrato>");
     assert_eq!(draft.tag, "Geral");
     assert_eq!(draft.tag_class, "tag-default");
     assert_eq!(draft.priority, TaskPriority::Medium);

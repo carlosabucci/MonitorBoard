@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, VersioningType, Logger } from '@nestjs/common';
+import { VersioningType, Logger } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
@@ -142,7 +142,16 @@ async function bootstrap() {
   }
   logger.log(`📦  Limite de corpo: ${limiteLegivel(tetoDeCorpo)}`);
 
-  app.use(compression());
+  // O `compression` bufferiza até encher o bloco: em `text/event-stream` isso é
+  // o frame parado no buffer em vez de chegar na hora, e SSE sem imediatez não
+  // serve para nada. O filtro deixa o resto do tráfego comprimido como antes.
+  app.use(compression({
+    filter: (req, res) => {
+      const tipo = String(res.getHeader('Content-Type') ?? '');
+      if (tipo.includes('text/event-stream')) return false;
+      return (compression as unknown as { filter: (req: unknown, res: unknown) => boolean }).filter(req, res);
+    },
+  }));
   app.use(cookieParser());
 
   // ─── Routing ───────────────────────────────────────────────────────────────
@@ -150,14 +159,12 @@ async function bootstrap() {
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 
   // ─── Validation ────────────────────────────────────────────────────────────
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist:            true,   // Remove campos não declarados no DTO
-      forbidNonWhitelisted: true,   // Erro se vier campo extra não esperado
-      transform:            true,
-      transformOptions:     { enableImplicitConversion: true },
-    }),
-  );
+  // Sem `ValidationPipe` global (auditoria S12): ele era código morto — não há
+  // um único decorator de `class-validator` no `src`, toda validação é zod, no
+  // `ZodValidationPipe` das rotas e no `parseInput` dos serviços. Pior que
+  // morto: no dia em que alguém escrevesse um DTO de classe, o `whitelist`
+  // apagaria em silêncio todo campo sem decorator. As dependências
+  // (`class-validator`, `class-transformer`) saíram junto.
 
   // ─── Filters & Interceptors ────────────────────────────────────────────────
   // Um filtro só (auditoria S8): com dois `@Catch()` globais o Nest usa o

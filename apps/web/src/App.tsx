@@ -8,7 +8,7 @@ import {
 import "./App.css";
 import "./casca.css";
 import {
-  type User, type Message, type Task, type Notification,
+  type User, type Task, type Notification,
   type TeamMember, type Activity, type Project, type OKR,
   type Announcement, type Stats, type CalendarEvent, type InboxMessage,
   createTask, fetchCalendarEvents, messagesApi, toggleTask, deleteTask,
@@ -19,8 +19,8 @@ import {
   type ApiSession,
   type ApiErrorKind,
   financeApi, feedbackApi, hiringApi, projectsApi, markAllNotificationsRead, tentarApi,
-  statsBruto, mensagensBrutas, tarefasBrutas, notificacoesBrutas, equipeBruta, atividadeBruta,
-  projetosBrutos, okrsBrutos, comunicadosBrutos,
+  statsBruto, tarefasBrutas, notificacoesBrutas, equipeBruta, atividadeBruta,
+  projetosBrutos,
   type Feedback, type FeedbackAccessUser,
   type NovaVaga,
   deleteAccount,
@@ -86,6 +86,7 @@ import type { VagaContratacao } from "./api";
 import type { Etapa } from "./Recrutamento";
 import { montarRelatorios } from "./relatorios-dados";
 import type { EventoCalendario } from "./Calendario";
+import { AvisoDaCasca } from "./components/aviso-da-casca";
 import type { MensagemInbox } from "./features/inbox/inbox-page";
 import type { Notificacao, TipoNotificacao } from "./features/notifications/notifications-page";
 import type { MembroEquipe, PapelEquipe } from "./features/team/team-page";
@@ -131,6 +132,7 @@ function Pagina({
   nome: string;
   children: ReactNode;
 }) {
+
   return (
     <div className={`page${ativa ? " active" : ""}`}>
       {visitada ? (
@@ -189,6 +191,9 @@ const carregarNotificacoes = () => import("./features/notifications/notification
 const carregarEquipe = () => import("./features/team/team-page");
 const carregarOkrs = () => import("./Okrs");
 const carregarPulse = () => import("./PulseEnps");
+/** Chave da foto de perfil no navegador, para a casca abrir já com ela. */
+const CHAVE_FOTO = "inserth:avatarPhoto";
+
 const carregarComunicados = () => import("./features/announcements/announcements-page");
 const carregarPreferencias = () => import("./features/settings/settings-page");
 const carregarGestao = () => import("./Gestao");
@@ -609,7 +614,6 @@ function Spinner({ sm }: { sm?: boolean }) {
 export interface PreloadedData {
   user:          User;
   stats:         Stats;
-  messages:      Message[];
   tasks:         Task[];
   notifications: Notification[];
   team:          TeamMember[];
@@ -668,30 +672,30 @@ async function buscarDadosDoPainel(): Promise<{ dados: DadosDoPainel; falha: Api
     return r.dados;
   };
 
-  const [stats, messages, tasks, notifications, team, activity, projects, okrs, announcements] = await Promise.all([
+  // `okrs` e `announcements` saíram daqui: só as telas de OKR e Comunicados
+  // mostram esses dados, e elas carregam na visita (PAGE_NEEDS). Buscar os
+  // dois antes do primeiro clique era requisição que ninguém via.
+  const [stats, tasks, notifications, team, activity, projects] = await Promise.all([
     buscar(statsBruto, { inbox: 0, inboxUnread: 0, todo: 0, todoPending: 0, notifications: 0, onlineNow: 0, onlineTotal: 0, meetings: 0, teamOnline: 0, openProjects: 0 } as Stats),
-    buscar(mensagensBrutas, [] as Message[]),
     buscar(() => tarefasBrutas(), [] as Task[]),
     buscar(notificacoesBrutas, [] as Notification[]),
     buscar(equipeBruta, [] as TeamMember[]),
     buscar(atividadeBruta, [] as Activity[]),
     buscar(projetosBrutos, []),
-    buscar(okrsBrutos, [] as ObjetivoOkr[]),
-    buscar(comunicadosBrutos, [] as Comunicado[]),
   ]);
 
   const falha = falhas.length === 0 ? null : falhas.every((k) => k === falhas[0]) ? falhas[0] : "http";
   return {
     dados: {
       stats,
-      messages,
       tasks,
       notifications,
       team,
       activity,
       projects: projects as unknown as Project[],
-      okrs: okrs as unknown as OKR[],
-      announcements: announcements as unknown as Announcement[],
+      // Chegam quando a tela que os mostra é aberta (ver useAutoSync).
+      okrs: [],
+      announcements: [],
     },
     falha,
   };
@@ -781,6 +785,11 @@ export default function App() {
     onlineTotal: 14, meetings: 2, teamOnline: 3, openProjects: 4,
   } as Stats);
   const [_inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
+  /**
+   * A caixa já respondeu alguma vez? A lista deixou de vir no login (#1206),
+   * então a tela precisa saber que o vazio de agora é espera, não ausência.
+   */
+  const [caixaCarregada, setCaixaCarregada] = useState(false);
   const [tasks, setTasks]             = useState<Task[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   /**
@@ -827,6 +836,8 @@ export default function App() {
    * o aviso logo depois de o "Tentar de novo" ter dado certo.
    */
   const geracaoDeFundo = useRef(0);
+  /** A mesma ideia para a lista da caixa, que tem rodada própria (#1206). */
+  const geracaoDaCaixa = useRef(0);
   // IDs marcados como lidos localmente (sincronizado entre PageNotification e badges)
   const [readNotifIds, setReadNotifIds] = useState<Set<string>>(new Set());
   const [team, setTeam]               = useState<TeamMember[]>([]);
@@ -888,24 +899,70 @@ export default function App() {
   const [respondendo, setRespondendo] = useState<MensagemInbox | null>(null);
   const [encaminhando, setEncaminhando] = useState<MensagemInbox | null>(null);
   const [roleChangeToast, setRoleChangeToast] = useState<string | null>(null);
-  const [avatarPhoto, setAvatarPhoto] = useState<string | null>(
-    () => localStorage.getItem("inserth:avatarPhoto")
-  );
+  const [avatarPhoto, setAvatarPhoto] = useState<string | null>(() => {
+    // Navegador com armazenamento bloqueado: o app abre sem foto, não quebra.
+    try {
+      return localStorage.getItem(CHAVE_FOTO);
+    } catch {
+      return null;
+    }
+  });
   // ref para aceder ao user.id dentro de callbacks sem stale closure
   const userRef = useRef<User | null>(null);
   const handleAvatarPhoto = useCallback((url: string | null) => {
     setAvatarPhoto(url);
-    if (url) localStorage.setItem("inserth:avatarPhoto", url);
-    else localStorage.removeItem("inserth:avatarPhoto");
+    try {
+      if (url) localStorage.setItem(CHAVE_FOTO, url);
+      else localStorage.removeItem(CHAVE_FOTO);
+    } catch {
+      // Sem armazenamento local a foto vale nesta sessão e some ao recarregar;
+      // a API abaixo ainda pode guardá-la, então não é caso de erro na tela.
+    }
     // Sincroniza com o backend → todos os outros usuários veem a foto atualizada
     const uid = userRef.current?.id;
     if (uid) {
-      usersApi.updateProfile(uid, { avatarUrl: url ?? null }).catch(() => {});
+      usersApi.updateProfile(uid, { avatarUrl: url ?? null }).catch(() => {
+        // Antes a falha era engolida: a foto ficava só neste navegador e a
+        // pessoa achava que todo mundo estava vendo.
+        show({ title: texto("preferencias.conta.fotoNaoEnviada"), tone: "danger" });
+      });
     }
-  }, []);
+  }, [show]);
 
   // Mantém userRef sempre sincronizado com o state, sem causar re-renders extras
   useEffect(() => { userRef.current = user; }, [user]);
+
+  // Tarefas em ref: o pedido do mês do calendário lê a lista atual sem que a
+  // função mude de identidade a cada poll (senão a busca do mês se repetiria).
+  const tarefasRef = useRef(tasks);
+  tarefasRef.current = tasks;
+
+  /**
+   * Os eventos de um mês para a tela do calendário.
+   *
+   * A API passou a filtrar por data (auditoria P5), então a tela pede a janela
+   * do mês que está mostrando em vez de receber o histórico inteiro uma vez.
+   * Os hooks ficam aqui em cima, junto dos outros: mais abaixo o componente tem
+   * retorno antecipado (`!authed || !user || !stats`) e hook depois dele quebra
+   * a ordem das chamadas.
+   */
+  /** Uma linha da API vira o evento que a tela desenha. */
+  const paraEvento = (e: CalendarEvent): EventoCalendario => ({
+    id: e.id,
+    titulo: e.title,
+    data: e.date,
+    hora: e.time ?? undefined,
+    tipo: e.type === "meeting" ? "reuniao" : "evento",
+  });
+
+  const pedirMesDoCalendario = useCallback(
+    async (mes: string): Promise<EventoCalendario[]> => {
+      const { from, to } = janelaDoMes(mes);
+      const daApi = await fetchCalendarEvents({ from, to });
+      return [...daApi.map(paraEvento), ...prazosNaJanela(from, to)];
+    },
+    [],
+  );
 
   useEffect(() => {
     document.documentElement.lang = idioma === "pt" ? "pt-BR" : idioma;
@@ -959,12 +1016,16 @@ export default function App() {
   }, []);
 
   // ── Restaurar sessão salva ("Lembrar de mim") ────────────────────────────
-  /** Carrega (ou recarrega) as buscas de fundo e registra o que falhou. */
-  const carregarDadosDeFundo = useCallback(() => {
-    const geracao = ++geracaoDeFundo.current;
-    const atual = () => geracao === geracaoDeFundo.current;
+  /**
+   * A lista da caixa é do grupo `inbox` do auto-sync (#1206): sai do login e é
+   * buscada quando a tela abre. A falha continua registrada no aviso de fundo
+   * (#169) — é ele que diz que a caixa não carregou.
+   */
+  const buscarListaDaCaixa = useCallback(() => {
+    const geracao = ++geracaoDaCaixa.current;
+    const atual = () => geracao === geracaoDaCaixa.current;
 
-    messagesApi
+    return messagesApi
       .getInbox()
       .then((msgs) => {
         if (!atual()) return;
@@ -973,7 +1034,16 @@ export default function App() {
       })
       .catch((e) => {
         if (atual()) setFalhasDeFundo((f) => ({ ...f, caixa: tipoDoErro(e) }));
+      })
+      .finally(() => {
+        if (atual()) setCaixaCarregada(true);
       });
+  }, []);
+
+  /** Carrega (ou recarrega) as buscas de fundo da casca e registra o que falhou. */
+  const carregarDadosDeFundo = useCallback(() => {
+    const geracao = ++geracaoDeFundo.current;
+    const atual = () => geracao === geracaoDeFundo.current;
 
     fetchCalendarEvents()
       .then((evs) => {
@@ -1001,14 +1071,13 @@ export default function App() {
           // Precarregar todos os dados do painel em paralelo
           const { dados, falha } = await buscarDadosDoPainel();
           setFalhasDeFundo((f) => ({ ...f, painel: falha }));
-          const { stats, messages, tasks, notifications, team, activity, projects, okrs, announcements } = dados;
+          const { stats, tasks, notifications, team, activity, projects, okrs, announcements } = dados;
           // `projects`, `okrs` e `announcements` já vêm tipados da camada de API (#43)
           // com a forma que as telas novas usam. `PreloadedData` ainda fala a forma
           // antiga, das telas que vão sair do repositório — o cast morre com elas.
           handleLogin({
             user: userData,
             stats: stats as Stats,
-            messages: messages ?? [],
             tasks: tasks ?? [],
             notifications: notifications ?? [],
             team: team ?? [],
@@ -1055,6 +1124,9 @@ export default function App() {
     setTeam,
     setTasks,
     setActivity,
+    setOkrs,
+    setAnnouncements,
+    buscarInbox:     buscarListaDaCaixa,
     setRoleName,
     setRole,
     ROLE_META,
@@ -1070,7 +1142,11 @@ export default function App() {
     // Se o backend já tem uma foto de perfil salva, carregá-la tem prioridade sobre o cache local
     if (u.avatarUrl) {
       setAvatarPhoto(u.avatarUrl);
-      localStorage.setItem("inserth:avatarPhoto", u.avatarUrl);
+      try {
+        localStorage.setItem(CHAVE_FOTO, u.avatarUrl);
+      } catch {
+        // idem: sem armazenamento local a foto vem da API a cada login.
+      }
     }
     setStats(data.stats);
 
@@ -1198,6 +1274,9 @@ export default function App() {
     TokenStore.clearTokens();
     TokenStore.setRememberMe(false);
     setAuthed(false); setUser(null); setStats(null); setPage("overview");
+    // A caixa agora carrega na visita (#1206), não no login: sem este reset a
+    // lista e o "já carregou" sobreviveriam à troca de conta.
+    setInboxMessages([]); setCaixaCarregada(false);
   };
 
   /** Concluir e reabrir tarefa: `PATCH /tasks/:id` com `done`; a resposta manda no estado. */
@@ -1639,6 +1718,34 @@ function quandoDoComunicado(iso: string | null | undefined): string {
   return temHora ? `${dia} · ${formatarComFormato(data, { hour: "2-digit", minute: "2-digit" })}` : dia;
 }
 
+  /**
+   * A janela de datas de um mês (AAAA-MM), com uma semana de folga de cada lado:
+   * a grade do mês desenha dias do mês vizinho na primeira e na última semana.
+   */
+  const janelaDoMes = (mes: string) => {
+    const [ano, numero] = mes.split("-").map(Number);
+    const dia = (d: Date) => d.toISOString().slice(0, 10);
+    return {
+      from: dia(new Date(Date.UTC(ano, numero - 1, 1) - 7 * 86_400_000)),
+      to: dia(new Date(Date.UTC(ano, numero, 7))),
+    };
+  };
+
+  /** As tarefas com prazo dentro da janela: no calendário elas são o tipo `prazo`. */
+  const prazosNaJanela = (from: string, to: string): EventoCalendario[] =>
+    tarefasRef.current
+      .filter((t) => {
+        const dia = (t.dueDate ?? "").slice(0, 10);
+        return !!dia && dia >= from && dia <= to && !t.done && t.status !== "done" && t.status !== "cancelled";
+      })
+      .map((t) => ({
+        id: `prazo-${t.id}`,
+        titulo: t.title,
+        data: (t.dueDate as string).slice(0, 10),
+        tipo: "prazo" as const,
+        pessoas: t.assigneeName ? [t.assigneeName] : undefined,
+      }));
+
   const dadosReaisDeAgenda = (() => {
     const hoje = new Date();
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
@@ -1662,25 +1769,11 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       mesAtual,
       hojeIso,
       eventos: [
-        ...calendarEvents.map((e) => ({
-          id: e.id,
-          titulo: e.title,
-          data: e.date,
-          hora: e.time ?? undefined,
-          tipo: e.type === "meeting" ? "reuniao" : "evento",
-        })),
+        ...calendarEvents.map(paraEvento),
         // "Prazos do mês" não é tipo de evento na API: é a tarefa com prazo. Antes
         // o painel esperava um tipo `prazo` que ninguém produzia e ficava sempre
         // vazio (#818).
-        ...tasks
-          .filter((t) => !!t.dueDate && !t.done && t.status !== "done" && t.status !== "cancelled")
-          .map((t) => ({
-            id: `prazo-${t.id}`,
-            titulo: t.title,
-            data: (t.dueDate as string).slice(0, 10),
-            tipo: "prazo" as const,
-            pessoas: t.assigneeName ? [t.assigneeName] : undefined,
-          })),
+        ...prazosNaJanela("0000-01-01", "9999-12-31"),
       ] as EventoCalendario[],
       comunicados: announcements.map((a) => {
         const extra = a as unknown as { body?: string; status?: string; reads?: number; comments?: number };
@@ -2076,6 +2169,20 @@ function quandoDoComunicado(iso: string | null | undefined): string {
     },
   ];
 
+  /**
+   * A casca está mostrando o aviso de falha de fundo.
+   *
+   * O painel, a caixa e o calendário buscam em segundo plano, e a casca avisa
+   * quando uma dessas buscas falha — com o "Tentar de novo" que recarrega as
+   * três de uma vez. A tela da Visão geral recebia a mesma falha como se fosse
+   * dela e desenhava a faixa logo abaixo do aviso: dois `role="status"` com a
+   * mesma frase na mesma página. Quem fala é o aviso de fundo; a tela só repete
+   * o recado quando ele não está de pé.
+   */
+  const avisoDeFundoVisivel = Boolean(
+    falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.painel,
+  );
+
   return (
     <>
       <style>{`
@@ -2400,9 +2507,10 @@ function quandoDoComunicado(iso: string | null | undefined): string {
           </div>
         </aside>
 
+        <AvisoDaCasca.Provider value={avisoDeFundoVisivel}>
         <main id="conteudo" className="main" tabIndex={-1}>
           <div className="content content--faixa-cheia">
-            {falhasDeFundo.calendario || falhasDeFundo.caixa || falhasDeFundo.painel ? (
+            {avisoDeFundoVisivel ? (
               <div style={{ padding: "12px 22px 0" }}>
                 <EstadoIndisponivel
                   arranjo="linha"
@@ -2417,9 +2525,15 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   }
                   aoTentarDeNovo={() => {
                     // `recarregarPainel` repovoa as telas por `handleLogin`, que já
-                    // refaz calendário e caixa: chamar os dois buscaria duas vezes.
-                    if (falhasDeFundo.painel) void recarregarPainel();
-                    else carregarDadosDeFundo();
+                    // refaz o calendário: chamar os dois buscaria duas vezes.
+                    if (falhasDeFundo.painel) {
+                      void recarregarPainel();
+                      return;
+                    }
+                    carregarDadosDeFundo();
+                    // A caixa tem rodada própria (#1206): sem esta linha o aviso
+                    // dela ficaria aceso até a próxima visita à tela.
+                    if (falhasDeFundo.caixa) void buscarListaDaCaixa();
                   }}
                 />
               </div>
@@ -2452,6 +2566,9 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   com título, pílulas e "Nova mensagem" continua na tela. */}
               <InboxPage
                 mensagens={dadosReaisDoInbox}
+                // Enquanto a primeira busca não volta, a lista fica em branco em
+                // vez de afirmar que não há conversa nenhuma (#1206).
+                carregando={!caixaCarregada}
                 aoEscrever={() => setComporAberto(true)}
                 aoResponder={(m) => setRespondendo(m)}
                 aoEncaminhar={(m) => setEncaminhando(m)}
@@ -2461,7 +2578,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 aoConfigurar={() => setPage("settings")}
                 nomeDoUsuario={user?.name}
                 falha={Boolean(falhasDeFundo.caixa)}
-                aoTentarDeNovo={() => carregarDadosDeFundo()}
+                aoTentarDeNovo={() => void buscarListaDaCaixa()}
               />
             </Pagina>
             <Pagina nome={texto("nav.tarefas")} ativa={page === "todo"} visitada={visitadas.has("todo")}>
@@ -2498,6 +2615,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                 eventos={dadosReaisDeAgenda.eventos}
                 falha={Boolean(falhasDeFundo.calendario)}
                 aoTentarDeNovo={() => carregarDadosDeFundo()}
+                aoPedirMes={pedirMesDoCalendario}
               />
             </Pagina>
             <Pagina nome={texto("nav.equipe")} ativa={page === "team"} visitada={visitadas.has("team")}>
@@ -2752,6 +2870,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
             </Pagina>
           </div>
         </main>
+        </AvisoDaCasca.Provider>
       </div>
     </>
   );

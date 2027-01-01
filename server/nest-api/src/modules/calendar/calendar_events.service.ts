@@ -1,8 +1,9 @@
 import {
-  Injectable, NotFoundException, ForbiddenException,
+  Injectable, NotFoundException, ForbiddenException, BadRequestException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../config/prisma.module';
+import { EventsBusService } from '../events/events.service';
 import { z } from 'zod';
 import { parseInput } from '../../shared/pipes/zod-validation.pipe';
 
@@ -35,6 +36,30 @@ const CreateEventSchema = z.object({
 // padrão (auditoria A1).
 export const UpdateEventSchema = z.object(camposDoEvento).partial().strict();
 
+// ─── JANELA DE LEITURA ───────────────────────────────────────────────────────
+
+/**
+ * Teto de segurança da leitura.
+ *
+ * A janela já limita o que vem; o `take` é a segunda trava, para um `from`/`to`
+ * absurdo (1970 até 2100) não voltar a trazer o histórico inteiro.
+ */
+const LIMITE_DA_JANELA = 500;
+
+/** Data de calendário, como a coluna guarda: `YYYY-MM-DD`, sem hora e sem fuso. */
+const DataDeCalendario = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato: YYYY-MM-DD');
+
+const JanelaSchema = z.object({
+  from: DataDeCalendario.optional(),
+  to:   DataDeCalendario.optional(),
+}).strict();
+
+const comoData = (d: Date) => d.toISOString().slice(0, 10);
+/** Primeiro dia do mês (o mês aceita fora de 0–11: `-1` é dezembro do ano anterior). */
+const inicioDoMes = (ano: number, mes: number) => comoData(new Date(Date.UTC(ano, mes, 1)));
+/** Último dia do mês: o dia 0 do mês seguinte. */
+const fimDoMes = (ano: number, mes: number) => comoData(new Date(Date.UTC(ano, mes + 1, 0)));
+
 // ─── SERVICE ─────────────────────────────────────────────────────────────────
 
 /** O que toda leitura de evento traz: os campos da tela, o criador e os participantes. */
@@ -52,18 +77,37 @@ const SELECAO_DO_EVENTO = {
 /** A linha que `mapEvent` recebe: exatamente o que a seleção acima devolve. */
 type EventoSelecionado = Prisma.CalendarEventGetPayload<{ select: typeof SELECAO_DO_EVENTO }>;
 
+/** Quem edita e cancela evento dos outros — o mesmo trio do `tasks.service`. */
+const PAPEIS_DE_ADMIN = ['owner', 'admin', 'manager'];
+
 @Injectable()
 export class CalendarEventsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsBusService,
+  ) {}
 
   private eventSelect = SELECAO_DO_EVENTO;
 
   // ── READ ────────────────────────────────────────────────────────────────────
 
-  async findAll(userId: string) {
+  /**
+   * Os eventos da pessoa dentro de uma janela de datas.
+   *
+   * A rota devolvia **todo** evento desde sempre, sem filtro e sem teto
+   * (auditoria P5): nove anos de histórico davam 7.054 eventos, 7,5 MB de JSON
+   * e 237 ms por abertura de tela, para o app desenhar um mês. Agora a janela
+   * vem por `?from=&to=` e, quando o cliente não manda nada, o padrão é o mês
+   * atual com um mês de folga para cada lado — assim a rota não depende do app
+   * mudar no mesmo PR, e nenhum recorte fica sem teto.
+   */
+  async findAll(userId: string, janela?: { from?: string; to?: string }) {
+    const { from, to } = this.resolverJanela(janela);
+
     const events = await this.prisma.calendarEvent.findMany({
       where: {
         deletedAt: null,
+        date: { gte: from, lte: to },
         OR: [
           { creatorId: userId },
           { attendees: { some: { userId } } },
@@ -71,8 +115,20 @@ export class CalendarEventsService {
       },
       select: this.eventSelect,
       orderBy: [{ date: 'asc' }, { time: 'asc' }],
+      take: LIMITE_DA_JANELA,
     });
     return events.map((evento) => this.mapEvent(evento));
+  }
+
+  /** A janela pedida ou o padrão (mês atual ±1), sempre como data de calendário. */
+  private resolverJanela(janela?: { from?: string; to?: string }) {
+    const pedido = parseInput(JanelaSchema, janela ?? {});
+    const hoje   = new Date();
+    const from   = pedido.from ?? inicioDoMes(hoje.getFullYear(), hoje.getMonth() - 1);
+    const to     = pedido.to   ?? fimDoMes(hoje.getFullYear(), hoje.getMonth() + 1);
+
+    if (from > to) throw new BadRequestException('from precisa ser anterior ou igual a to');
+    return { from, to };
   }
 
   // ── CREATE ──────────────────────────────────────────────────────────────────
@@ -89,8 +145,7 @@ export class CalendarEventsService {
     });
     const creatorName = creator?.name ?? 'Alguém';
 
-    // If no attendeeIds specified, notify all active users
-    const targetIds = await this.resolveAttendees(attendeeIds, creatorId);
+    const targetIds = this.resolveAttendees(attendeeIds, creatorId);
 
     const event = await this.prisma.calendarEvent.create({
       data: {
@@ -124,19 +179,30 @@ export class CalendarEventsService {
       },
     }).catch(() => {});
 
+    this.avisarEvento([creatorId, ...targetIds], event.id);
+    if (notifTargets.length > 0) {
+      this.events.emit('notifications.changed', { usuarios: notifTargets }, [event.id]);
+    }
+
     return this.mapEvent(event);
   }
 
   // ── UPDATE ──────────────────────────────────────────────────────────────────
 
-  async update(id: string, dto: unknown, userId: string) {
+  async update(id: string, dto: unknown, userId: string, roleName: string) {
+    // Os campos que o PATCH pode mudar vêm na leitura: é a comparação entre o
+    // que está gravado e o que chegou que decide se há aviso a mandar.
     const existing = await this.prisma.calendarEvent.findUnique({
       where: { id },
-      select: { creatorId: true, title: true },
+      select: {
+        creatorId: true, title: true, description: true, date: true,
+        time: true, endTime: true, color: true, type: true,
+      },
     });
     if (!existing) throw new NotFoundException('Evento não encontrado');
 
-    const isAdmin = await this.isAdmin(userId);
+    // O papel já vem no JWT: uma query de usuário por escrita era round trip à toa.
+    const isAdmin = PAPEIS_DE_ADMIN.includes(roleName);
     if (existing.creatorId !== userId && !isAdmin)
       throw new ForbiddenException('Sem permissão para editar este evento');
 
@@ -145,13 +211,34 @@ export class CalendarEventsService {
     const { attendeeIds, ...rest } = data;
     void attendeeIds;
 
+    // Só avisa quando algo mudou de verdade (auditoria: todo PATCH notificava
+    // todos os participantes). O app salva o formulário inteiro, então um PATCH
+    // com os mesmos valores — abrir e fechar o modal — avisava a equipe à toa.
+    const mudou = Object.entries(rest).some(
+      ([campo, valor]) => (existing as Record<string, unknown>)[campo] !== valor,
+    );
+    if (!mudou) {
+      const atual = await this.prisma.calendarEvent.findUnique({
+        where: { id },
+        select: this.eventSelect,
+      });
+      return this.mapEvent(atual!);
+    }
+
     const updated = await this.prisma.calendarEvent.update({
       where: { id },
       data: { ...rest },
       select: this.eventSelect,
     });
 
-    // Notify attendees of the change
+    // O stream avisa a agenda de quem tem o evento — quem editou inclusive, que
+    // pode ter outra aba aberta. O aviso no sino é outra coisa: quem editou não
+    // recebe aviso do próprio salvamento, quem participa sim.
+    this.avisarEvento(
+      [userId, ...updated.attendees.map((a) => a.user.id), existing.creatorId],
+      updated.id,
+    );
+
     const attendeeUserIds = updated.attendees.map((a) => a.user.id).filter((uid) => uid !== userId);
     if (attendeeUserIds.length > 0) {
       await this.sendEventNotifications(attendeeUserIds, {
@@ -169,7 +256,7 @@ export class CalendarEventsService {
 
   // ── DELETE ──────────────────────────────────────────────────────────────────
 
-  async remove(id: string, userId: string) {
+  async remove(id: string, userId: string, roleName: string) {
     const existing = await this.prisma.calendarEvent.findUnique({
       where: { id },
       select: {
@@ -180,7 +267,8 @@ export class CalendarEventsService {
     });
     if (!existing) throw new NotFoundException('Evento não encontrado');
 
-    const isAdmin = await this.isAdmin(userId);
+    // O papel já vem no JWT: uma query de usuário por escrita era round trip à toa.
+    const isAdmin = PAPEIS_DE_ADMIN.includes(roleName);
     if (existing.creatorId !== userId && !isAdmin)
       throw new ForbiddenException('Sem permissão para remover este evento');
 
@@ -218,24 +306,49 @@ export class CalendarEventsService {
       });
     });
 
+    // Depois do commit: avisar antes faria o app rebuscar a agenda velha.
+    this.avisarEvento(
+      [userId, existing.creatorId, ...existing.attendees.map((a) => a.userId)],
+      id,
+    );
+    if (attendeeUserIds.length > 0) {
+      this.events.emit('notifications.changed', { usuarios: attendeeUserIds }, [id]);
+    }
+
     return { message: 'Evento removido e notificações limpas' };
   }
 
   // ── HELPERS ─────────────────────────────────────────────────────────────────
 
-  private async resolveAttendees(ids: string[] | undefined, creatorId: string): Promise<string[]> {
-    if (ids && ids.length > 0) {
-      // Always include creator
-      return [...new Set([creatorId, ...ids])];
-    }
-    // Notify all active users
-    const users = await this.prisma.user.findMany({
-      where: { deletedAt: null },
-      select: { id: true },
-    });
-    return users.map((u: { id: string }) => u.id);
+  /**
+   * Publica a mudança para criador e participantes — a mesma audiência que a
+   * leitura usa (`findAll` filtra por criador ou participante). O evento leva só
+   * o id; quem consome rebusca a agenda (ADR 0016).
+   */
+  private avisarEvento(usuarios: string[], eventoId: string): void {
+    this.events.emit('calendar.changed', { usuarios: [...new Set(usuarios)] }, [eventoId]);
   }
 
+  /**
+   * Quem participa do evento.
+   *
+   * Sem `attendeeIds`, o evento é só de quem criou. Antes, sem convidados, o
+   * serviço inscrevia **todos** os usuários ativos e notificava cada um
+   * (auditoria): um evento pessoal caía na agenda da empresa inteira.
+   */
+  private resolveAttendees(ids: string[] | undefined, creatorId: string): string[] {
+    if (!ids || ids.length === 0) return [creatorId];
+    // O criador sempre participa do próprio evento.
+    return [...new Set([creatorId, ...ids])];
+  }
+
+  /**
+   * Um aviso por evento e pessoa.
+   *
+   * O aviso que ainda está no sino é atualizado em vez de empilhar outro igual:
+   * antes, cada salvamento do evento criava mais uma notificação para todo
+   * mundo, e o sino virava uma pilha de "Evento atualizado" do mesmo evento.
+   */
   private async sendEventNotifications(
     userIds: string[],
     payload: {
@@ -248,8 +361,36 @@ export class CalendarEventsService {
     },
   ) {
     if (userIds.length === 0) return;
+
+    const pendentes = await this.prisma.notification.findMany({
+      where: {
+        calendarEventId: payload.eventId,
+        userId: { in: userIds },
+        readAt: null,
+        type: 'calendar',
+      },
+      select: { id: true, userId: true },
+    });
+
+    if (pendentes.length > 0) {
+      await this.prisma.notification.updateMany({
+        where: { id: { in: pendentes.map(n => n.id) } },
+        data: {
+          title: payload.title,
+          body: payload.body,
+          icon: payload.icon,
+          iconBg: payload.iconBg,
+          iconColor: payload.iconColor,
+          isNew: true,
+        },
+      });
+    }
+
+    const semAviso = userIds.filter(uid => !pendentes.some(n => n.userId === uid));
+    if (semAviso.length === 0) return;
+
     await this.prisma.notification.createMany({
-      data: userIds.map(userId => ({
+      data: semAviso.map(userId => ({
         userId,
         title: payload.title,
         body: payload.body,
@@ -262,14 +403,6 @@ export class CalendarEventsService {
       })),
       skipDuplicates: true,
     });
-  }
-
-  private async isAdmin(userId: string): Promise<boolean> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { roleName: true },
-    });
-    return ['owner', 'admin', 'manager'].includes(user?.roleName ?? '');
   }
 
   private buildNotifBody(
