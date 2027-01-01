@@ -54,6 +54,7 @@ function montar(page: UseAutoSyncOptions["page"]) {
     setActivity: vi.fn(),
     setOkrs: vi.fn(),
     setAnnouncements: vi.fn(),
+    buscarInbox: vi.fn(),
     setRoleName: vi.fn(),
     setRole: vi.fn(),
     ROLE_META: { employee: {} },
@@ -218,6 +219,7 @@ describe("useAutoSync — ciclo de vida", () => {
       setActivity: vi.fn(),
       setOkrs: vi.fn(),
       setAnnouncements: vi.fn(),
+      buscarInbox: vi.fn(),
       setRoleName: vi.fn(),
       setRole: vi.fn(),
       ROLE_META: {},
@@ -228,5 +230,30 @@ describe("useAutoSync — ciclo de vida", () => {
     await act(async () => {});
 
     expect(abrir).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * A lista da caixa saiu do login (#1206): quem abre a Caixa de entrada paga a
+ * busca, quem nunca abre não paga. O aviso de falha continua sendo o da casca.
+ */
+describe("a lista da caixa é do grupo inbox (#1206)", () => {
+  test("a Visão geral não busca a caixa", async () => {
+    const { opcoes } = montar("overview");
+    await act(async () => {});
+
+    expect(opcoes.buscarInbox).not.toHaveBeenCalled();
+  });
+
+  test("abrir a Caixa de entrada busca a caixa uma vez", async () => {
+    const { rerender, opcoes } = montar("overview");
+    await act(async () => {});
+    expect(opcoes.buscarInbox).not.toHaveBeenCalled();
+
+    await act(async () => {
+      rerender({ ...opcoes, page: "inbox" });
+    });
+
+    expect(opcoes.buscarInbox).toHaveBeenCalledTimes(1);
   });
 });

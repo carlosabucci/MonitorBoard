@@ -17,7 +17,7 @@
  *
  * Página → dados buscados ao navegar:
  *   overview      → stats + activity + tasks
- *   inbox         → stats
+ *   inbox         → stats + inbox
  *   todo          → tasks + stats
  *   notifications → notifications
  *   team / hiring / pulse / management → team
@@ -75,7 +75,7 @@ type DataGroup = GrupoDeDados;
 // O que cada página precisa carregar ao ser navegada
 const PAGE_NEEDS: Record<Page, DataGroup[]> = {
   overview:      ["stats", "tasks", "activity"],
-  inbox:         ["stats"],
+  inbox:         ["stats", "inbox"],
   todo:          ["tasks", "stats"],
   notifications: ["notifications"],
   calendar:      ["stats"],
@@ -104,6 +104,11 @@ export interface UseAutoSyncOptions {
   setOkrs:           React.Dispatch<React.SetStateAction<OKR[]>>;
   setAnnouncements:  React.Dispatch<React.SetStateAction<Announcement[]>>;
   setActivity:       React.Dispatch<React.SetStateAction<Activity[]>>;
+  /**
+   * Busca a lista da caixa. Mora fora do hook porque a falha dela alimenta o
+   * aviso de fundo da casca (#169), que é do App (#1206).
+   */
+  buscarInbox:       () => Promise<void>;
 
   setRoleName: React.Dispatch<React.SetStateAction<RoleName>>;
   setRole:     React.Dispatch<React.SetStateAction<Role>>;
@@ -159,6 +164,7 @@ export function useAutoSync({
   setUser, setStats, setNotifications,
   setTeam, setTasks, setActivity,
   setOkrs, setAnnouncements,
+  buscarInbox,
   setRoleName, setRole,
   ROLE_META,
   initialRoleName,
@@ -247,6 +253,11 @@ export function useAutoSync({
   }, [setAnnouncements]);
 
   // Mapa grupo → função
+  const syncInbox = useCallback(async () => {
+    if (!TokenStore.isLoggedIn()) return;
+    await buscarInbox();
+  }, [buscarInbox]);
+
   const groupFnRef = useRef<Record<DataGroup, () => Promise<void>>>({
     user:          syncUser,
     stats:         syncStats,
@@ -256,9 +267,7 @@ export function useAutoSync({
     activity:      syncActivity,
     okrs:          syncOkrs,
     announcements: syncAnnouncements,
-    // `inbox` ainda não tem grupo próprio: a lista da caixa vem de
-    // `carregarDadosDeFundo`, fora deste hook.
-    inbox:         async () => undefined,
+    inbox:         syncInbox,
   });
   // Atualiza as funções no ref quando elas mudam (sem precisar de dependências extras)
   useEffect(() => {
@@ -267,9 +276,9 @@ export function useAutoSync({
       notifications: syncNotifications, team: syncTeam,
       tasks: syncTasks, activity: syncActivity,
       okrs: syncOkrs, announcements: syncAnnouncements,
-      inbox: async () => undefined,
+      inbox: syncInbox,
     };
-  }, [syncUser, syncStats, syncNotifications, syncTeam, syncTasks, syncActivity, syncOkrs, syncAnnouncements]);
+  }, [syncUser, syncStats, syncNotifications, syncTeam, syncTasks, syncActivity, syncOkrs, syncAnnouncements, syncInbox]);
 
   const syncGroups = useCallback(async (groups: DataGroup[]) => {
     if (!TokenStore.isLoggedIn()) return;
