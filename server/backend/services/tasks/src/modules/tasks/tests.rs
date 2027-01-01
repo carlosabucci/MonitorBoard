@@ -317,6 +317,73 @@ async fn create_refuses_a_title_that_is_not_a_string() {
 }
 
 #[tokio::test]
+async fn create_refuses_a_title_that_is_only_spaces_like_the_nest_api() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-1", "owner");
+
+    // O `z.string().trim().min(1)` do Nest transforma espaço em vazio e responde 400.
+    let error = create(store.as_ref(), &actor, &json!({ "title": "   " }))
+        .await
+        .unwrap_err();
+
+    assert_eq!(error.status(), StatusCode::BAD_REQUEST);
+    assert!(store.seen().draft.is_none());
+}
+
+#[tokio::test]
+async fn create_stores_the_title_without_the_space_around_it() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-1", "owner");
+
+    create(
+        store.as_ref(),
+        &actor,
+        &json!({ "title": "  Revisar contrato  " }),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(store.seen().draft.unwrap().title, "Revisar contrato");
+}
+
+#[tokio::test]
+async fn update_refuses_a_title_that_is_only_spaces() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-1", "employee");
+
+    // NBSP conta como espaço para o `trim()` do JS.
+    let error = update(
+        store.as_ref(),
+        &actor,
+        &task().id,
+        &json!({ "title": "\u{00A0}" }),
+    )
+    .await
+    .unwrap_err();
+
+    assert_eq!(error.status(), StatusCode::BAD_REQUEST);
+    assert!(store.seen().update.is_none());
+}
+
+#[tokio::test]
+async fn update_stores_the_title_without_the_space_around_it() {
+    let store = FakeStore::with(vec![], 0);
+    let actor = Actor::new("u-1", "employee");
+
+    update(
+        store.as_ref(),
+        &actor,
+        &task().id,
+        &json!({ "title": "  Revisar contrato  " }),
+    )
+    .await
+    .unwrap();
+
+    let applied = store.seen().update.unwrap();
+    assert_eq!(applied.changes.title.as_deref(), Some("Revisar contrato"));
+}
+
+#[tokio::test]
 async fn update_by_the_creator_reaches_the_repository() {
     let store = FakeStore::with(vec![], 0);
     let actor = Actor::new("u-1", "employee");
