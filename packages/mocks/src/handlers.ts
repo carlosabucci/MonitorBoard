@@ -167,6 +167,42 @@ function serie(dias: number, base: number) {
   });
 }
 
+/**
+ * A série do gráfico de tarefas sai da própria lista da demonstração (#1253).
+ *
+ * Em produção quem conta é a rota, no banco. Se o mock devolvesse uma série
+ * sintética, o gráfico e a manchete do cartão — que sai da mesma lista de
+ * tarefas — discordariam na tela; foi o que apareceu no print da PR.
+ *
+ * O fixture não guarda data de criação, então `created` usa o prazo, como o
+ * cliente fazia antes de a contagem ir para o servidor. A tela só desenha
+ * `completed`.
+ */
+function serieDeTarefas(dias: number) {
+  const meiaNoite = (d: Date) => {
+    const copia = new Date(d);
+    copia.setHours(0, 0, 0, 0);
+    return copia.getTime();
+  };
+  const hoje = meiaNoite(instanteAgora());
+
+  return Array.from({ length: dias }, (_, i) => {
+    const d = new Date(hoje);
+    d.setDate(d.getDate() - (dias - 1 - i));
+    const doDia = (iso: string | null | undefined) => {
+      if (!iso) return false;
+      const instante = new Date(iso);
+      return !Number.isNaN(instante.getTime()) && meiaNoite(instante) === d.getTime();
+    };
+    return {
+      dia: d.toISOString().slice(0, 10),
+      rotulo: DIAS_CURTOS[d.getDay()],
+      principal: listaTarefas.filter((t) => doDia(t.dueDate)).length,
+      secundario: listaTarefas.filter((t) => doDia(t.completedAt)).length,
+    };
+  });
+}
+
 export const handlers = [
   // ─── Auth ────────────────────────────────────────────────────────────────────
   http.post(`${API}/auth/login`, async ({ request }) => {
@@ -712,7 +748,7 @@ export const handlers = [
   // ─── Tarefas: uma tarefa e o gráfico ─────────────────────────────────────────
   // `/tasks/chart` antes de `/tasks/:id`: o segundo casaria com o primeiro.
   http.get(`${API}/tasks/chart`, ({ request }) =>
-    responder(ok(serie(lerDias(request), 3).map((d) => ({ day: d.rotulo, date: d.dia, created: d.principal, completed: d.secundario })))),
+    responder(ok(serieDeTarefas(lerDias(request)).map((d) => ({ day: d.rotulo, date: d.dia, created: d.principal, completed: d.secundario })))),
   ),
   http.get(`${API}/tasks/:id`, ({ params }) => {
     const alvo = listaTarefas.find((t) => t.id === params.id);

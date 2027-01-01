@@ -136,23 +136,13 @@ describe("fetchTasksChart", () => {
     await expect(api.fetchTasksChart()).resolves.toEqual(remoto);
   });
 
-  test("sem endpoint, deriva a série da lista de tarefas", async () => {
-    request.mockResolvedValueOnce([]); // /tasks/chart vazio
-    request.mockResolvedValueOnce([
-      { id: "a", title: "criada hoje", dueDate: `${dia(0)}T10:00:00.000Z` },
-      { id: "b", title: "concluída hoje", dueDate: `${dia(0)}T10:00:00.000Z`, completedAt: `${dia(0)}T18:00:00.000Z` },
-      { id: "c", title: "sem prazo" },
-    ]);
+  // Sem a rota não há de onde tirar a série: o fallback que contava na lista de
+  // tarefas saiu junto com ela (#1253).
+  test("rota fora do ar devolve lista vazia", async () => {
+    request.mockRejectedValue(new Error("500"));
 
-    const serie = await api.fetchTasksChart();
-
-    expect(serie).toHaveLength(7);
-    const hoje = serie[serie.length - 1];
-    expect(hoje.date).toBe(dia(0));
-    expect(hoje.created).toBe(2);
-    expect(hoje.completed).toBe(1);
-    // O dia mais antigo da janela não tem nada.
-    expect(serie[0].created).toBe(0);
+    await expect(api.fetchTasksChart()).resolves.toEqual([]);
+    expect(request).toHaveBeenCalledTimes(1);
   });
 });
 
