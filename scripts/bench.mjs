@@ -49,12 +49,12 @@ export function hoje(data = new Date()) {
  * disso é mudança de verdade, e o `1000` do `Math.max` evita que um bundle
  * pequeno reprove por causa de 3 bytes.
  *
- * **31/12: 7%, só por hoje.** O dia cresceu 53,2 kB (o dono mandou adiantar
+ * **31/12: 7%, só naquele dia.** O dia cresceu 53,2 kB (o dono mandou adiantar
  * toda a fila da auditoria), o limite de 6% era 52,8 kB e a fila passou a
- * reprovar por 0,4 kB. A exceção é do dia: amanhã volta para 2%, sem exceção,
- * e o caminho normal continua sendo dividir chunk.
+ * reprovar por 0,4 kB. A exceção era do dia e voltou a 2% em 1º/01, com o
+ * bundle em 924,6 kB — abaixo do teto, medido, sem exceção nenhuma.
  */
-export const MARGEM_CRESCIMENTO = 0.07;
+export const MARGEM_CRESCIMENTO = 0.02;
 
 /** `1,2 kB` → `1200`; `"não medido"` → `null`. Inverso do `formatarBytes`. */
 export function bytesDeTexto(texto) {
