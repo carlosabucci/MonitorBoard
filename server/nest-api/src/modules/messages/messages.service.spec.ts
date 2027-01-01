@@ -82,13 +82,14 @@ describe('MessagesService — caixa de entrada', () => {
     expect(prisma.message.findMany.mock.calls[0][0].take).toBe(100);
   });
 
-  it('o corpo continua no payload e a prévia vem ao lado, em uma linha', async () => {
+  it('a lista leva a prévia em uma linha e não leva o corpo', async () => {
     const corpo = `Primeira linha\n\nSegunda linha ${'x'.repeat(200)}`;
     const { service } = montar([mensagem({ body: corpo })]);
 
     const [primeira] = await service.getInbox('u1');
 
-    expect(primeira.body).toBe(corpo);
+    // O corpo não vai na lista: a tela busca o texto inteiro ao abrir (#1253).
+    expect(primeira).not.toHaveProperty('body');
     expect(primeira.preview).toHaveLength(121); // 120 letras + reticências
     expect(primeira.preview.startsWith('Primeira linha Segunda linha')).toBe(true);
     expect(primeira.preview.endsWith('…')).toBe(true);

@@ -44,9 +44,6 @@ export class MensagemDaCaixaRespostaDto {
   @ApiProperty({ example: 'Contrato da API' })
   subject: string;
 
-  @ApiProperty({ example: 'Subi o esqueleto em Rust com health e version.' })
-  body: string;
-
   @ApiProperty({
     example: 'Subi o esqueleto em Rust com health e version.',
     description: 'Primeiras 120 letras do corpo, em uma linha. O corpo completo vem no GET /messages/:id.',
