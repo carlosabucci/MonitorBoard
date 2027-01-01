@@ -12,6 +12,9 @@ use monitorboard_storage::{Database, MessageStore, UserStore};
 use sqlx::Row;
 use time::OffsetDateTime;
 
+/// Teto da caixa, o mesmo que o serviço usa.
+const LIMITE: i64 = 100;
+
 /// Cria uma conta ativa e devolve o id.
 async fn conta(database: &Database, nome: &str) -> String {
     let users = UserStore::new(database.pool().clone());
@@ -99,7 +102,7 @@ async fn a_direct_message_walks_the_whole_cycle() {
         Some(destinatario.as_str())
     );
 
-    let caixa = store.inbox(&destinatario).await.unwrap();
+    let caixa = store.inbox(&destinatario, LIMITE, 0).await.unwrap();
     assert!(
         caixa
             .iter()
@@ -167,7 +170,7 @@ async fn a_direct_message_walks_the_whole_cycle() {
         .soft_delete(&criada.message.id, false, OffsetDateTime::now_utc())
         .await
         .unwrap();
-    let caixa = store.inbox(&destinatario).await.unwrap();
+    let caixa = store.inbox(&destinatario, LIMITE, 0).await.unwrap();
     assert!(
         !caixa
             .iter()
@@ -213,7 +216,7 @@ async fn a_broadcast_reaches_the_inbox_and_notifies_everyone_but_the_sender() {
     assert!(aviso.recipient.is_none());
 
     // Chega na caixa de quem não enviou.
-    let caixa = store.inbox(&destinatario).await.unwrap();
+    let caixa = store.inbox(&destinatario, LIMITE, 0).await.unwrap();
     assert!(
         caixa
             .iter()
@@ -221,7 +224,7 @@ async fn a_broadcast_reaches_the_inbox_and_notifies_everyone_but_the_sender() {
     );
 
     // E não volta para a caixa de quem enviou.
-    let caixa = store.inbox(&remetente).await.unwrap();
+    let caixa = store.inbox(&remetente, LIMITE, 0).await.unwrap();
     assert!(
         !caixa
             .iter()

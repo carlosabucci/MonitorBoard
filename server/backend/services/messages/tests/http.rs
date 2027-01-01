@@ -186,6 +186,8 @@ fn conta(id: &str, role: RoleName) -> Account {
 struct Mensagens {
     linhas: Mutex<Vec<MessageView>>,
     destinatario_existe: bool,
+    /// A última janela pedida pela caixa: `(limit, offset)`.
+    janela: Mutex<Option<(i64, i64)>>,
 }
 
 impl Mensagens {
@@ -193,6 +195,7 @@ impl Mensagens {
         Arc::new(Self {
             linhas: Mutex::new(linhas),
             destinatario_existe: true,
+            janela: Mutex::new(None),
         })
     }
 
@@ -200,12 +203,15 @@ impl Mensagens {
         Arc::new(Self {
             linhas: Mutex::new(Vec::new()),
             destinatario_existe: false,
+            janela: Mutex::new(None),
         })
     }
 }
 
 impl MessageRepository for Mensagens {
-    fn inbox(&self, user_id: &str) -> Resposta<Vec<MessageView>> {
+    fn inbox(&self, user_id: &str, limit: i64, offset: i64) -> Resposta<Vec<MessageView>> {
+        *self.janela.lock().unwrap() = Some((limit, offset));
+
         let linhas = self
             .linhas
             .lock()
@@ -493,6 +499,7 @@ async fn the_inbox_answers_the_fields_of_the_screen() {
     let linha = &body["data"][0];
 
     assert_eq!(linha["subject"], serde_json::json!("Reunião"));
+    assert_eq!(linha["preview"], serde_json::json!("Podemos às 15h?"));
     assert_eq!(linha["unread"], serde_json::json!(true));
     assert_eq!(linha["folder"], serde_json::json!("inbox"));
     assert_eq!(linha["sender"]["name"], serde_json::json!("Quem Enviou"));
@@ -730,5 +737,157 @@ async fn the_state_routes_answer_the_message_and_the_delete_answers_the_text() {
     assert_eq!(
         body["data"]["message"],
         serde_json::json!("Mensagem removida")
+    );
+}
+
+#[tokio::test]
+async fn the_preview_is_the_first_120_letters_in_one_line() {
+    let mut linha = mensagem(DONO, FUNCIONARIA, false);
+    linha.message.body = format!("Primeira linha\n\nSegunda linha {}", "x".repeat(200));
+    let (app, tokens) = montar(Mensagens::com(vec![linha]));
+
+    let (status, body) = chamar(
+        app,
+        "GET",
+        "/messages/inbox",
+        None,
+        Some(&token(&tokens, FUNCIONARIA)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    let previa = body["data"][0]["preview"].as_str().unwrap();
+
+    assert_eq!(
+        previa.chars().count(),
+        121,
+        "120 letras mais as reticências"
+    );
+    assert!(previa.starts_with("Primeira linha Segunda linha"));
+    assert!(previa.ends_with('…'));
+    assert!(!previa.contains('\n'), "a prévia é de uma linha só");
+    assert_eq!(
+        body["data"][0]["body"],
+        serde_json::json!(format!(
+            "Primeira linha\n\nSegunda linha {}",
+            "x".repeat(200)
+        )),
+        "o corpo inteiro continua no payload"
+    );
+}
+
+#[tokio::test]
+async fn the_short_body_goes_whole_in_the_preview() {
+    let (app, tokens) = montar(Mensagens::com(vec![mensagem(DONO, FUNCIONARIA, false)]));
+
+    let (_status, body) = chamar(
+        app,
+        "GET",
+        "/messages/inbox",
+        None,
+        Some(&token(&tokens, FUNCIONARIA)),
+    )
+    .await;
+
+    assert_eq!(
+        body["data"][0]["preview"],
+        serde_json::json!("Podemos às 15h?")
+    );
+}
+
+#[tokio::test]
+async fn the_page_and_the_limit_become_the_window_of_the_query() {
+    let caixa = Mensagens::com(vec![mensagem(DONO, FUNCIONARIA, false)]);
+    let (app, tokens) = montar(Arc::clone(&caixa));
+
+    let (status, _body) = chamar(
+        app,
+        "GET",
+        "/messages/inbox?page=3&limit=20",
+        None,
+        Some(&token(&tokens, FUNCIONARIA)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        *caixa.janela.lock().unwrap(),
+        Some((20, 40)),
+        "página 3 com 20 pula 40"
+    );
+}
+
+#[tokio::test]
+async fn without_page_the_ceiling_is_the_same_hundred() {
+    let caixa = Mensagens::com(vec![mensagem(DONO, FUNCIONARIA, false)]);
+    let (app, tokens) = montar(Arc::clone(&caixa));
+
+    let (_status, _body) = chamar(
+        app,
+        "GET",
+        "/messages/inbox",
+        None,
+        Some(&token(&tokens, FUNCIONARIA)),
+    )
+    .await;
+
+    assert_eq!(*caixa.janela.lock().unwrap(), Some((100, 0)));
+}
+
+#[tokio::test]
+async fn a_limit_above_the_ceiling_is_cut_not_refused() {
+    let caixa = Mensagens::com(vec![mensagem(DONO, FUNCIONARIA, false)]);
+    let (app, tokens) = montar(Arc::clone(&caixa));
+
+    let (status, _body) = chamar(
+        app,
+        "GET",
+        "/messages/inbox?limit=500",
+        None,
+        Some(&token(&tokens, FUNCIONARIA)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(*caixa.janela.lock().unwrap(), Some((100, 0)));
+}
+
+#[tokio::test]
+async fn a_page_that_is_not_a_number_is_400_with_the_nest_message() {
+    let (app, tokens) = montar(Mensagens::com(vec![mensagem(DONO, FUNCIONARIA, false)]));
+
+    let (status, body) = chamar(
+        app,
+        "GET",
+        "/messages/inbox?page=abc",
+        None,
+        Some(&token(&tokens, FUNCIONARIA)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("page precisa ser um número inteiro")
+    );
+}
+
+#[tokio::test]
+async fn a_page_below_one_is_400() {
+    let (app, tokens) = montar(Mensagens::com(vec![mensagem(DONO, FUNCIONARIA, false)]));
+
+    let (status, body) = chamar(
+        app,
+        "GET",
+        "/messages/inbox?page=0",
+        None,
+        Some(&token(&tokens, FUNCIONARIA)),
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body["message"],
+        serde_json::json!("page precisa ser no mínimo 1")
     );
 }

@@ -102,7 +102,7 @@ const INBOX: &str = concat!(
     WHERE (m."recipientId" = $1 AND m."deletedAt" IS NULL)
        OR (m."isBroadcast" AND m."deletedAt" IS NULL AND m."senderId" <> $1)
     ORDER BY m."createdAt" DESC
-    LIMIT $2"#
+    LIMIT $2 OFFSET $3"#
 );
 
 /// As enviadas pela pessoa, menos as que ela apagou da própria caixa.
@@ -257,6 +257,8 @@ impl MessageRepository for MessageStore {
     fn inbox(
         &self,
         user_id: &str,
+        limit: i64,
+        offset: i64,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<MessageView>, MessageStoreError>> + Send + '_>>
     {
         let user_id = user_id.to_owned();
@@ -264,7 +266,8 @@ impl MessageRepository for MessageStore {
         Box::pin(async move {
             let linhas: Vec<MessageRow> = sqlx::query_as(INBOX)
                 .bind(&user_id)
-                .bind(LIMITE)
+                .bind(limit)
+                .bind(offset)
                 .fetch_all(&self.pool)
                 .await
                 .map_err(|error| unavailable(&error))?;

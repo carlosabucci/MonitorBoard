@@ -118,7 +118,7 @@ inteiros respondem `400`, como as outras listas. Ações sensíveis no resumo: `
 
 | Método | Rota | Resposta |
 | --- | --- | --- |
-| GET | `/api/v1/messages/inbox` | `{success, timestamp, data: Mensagem[]}` — diretas para quem chama e broadcasts dos outros, 100 mais recentes |
+| GET | `/api/v1/messages/inbox?page&limit` | `{success, timestamp, data: Mensagem[]}` — diretas para quem chama e broadcasts dos outros, paginadas: `page` começa em 1, `limit` padrão 100 e teto 100; `page`/`limit` que não são inteiros respondem `400` |
 | GET | `/api/v1/messages/sent` | as enviadas por quem chama, menos as que ele apagou da própria caixa |
 | GET | `/api/v1/messages/unread-count` | `{count}` |
 | GET | `/api/v1/messages/:id` | a mensagem crua com `sender` e `recipient`; `404 "Mensagem não encontrada"`, `403 "Acesso negado"` para quem não é remetente nem destinatário |
@@ -127,8 +127,9 @@ inteiros respondem `400`, como as outras listas. Ações sensíveis no resumo: `
 | PATCH | `/api/v1/messages/:id/read` · `/star` · `/archive` | a mensagem sem os recortes de pessoa, como o `prisma.update` sem `include`; a estrela alterna |
 | DELETE | `/api/v1/messages/:id` | `{message: "Mensagem removida"}`; do remetente marca `senderDeleted`, do destinatário marca `deletedAt` |
 
-A caixa de entrada devolve `{id, subject, body, isBroadcast, unread, starred, archived, deleted, time,
-createdAt, folder: "inbox", sender}`; as enviadas devolvem `folder: "sent"` e `recipient`. `time` é o
+A caixa de entrada devolve `{id, subject, body, preview, isBroadcast, unread, starred, archived, deleted, time,
+createdAt, folder: "inbox", sender}`, onde `preview` são as primeiras 120 letras do corpo em uma linha
+(com `…` quando corta) e o corpo inteiro continua em `body`; as enviadas devolvem `folder: "sent"` e `recipient`. `time` é o
 texto relativo do Nest ("Agora", "Há 5 min", "Há 3h", "Ontem", "Há 3 dias").
 
 ## Atividade
