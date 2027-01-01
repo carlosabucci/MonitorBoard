@@ -62,6 +62,9 @@ pub struct InboxResponse {
     pub subject: String,
     /// Corpo.
     pub body: String,
+    /// As primeiras 120 letras do corpo, em uma linha: a lista desenha com isto e o
+    /// corpo inteiro fica no `GET /messages/:id` (#1223).
+    pub preview: String,
     /// Se é aviso para todos.
     #[serde(rename = "isBroadcast")]
     pub is_broadcast: bool,
@@ -190,6 +193,27 @@ impl From<&monitorboard_domain::MessageView> for MessageDetailResponse {
     }
 }
 
+/// Quantas letras do corpo vão no `preview` da lista.
+pub const PREVIEW: usize = 120;
+
+/// As primeiras 120 letras do corpo, em uma linha só, com reticências quando corta.
+///
+/// A conta é a mesma do Nest: colapsa todo espaço em um, corta em 120 e põe `…`. O
+/// corpo curto vai inteiro, sem reticências.
+#[must_use]
+pub fn preview(body: &str) -> String {
+    let linha = body.split_whitespace().collect::<Vec<_>>().join(" ");
+
+    if linha.chars().count() > PREVIEW {
+        let mut cortado: String = linha.chars().take(PREVIEW).collect();
+        cortado.push('…');
+
+        return cortado;
+    }
+
+    linha
+}
+
 impl From<&InboxView> for InboxResponse {
     fn from(view: &InboxView) -> Self {
         let mensagem = &view.view.message;
@@ -198,6 +222,7 @@ impl From<&InboxView> for InboxResponse {
             id: mensagem.id.clone(),
             subject: mensagem.subject.clone(),
             body: mensagem.body.clone(),
+            preview: preview(&mensagem.body),
             is_broadcast: mensagem.is_broadcast,
             unread: mensagem.read_at.is_none(),
             starred: mensagem.starred_at.is_some(),

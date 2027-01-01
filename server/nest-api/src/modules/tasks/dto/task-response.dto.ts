@@ -114,3 +114,18 @@ export class EstatisticasDeTarefasDto {
   @ApiProperty({ example: 4 })
   urgent: number;
 }
+
+/** `GET /tasks/chart` — um ponto por dia, na ordem do calendário. */
+export class PontoDoGraficoDeTarefasDto {
+  @ApiProperty({ example: 'Seg', description: 'Rótulo do dia da semana' })
+  day: string;
+
+  @ApiProperty({ example: '2027-01-05' })
+  date: string;
+
+  @ApiProperty({ example: 7, description: 'Tarefas criadas no dia' })
+  created: number;
+
+  @ApiProperty({ example: 4, description: 'Tarefas concluídas no dia' })
+  completed: number;
+}
