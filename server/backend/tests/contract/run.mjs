@@ -290,6 +290,62 @@ async function main() {
     await chamar(RUST, 'GET', '/tasks/stats', { sub: FUNCIONARIA }),
   );
 
+  console.log('\nGráfico de tarefas');
+  // A série vem do `CURRENT_DATE` do banco, e as duas APIs leem o mesmo banco: o que
+  // comparar é a janela, o recorte por cargo e os rótulos do eixo.
+  const graficoNoNest = await chamar(NEST, 'GET', '/tasks/chart');
+  const graficoNoRust = await chamar(RUST, 'GET', '/tasks/chart');
+  comparar('GET /tasks/chart (status)', graficoNoNest.status, graficoNoRust.status);
+  comparar(
+    'GET /tasks/chart (série de 7 dias)',
+    semTimestamp(graficoNoNest.json),
+    semTimestamp(graficoNoRust.json),
+  );
+
+  const grafico14NoNest = await chamar(NEST, 'GET', '/tasks/chart?days=14');
+  const grafico14NoRust = await chamar(RUST, 'GET', '/tasks/chart?days=14');
+  comparar(
+    'GET /tasks/chart?days=14',
+    semTimestamp(grafico14NoNest.json),
+    semTimestamp(grafico14NoRust.json),
+  );
+
+  const graficoCortadoNoNest = await chamar(NEST, 'GET', '/tasks/chart?days=99');
+  const graficoCortadoNoRust = await chamar(RUST, 'GET', '/tasks/chart?days=99');
+  comparar(
+    'GET /tasks/chart?days=99 (teto de 30)',
+    semTimestamp(graficoCortadoNoNest.json),
+    semTimestamp(graficoCortadoNoRust.json),
+  );
+
+  const graficoDaFuncionariaNoNest = await chamar(NEST, 'GET', '/tasks/chart', {
+    sub: FUNCIONARIA,
+  });
+  const graficoDaFuncionariaNoRust = await chamar(RUST, 'GET', '/tasks/chart', {
+    sub: FUNCIONARIA,
+  });
+  comparar(
+    'GET /tasks/chart como employee (recorte)',
+    semTimestamp(graficoDaFuncionariaNoNest.json),
+    semTimestamp(graficoDaFuncionariaNoRust.json),
+  );
+
+  const graficoInvalidoNoNest = await chamar(NEST, 'GET', '/tasks/chart?days=abc');
+  const graficoInvalidoNoRust = await chamar(RUST, 'GET', '/tasks/chart?days=abc');
+  comparar(
+    'GET /tasks/chart?days=abc (status)',
+    graficoInvalidoNoNest.status,
+    graficoInvalidoNoRust.status,
+  );
+
+  const graficoZeroNoNest = await chamar(NEST, 'GET', '/tasks/chart?days=0');
+  const graficoZeroNoRust = await chamar(RUST, 'GET', '/tasks/chart?days=0');
+  comparar(
+    'GET /tasks/chart?days=0 (status)',
+    graficoZeroNoNest.status,
+    graficoZeroNoRust.status,
+  );
+
   console.log('\nEscrita');
   const corpo = {
     title: 'Tarefa do contrato <com html>',
@@ -349,6 +405,47 @@ async function main() {
   const linhaNest = (depois.json?.data?.data ?? []).find((tarefa) => tarefa.id === idDoNest);
   const linhaRust = (depoisRust.json?.data?.data ?? []).find((tarefa) => tarefa.id === idDoNest);
   comparar('linha editada: as duas APIs leem igual', linhaNest, linhaRust);
+
+  console.log('\nTítulo com espaço nas pontas (#1151)');
+  // O Nest valida com `z.string().trim().min(1)`: espaço nas pontas sai antes do limite
+  // de tamanho. Sem o `trim` no Rust, "   " virava tarefa de título em branco e
+  // "  Tarefa  " era gravado com os espaços.
+  const soEspacoNoNest = await chamar(NEST, 'POST', '/tasks', { corpo: { title: '   ' } });
+  const soEspacoNoRust = await chamar(RUST, 'POST', '/tasks', { corpo: { title: '   ' } });
+  comparar(
+    'POST /tasks com título só de espaço (status)',
+    soEspacoNoNest.status,
+    soEspacoNoRust.status,
+  );
+
+  const comEspacoNoNest = await chamar(NEST, 'POST', '/tasks', {
+    corpo: { title: '  Tarefa com espaço  ' },
+  });
+  const comEspacoNoRust = await chamar(RUST, 'POST', '/tasks', {
+    corpo: { title: '  Tarefa com espaço  ' },
+  });
+  comparar(
+    'POST /tasks com espaço nas pontas (status)',
+    comEspacoNoNest.status,
+    comEspacoNoRust.status,
+  );
+  comparar(
+    'POST /tasks com espaço nas pontas (título gravado)',
+    comEspacoNoNest.json?.data?.title,
+    comEspacoNoRust.json?.data?.title,
+  );
+
+  const edicaoSoEspacoNoNest = await chamar(NEST, 'PATCH', `/tasks/${idDoNest}`, {
+    corpo: { title: '   ' },
+  });
+  const edicaoSoEspacoNoRust = await chamar(RUST, 'PATCH', `/tasks/${idDoNest}`, {
+    corpo: { title: '   ' },
+  });
+  comparar(
+    'PATCH /tasks/:id com título só de espaço (status)',
+    edicaoSoEspacoNoNest.status,
+    edicaoSoEspacoNoRust.status,
+  );
 
   console.log('\nAutorização');
   const alheiaNoNest = await chamar(NEST, 'PATCH', '/tasks/00000000-0000-4000-8000-000000000001', {

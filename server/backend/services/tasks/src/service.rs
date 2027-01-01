@@ -6,7 +6,7 @@ use monitorboard_domain::{Actor, TaskRepository};
 use monitorboard_http::error::ApiError;
 use monitorboard_http::pagination::Paginated;
 
-use crate::dto::{RemovedResponse, TaskResponse, TaskStatsResponse};
+use crate::dto::{RemovedResponse, TaskChartResponse, TaskResponse, TaskStatsResponse};
 use crate::modules::stats::flows as stats_flows;
 use crate::modules::tasks::dto::ListRequest;
 use crate::modules::tasks::flows as task_flows;
@@ -46,6 +46,20 @@ impl TasksService {
     /// Returns `500` when the repository fails.
     pub async fn stats(&self, actor: &Actor) -> Result<TaskStatsResponse, ApiError> {
         stats_flows::stats(self.repository.as_ref(), actor).await
+    }
+
+    /// Daily series of created and completed tasks, for the same tasks the listing shows.
+    ///
+    /// # Errors
+    ///
+    /// Returns `400` for a `days` that is not an integer or is below 1, and `500` when
+    /// the repository fails.
+    pub async fn chart(
+        &self,
+        actor: &Actor,
+        days: Option<&str>,
+    ) -> Result<Vec<TaskChartResponse>, ApiError> {
+        task_flows::chart(self.repository.as_ref(), actor, days).await
     }
 
     /// Creates a task for the actor.

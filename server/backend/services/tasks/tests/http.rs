@@ -12,8 +12,8 @@ use axum::http::{Request, StatusCode};
 #[cfg(feature = "contract-test")]
 use http_body_util::BodyExt;
 use monitorboard_domain::{
-    Task, TaskActivity, TaskDraft, TaskPage, TaskPriority, TaskQuery, TaskRepository, TaskScope,
-    TaskStats, TaskStatus, TaskStoreError, TaskUpdate, TaskUser,
+    Task, TaskActivity, TaskChartDay, TaskDraft, TaskPage, TaskPriority, TaskQuery, TaskRepository,
+    TaskScope, TaskStats, TaskStatus, TaskStoreError, TaskUpdate, TaskUser,
 };
 use monitorboard_tasks::TasksService;
 #[cfg(feature = "contract-test")]
@@ -88,6 +88,14 @@ impl TaskRepository for FakeStore {
                 urgent: 0,
             })
         })
+    }
+
+    fn chart(
+        &self,
+        _scope: TaskScope,
+        _days: i32,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<TaskChartDay>, TaskStoreError>> + Send + '_>> {
+        Box::pin(async move { Ok(vec![]) })
     }
 
     fn find(

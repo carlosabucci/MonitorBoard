@@ -113,12 +113,12 @@ pub use role::{AccountStatus, Permission, RoleName};
 pub use session::{DeviceSession, SessionRepository, browser_of, os_of};
 pub use stats::{Dashboard, StatsRepository, StatsStoreError};
 pub use task::{
-    Task, TaskActivity, TaskFilter, TaskPage, TaskPriority, TaskProject, TaskQuery, TaskStats,
-    TaskStatus, TaskUser,
+    Task, TaskActivity, TaskChartDay, TaskFilter, TaskPage, TaskPriority, TaskProject, TaskQuery,
+    TaskStats, TaskStatus, TaskUser,
 };
 pub use task_input::{
     CompletedAtChange, DEFAULT_TAG, DEFAULT_TAG_CLASS, TaskChanges, TaskDraft, TaskInputError,
-    TaskUpdate, uuid_like,
+    TaskUpdate, trim_js, uuid_like,
 };
 pub use team::{
     CommentAuthor, NewPersonComment, PersonComment, Presence, TeamMember, TeamRepository,

@@ -9,9 +9,9 @@ use std::future::Future;
 use std::pin::Pin;
 
 use monitorboard_domain::{
-    CompletedAtChange, Task, TaskActivity, TaskDraft, TaskFilter, TaskPage, TaskPriority,
-    TaskProject, TaskQuery, TaskRepository, TaskScope, TaskStats, TaskStatus, TaskStoreError,
-    TaskUpdate, TaskUser,
+    CompletedAtChange, Task, TaskActivity, TaskChartDay, TaskDraft, TaskFilter, TaskPage,
+    TaskPriority, TaskProject, TaskQuery, TaskRepository, TaskScope, TaskStats, TaskStatus,
+    TaskStoreError, TaskUpdate, TaskUser,
 };
 use sqlx::{FromRow, PgPool};
 use time::{OffsetDateTime, PrimitiveDateTime};
@@ -52,6 +52,13 @@ const ORDER_TASKS: &str = r#" ORDER BY t."priority" DESC, t."dueDate" ASC, t."cr
 /// Recorte de quem vê tudo.
 const SCOPE_ALL: &str = r#"t."deletedAt" IS NULL"#;
 
+/// Recorte do gráfico de quem vê tudo: o `$1` do gráfico já é a janela em dias.
+const CHART_SCOPE_ALL: &str = r#"t."deletedAt" IS NULL"#;
+
+/// Recorte do gráfico de quem vê o próprio: responsável ou criador, com o id em `$2`.
+const CHART_SCOPE_MINE: &str =
+    r#"t."deletedAt" IS NULL AND (t."assigneeId" = $2 OR t."creatorId" = $2)"#;
+
 /// Recorte de quem vê o próprio: responsável ou criador, com o id em `$1`.
 const SCOPE_MINE: &str = r#"t."deletedAt" IS NULL AND (t."assigneeId" = $1 OR t."creatorId" = $1)"#;
 
@@ -87,6 +94,14 @@ struct StatsRow {
     pending: i64,
     done: i64,
     urgent: i64,
+}
+
+/// Linha crua de um dia do gráfico.
+#[derive(Debug, FromRow)]
+struct ChartRow {
+    date: String,
+    created: i64,
+    completed: i64,
 }
 
 /// Repositório de tarefas sobre o pool do processo.
@@ -200,6 +215,72 @@ impl TaskRepository for TaskStore {
                 done: row.done,
                 urgent: row.urgent,
             })
+        })
+    }
+
+    fn chart(
+        &self,
+        scope: TaskScope,
+        days: i32,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<TaskChartDay>, TaskStoreError>> + Send + '_>> {
+        Box::pin(async move {
+            let escopo = match &scope {
+                TaskScope::All => CHART_SCOPE_ALL,
+                TaskScope::Mine(_) => CHART_SCOPE_MINE,
+            };
+
+            // A janela é a mesma do Nest: `CURRENT_DATE` do banco, e não o relógio do
+            // processo, para as duas APIs contarem o mesmo dia.
+            let sql = format!(
+                r#"WITH dias AS (
+                        SELECT generate_series(
+                            CURRENT_DATE - $1::int,
+                            CURRENT_DATE,
+                            '1 day'::interval
+                        )::date AS dia
+                    ),
+                    criadas AS (
+                        SELECT t."createdAt"::date AS dia, count(*)::bigint AS total
+                        FROM "Task" t
+                        WHERE {escopo} AND t."createdAt" >= CURRENT_DATE - $1::int
+                        GROUP BY 1
+                    ),
+                    concluidas AS (
+                        SELECT t."completedAt"::date AS dia, count(*)::bigint AS total
+                        FROM "Task" t
+                        WHERE {escopo}
+                          AND t."completedAt" IS NOT NULL
+                          AND t."completedAt" >= CURRENT_DATE - $1::int
+                        GROUP BY 1
+                    )
+                    SELECT to_char(d.dia, 'YYYY-MM-DD') AS date,
+                           COALESCE(c.total, 0) AS created,
+                           COALESCE(k.total, 0) AS completed
+                    FROM dias d
+                    LEFT JOIN criadas   c ON c.dia = d.dia
+                    LEFT JOIN concluidas k ON k.dia = d.dia
+                    ORDER BY d.dia ASC"#
+            );
+
+            let mut query = sqlx::query_as::<_, ChartRow>(sqlx::AssertSqlSafe(sql))
+                .bind(days.saturating_sub(1));
+            if let TaskScope::Mine(id) = &scope {
+                query = query.bind(id);
+            }
+
+            let linhas = query
+                .fetch_all(&self.pool)
+                .await
+                .map_err(|error| unavailable(&error))?;
+
+            Ok(linhas
+                .into_iter()
+                .map(|linha| TaskChartDay {
+                    date: linha.date,
+                    created: linha.created,
+                    completed: linha.completed,
+                })
+                .collect())
         })
     }
 
