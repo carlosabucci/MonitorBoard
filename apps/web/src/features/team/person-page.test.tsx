@@ -57,6 +57,18 @@ const dia = (dias: number) => {
   return d.toISOString();
 };
 
+/**
+ * Um instante que cai no mês corrente **em qualquer dia do mês**.
+ *
+ * `dia(-1)` não serve para as tarefas concluídas: no dia 1º, ontem é o mês
+ * passado e a tela conta zero — o teste reprovava todo dia 1º à meia-noite.
+ */
+const dentroDoMes = () => {
+  const d = new Date(agora);
+  d.setDate(Math.max(1, agora.getDate() - 1));
+  return d.toISOString();
+};
+
 const tarefa = (id: string, extra: Partial<Task>): Task => ({
   id,
   title: `Tarefa ${id}`,
@@ -79,7 +91,7 @@ const tarefas: Task[] = [
     tarefa(`feita-${i}`, {
       status: "done",
       done: true,
-      completedAt: dia(-1),
+      completedAt: dentroDoMes(),
       projectId: "p-001",
       projectName: "Redesign do app",
     }),
