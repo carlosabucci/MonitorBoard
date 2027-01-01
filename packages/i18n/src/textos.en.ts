@@ -1256,7 +1256,6 @@ export const TEXTOS_EN: readonly string[] = [
   "All set! Signing you in…",
   "Checking session",
   "Loading stats",
-  "Fetching messages",
   "Loading tasks",
   "Loading notifications",
   "Fetching team",

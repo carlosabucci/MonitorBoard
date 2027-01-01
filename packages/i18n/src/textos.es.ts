@@ -1256,7 +1256,6 @@ export const TEXTOS_ES: readonly string[] = [
   "¡Todo listo! Entrando ahora…",
   "Verificando sesión",
   "Cargando estadísticas",
-  "Buscando mensajes",
   "Cargando tareas",
   "Cargando notificaciones",
   "Buscando equipo",
