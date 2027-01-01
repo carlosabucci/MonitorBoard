@@ -7,7 +7,7 @@
 
 use monitorboard_domain::{
     DEFAULT_TAG, DEFAULT_TAG_CLASS, TaskChanges, TaskDraft, TaskInputError, TaskPriority,
-    TaskStatus, uuid_like,
+    TaskStatus, trim_js, uuid_like,
 };
 use serde_json::{Map, Value};
 use time::OffsetDateTime;
@@ -49,7 +49,11 @@ pub fn draft(body: &Value) -> Result<TaskDraft, TaskInputError> {
     let object = object(body)?;
     reject_unknown(object, &CREATE_KEYS)?;
 
-    let title = string(object, "title")?.unwrap_or_default();
+    // O `trim()` do Nest (`z.string().trim().min(1)`) roda antes do limite de tamanho:
+    // título só com espaço vira vazio e cai no 400, e "  abc  " é gravado "abc" (#1151).
+    let title = string(object, "title")?
+        .map(|titulo| trim_js(&titulo).to_owned())
+        .unwrap_or_default();
     let description = string(object, "description")?;
     let tag = string(object, "tag")?.unwrap_or_else(|| DEFAULT_TAG.to_owned());
     let tag_class = string(object, "tagClass")?.unwrap_or_else(|| DEFAULT_TAG_CLASS.to_owned());
@@ -80,7 +84,7 @@ pub fn changes(body: &Value) -> Result<TaskChanges, TaskInputError> {
     reject_unknown(object, &UPDATE_KEYS)?;
 
     let changes = TaskChanges {
-        title: string(object, "title")?,
+        title: string(object, "title")?.map(|titulo| trim_js(&titulo).to_owned()),
         description: string(object, "description")?,
         tag: string(object, "tag")?,
         tag_class: string(object, "tagClass")?,

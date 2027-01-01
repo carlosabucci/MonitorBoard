@@ -406,6 +406,47 @@ async function main() {
   const linhaRust = (depoisRust.json?.data?.data ?? []).find((tarefa) => tarefa.id === idDoNest);
   comparar('linha editada: as duas APIs leem igual', linhaNest, linhaRust);
 
+  console.log('\nTítulo com espaço nas pontas (#1151)');
+  // O Nest valida com `z.string().trim().min(1)`: espaço nas pontas sai antes do limite
+  // de tamanho. Sem o `trim` no Rust, "   " virava tarefa de título em branco e
+  // "  Tarefa  " era gravado com os espaços.
+  const soEspacoNoNest = await chamar(NEST, 'POST', '/tasks', { corpo: { title: '   ' } });
+  const soEspacoNoRust = await chamar(RUST, 'POST', '/tasks', { corpo: { title: '   ' } });
+  comparar(
+    'POST /tasks com título só de espaço (status)',
+    soEspacoNoNest.status,
+    soEspacoNoRust.status,
+  );
+
+  const comEspacoNoNest = await chamar(NEST, 'POST', '/tasks', {
+    corpo: { title: '  Tarefa com espaço  ' },
+  });
+  const comEspacoNoRust = await chamar(RUST, 'POST', '/tasks', {
+    corpo: { title: '  Tarefa com espaço  ' },
+  });
+  comparar(
+    'POST /tasks com espaço nas pontas (status)',
+    comEspacoNoNest.status,
+    comEspacoNoRust.status,
+  );
+  comparar(
+    'POST /tasks com espaço nas pontas (título gravado)',
+    comEspacoNoNest.json?.data?.title,
+    comEspacoNoRust.json?.data?.title,
+  );
+
+  const edicaoSoEspacoNoNest = await chamar(NEST, 'PATCH', `/tasks/${idDoNest}`, {
+    corpo: { title: '   ' },
+  });
+  const edicaoSoEspacoNoRust = await chamar(RUST, 'PATCH', `/tasks/${idDoNest}`, {
+    corpo: { title: '   ' },
+  });
+  comparar(
+    'PATCH /tasks/:id com título só de espaço (status)',
+    edicaoSoEspacoNoNest.status,
+    edicaoSoEspacoNoRust.status,
+  );
+
   console.log('\nAutorização');
   const alheiaNoNest = await chamar(NEST, 'PATCH', '/tasks/00000000-0000-4000-8000-000000000001', {
     sub: FUNCIONARIA,

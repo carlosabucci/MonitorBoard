@@ -180,6 +180,9 @@ impl CompletedAtChange {
 }
 
 /// Título entre 1 e 500 caracteres.
+///
+/// O `z.string().trim()` do Nest roda antes destes limites, então quem monta o
+/// `TaskDraft`/`TaskChanges` já tira o espaço das pontas com [`trim_js`].
 fn validate_title(title: &str) -> Result<(), TaskInputError> {
     let length = title.chars().count();
 
@@ -197,6 +200,38 @@ fn validate_title(title: &str) -> Result<(), TaskInputError> {
     }
 
     Ok(())
+}
+
+/// O `trim()` do JavaScript, que é quem decide o título do lado do Nest.
+///
+/// `str::trim` do Rust não usa o mesmo conjunto de espaços que o `String.prototype.trim`
+/// do JS: o Rust tira o U+0085 (NEL), que o JS mantém, e mantém o U+FEFF (BOM), que o JS
+/// tira. Como o Nest valida com `z.string().trim()`, título que começa com BOM sairia com
+/// um caractere a mais num lado só, e o teste de contrato compara o texto.
+///
+/// O conjunto é o `WhiteSpace` + `LineTerminator` da ECMAScript: tab, LF, VT, FF, CR,
+/// espaço, NBSP, U+1680, U+2000–U+200A, U+2028, U+2029, U+202F, U+205F, U+3000 e U+FEFF.
+#[must_use]
+pub fn trim_js(texto: &str) -> &str {
+    texto.trim_matches(is_js_whitespace)
+}
+
+/// Se o caractere é espaço para o `trim()` do JavaScript.
+const fn is_js_whitespace(caractere: char) -> bool {
+    matches!(
+        caractere,
+        '\u{0009}'..='\u{000D}'
+            | '\u{0020}'
+            | '\u{00A0}'
+            | '\u{1680}'
+            | '\u{2000}'..='\u{200A}'
+            | '\u{2028}'
+            | '\u{2029}'
+            | '\u{202F}'
+            | '\u{205F}'
+            | '\u{3000}'
+            | '\u{FEFF}'
+    )
 }
 
 /// Descrição de até 4000 caracteres, quando existe.
@@ -245,7 +280,9 @@ mod tests {
 
     use time::macros::datetime;
 
-    use super::{CompletedAtChange, DESCRIPTION_MAX, TITLE_MAX, TaskChanges, TaskDraft, uuid_like};
+    use super::{
+        CompletedAtChange, DESCRIPTION_MAX, TITLE_MAX, TaskChanges, TaskDraft, trim_js, uuid_like,
+    };
     use crate::task::{TaskPriority, TaskStatus};
 
     fn draft() -> TaskDraft {
@@ -272,6 +309,15 @@ mod tests {
 
         task.title = "a".repeat(TITLE_MAX + 1);
         assert_eq!(task.validate().unwrap_err().field, "title");
+    }
+
+    #[test]
+    fn the_js_trim_takes_the_bom_and_keeps_the_nel() {
+        assert_eq!(trim_js("  contrato\u{00A0}"), "contrato");
+        assert_eq!(trim_js("\u{FEFF}contrato"), "contrato");
+        // O `str::trim` do Rust tiraria o NEL; o do JS mantém, e é o JS que o Nest usa.
+        assert_eq!(trim_js("\u{0085}contrato"), "\u{0085}contrato");
+        assert_eq!(trim_js("   "), "");
     }
 
     #[test]
