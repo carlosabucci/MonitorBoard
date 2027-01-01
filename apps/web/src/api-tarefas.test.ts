@@ -46,16 +46,8 @@ const {
 } = await import("./api");
 
 const TAREFA = "0f8fad5b-d9cb-469f-a165-70867728950e";
-const OUTRA = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 /** Id local otimista: o que o front cria antes de o servidor responder. */
 const LOCAL = "task-1735689600000";
-
-/** A data de hoje do mesmo jeito que o gráfico monta a chave do dia. */
-function hoje() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d.toISOString().slice(0, 10);
-}
 
 beforeEach(() => {
   request.mockReset();
@@ -156,26 +148,25 @@ describe("tarefas — números do painel", () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
-  it("sem rota de gráfico, deriva os sete dias da lista de tarefas", async () => {
-    const dia = hoje();
-    request.mockImplementation((_metodo: string, caminho: string) => {
-      if (caminho.startsWith("/tasks/chart")) return Promise.reject(new Error("404"));
-      if (caminho.startsWith("/tasks")) {
-        return Promise.resolve([
-          { id: TAREFA, title: "Com prazo hoje", dueDate: `${dia}T12:00:00.000Z` },
-          { id: OUTRA, title: "Concluída hoje", completedAt: `${dia}T09:00:00.000Z` },
-        ]);
-      }
-      return Promise.resolve(undefined);
-    });
+  // A rota conta no banco; o fallback que derivava a série da lista de tarefas
+  // saiu com ela. Rota fora do ar agora é lista vazia, e a tela diz "sem fonte"
+  // em vez de desenhar uma contagem que o cliente inventou (#1253).
+  it("sem a rota do gráfico, devolve lista vazia e não busca a lista de tarefas", async () => {
+    request.mockRejectedValue(new Error("404"));
 
     const serie = await fetchTasksChart();
 
-    expect(serie).toHaveLength(7);
-    const ultimo = serie[serie.length - 1];
-    expect(ultimo.date).toBe(dia);
-    expect(ultimo.created).toBe(1);
-    expect(ultimo.completed).toBe(1);
+    expect(serie).toEqual([]);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0][1]).toBe("/tasks/chart?days=7");
+  });
+
+  it("o gráfico pede a janela que a tela precisa", async () => {
+    request.mockResolvedValue([]);
+
+    await fetchTasksChart(14);
+
+    expect(request.mock.calls[0][1]).toBe("/tasks/chart?days=14");
   });
 });
 

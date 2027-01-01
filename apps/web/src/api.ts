@@ -470,46 +470,16 @@ export interface TaskChartDay {
 }
 
 /**
- * fetchTasksChart — gera dados dos últimos 7 dias para o gráfico da overview.
- * Tenta GET /tasks/chart?days=7; se o endpoint não existir (404/erro),
- * deriva os dados localmente a partir da lista de tarefas já carregada
- * para não deixar o gráfico em branco.
+ * fetchTasksChart — série diária do gráfico da Visão geral.
+ *
+ * A rota conta no banco (`generate_series`): dia sem tarefa aparece zerado em
+ * vez de sumir, e o escopo é o de quem pede (quem não é admin vê o que criou ou
+ * o que é seu). O fallback que derivava a série da lista de tarefas saiu com
+ * ela: eram duas contagens para o mesmo número, e a do cliente só enxergava o
+ * que já estava carregado.
  */
-export async function fetchTasksChart(): Promise<TaskChartDay[]> {
-  // 1. Tenta endpoint dedicado
-  const remote = await tryApi(() =>
-    request<TaskChartDay[]>("GET", "/tasks/chart?days=7"),
-  );
-  if (remote && remote.length > 0) return remote;
-
-  // 2. Fallback: deriva a partir da lista de tarefas
-  const tasks = await fetchTasks();
-  return buildTaskChartFromList(tasks ?? []);
-}
-
-function buildTaskChartFromList(tasks: Task[]): TaskChartDay[] {
-  const DAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-  const days: TaskChartDay[] = [];
-
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    d.setHours(0, 0, 0, 0);
-    const dateStr = d.toISOString().slice(0, 10);
-
-    const created = tasks.filter(t => {
-      if (!t.dueDate) return false;
-      return t.dueDate.slice(0, 10) === dateStr;
-    }).length;
-
-    const completed = tasks.filter(t => {
-      if (!t.completedAt) return false;
-      return t.completedAt.slice(0, 10) === dateStr;
-    }).length;
-
-    days.push({ day: DAY_LABELS[d.getDay()], date: dateStr, created, completed });
-  }
-  return days;
+export async function fetchTasksChart(days = 7): Promise<TaskChartDay[]> {
+  return (await tryApi(() => request<TaskChartDay[]>("GET", `/tasks/chart?days=${days}`))) ?? [];
 }
 
 export async function deleteAccount() {

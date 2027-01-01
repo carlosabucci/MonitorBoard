@@ -10,8 +10,8 @@ import "./casca.css";
 import {
   type User, type Task, type Notification,
   type TeamMember, type Activity, type Project, type OKR,
-  type Announcement, type Stats, type CalendarEvent, type InboxMessage,
-  createTask, fetchCalendarEvents, messagesApi, toggleTask, deleteTask,
+  type Announcement, type Stats, type CalendarEvent, type InboxMessage, type TaskChartDay,
+  createTask, fetchCalendarEvents, fetchTasksChart, messagesApi, toggleTask, deleteTask,
   fetchNotifications,
   usersApi, invitesApi, authApi, preferencesApi, TokenStore,
   type InviteCode,
@@ -75,7 +75,7 @@ const AuthScreen = lazy(() => import("./AuthScreen").then((m) => ({ default: m.A
 import { useAtalhoDaPaleta } from "./casca/use-atalho-da-paleta";
 import type { Comando } from "./casca/comandos";
 import { focarTelaQuandoMontar } from "./a11y/foco-tela";
-import type { PainelProjeto, PainelPrazo, PainelTarefa } from "./Painel";
+import type { PainelProjeto, PainelPrazo, PainelSerie, PainelTarefa } from "./Painel";
 import type { TarefaItem } from "./features/todo/todo-page";
 import type { ProjetoItem } from "./features/projects/projects-page";
 
@@ -606,6 +606,23 @@ function Spinner({ sm }: { sm?: boolean }) {
   return <div style={{ width: s, height: s, border: `${sm ? 1.8 : 2.5}px solid var(--divider)`, borderTopColor: "var(--blue)", borderRadius: "50%", animation: "spin 0.7s linear infinite", flexShrink: 0 }} />;
 }
 
+/**
+ * Duas semanas da série diária para o gráfico da Visão geral: a semana que
+ * terminou hoje e a anterior.
+ *
+ * Sem as 14 linhas (rota fora do ar, resposta curta) devolve `undefined` e a
+ * tela mostra o "sem fonte" dela: desenhar meia série seria pior do que dizer
+ * que o número não veio.
+ */
+function serieDeDuasSemanas(dias: TaskChartDay[]): PainelSerie | undefined {
+  if (dias.length < 14) return undefined;
+  const janela = dias.slice(-14);
+  return {
+    atual:    janela.slice(7).map((d) => d.completed),
+    anterior: janela.slice(0, 7).map((d) => d.completed),
+  };
+}
+
 // ─── SESSÕES MODAL (dados reais via API) ──────────────────────────────────────
 // ─── IPS CONFIÁVEIS MODAL ─────────────────────────────────────────────────────
 // ─── NOTAS DE RH MODAL ────────────────────────────────────────────────────────
@@ -843,6 +860,8 @@ export default function App() {
   const [team, setTeam]               = useState<TeamMember[]>([]);
   const [activity, setActivity]       = useState<Activity[]>([]);
   const [projects, setProjects]       = useState<Project[]>([]);
+  /** As duas semanas do gráfico da Visão geral, contadas no banco (#1253). */
+  const [serieDoGrafico, setSerieDoGrafico] = useState<PainelSerie | undefined>(undefined);
 
   // Relatórios sai das mesmas tabelas que as telas usam: tarefas, equipe e
   // projetos. O que não tem fonte no sistema (tempo de ciclo, horas) volta null
@@ -1114,6 +1133,26 @@ export default function App() {
     const notas = novidadesNaoVistas(versao);
     if (notas) setNovidades({ versao, notas });
   }, [updaterState.currentVersion]);
+
+  /**
+   * O gráfico da Visão geral vem da rota que conta no banco (#1253).
+   *
+   * Antes a série era derivada aqui, da lista de tarefas já carregada: duas
+   * contagens para o mesmo número, e a do cliente só enxergava o que tinha
+   * chegado. A rota conta no servidor, no escopo de quem pede, e devolve zero
+   * para o dia sem tarefa em vez de sumir com o dia.
+   *
+   * São 14 dias porque o gráfico compara duas semanas; a linha cheia é a de
+   * hoje para trás e a tracejada é a anterior.
+   */
+  useEffect(() => {
+    if (!authed) return;
+    let vivo = true;
+    fetchTasksChart(14).then((dias) => {
+      if (vivo) setSerieDoGrafico(serieDeDuasSemanas(dias));
+    });
+    return () => { vivo = false; };
+  }, [authed]);
 
   useAutoSync({
     enabled:         authed,
@@ -2009,16 +2048,6 @@ function quandoDoComunicado(iso: string | null | undefined): string {
       const d = new Date(t.completedAt);
       return Number.isNaN(d.getTime()) ? null : d;
     };
-    const porDia = (inicio: number) => {
-      const serie = new Array(7).fill(0) as number[];
-      for (const t of tasks) {
-        const d = concluidaEm(t);
-        if (!d) continue;
-        const i = Math.round((inicioDoDia(d) - inicio) / DIA);
-        if (i >= 0 && i < 7) serie[i] += 1;
-      }
-      return serie;
-    };
     const concluidasDaSemana = tasks.filter((t) => {
       const d = concluidaEm(t);
       return d !== null && inicioDoDia(d) > baseHoje - 7 * DIA && inicioDoDia(d) <= baseHoje;
@@ -2059,7 +2088,6 @@ function quandoDoComunicado(iso: string | null | undefined): string {
         prazo: prazo(t),
         status: statusPainel(t),
       })) as PainelTarefa[],
-      serieConcluidas: tasks.length > 0 ? { atual: porDia(baseHoje - 6 * DIA), anterior: porDia(baseHoje - 13 * DIA) } : undefined,
       projetosProgresso: projetosProgresso.length > 0 ? projetosProgresso : undefined,
       prazosDaApi: prazosDaApi.length > 0 ? prazosDaApi : undefined,
       resumoSemana: tasks.length > 0 ? { concluidas: concluidasDaSemana, atrasadas: abertas.filter((t) => !!t.dueDate && !Number.isNaN(diaDoPrazo(t.dueDate).getTime()) && inicioDoDia(diaDoPrazo(t.dueDate)) < baseHoje).length } : undefined,
@@ -2549,7 +2577,7 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   reunioes={dadosReaisDoPainel.reunioes}
                   projetos={dadosReaisDoPainel.projetos}
                   tarefas={dadosReaisDoPainel.tarefasPainel}
-                  serieConcluidas={dadosReaisDoPainel.serieConcluidas}
+                  serieConcluidas={serieDoGrafico}
                   projetosProgresso={dadosReaisDoPainel.projetosProgresso}
                   prazosDaApi={dadosReaisDoPainel.prazosDaApi}
                   resumoSemana={dadosReaisDoPainel.resumoSemana}
