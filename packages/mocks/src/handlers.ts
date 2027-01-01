@@ -203,6 +203,14 @@ function serieDeTarefas(dias: number) {
   });
 }
 
+/**
+ * As primeiras 120 letras do corpo numa linha, como a API monta a prévia da
+ * lista (#1253): espaço colapsado, sem quebra de linha.
+ */
+function previa(corpo: string): string {
+  return corpo.replace(/\s+/g, " ").trim().slice(0, 120);
+}
+
 export const handlers = [
   // ─── Auth ────────────────────────────────────────────────────────────────────
   http.post(`${API}/auth/login`, async ({ request }) => {
@@ -308,7 +316,13 @@ export const handlers = [
   }),
 
   // ─── Caixa de entrada e notificações ─────────────────────────────────────────
-  http.get(`${API}/messages/inbox`, () => responder(ok(listaMensagens.filter((m) => !m.deleted && !m.archived)))),
+  // A lista leva a prévia de 120 letras, como a API (#1253): a tela desenha a
+  // linha com ela e busca o corpo só quando a conversa abre.
+  http.get(`${API}/messages/inbox`, () =>
+    responder(ok(listaMensagens
+      .filter((m) => !m.deleted && !m.archived)
+      .map((m) => ({ ...m, preview: previa(m.body) })))),
+  ),
   http.get(`${API}/messages/sent`, () => responder(ok([]))),
   http.get(`${API}/messages/unread-count`, () => responder(ok({ count: listaMensagens.filter((m) => m.unread && !m.deleted && !m.archived).length }))),
   http.post(`${API}/messages/read-all`, () => responder(ok({ message: "Marcadas como lidas" }))),
@@ -696,6 +710,11 @@ export const handlers = [
     const corpo = (await request.json()) as { subject?: string; body?: string };
     if (!corpo?.subject) return responder(falha("Assunto é obrigatório", 400));
     return responder(ok({ message: "Comunicado enviado", destinatarios: membros.length }, 201));
+  }),
+  // A conversa aberta pede o corpo por aqui: a lista leva só a prévia (#1253).
+  http.get(`${API}/messages/:id`, ({ params }) => {
+    const alvo = listaMensagens.find((m) => m.id === params.id);
+    return alvo ? responder(ok(alvo)) : responder(falha("Mensagem não encontrada", 404));
   }),
   http.post(`${API}/messages/:id/forward`, ({ params }) => {
     const original = listaMensagens.find((m) => m.id === params.id);

@@ -47,6 +47,14 @@ describe("messagesApi — caixas e leitura", () => {
     expect(metodo(0)).toBe("GET");
   });
 
+  // O corpo da conversa vem por aqui: a lista carrega só a prévia (#1253).
+  it("uma mensagem pelo id usa a rota da mensagem", async () => {
+    await messagesApi.get("m-1");
+
+    expect(metodo(0)).toBe("GET");
+    expect(caminho(0)).toBe("/messages/m-1");
+  });
+
   it("sem filtro, a listagem não leva query nenhuma", async () => {
     await messagesApi.list();
 

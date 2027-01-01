@@ -10,6 +10,7 @@ import { ToastProvider } from "@monitorboard/ui-kit";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { texto } from "@monitorboard/i18n";
 import { InboxPage, type MensagemInbox } from "./inbox-page";
 
 /** A tela usa `useExportarCsv`, que usa o toast: monta com o provider. */
@@ -154,5 +155,41 @@ describe("InboxPage — menções", () => {
     await userEvent.click(screen.getByRole("tab", { name: /Menções/ }));
 
     expect(screen.queryByText("Chamado de verdade")).toBeNull();
+  });
+});
+
+/**
+ * A lista carrega a prévia de 120 letras; o corpo da conversa vem da rota da
+ * mensagem, ao abrir (#1253). A tela funciona com os dois: o corpo que vier na
+ * lista continua valendo.
+ */
+describe("InboxPage — corpo da conversa", () => {
+  const semCorpo: MensagemInbox = { ...mensagens[0], corpo: "" };
+
+  it("busca o corpo ao abrir quando a lista trouxe só a prévia", async () => {
+    const abrir = vi.fn().mockResolvedValue("Corpo que veio da rota.");
+
+    renderTela(<InboxPage mensagens={[semCorpo]} aoAbrirConversa={abrir} />);
+
+    expect(await screen.findByText("Corpo que veio da rota.")).toBeInTheDocument();
+    expect(abrir).toHaveBeenCalledWith("m1");
+  });
+
+  it("não busca o corpo quando a lista já trouxe", () => {
+    const abrir = vi.fn();
+
+    renderTela(<InboxPage mensagens={mensagens} aoAbrirConversa={abrir} />);
+
+    expect(abrir).not.toHaveBeenCalled();
+    expect(screen.getByText("Fechei o escopo com o cliente.")).toBeInTheDocument();
+  });
+
+  it("falha ao buscar o corpo mostra o aviso com tentar de novo", async () => {
+    const abrir = vi.fn().mockResolvedValue(null);
+
+    renderTela(<InboxPage mensagens={[semCorpo]} aoAbrirConversa={abrir} />);
+
+    expect(await screen.findByText(texto("comum.apiIndisponivel"))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: texto("comum.tentarDeNovo") })).toBeInTheDocument();
   });
 });
