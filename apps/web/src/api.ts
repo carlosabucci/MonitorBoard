@@ -58,6 +58,12 @@ export interface InboxMessage {
   id: string;
   subject: string;
   body: string;
+  /**
+   * As primeiras 120 letras do corpo, numa linha só. A lista usa isto na
+   * prévia; o texto inteiro vem em `GET /messages/:id`, quando a conversa
+   * abre (#1253).
+   */
+  preview?: string;
   isBroadcast: boolean;
   unread: boolean;
   starred: boolean;
@@ -492,6 +498,12 @@ export async function deleteAccount() {
 export const messagesApi = {
   /** Get inbox (received + broadcasts) */
   getInbox: () => request<InboxMessage[]>("GET", "/messages/inbox"),
+
+  /**
+   * Uma mensagem pelo id, com o corpo inteiro.
+   * GET /messages/:id
+   */
+  get: (id: string) => request<InboxMessage>("GET", `/messages/${id}`),
 
   /** Get sent messages */
   getSent: () => request<SentMessage[]>("GET", "/messages/sent"),

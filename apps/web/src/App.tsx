@@ -1059,6 +1059,22 @@ export default function App() {
       });
   }, []);
 
+  /**
+   * O corpo da conversa que abre (#1253). A lista da caixa carrega só a prévia
+   * de 120 letras; o texto inteiro vem daqui, uma mensagem por vez.
+   *
+   * Devolve `null` quando a busca falha: a tela mostra o aviso com "Tentar de
+   * novo" em vez de uma conversa vazia.
+   */
+  const abrirConversa = useCallback(async (id: string) => {
+    try {
+      const mensagem = await messagesApi.get(id);
+      return mensagem?.body ?? null;
+    } catch {
+      return null;
+    }
+  }, []);
+
   /** Carrega (ou recarrega) as buscas de fundo da casca e registra o que falhou. */
   const carregarDadosDeFundo = useCallback(() => {
     const geracao = ++geracaoDeFundo.current;
@@ -1719,8 +1735,10 @@ export default function App() {
       iniciais: m.sender?.initials ?? "",
       assunto: m.subject,
       contexto: m.sender ? `${m.subject.includes("API") ? "API em Rust" : "Conversa"} · conversa com 2 pessoas` : undefined,
-      // A prévia é texto puro: a marcação de negrito da conversa não aparece aqui.
-      previa: m.body.replace(/\*\*/g, "").slice(0, 120),
+      // A prévia é texto puro: a marcação de negrito da conversa não aparece
+      // aqui. Vem pronta do servidor (120 letras, uma linha) desde a #1253; o
+      // corte local fica para quando a lista ainda chega sem ela.
+      previa: (m.preview ?? m.body).replace(/\*\*/g, "").slice(0, 120),
       corpo: m.body,
       quando: m.time,
       pasta: pasta(m),
@@ -2594,6 +2612,8 @@ function quandoDoComunicado(iso: string | null | undefined): string {
                   com título, pílulas e "Nova mensagem" continua na tela. */}
               <InboxPage
                 mensagens={dadosReaisDoInbox}
+                // A lista traz a prévia; o texto inteiro vem ao abrir (#1253).
+                aoAbrirConversa={abrirConversa}
                 // Enquanto a primeira busca não volta, a lista fica em branco em
                 // vez de afirmar que não há conversa nenhuma (#1206).
                 carregando={!caixaCarregada}

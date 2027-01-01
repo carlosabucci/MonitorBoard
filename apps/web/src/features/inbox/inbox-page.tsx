@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ConteudoDaTela } from "../../components/conteudo-da-tela";
+import { EstadoIndisponivel } from "../../components/estado-indisponivel";
 import { Avatar, Button, CabecalhoFaixa, CartaoPainel, Field, IconButton, Menu, Modal, PilulaFiltro, Segmentado } from "@monitorboard/ui-kit";
 import { useExportarCsv } from "../../use-exportar";
 import { texto, type ChaveSemVariaveis } from "@monitorboard/i18n";
@@ -44,6 +45,11 @@ export type InboxProps = {
    * há conversa nenhuma (#1206).
    */
   carregando?: boolean;
+  /**
+   * Busca o corpo da conversa quando a lista não trouxe. A lista carrega só a
+   * prévia; o texto inteiro vem por aqui, ao abrir (#1253).
+   */
+  aoAbrirConversa?: (id: string) => Promise<string | null>;
   /** A busca da tela falhou: o aviso entra no lugar da caixa (#169). */
   falha?: boolean;
   /** Refaz a busca da tela. Sem ele, o aviso aparece sem o botão. */
@@ -132,6 +138,7 @@ export function InboxPage({
   aoMarcarTodasLidas,
   aoConfigurar,
   nomeDoUsuario,
+  aoAbrirConversa,
   carregando = false,
   falha = false,
   aoTentarDeNovo,
@@ -152,7 +159,10 @@ export function InboxPage({
       if (!primeiro) return [];
       // Nome inteiro, não pedaço: `includes("ana")` casava com "Mariana" e com
       // "banana" e enchia a aba de menção que ninguém fez (#41).
-      return daPastaAtual.filter((m) => menciona(m.corpo, primeiro));
+      // Sem o corpo na lista (só a prévia), a menção só pode ser procurada no
+      // que veio: a aba continua funcionando, e a menção além da prévia espera
+      // um campo próprio no servidor (#1253).
+      return daPastaAtual.filter((m) => menciona(m.corpo || m.previa, primeiro));
     }
     return daPastaAtual;
   }, [mensagens, pasta, aba, nomeDoUsuario]);
@@ -162,6 +172,37 @@ export function InboxPage({
   const selecionada = daPasta.find((m) => m.id === selecionadaId) ?? daPasta[0] ?? null;
 
   /**
+   * O corpo da conversa aberta. A lista traz a prévia; quem tem o texto inteiro
+   * é a rota da mensagem, buscada quando a conversa abre (#1253). O corpo que
+   * vier na lista continua valendo — a tela funciona com os dois.
+   */
+  const [corpos, setCorpos] = useState<Record<string, string>>({});
+  const [corpoCarregando, setCorpoCarregando] = useState(false);
+  const [corpoFalhou, setCorpoFalhou] = useState(false);
+  const corpoDaLista = selecionada?.corpo ?? "";
+  const corpoDaConversa = corpoDaLista || (selecionada ? corpos[selecionada.id] ?? "" : "");
+
+  useEffect(() => {
+    const id = selecionada?.id;
+    if (!id || corpoDaLista || !aoAbrirConversa) return;
+    if (corpos[id] !== undefined) return;
+
+    let vivo = true;
+    setCorpoCarregando(true);
+    setCorpoFalhou(false);
+    aoAbrirConversa(id)
+      .then((corpo) => {
+        if (!vivo) return;
+        if (corpo === null) setCorpoFalhou(true);
+        else setCorpos((atual) => ({ ...atual, [id]: corpo }));
+      })
+      .catch(() => { if (vivo) setCorpoFalhou(true); })
+      .finally(() => { if (vivo) setCorpoCarregando(false); });
+
+    return () => { vivo = false; };
+  }, [selecionada?.id, corpoDaLista, aoAbrirConversa, corpos]);
+
+  /**
    * A API guarda mensagem avulsa: não existe thread. O mockup mostra a conversa
    * com os dois lados, então as respostas abaixo são de demonstração e a tela
    * diz isso ao pé da conversa.
@@ -169,7 +210,7 @@ export function InboxPage({
   const conversaDemo = mocksAtivos();
   const conversa = useMemo(() => {
     if (!selecionada) return [];
-    const dele = selecionada.corpo.split("\n\n").map((p) => ({ eu: false, texto: p, quando: selecionada.quando }));
+    const dele = corpoDaConversa.split("\n\n").filter(Boolean).map((p) => ({ eu: false, texto: p, quando: selecionada.quando }));
     if (!conversaDemo) return dele;
     return [
       ...dele,
@@ -177,7 +218,7 @@ export function InboxPage({
       { eu: false, texto: "Tenho, deixei em docs/adr/0007-rust-web-framework.md. Quer que eu abra o PR separado?", quando: "08:55" },
       { eu: true, texto: "Abre separado, mais fácil de revisar. Coloca o benchmark do p99 no corpo do PR.", quando: "09:02" },
     ];
-  }, [selecionada, conversaDemo]);
+  }, [selecionada, conversaDemo, corpoDaConversa]);
   const naoLidas = mensagens.filter((m) => m.pasta === "entrada" && m.naoLida).length;
 
   const contar = (p: PastaInbox) =>
@@ -403,7 +444,24 @@ export function InboxPage({
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 13, padding: "16px 18px", overflowY: "auto", flex: 1, minHeight: 0 }}>
-                  {conversa.map((b, i) => (
+                  {corpoCarregando ? (
+                    // O corpo vem da rota ao abrir: enquanto não chega, a conversa
+                    // diz que está carregando em vez de aparecer vazia (#1253).
+                    <span role="status" style={{ fontSize: 13, color: "var(--mb-text-3)" }}>{texto("comum.carregando")}</span>
+                  ) : corpoFalhou && !corpoDaConversa ? (
+                    <EstadoIndisponivel
+                      arranjo="linha"
+                      mensagem={texto("comum.apiIndisponivel")}
+                      aoTentarDeNovo={() => {
+                        setCorpoFalhou(false);
+                        setCorpos((atual) => {
+                          const copia = { ...atual };
+                          if (selecionada) delete copia[selecionada.id];
+                          return copia;
+                        });
+                      }}
+                    />
+                  ) : conversa.map((b, i) => (
                     <div key={i} style={{ display: "flex", gap: 9, alignItems: "flex-end", flexDirection: b.eu ? "row-reverse" : "row" }}>
                       {!b.eu && <Avatar name={selecionada.remetente} initials={selecionada.iniciais} size="md" />}
                       <div style={{ display: "flex", flexDirection: "column", maxWidth: "72%" }}>
