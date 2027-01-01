@@ -57,7 +57,12 @@ export interface Message {
 export interface InboxMessage {
   id: string;
   subject: string;
-  body: string;
+  /**
+   * O corpo inteiro. **A lista não manda mais este campo** (#1253): quem
+   * devolve é `GET /messages/:id`, e só quando a conversa abre. Fica opcional
+   * porque a tela funciona com os dois — servidor antigo ainda manda.
+   */
+  body?: string;
   /**
    * As primeiras 120 letras do corpo, numa linha só. A lista usa isto na
    * prévia; o texto inteiro vem em `GET /messages/:id`, quando a conversa

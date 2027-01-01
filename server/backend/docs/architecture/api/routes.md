@@ -127,9 +127,10 @@ inteiros respondem `400`, como as outras listas. Ações sensíveis no resumo: `
 | PATCH | `/api/v1/messages/:id/read` · `/star` · `/archive` | a mensagem sem os recortes de pessoa, como o `prisma.update` sem `include`; a estrela alterna |
 | DELETE | `/api/v1/messages/:id` | `{message: "Mensagem removida"}`; do remetente marca `senderDeleted`, do destinatário marca `deletedAt` |
 
-A caixa de entrada devolve `{id, subject, body, preview, isBroadcast, unread, starred, archived, deleted, time,
+A caixa de entrada devolve `{id, subject, preview, isBroadcast, unread, starred, archived, deleted, time,
 createdAt, folder: "inbox", sender}`, onde `preview` são as primeiras 120 letras do corpo em uma linha
-(com `…` quando corta) e o corpo inteiro continua em `body`; as enviadas devolvem `folder: "sent"` e `recipient`. `time` é o
+(com `…` quando corta). O corpo inteiro **não** vai na lista: ele vem no `GET /messages/:id`, que o
+painel busca quando a mensagem abre; as enviadas devolvem `folder: "sent"` e `recipient`. `time` é o
 texto relativo do Nest ("Agora", "Há 5 min", "Há 3h", "Ontem", "Há 3 dias").
 
 ## Atividade

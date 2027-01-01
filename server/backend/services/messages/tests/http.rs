@@ -766,13 +766,9 @@ async fn the_preview_is_the_first_120_letters_in_one_line() {
     assert!(previa.starts_with("Primeira linha Segunda linha"));
     assert!(previa.ends_with('…'));
     assert!(!previa.contains('\n'), "a prévia é de uma linha só");
-    assert_eq!(
-        body["data"][0]["body"],
-        serde_json::json!(format!(
-            "Primeira linha\n\nSegunda linha {}",
-            "x".repeat(200)
-        )),
-        "o corpo inteiro continua no payload"
+    assert!(
+        body["data"][0].get("body").is_none(),
+        "a lista não leva o corpo inteiro: ele fica no GET /messages/:id"
     );
 }
 

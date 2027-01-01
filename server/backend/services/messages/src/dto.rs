@@ -60,10 +60,11 @@ pub struct InboxResponse {
     pub id: String,
     /// Assunto.
     pub subject: String,
-    /// Corpo.
-    pub body: String,
-    /// As primeiras 120 letras do corpo, em uma linha: a lista desenha com isto e o
-    /// corpo inteiro fica no `GET /messages/:id` (#1223).
+    /// As primeiras 120 letras do corpo, em uma linha.
+    ///
+    /// A lista não leva mais o corpo inteiro: ele fica no `GET /messages/:id`, que o
+    /// painel busca quando a mensagem abre. A aba de menções procura nas 120 letras da
+    /// prévia até a API ter campo de menção.
     pub preview: String,
     /// Se é aviso para todos.
     #[serde(rename = "isBroadcast")]
@@ -221,7 +222,6 @@ impl From<&InboxView> for InboxResponse {
         Self {
             id: mensagem.id.clone(),
             subject: mensagem.subject.clone(),
-            body: mensagem.body.clone(),
             preview: preview(&mensagem.body),
             is_broadcast: mensagem.is_broadcast,
             unread: mensagem.read_at.is_none(),

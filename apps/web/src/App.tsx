@@ -1741,8 +1741,10 @@ export default function App() {
       // A prévia é texto puro: a marcação de negrito da conversa não aparece
       // aqui. Vem pronta do servidor (120 letras, uma linha) desde a #1253; o
       // corte local fica para quando a lista ainda chega sem ela.
-      previa: (m.preview ?? m.body).replace(/\*\*/g, "").slice(0, 120),
-      corpo: m.body,
+      previa: (m.preview ?? m.body ?? "").replace(/\*\*/g, "").slice(0, 120),
+      // A lista não manda mais o corpo (#1253): vazio aqui é o que faz a tela
+      // buscar o texto inteiro ao abrir a conversa.
+      corpo: m.body ?? "",
       quando: m.time,
       pasta: pasta(m),
       naoLida: m.unread,

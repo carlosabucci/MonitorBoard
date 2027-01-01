@@ -227,9 +227,9 @@ export class MessagesService {
     return {
       id:          m.id,
       subject:     m.subject,
-      body:        m.body,
-      // O primeiro pedaço do corpo, para a lista desenhar sem carregar o texto
-      // inteiro de cada mensagem. O corpo completo fica no `GET /messages/:id`.
+      // O corpo **não** vai na lista: a tela desenha com a prévia e busca o
+      // texto inteiro em `GET /messages/:id` quando a conversa abre (#1253).
+      // O corpo continua sendo lido do banco porque é dele que a prévia sai.
       preview:     this.preview(m.body),
       isBroadcast: m.isBroadcast,
       unread:      !m.readAt,
