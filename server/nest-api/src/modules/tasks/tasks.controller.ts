@@ -2,8 +2,11 @@ import {
   Controller, Get, Post, Patch, Delete,
   Body, Param, Query, HttpCode, HttpStatus, ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiOkResponse } from '@nestjs/swagger';
-import { EstatisticasDeTarefasDto, ListaDeTarefasRespostaDto, TarefaRespostaDto } from './dto/task-response.dto';
+import { ApiTags, ApiOperation, ApiOkResponse, ApiQuery } from '@nestjs/swagger';
+import {
+  EstatisticasDeTarefasDto, ListaDeTarefasRespostaDto, PontoDoGraficoDeTarefasDto,
+  TarefaRespostaDto,
+} from './dto/task-response.dto';
 import { MensagemRespostaDto } from '../auth/dto/auth-response.dto';
 import { TasksService } from './tasks.service';
 import { Auth, CurrentUser } from '../../shared/decorators';
@@ -42,6 +45,25 @@ export class TasksController {
     @CurrentUser('roleName') roleName: string,
   ) {
     return this.tasksService.getStats(userId, roleName);
+  }
+
+  @Get('chart')
+  @ApiOperation({
+    summary: 'Série diária de tarefas criadas e concluídas',
+    description: 'Contagem por dia no banco. `days` vai de 1 a 30 (padrão 7).',
+  })
+  @ApiQuery({ name: 'days', required: false, description: 'Quantos dias, 1 a 30 (padrão 7)' })
+  @ApiOkResponse({ type: [PontoDoGraficoDeTarefasDto] })
+  getChart(
+    @CurrentUser('id') userId: string,
+    @CurrentUser('roleName') roleName: string,
+    @Query('days') days?: string,
+  ) {
+    return this.tasksService.getChart(
+      userId,
+      roleName,
+      Math.min(inteiro(days, 'days', 7, 1), 30),
+    );
   }
 
   @Post()
